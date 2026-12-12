@@ -1,0 +1,99 @@
+'use strict';
+/* =====================================================================
+   GALERIA „Przykłady i szablony”: szablony z examples/manifest.js (PB.examples), opcjonalnie examples/index.json (HTTP)
+   oraz własne szablony użytkownika (localStorage + eksport .json). Miniatury = prawdziwy render widgetów w skali.
+   ===================================================================== */
+const TPL_KEY = 'panelbuilder_templates';
+let tplCat = 'Wszystkie', tplLoaded = false;
+const tplMine = () => { try { return JSON.parse(localStorage.getItem(TPL_KEY)) || []; } catch { return []; } };
+const tplSaveMine = list => { try { localStorage.setItem(TPL_KEY, JSON.stringify(list)); return true; } catch { toast('Brak miejsca w pamięci przeglądarki – użyj „Pobierz .json”'); return false; } };
+const tplAll = () => [...(PB.examples || []), ...tplMine().map(t => ({ ...t, cat:'Moje', mine:true }))];
+
+/* opcjonalne szablony z examples/index.json – po cichu, tylko gdy strona działa po HTTP(S) */
+function tplFetchExtra() {
+  if (tplLoaded || !/^https?:$/.test(location.protocol) || !window.fetch) return;
+  tplLoaded = true;
+  fetch('examples/index.json', { cache:'no-cache' }).then(r => r.ok ? r.json() : null).then(j => {
+    (j && Array.isArray(j.templates) ? j.templates : []).forEach(t => { if (t && t.id && t.name && t.panel && Array.isArray(t.elements) && !(PB.examples || []).some(x => x.id === t.id)) (PB.examples = PB.examples || []).push({ cat:'Inne', ...t }); });
+    if ($('#tpl-modal')) renderTplModal();
+  }).catch(() => {});
+}
+
+/* miniatura: render widgetów w trybie „snap” w skali; na czas renderu podmieniamy globalne panel / elements (formuły widzą dane szablonu) */
+const tplThumbCache = new Map();
+function tplThumb(t, boxW, boxH) {
+  const key = t.id + '|' + boxW;
+  if (!t.mine && tplThumbCache.has(key)) return tplThumbCache.get(key);
+  const keep = { panel, elements, selIds }, W = +t.panel.width || 640, H = +t.panel.height || 400, s = Math.min(boxW / W, boxH / H);
+  let inner = '';
+  try {
+    panel = { ...DEFAULT_PANEL(), ...t.panel }; selIds = [];
+    elements = (t.elements || []).map((e, i) => normalize({ id:'el_' + (i + 1), ...JSON.parse(JSON.stringify(e)) }));
+    inner = elements.filter(e => !isHid(e)).map(e => controlHtml(e, { exp:true, snap:true, pos:`position:absolute;left:${e.x}px;top:${e.y}px;width:${e.w}px;height:${e.h}px;${e.rot ? `transform:rotate(${e.rot}deg);` : ''}` })).join('');
+  } catch (err) { console.error(err); }
+  finally { panel = keep.panel; elements = keep.elements; selIds = keep.selIds; }
+  const html = `<div style="width:${boxW}px;height:${boxH}px;display:flex;align-items:center;justify-content:center;overflow:hidden"><div style="width:${W * s}px;height:${H * s}px;position:relative;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.25);flex:none"><div style="position:absolute;left:0;top:0;width:${W}px;height:${H}px;transform:scale(${s});transform-origin:0 0;background:${safeColor(t.panel.bgColor, '#fff')};font-family:'Segoe UI',Arial,sans-serif;pointer-events:none">${inner}</div></div></div>`;
+  if (!t.mine) tplThumbCache.set(key, html);
+  return html;
+}
+
+function useTemplate(t) {
+  const d = JSON.parse(JSON.stringify({ panel:t.panel, elements:t.elements, images:t.images }));
+  if (elements.length) newTab();
+  nextId = 1;
+  d.elements = d.elements.map((e, i) => ({ id:'el_' + (i + 1), ...e }));
+  d.nextId = d.elements.length + 1;
+  loadProject(d); commit(); refresh(); fitZoom();
+  closeTplModal(); toast('Załadowano szablon: ' + t.name);
+}
+function closeTplModal() { const m = $('#tpl-modal'); if (m) m.remove(); }
+function openTplModal() {
+  closeTplModal(); tplFetchExtra();
+  const m = document.createElement('div'); m.id = 'tpl-modal';
+  m.className = 'fixed inset-0 z-[180] flex items-center justify-center bg-black/60 p-4';
+  document.body.appendChild(m); renderTplModal();
+}
+function renderTplModal() {
+  const m = $('#tpl-modal'); if (!m) return;
+  const all = tplAll(), cats = ['Wszystkie', ...new Set([...(PB.exampleCats || []), ...all.map(t => t.cat)])].filter(c => c === 'Wszystkie' || all.some(t => t.cat === c));
+  if (!cats.includes(tplCat)) tplCat = 'Wszystkie';
+  const list = all.filter(t => tplCat === 'Wszystkie' || t.cat === tplCat);
+  const card = t => `<div class="group flex flex-col overflow-hidden rounded-lg border border-ink-600 bg-ink-800 transition hover:border-blue-500" data-tpl="${esc(t.id)}">
+      <div class="cursor-pointer bg-ink-700" data-tpl-use="${esc(t.id)}" title="Użyj szablonu">${tplThumb(t, 232, 168)}</div>
+      <div class="flex flex-1 flex-col gap-1 p-2.5"><div class="flex items-start justify-between gap-2"><span class="text-[13px] font-semibold text-ink-50">${esc(t.name)}</span><span class="shrink-0 rounded bg-ink-700 px-1.5 py-0.5 text-[10px] text-ink-300">${esc(t.cat)}</span></div>
+        <p class="flex-1 text-[11px] leading-snug text-ink-400">${esc(t.desc || '')}</p>
+        <div class="mt-1 flex gap-1.5"><button class="btn btn-sm flex-1 justify-center !bg-blue-600 !text-white hover:!bg-blue-500" data-tpl-use="${esc(t.id)}">Użyj</button>${t.mine ? `<button class="btn btn-sm" data-tpl-dl="${esc(t.id)}" title="Pobierz jako .json">.json</button><button class="btn btn-sm" data-tpl-del="${esc(t.id)}" title="Usuń z moich szablonów">${ic('x', 'w-3.5 h-3.5')}</button>` : ''}</div></div></div>`;
+  m.innerHTML = `<div class="flex h-[640px] max-h-[92vh] w-[920px] max-w-full flex-col rounded-xl border border-ink-600 bg-ink-900 shadow-2xl">
+    <div class="flex items-center justify-between border-b border-ink-700 px-4 py-3"><h2 class="text-sm font-bold text-ink-50">Przykłady i szablony</h2><button class="ib" data-tpl-close title="Zamknij (Esc)">${ic('x', 'w-4 h-4')}</button></div>
+    <div class="flex min-h-0 flex-1">
+      <nav class="flex w-40 shrink-0 flex-col gap-0.5 border-r border-ink-700 p-2">${cats.map(c => `<button class="rounded-md px-2.5 py-1.5 text-left text-xs ${c === tplCat ? 'bg-ink-600 font-semibold text-ink-50' : 'text-ink-300 hover:bg-ink-800 hover:text-ink-50'}" data-tpl-cat="${esc(c)}">${esc(c)} <span class="text-ink-500">${c === 'Wszystkie' ? all.length : all.filter(t => t.cat === c).length}</span></button>`).join('')}</nav>
+      <div class="min-w-0 flex-1 overflow-y-auto p-3"><div class="grid gap-3" style="grid-template-columns:repeat(auto-fill,minmax(232px,1fr))">${list.length ? list.map(card).join('') : '<p class="p-6 text-center text-xs text-ink-400">Brak szablonów w tej kategorii.</p>'}</div></div>
+    </div>
+    <div class="flex flex-wrap items-center gap-2 border-t border-ink-700 px-4 py-3">
+      <input id="tpl-name" class="field !h-8 min-w-0 flex-1" placeholder="Nazwa własnego szablonu" value="${esc(panel.title || '')}" maxlength="60">
+      <button class="btn btn-sm" data-tpl-save title="Zapisuje bieżący panel w pamięci przeglądarki jako szablon w kategorii „Moje”">${ic('download', 'w-4 h-4')} Zapisz obecny panel jako mój szablon</button>
+    </div></div>`;
+}
+document.addEventListener('click', e => {
+  const m = $('#tpl-modal'); if (!m) return;
+  const t = e.target, q = s => t.closest && t.closest(s);
+  if (t === m || q('[data-tpl-close]')) return closeTplModal();
+  const cat = q('[data-tpl-cat]'); if (cat) { tplCat = cat.dataset.tplCat; return renderTplModal(); }
+  const use = q('[data-tpl-use]'); if (use) { const tp = tplAll().find(x => x.id === use.dataset.tplUse); if (tp) useTemplate(tp); return; }
+  const del = q('[data-tpl-del]'); if (del) { if (confirm('Usunąć ten szablon z „Moje”?')) { tplSaveMine(tplMine().filter(x => x.id !== del.dataset.tplDel)); renderTplModal(); } return; }
+  const dl = q('[data-tpl-dl]'); if (dl) {
+    const tp = tplMine().find(x => x.id === dl.dataset.tplDl); if (!tp) return;
+    saveBlob(new Blob([JSON.stringify({ panel:tp.panel, elements:tp.elements, nextId:tp.elements.length + 1, ...(tp.images ? { images:tp.images } : {}) }, null, 2)], { type:'application/json' }), (tp.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'szablon') + '.json');
+    return;
+  }
+  if (q('[data-tpl-save]')) {
+    const name = ($('#tpl-name').value || '').trim() || panel.title || 'Mój szablon';
+    const snap = JSON.parse(JSON.stringify({ panel, elements }));
+    snap.elements.forEach(el => { delete el.id; });
+    const imgsUsed = usedImgs(elements), rec = { id:'my_' + Date.now().toString(36), name, desc:'Zapisany z edytora ' + new Date().toLocaleDateString('pl-PL'), panel:{ ...snap.panel, title:name }, elements:snap.elements, ...(Object.keys(imgsUsed).length ? { images:imgsUsed } : {}) };
+    if (tplSaveMine([...tplMine(), rec])) { tplCat = 'Moje'; renderTplModal(); toast('Zapisano szablon: ' + name); }
+  }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#tpl-modal')) { closeTplModal(); e.stopPropagation(); } }, true);
+$('#btn-example').addEventListener('click', openTplModal);
+$('#btn-example').title = 'Szablony – przykłady i własne szablony';

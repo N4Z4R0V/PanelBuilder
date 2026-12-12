@@ -1,0 +1,92 @@
+'use strict';
+/* =====================================================================
+   PB – jedno wspólne namespace + rejestr widgetów
+   Skrypty ładowane klasycznie (<script src>), bez modułów ES: działa też z file://.
+   Każdy element (widget) rejestruje się w JEDNYM miejscu przez PB.register(type, def):
+     name, pl        – nazwa krótka / opis (paleta, inspektor, warstwy)
+     group           – grupa w palecie „Dodaj” (brak = nie ma w palecie)
+     icon            – ikona (opcjonalnie)
+     defaults        – domyślne właściwości nowego elementu
+     caps            – { text, frame, accent, editable, linkable, ann }
+     render(el, c)   – HTML/SVG elementu (c = kontekst z PB.ctx)
+     inspector(el, F, X) – pola sekcji „Treść” (zwraca HTML)
+     style(el, F, X)     – dodatkowe pola sekcji „Wygląd” (opcjonalnie)
+     ftb(el, caseMenu)   – własny pasek nad elementem (zwraca HTML lub null)
+     onAction(els, act, val) – akcje data-act="<act>:..." dla tego typu (zwraca true, gdy zmieniono dane)
+   ===================================================================== */
+window.PB = window.PB || {};
+PB.widgets = {};
+PB.actions = {};   // act -> [typy, które go obsługują]
+
+/* Tabele pochodne rejestru (stare nazwy zostają jako wspólne stałe, ale nikt nie utrzymuje ich ręcznie) */
+const TYPES = {}, DEFAULTS = {}, HAS_TEXT = [], HAS_FRAME = [], HAS_ACCENT = [], NO_EDIT = [], ANN = [];
+const GROUPS = ['Stemple', 'Układ i okna', 'Tekst i media', 'Pola formularza', 'Przyciski i status', 'Dane i obliczenia'].map(n => [n, []]);
+const LINKABLE = new Set();
+
+PB.register = function (type, def) {
+  const caps = def.caps || {};
+  PB.widgets[type] = def;
+  TYPES[type] = { name: def.name, pl: def.pl || def.name };
+  DEFAULTS[type] = def.defaults || {};
+  if (caps.text) HAS_TEXT.push(type);
+  if (caps.frame) HAS_FRAME.push(type);
+  if (caps.accent) HAS_ACCENT.push(type);
+  if (caps.editable === false) NO_EDIT.push(type);
+  if (caps.ann) ANN.push(type);
+  if (caps.linkable) LINKABLE.add(type);
+  if (def.group) { const g = GROUPS.find(x => x[0] === def.group); if (g) g[1].push(type); }
+};
+/* Stempel = gotowy „box” w grupie Stemple (nie jest osobnym typem elementu) */
+PB.registerStamps = function (stamps) {
+  const g = GROUPS.find(x => x[0] === 'Stemple');
+  Object.keys(stamps).forEach(k => g[1].push('stamp:' + k));
+};
+
+/* Kontekst renderu elementu – wspólne style i pomocnicze, żeby widgety nie powtarzały tego samego */
+PB.ctx = function (el, o) {
+  const { pos, live, exp } = o;   // o.snap: wersja bez skryptów (PNG / SVG)
+  const bg = safeColor(el.bgColor), bc = safeColor(el.borderColor, '#cbd5e1'), ac = safeColor(el.accent, '#2563eb');
+  const pid = (live || exp) && el.aiId ? ` data-pbid="${esc(el.aiId)}"` : '';   // wiąże element z formułami / wykresami (Podgląd i eksport)
+  const attrs = exp ? ` id="${esc(el.aiId)}"${pid}${el.aiNote ? ` data-role="${esc(el.aiNote)}"` : ''}` : ` class="ctl"${pid}`;
+  const dsc = el.type === 'calendar' ? Math.min(el.w / 260, el.h / 268) : el.type === 'date' ? Math.min(el.h / 34, el.w / 150) : 1;
+  const sc = el.autoScale === false ? 1 : clamp(dsc, .5, 8);   // tekst kalendarza / daty rośnie razem z rozmiarem elementu
+  const T = textCss(sc === 1 ? el : { ...el, fontSize: (+el.fontSize || 14) * sc });
+  const common = `${pos}box-sizing:border-box;margin:0;opacity:${(el.opacity ?? 100) / 100};${el.boxShadow ? 'box-shadow:0 4px 14px rgba(0,0,0,.18);' : ''}`;
+  const bst = ['dashed', 'dotted'].includes(el.borderStyle) ? el.borderStyle : 'solid';
+  const grad = isGradient(bg);   // gradient jako tło elementu HTML: background-image (background-color nie przyjmuje gradientu)
+  const crossL = el.cross ? `linear-gradient(to top right,transparent calc(50% - 1.5px),${bc} calc(50% - 1.5px),${bc} calc(50% + 1.5px),transparent calc(50% + 1.5px)),linear-gradient(to bottom right,transparent calc(50% - 1.5px),${bc} calc(50% - 1.5px),${bc} calc(50% + 1.5px),transparent calc(50% + 1.5px))` : '';
+  const imgL = [crossL, grad ? bg : ''].filter(Boolean).join(',');
+  const crossBg = imgL ? `background-image:${imgL};` : '';
+  const frame = `background-color:${grad ? 'transparent' : bg};${crossBg}border:${el.borderWidth}px ${bst} ${bc};border-radius:${el.radius}px;`;
+  const c = { o, pos, live, exp, bg, bc, ac, attrs, sc, T, common, frame, flex: 'display:flex;align-items:center;', ti: live ? '' : ' tabindex="-1"', lab: esc(el.label) };
+  if (el.stroke !== undefined || (PB.widgets[el.type] && PB.widgets[el.type].caps && PB.widgets[el.type].caps.ann)) {   // dodatki dla adnotacji (SVG)
+    c.col = safeColor(el.stroke, '#ef4444'); c.fill = bg === 'transparent' ? 'none' : bg; c.defs = '';
+    const sg = grad ? svgGradient(bg, 'gr-' + (PB._gid = (PB._gid || 0) + 1)) : null; if (sg) { c.fill = sg.fill; c.defs = sg.defs; }
+    c.sw = Math.max(0, +el.strokeWidth || 0); c.w = Math.max(1, +el.w || 1); c.h = Math.max(1, +el.h || 1);
+    c.dash = el.dash === 'dashed' ? ` stroke-dasharray="${c.sw * 3} ${c.sw * 2}"` : el.dash === 'dotted' ? ` stroke-dasharray="0 ${c.sw * 2}"` : '';
+    const shadow = el.boxShadow && el.type !== 'blur' ? 'filter:drop-shadow(2px 3px 3px rgba(0,0,0,.45));' : '';
+    c.base = `${pos}box-sizing:border-box;margin:0;opacity:${(el.opacity ?? 100) / 100};${shadow}${el.blend === 'multiply' ? 'mix-blend-mode:multiply;' : ''}`;
+    c.svg = inner => `<svg width="${c.w}" height="${c.h}" viewBox="0 0 ${c.w} ${c.h}" style="position:absolute;left:0;top:0;overflow:visible;display:block" aria-hidden="true">${inner}</svg>`;
+    c.wrap = inner => `<div${attrs} style="${c.base}">${inner}</div>`;
+  }
+  return c;
+};
+PB.renderEl = function (el, o) {
+  const w = PB.widgets[el.type];
+  return w && w.render ? (w.render(el, PB.ctx(el, o)) || '') : '';
+};
+
+/* Dispatch akcji widgetów (data-act="<act>:<p>:<v>"): onAction(els, act, p, v) każdego typu z listy def.acts.
+   Zwraca null, gdy żaden widget nie obsługuje akcji; false – gdy nic nie zmieniono (bez commit); true – zmieniono. */
+PB.dispatchAction = function (els, act, p, v) {
+  let handled = false, changed = true;
+  new Set(els.map(e => e.type)).forEach(t => {
+    const w = PB.widgets[t];
+    if (w && w.onAction && (w.acts || []).includes(act)) {
+      handled = true;
+      if (w.onAction(els.filter(e => e.type === t), act, p, v) === false) changed = false;
+    }
+  });
+  return handled ? changed : null;
+};
+PB.linkable = e => !!e && LINKABLE.has(e.type);

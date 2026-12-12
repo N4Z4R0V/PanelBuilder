@@ -1,0 +1,117 @@
+'use strict';
+/* =====================================================================
+   RYSOWANIE ADNOTACJI, wiaderko (fillAt), zakraplacz (pickScreenColor), szybkie style
+   ===================================================================== */
+function setDrawColor(c) {
+  ui.draw.color = toHex(c); syncToolbar(); renderInspector();
+  toast('Kolor ' + ui.draw.color.toUpperCase());
+  const back = ui.prevTool && ui.prevTool !== 'pick' ? ui.prevTool : 'select'; ui.prevTool = null; setTool(back);
+}
+async function pickScreenColor() {
+  if (!window.EyeDropper) { toast('Kliknij element na płótnie, aby pobrać jego kolor'); return; }
+  try { const r = await new window.EyeDropper().open(); setDrawColor(r.sRGBHex); }
+  catch { const back = ui.prevTool && ui.prevTool !== 'pick' ? ui.prevTool : 'select'; ui.prevTool = null; if (ui.tool === 'pick') setTool(back); }
+}
+// pobranie koloru z elementu (gdy brak EyeDropper API)
+function pickFromBoard(e) {
+  const n = pointAt(e), el = n && byId(n.dataset.id);
+  let c = panel.bgColor;
+  if (el) {
+    const solid = v => v && v !== 'transparent' && v !== 'rgba(0,0,0,0)';
+    c = isLine(el) || el.type === 'pen' ? el.stroke : solid(el.bgColor) ? el.bgColor : el.stroke && el.strokeWidth > 0 ? el.stroke : el.textColor;
+  }
+  setDrawColor(c);
+}
+function fillAt(e) {
+  const n = pointAt(e), el = n && byId(n.dataset.id), c = ui.draw.color;
+  if (el && !isLock(el)) {
+    if (isLine(el) || el.type === 'pen') el.stroke = c;
+    else if (el.type === 'blur') return toast('Rozmycia nie można wypełnić');
+    else { el.bgColor = c; if (['callout', 'step'].includes(el.type)) { el.stroke = c; el.textColor = contrast(c); } if (el.type === 'shape' && el.strokeWidth === 0) el.stroke = c; }
+    commit(); setSel([]); toast('Wypełniono: ' + TYPES[el.type].name);
+  } else { panel.bgColor = c; commit(); refresh(); toast('Zmieniono kolor tła panelu'); }
+}
+
+function qsColor(c, final) {
+  ui.draw.color = c;
+  const els = selected().filter(e => ANN.includes(e.type) && e.type !== 'blur');
+  els.forEach(e => applyMainColor(e, c));
+  if (final) { if (els.length) commit(); refresh(); } else renderBoard();
+}
+function qsWidth(v) {
+  ui.draw.width = v;
+  const els = selected().filter(e => ['arrow', 'line', 'pen', 'shape', 'callout'].includes(e.type));
+  els.forEach(e => setStrokeWidth(e, v));
+  if (els.length) commit();
+  refresh();
+}
+document.addEventListener('input', e => { if (e.target.matches('[data-qs]')) qsColor(e.target.value, false); });
+document.addEventListener('change', e => {
+  if (e.target.matches('[data-qs]')) qsColor(e.target.value, true);
+  else if (e.target.matches('[data-qsw]')) qsWidth(+e.target.value);
+});
+
+/* --- rysowanie myszą --- */
+function startDraw(e) {
+  e.preventDefault();
+  const p = toPanel(e);
+  drag = { mode:'draw', tool:ui.tool, sx:e.clientX, sy:e.clientY, ox:p.x, oy:p.y, el:null, pts:[[p.x, p.y]], moved:false };
+}
+function fitPen(el, pts) {
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+  const x0 = Math.floor(Math.min(...xs)), y0 = Math.floor(Math.min(...ys));
+  const w = Math.max(1, Math.ceil(Math.max(...xs)) - x0), h = Math.max(1, Math.ceil(Math.max(...ys)) - y0);
+  el.x = x0; el.y = y0; el.w = w; el.h = h;
+  el.pts = pts.map(([x, y]) => [+((x - x0) / w).toFixed(4), +((y - y0) / h).toFixed(4)]);
+}
+function snap45(px, py, ax, ay) {
+  const a = Math.round(Math.atan2(py - ay, px - ax) / (Math.PI / 4)) * Math.PI / 4, L = Math.hypot(px - ax, py - ay);
+  return [ax + L * Math.cos(a), ay + L * Math.sin(a)];
+}
+function drawMove(e) {
+  const p = toPanel(e), t = TOOLS[drag.tool], ox = drag.ox, oy = drag.oy;
+  let px = p.x, py = p.y, el = drag.el, fresh = false;
+  if (!el) { el = drag.el = mk(t.type, t.make()); elements.push(el); fresh = true; }
+  if (isLine(el)) {
+    if (e.shiftKey) [px, py] = snap45(px, py, ox, oy);
+    setLineEnds(el, ox, oy, px, py);
+  } else if (el.type === 'pen') {
+    const last = drag.pts[drag.pts.length - 1];
+    if (Math.hypot(px - last[0], py - last[1]) > 1.5 / ui.zoom) drag.pts.push([px, py]);
+    fitPen(el, drag.pts);
+  } else {
+    if (e.shiftKey) { const s = Math.max(Math.abs(px - ox), Math.abs(py - oy)); px = ox + (px < ox ? -s : s); py = oy + (py < oy ? -s : s); }
+    el.x = Math.round(Math.min(ox, px)); el.y = Math.round(Math.min(oy, py));
+    el.w = Math.max(1, Math.round(Math.abs(px - ox))); el.h = Math.max(1, Math.round(Math.abs(py - oy)));
+    if (el.type === 'callout') { el.tx = Math.round(el.w * .3); el.ty = el.h + Math.max(22, Math.round(el.h * .5)); }
+  }
+  if (fresh) renderBoard(); else refreshEl(el);
+}
+function finishDraw(d) {
+  let el = d.el;
+  const bad = el && (isLine(el) ? Math.hypot(el.w - 2 * lp(el), el.h - 2 * lp(el)) < 6
+    : el.type === 'pen' ? el.pts.length < 2 : (el.w < 6 || el.h < 6));
+  if (bad) { elements.splice(elements.indexOf(el), 1); el = null; }
+  if (!el) {
+    if (d.tool === 'pen') { renderBoard(); return; }
+    el = addEl(d.tool, d.ox, d.oy);          // zwykłe kliknięcie = domyślny kształt
+  } else { commit(); setSel([el.id]); }
+  if (!ui.sticky) ui.tool = 'select';
+  refresh();
+  if (['annText', 'callout'].includes(d.tool) && el.type !== 'html') setTimeout(() => { if (byId(el.id)) editEl(el); }, 0);
+}
+function dragPoint(e, o, d, dx, dy) {
+  const el = o.el;
+  if (d === 'bend') {
+    let bx = Math.round((o.ox || 0) + dx), by = Math.round((o.oy || 0) + dy);
+    if (Math.abs(bx) + Math.abs(by) < 6) { bx = 0; by = 0; }   // blisko środka = prosta
+    el.ox = bx; el.oy = by; refreshEl(el); return;
+  }
+  if (d === 'tail') { el.tx = Math.round(o.tx + dx); el.ty = Math.round(o.ty + dy); refreshEl(el); return; }
+  const [x1, y1, x2, y2] = o.ends, mv = d === 'p1';
+  let px = (mv ? x1 : x2) + dx, py = (mv ? y1 : y2) + dy;
+  if (e.shiftKey) [px, py] = snap45(px, py, mv ? x2 : x1, mv ? y2 : y1);
+  if (mv) { setLineEnds(el, px, py, x2, y2); delete el.fromId; } else { setLineEnds(el, x1, y1, px, py); delete el.toId; }   // przeciągnięty koniec odpina się
+  refreshEl(el);
+}
+

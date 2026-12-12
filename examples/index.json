@@ -1,0 +1,4 @@
+{
+  "_comment": "Opcjonalne dodatkowe szablony (wczytywane po HTTP). Format: { \"templates\": [ { \"id\", \"cat\", \"name\", \"desc\", \"panel\": {…}, \"elements\": [ … ] } ] }. Wyeksportowany plik .json projektu też można tu wkleić jako panel + elements.",
+  "templates": []
+}

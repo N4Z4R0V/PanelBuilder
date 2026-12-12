@@ -1,0 +1,172 @@
+'use strict';
+/* =====================================================================
+   STAN
+   ===================================================================== */
+const DEFAULT_PANEL = () => ({ title:'Mój panel', width:580, height:340, bgColor:'#ffffff', aiDescription:'', guides:[] });
+const inPanel = e => e.x < panel.width && e.y < panel.height && e.x + e.w > 0 && e.y + e.h > 0;
+let panel = DEFAULT_PANEL(), elements = [], nextId = 1, selIds = [];
+const ui = { shapeKind:'triangle', grid:true, guides:true, live:false, zoom:1, ltab:'add', tool:'select', sticky:false, draw:{ color:'#ef4444', width:4 }, open:new Set(['pos','content','font','style','t-qs','t-props']) };
+const imgs = {}, blobs = {};   // obrazy osadzone w projekcie: klucz → data URL / blob URL
+function regImg(key, dataUrl) {
+  imgs[key] = dataUrl;
+  try {
+    const [h, b] = dataUrl.split(','), mime = /data:([^;,]+)/.exec(h)[1];
+    if (!/base64/.test(h)) return;
+    const bin = atob(b), u = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    blobs[key] = URL.createObjectURL(new Blob([u], { type:mime }));
+  } catch {}
+}
+function imgSrc(el, exp) {
+  const s = String(el.src || '');
+  if (s.startsWith('pbimg:')) { const k = s.slice(6); return exp ? (imgs[k] || '') : (blobs[k] || imgs[k] || ''); }
+  return safeUrl(s);
+}
+const usedImgs = (list = elements) => { const o = {}; list.forEach(e => { if (e.type === 'image' && String(e.src).startsWith('pbimg:')) { const k = e.src.slice(6); if (imgs[k]) o[k] = imgs[k]; } }); return o; };
+let hist = [], hi = -1, clipboard = [], pasteN = 0, drag = null;
+
+const byId = id => elements.find(e => e.id === id);
+const selected = () => elements.filter(e => selIds.includes(e.id));
+
+const todayIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+/* ---------- Warstwy (jak w Photoshopie): panel.layers = lista od GÓRNEJ do dolnej, element ma pole layer ---------- */
+const layerById = id => (panel.layers || []).find(l => l.id === id);
+const isHid = e => !!e.hidden || (layerById(e.layer) || {}).visible === false;
+const isLock = e => !!e.locked || !!(layerById(e.layer) || {}).locked;
+function ensureLayers() {
+  if (!Array.isArray(panel.layers) || !panel.layers.length) panel.layers = [{ id:'ly0', name:'Warstwa 1', visible:true, locked:false }];
+  const ids = new Set(panel.layers.map(l => l.id)), base = panel.layers[panel.layers.length - 1].id;
+  elements.forEach(e => { if (!ids.has(e.layer)) e.layer = base; });
+  if (!ids.has(ui.activeLayer)) ui.activeLayer = panel.layers[0].id;
+}
+// tablica elementów jest uporządkowana warstwami (dolna warstwa pierwsza); sortowanie jest stabilne, więc kolejność wewnątrz warstwy zostaje
+function sortLayers() {
+  const order = {}; panel.layers.slice().reverse().forEach((l, i) => { order[l.id] = i; });
+  elements.sort((a, b) => order[a.layer] - order[b.layer]);
+}
+function mk(type, props = {}) {
+  const n = nextId++;
+  const e = { id:'el_' + n, type, aiId:`${type}_${n}`, ...BASE, ...DEFAULTS[type], layer:layerById(ui.activeLayer) ? ui.activeLayer : undefined, ...props };
+  if ((type === 'date' || type === 'calendar') && !e.value) e.value = todayIso();
+  if (type === 'table') { e.rows = tblRows(e); e.colAlign = [...(e.colAlign || [])]; }
+  return e;
+}
+function normalize(raw) {
+  const type = TYPES[raw.type] ? raw.type : 'text';
+  const e = { ...BASE, ...DEFAULTS[type], ...raw, type };
+  ['x','y','w','h'].forEach(k => e[k] = Number(e[k]) || 0);
+  if (type === 'image' && raw.src === undefined && raw.label) { e.src = raw.label; e.label = ''; }
+  if (type === 'slider' && raw.value === undefined) e.value = parseInt(raw.label) || 50;
+  if (type === 'table') { e.rows = tblRows(e); e.colAlign = [...(e.colAlign || [])]; }
+  if (!e.id) e.id = 'el_' + (nextId++);
+  if (!e.aiId) e.aiId = `${type}_${e.id.replace(/\D/g, '')}`;
+  return e;
+}
+function loadProject(d) {
+  if (d.images) Object.entries(d.images).forEach(([k, v]) => { if (!imgs[k]) regImg(k, v); });
+  panel = { ...DEFAULT_PANEL(), ...d.panel };
+  let list = (d.elements || []).map((e, i) => ({ e, i }));
+  if (list.some(o => o.e.zIndex !== undefined)) list.sort((a, b) => (a.e.zIndex || 0) - (b.e.zIndex || 0) || a.i - b.i);
+  elements = list.map(o => normalize(o.e));
+  nextId = Math.max(d.nextId || 1, ...elements.map(e => parseInt(String(e.id).replace(/\D/g, '')) + 1 || 1));
+  selIds = [];
+}
+
+/* =====================================================================
+   HISTORIA I AUTOZAPIS
+   ===================================================================== */
+const snapshot = () => JSON.stringify({ panel, elements, nextId });
+let saveT, saveWarned = false;
+function autosave() {
+  clearTimeout(saveT);
+  saveT = setTimeout(() => {
+    try {
+      stashTab();
+      localStorage.setItem(KEY, JSON.stringify({ v:3, active:activeTab, tabs:tabs.map(t => ({ id:t.id, panel:t.panel, elements:t.elements, nextId:t.nextId })), images:usedImgs(tabs.flatMap(t => t.elements)) }));
+    }
+    catch { if (!saveWarned) { saveWarned = true; toast('Obraz jest za duży na autozapis – użyj Eksport → JSON, aby zapisać projekt'); } }
+  }, 400);
+}
+function commit() {
+  const s = snapshot();
+  if (hist[hi] === s) return;
+  hist = hist.slice(0, hi + 1); hist.push(s);
+  if (hist.length > 100) hist.shift();
+  hi = hist.length - 1;
+  autosave(); renderTop();
+}
+function restore(i) {
+  const d = JSON.parse(hist[i]);
+  panel = d.panel; elements = d.elements; nextId = d.nextId;
+  selIds = selIds.filter(id => byId(id));
+  hi = i; autosave(); refresh();
+}
+/* =====================================================================
+   KARTY (wiele paneli naraz) – każda ma własny stan i historię cofania
+   ===================================================================== */
+let tabs = [], activeTab = null, tabSeq = 1;
+const newTabRec = () => ({ id:'t' + Date.now().toString(36) + (tabSeq++), panel:DEFAULT_PANEL(), elements:[], nextId:1, hist:[], hi:-1, zoom:null, sx:0, sy:0 });
+function stashTab() {
+  const t = tabs.find(x => x.id === activeTab); if (!t) return;
+  Object.assign(t, { panel, elements, nextId, hist, hi, zoom:ui.zoom, sx:area.scrollLeft, sy:area.scrollTop });
+}
+function applyTab(t) { panel = t.panel; elements = t.elements; nextId = t.nextId; hist = t.hist; hi = t.hi; selIds = []; drag = null; ui.region = null; }
+function activate(t) {
+  if (ui.crop) endCrop(false);
+  activeTab = t.id; applyTab(t);
+  if (!hist.length) commit();
+  refresh();
+  if (t.zoom) { setZoom(t.zoom); area.scrollLeft = t.sx; area.scrollTop = t.sy; drawRulers(); } else fitZoom();
+  autosave();
+}
+function switchTab(id) { const t = tabs.find(x => x.id === id); if (!t || id === activeTab) return; stashTab(); activate(t); }
+function newTab() {
+  stashTab(); const t = newTabRec(); t.panel.title = 'Panel ' + (tabs.length + 1);
+  tabs.push(t); activate(t); return t;
+}
+function closeTab(id, force) {
+  const i = tabs.findIndex(x => x.id === id); if (i < 0) return;
+  const t = tabs[i], cur = id === activeTab;
+  if (!force && (cur ? elements : t.elements).length && !confirm(`Zamknąć kartę „${cur ? panel.title : t.panel.title}”? Jej zawartość zostanie utracona.`)) return;
+  if (tabs.length === 1) { Object.assign(t, { panel:DEFAULT_PANEL(), elements:[], nextId:1, hist:[], hi:-1, zoom:null }); activate(t); return; }
+  tabs.splice(i, 1);
+  if (cur) activate(tabs[i] || tabs[i - 1]); else { renderTabs(); autosave(); }
+}
+function renderTabs() {
+  const bar = $('#tabbar'); if (!bar) return;
+  bar.innerHTML = tabs.map(t => {
+    const on = t.id === activeTab, title = on ? panel.title : t.panel.title;
+    return `<div class="group flex h-7 max-w-[200px] shrink-0 cursor-pointer items-center gap-1.5 rounded-t-md border border-b-0 pl-2.5 pr-1 text-[11px] ${on ? 'border-ink-600 bg-ink-850 font-medium text-ink-50' : 'border-transparent text-ink-400 hover:bg-ink-900 hover:text-ink-200'}" data-tab="${t.id}" title="${esc(title)} – dwuklik: zmień nazwę, środkowy przycisk: zamknij">` +
+      `${ic('file', 'w-3.5 h-3.5')}<span class="truncate">${esc(title || 'Bez nazwy')}</span>` +
+      `<button class="ib !h-5 !w-5 ${on ? '' : 'opacity-0 group-hover:opacity-100'}" data-tabclose="${t.id}" title="Zamknij kartę">${ic('x', 'w-3 h-3')}</button></div>`;
+  }).join('') + `<button class="ib mb-0.5 ml-1 shrink-0" data-tabnew title="Nowa karta (pusty panel)">${ic('plus', 'w-4 h-4')}</button>`;
+}
+$('#tabbar').addEventListener('click', e => {
+  const c = e.target.closest('[data-tabclose]'); if (c) { closeTab(c.dataset.tabclose); return; }
+  if (e.target.closest('[data-tabnew]')) { newTab(); return; }
+  const t = e.target.closest('[data-tab]'); if (t) switchTab(t.dataset.tab);
+});
+$('#tabbar').addEventListener('auxclick', e => { const t = e.target.closest('[data-tab]'); if (e.button === 1 && t) { e.preventDefault(); closeTab(t.dataset.tab); } });
+$('#tabbar').addEventListener('mousedown', e => { if (e.button === 1) e.preventDefault(); });
+$('#tabbar').addEventListener('dblclick', e => {
+  const t = e.target.closest('[data-tab]'); if (!t || e.target.closest('button')) return;
+  if (t.dataset.tab !== activeTab) switchTab(t.dataset.tab);
+  const n = prompt('Nazwa panelu:', panel.title); if (n && n.trim()) { panel.title = n.trim(); commit(); renderBoard(); renderInspector(); }
+});
+// import / otwarcie pliku w osobnej karcie (gdy bieżąca jest pusta, używa jej)
+function importInto(raw, newT) {
+  if (!newT || !elements.length) return importText(raw);
+  const prev = activeTab, t = newTab();
+  try { importText(raw); } catch (err) { closeTab(t.id, true); switchTab(prev); throw err; }
+}
+
+const undo = () => { if (hi > 0) restore(hi - 1); };
+const redo = () => { if (hi < hist.length - 1) restore(hi + 1); };
+
+let toastT;
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg;
+  t.classList.remove('opacity-0', 'translate-y-2'); clearTimeout(toastT);
+  toastT = setTimeout(() => t.classList.add('opacity-0', 'translate-y-2'), 2000);
+}
+

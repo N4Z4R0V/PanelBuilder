@@ -1,0 +1,6 @@
+gemini-svg*.svg
+Thumbs.db
+.DS_Store
+.claude/
+*.log
+

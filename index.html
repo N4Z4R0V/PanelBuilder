@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="pl" class="h-full">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PanelBuilder – Wizualny kreator paneli web</title>
+<link rel="icon" type="image/svg+xml" href="">
+
+<!-- Tailwind CSS: lokalna kopia (tailwind.js obok pliku – działa offline), a gdy jej brak – CDN -->
+<script src="tailwind.js"></script>
+<script>if (typeof tailwind === 'undefined') document.write('<script src="https://cdn.tailwindcss.com"><\/script>');</script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          ink: Object.fromEntries([950,900,850,800,700,600,500,400,300,200,100,50].map(k => [k, `rgb(var(--ink-${k}) / <alpha-value>)`])),
+          brand: { DEFAULT:'#3b82f6', hover:'#2563eb' }
+        },
+        fontFamily: { sans: ['Inter','Segoe UI','system-ui','sans-serif'] }
+      }
+    }
+  };
+</script>
+
+<style type="text/tailwindcss">
+  @layer base {
+    :root { --ink-950:18 18 20; --ink-900:24 24 27; --ink-850:30 30 34; --ink-800:38 38 43; --ink-700:52 52 59; --ink-600:69 69 78; --ink-500:107 107 118; --ink-400:154 154 165; --ink-300:196 196 204; --ink-200:228 228 232; --ink-100:244 244 246; --ink-50:255 255 255;
+      --area-bg:#121214; --area-dot:#26262b; --board-shadow:0 20px 60px rgba(0,0,0,.55); }
+    html.theme-light { --ink-950:255 255 255; --ink-900:248 250 252; --ink-850:241 245 249; --ink-800:241 245 249; --ink-700:226 232 240; --ink-600:203 213 225; --ink-500:148 163 184; --ink-400:100 116 139; --ink-300:71 85 105; --ink-200:51 65 85; --ink-100:15 23 42; --ink-50:15 23 42;
+      --area-bg:#e2e8f0; --area-dot:#cbd5e1; --board-shadow:0 1px 3px rgba(15,23,42,.18), 0 10px 30px rgba(15,23,42,.14); }
+    body { color-scheme: dark; }
+    html.theme-light body { color-scheme: light; }
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-thumb { background: rgb(var(--ink-700)); border-radius: 8px; border: 2px solid transparent; background-clip: content-box; }
+    ::-webkit-scrollbar-thumb:hover { background: rgb(var(--ink-600)); background-clip: content-box; border: 2px solid transparent; }
+    ::-webkit-scrollbar-corner { background: transparent; }
+    summary::-webkit-details-marker { display: none; }
+  }
+
+  @layer components {
+    /* Przyciski */
+    .btn { @apply inline-flex items-center justify-center gap-1.5 h-8 px-3 rounded-md border border-ink-600 bg-ink-800 text-xs font-medium text-ink-200 whitespace-nowrap transition-colors hover:bg-ink-700 hover:border-ink-500 disabled:opacity-40 disabled:pointer-events-none; }
+    .btn-sq { @apply w-8 !px-0; }
+    .btn-on { @apply !bg-brand/20 !border-brand !text-white; }
+    .btn-primary { @apply !bg-brand !border-brand !text-white hover:!bg-brand-hover; }
+    .btn-danger { @apply !text-red-400 hover:!bg-red-950/60 hover:!border-red-800; }
+    .ib { @apply inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-ink-400 transition-colors hover:bg-ink-700 hover:text-ink-50; }
+    .ib.on { @apply bg-brand text-white hover:bg-brand-hover; }
+    .sep { @apply w-px h-5 shrink-0 bg-ink-700; }
+
+    /* Pola formularzy */
+    .fld { @apply flex flex-col gap-1 min-w-0; }
+    .lbl { @apply text-[11px] text-ink-400; }
+    .field { @apply w-full h-8 rounded-md border border-ink-600 bg-ink-950 px-2 text-xs text-ink-100 outline-none transition-colors placeholder:text-ink-500 focus:border-brand focus:ring-1 focus:ring-brand/50; }
+    textarea.field { @apply h-auto py-1.5 resize-y leading-snug; }
+    .clr { @apply h-8 w-9 shrink-0 cursor-pointer rounded-md border border-ink-600 bg-ink-950 p-0.5; }
+    .chk { @apply flex items-center gap-2 text-xs text-ink-300 cursor-pointer; }
+    .chk input { @apply h-3.5 w-3.5 accent-blue-500; }
+    .seg { @apply flex overflow-hidden rounded-md border border-ink-600 bg-ink-950; }
+    .seg > button { @apply flex h-8 flex-1 items-center justify-center border-r border-ink-600 text-ink-400 transition-colors last:border-r-0 hover:bg-ink-700 hover:text-ink-50; }
+    .seg > button.on { @apply bg-brand text-white; }
+    .btn-sm { @apply h-7 px-2 text-[11px]; }
+    .ib-sm { @apply h-6 w-6; }
+
+    /* Sekcje inspektora */
+    .sec { @apply border-b border-ink-700; }
+    .sec > summary { @apply flex cursor-pointer list-none items-center justify-between px-3.5 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-ink-400 hover:text-ink-200; }
+    .sec > summary svg { @apply transition-transform; }
+    .sec[open] > summary svg { @apply rotate-180; }
+    .sec-body { @apply flex flex-col gap-2.5 px-3.5 pb-3.5 pt-0.5; }
+
+    /* Paleta / warstwy */
+    .tile { @apply flex cursor-grab flex-col items-center justify-center gap-1.5 rounded-lg border border-ink-700 bg-ink-800 py-3 text-[11px] text-ink-300 transition-colors hover:border-brand hover:bg-ink-700 hover:text-ink-50 active:cursor-grabbing; }
+    .group-title { @apply px-1 pb-1.5 pt-3 text-[10px] font-semibold uppercase tracking-wider text-ink-500 first:pt-0; }
+    .layer { @apply flex cursor-pointer items-center gap-2 rounded-md border border-transparent px-2 py-1.5 hover:bg-ink-800; }
+    .layer.is-sel { @apply border-brand/60 bg-brand/15; }
+    .layer.drop-above { box-shadow: 0 -2px 0 #3b82f6; }
+    .layer.drop-below { box-shadow: 0 2px 0 #3b82f6; }
+
+    /* Pasek narzędzi rysowania (styl Snagit) */
+    .tool { @apply flex min-w-[54px] shrink-0 flex-col items-center gap-0.5 rounded-md border-b-2 border-transparent px-2 py-1 text-[10px] text-ink-300 transition-colors hover:bg-ink-800 hover:text-ink-50; }
+    .tool.on { @apply border-brand bg-brand/15 text-blue-400; }
+    html:not(.theme-light) .tool.on { @apply text-blue-300; }
+    /* motyw jasny: wyraźne zaznaczenia (biały tekst na jasnoniebieskim tle był nieczytelny) */
+    html.theme-light .btn-on { background:#dbeafe !important; border-color:#2563eb !important; color:#1d4ed8 !important; font-weight:600; }
+    html.theme-light .tool.on { background:#dbeafe; border-color:#2563eb; color:#1d4ed8; }
+    html.theme-light .ib.on, html.theme-light .seg > button.on { background:#2563eb; color:#fff; }
+
+  }
+
+</style>
+<style>
+/* Style płótna i elementów edytora (inline – działa na każdym serwerze, także gdy .css ma zły typ MIME) */
+/* Płótno */
+#area { background-color:var(--area-bg); background-image: radial-gradient(var(--area-dot) 1px, transparent 1px); background-size: 20px 20px; }
+#board { position:relative; transform-origin:0 0; background:#fff; color-scheme:light; box-shadow:var(--board-shadow); }
+#board.grid::before { content:""; position:absolute; inset:0; pointer-events:none; z-index:0;
+  background-image: linear-gradient(to right, rgba(59,130,246,.09) 1px, transparent 1px), linear-gradient(to bottom, rgba(59,130,246,.09) 1px, transparent 1px);
+  background-size: var(--gs, 8px) var(--gs, 8px); }
+.lyr.drop-above { box-shadow: 0 -2px 0 #3b82f6; } .lyr.drop-below { box-shadow: 0 2px 0 #3b82f6; } .lyr.drop-into { outline: 2px solid #3b82f6; outline-offset: -2px; }
+#board.live { overflow:hidden; }
+#board.drop { outline: 2px solid #3b82f6; }
+.el { position:absolute; z-index:1; cursor:move; touch-action:none; }
+.el.locked { cursor:default; }
+#board:not(.live) .el:hover { outline: calc(1px * var(--iz)) dashed rgba(59,130,246,.85); }
+#board:not(.live) .el.sel { outline: calc(2px * var(--iz)) solid #3b82f6; }
+#board:not(.live) .ctl { pointer-events:none; }
+.tblh { position:absolute; pointer-events:auto; z-index:5; touch-action:none; }
+.tblh:hover, .tblh.on { background:rgba(59,130,246,.45); }
+#board:not(.live) .el * { user-select:none; }
+.hdl { --o: calc(-4.5px * var(--iz)); position:absolute; z-index:5; width:calc(9px * var(--iz)); height:calc(9px * var(--iz)); background:#fff; border:calc(1.5px * var(--iz)) solid #3b82f6; border-radius:50%; box-sizing:border-box; }
+.hdl[data-h=n],.hdl[data-h=s]{width:calc(18px * var(--iz));height:calc(7px * var(--iz));border-radius:calc(4px * var(--iz))}
+.hdl[data-h=e],.hdl[data-h=w]{width:calc(7px * var(--iz));height:calc(18px * var(--iz));border-radius:calc(4px * var(--iz))}
+.hdl[data-h=rot]{ left:calc(50% - 9px * var(--iz)); top:calc(-34px * var(--iz)); width:calc(18px * var(--iz)); height:calc(18px * var(--iz)); background:#2563eb url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 12a8 8 0 1 1-2.5-5.800M20 4v5h-5'/%3E%3C/svg%3E") center/70% no-repeat; border-color:#fff; cursor:grab; }
+.rot-stem { position:absolute; z-index:4; left:calc(50% - .5px * var(--iz)); top:calc(-16px * var(--iz)); width:calc(1px * var(--iz)); height:calc(16px * var(--iz)); background:#3b82f6; pointer-events:none; }
+.hdl[data-h=nw]{left:var(--o);top:var(--o);cursor:nwse-resize}
+.hdl[data-h=n]{top:calc(-3.5px * var(--iz));left:calc(50% - 9px * var(--iz));cursor:ns-resize}
+.hdl[data-h=ne]{right:var(--o);top:var(--o);cursor:nesw-resize}
+.hdl[data-h=e]{right:calc(-3.5px * var(--iz));top:calc(50% - 9px * var(--iz));cursor:ew-resize}
+.hdl[data-h=se]{right:var(--o);bottom:var(--o);cursor:nwse-resize}
+.hdl[data-h=s]{bottom:calc(-3.5px * var(--iz));left:calc(50% - 9px * var(--iz));cursor:ns-resize}
+.hdl[data-h=sw]{left:var(--o);bottom:var(--o);cursor:nesw-resize}
+.hdl[data-h=w]{left:calc(-3.5px * var(--iz));top:calc(50% - 9px * var(--iz));cursor:ew-resize}
+.gl { position:absolute; z-index:99; pointer-events:none; background:#f43f5e; }
+.gl.v { top:0; bottom:0; width:calc(1px * var(--iz)); }
+.gl.h { left:0; right:0; height:calc(1px * var(--iz)); }
+#marquee { position:absolute; display:none; z-index:40; pointer-events:none; border:1px solid #3b82f6; background:rgba(59,130,246,.12); }
+.ug { position:absolute; z-index:98; }
+.ug::before { content:""; position:absolute; background:#06b6d4; }
+.ug.v { top:-6000px; height:12000px; width:calc(9px * var(--iz)); margin-left:calc(-4.5px * var(--iz)); cursor:ew-resize; }
+.ug.v::before { left:50%; top:0; bottom:0; width:calc(1px * var(--iz)); }
+.ug.h { left:-6000px; width:12000px; height:calc(9px * var(--iz)); margin-top:calc(-4.5px * var(--iz)); cursor:ns-resize; }
+.ug.h::before { top:50%; left:0; right:0; height:calc(1px * var(--iz)); }
+.gl.lb { background:#f43f5e; color:#fff; font:600 calc(10px * var(--iz))/1 'Segoe UI',sans-serif; padding:calc(2px * var(--iz)) calc(4px * var(--iz)); border-radius:calc(3px * var(--iz)); transform:translate(-50%,-50%); white-space:nowrap; z-index:100; }
+.gl.lb.sz { background:#3b82f6; }
+#area.pan, #area.pan * { cursor:grab !important; }
+.el.outside { opacity:.6; }
+.rgn .ants { animation: ants .5s linear infinite; }
+@keyframes ants { to { stroke-dashoffset: -9; } }
+#board.drawing, #board.drawing .el { cursor:crosshair; }
+.ib:disabled{opacity:.3;pointer-events:none}
+#dropcross{position:fixed;display:none;width:36px;height:36px;margin:-18px 0 0 -18px;pointer-events:none;z-index:99999;}
+
+#board.drawing .el:hover { outline:none !important; }
+#board:not(.live) .el.sel.is-line { outline:none; }
+.hdl.pt { border-radius:50%; cursor:move; }
+.hdl.tail { background:#f59e0b; border-color:#fff; }
+.inline-edit { position:absolute; inset:0; z-index:60; width:100%; height:100%; box-sizing:border-box; border:2px solid #f59e0b; background:#fffbeb; color:#111; padding:2px 6px; outline:none; resize:none; }
+
+@media print {
+  html, body { margin:0; padding:0; overflow:hidden; }
+  .panel-container { break-inside:avoid; page-break-inside:avoid; }
+}
+
+</style>
+</head>
+
+<body class="flex h-full select-none flex-col overflow-hidden bg-ink-950 font-sans text-xs text-ink-200 antialiased">
+
+<!-- ===================== PASEK GÓRNY ===================== -->
+<header class="flex h-12 shrink-0 items-center gap-3 overflow-x-auto border-b border-ink-700 bg-ink-900 px-3">
+  <div class="flex shrink-0 items-center gap-2 pr-1">
+    <img src="" alt="" class="h-9 w-9 shrink-0" id="logo">
+    <span class="text-sm font-semibold text-ink-50">PanelBuilder</span>
+    <button class="btn btn-sq ml-1" id="btn-theme" title="Motyw: ciemny / jasny"></button>
+  </div>
+  <div class="sep"></div>
+
+  <div class="flex shrink-0 items-center gap-1">
+    <button class="btn btn-sq" id="btn-undo" title="Cofnij (Ctrl+Z)"></button>
+    <button class="btn btn-sq" id="btn-redo" title="Ponów (Ctrl+Y)"></button>
+  </div>
+  <div class="sep"></div>
+
+  <div class="flex shrink-0 items-center gap-1">
+    <button class="btn btn-on" id="btn-grid" title="Siatka i przyciąganie do siatki (Alt przy przeciąganiu = wyłącz)"></button>
+    <select id="grid-step" class="field !h-8 !w-[68px] cursor-pointer" title="Skok siatki w pikselach"></select>
+    <button class="btn btn-on" id="btn-guides" title="Linie wyrównania do innych elementów"></button>
+  </div>
+  <div class="sep"></div>
+
+  <div class="flex shrink-0 items-center gap-1">
+    <button class="btn btn-sq" id="zoom-out" title="Pomniejsz"></button>
+    <button class="btn w-14 tabular-nums" id="zoom-label" title="Zresetuj do 100%">100%</button>
+    <button class="btn btn-sq" id="zoom-in" title="Powiększ"></button>
+    <button class="btn btn-sq" id="zoom-fit" title="Dopasuj do okna"></button>
+  </div>
+
+  <div class="sep"></div>
+  <div class="flex shrink-0 items-center gap-1">
+    <button class="btn" id="btn-cb-copy" data-act="cbcopy" title="Kopiuj wszystko (ze zdjęciem i adnotacjami): zaznaczony obszar, zaznaczone elementy lub cały panel jako obraz. Opcja „Tylko zdjęcie” dotyczy wyłącznie paska zaznaczenia i Ctrl+C"></button>
+    <button class="btn" id="btn-cb-paste" data-act="cbpaste" title="Wstaw ze schowka: obraz lub skopiowane elementy (Ctrl+V)"></button>
+  </div>
+
+  <div class="flex-1"></div>
+
+  <div class="flex shrink-0 items-center gap-1.5">
+    <button class="btn" id="btn-new" title="Nowy – karta z pustym panelem"></button>
+    <button class="btn" id="btn-example" title="Szablony – przykłady i własne szablony"></button>
+    <div class="sep mx-1"></div>
+    <input type="file" id="file-loader" accept=".html,.htm,.json" class="hidden">
+    <input type="file" id="img-loader" accept="image/*" multiple class="hidden">
+    <button class="btn" id="btn-load" title="Wczytaj plik .html lub .json"></button>
+    <button class="btn" id="btn-save" title="Zapisz panel jako HTML, JSON, PNG, SVG lub PDF"></button>
+    <div class="sep mx-1"></div>
+    <button class="btn" id="btn-preview" title="Przetestuj panel bez ramek edycji (Esc = powrót)"></button>
+  </div>
+</header>
+
+<!-- ===================== OBSZAR ROBOCZY ===================== -->
+<div class="flex min-h-0 flex-1">
+
+  <!-- LEWY PANEL -->
+  <aside id="left" class="flex w-60 shrink-0 flex-col border-r border-ink-700 bg-ink-900">
+    <div class="flex border-b border-ink-700">
+      <button data-act="ltab:add" id="tab-add" class="flex-1 border-b-2 py-2.5 text-[11px] font-semibold uppercase tracking-wider">Dodaj</button>
+      <button data-act="ltab:layers" id="tab-layers" class="flex-1 border-b-2 py-2.5 text-[11px] font-semibold uppercase tracking-wider">Warstwy <span id="layers-count" class="ml-0.5 rounded bg-ink-700 px-1 text-ink-300">0</span></button>
+    </div>
+    <div id="pane-add" class="min-h-0 flex-1 overflow-y-auto">
+      <div id="palette" class="p-3"></div>
+    </div>
+    <div id="pane-layers" class="hidden min-h-0 flex-1 overflow-y-auto">
+      <p class="border-b border-ink-700 bg-ink-850 px-3 py-2 text-[11px] text-ink-400">Góra listy = wierzch. Przeciągnij, aby zmienić kolejność.</p>
+      <div id="layers-list" class="flex flex-col gap-0.5 p-2"></div>
+    </div>
+  </aside>
+
+  <!-- PŁÓTNO -->
+  <main class="flex min-w-0 flex-1 flex-col">
+    <div id="toolbar" class="flex h-14 shrink-0 items-center gap-0.5 overflow-x-auto border-b border-ink-700 bg-ink-900 px-2"></div>
+    <div id="tabbar" class="flex h-9 shrink-0 items-end gap-0.5 overflow-x-auto border-b border-ink-700 bg-ink-950 px-2 pt-1.5"></div>
+    <div class="flex min-h-0 flex-1 flex-col">
+    <div class="flex h-5 shrink-0 border-b border-ink-700 bg-ink-850"><div class="h-5 w-5 shrink-0 border-r border-ink-700"></div><canvas id="ruler-h" width="1" height="1" class="block h-5 min-w-0 flex-1 cursor-s-resize" title="Linijka (px). Przeciągnij w dół, aby dodać poziomą prowadnicę"></canvas></div>
+    <div class="flex min-h-0 flex-1"><canvas id="ruler-v" width="1" height="1" class="block w-5 shrink-0 cursor-e-resize border-r border-ink-700" title="Linijka (px). Przeciągnij w prawo, aby dodać pionową prowadnicę"></canvas>
+    <div id="area" class="relative min-h-0 min-w-0 flex-1 overflow-auto">
+      <div class="flex min-h-full min-w-full pt-[38px] pb-[38px] px-[38px]" id="area-inner">
+        <div class="m-auto flex flex-col items-start gap-2">
+          <div class="flex items-center gap-2 text-[11px] text-ink-400" id="canvas-title"></div>
+          <div id="stage" class="relative shrink-0">
+            <div id="board" class="grid"></div>
+            <div id="marquee"></div>
+            <div id="empty-hint" class="pointer-events-none absolute inset-0 hidden items-center justify-center">
+              <div class="rounded-xl border border-dashed border-slate-300 bg-white/80 px-6 py-5 text-center text-slate-500">
+                <div class="mb-1 text-sm font-medium text-slate-700">Pusty panel</div>
+                Przeciągnij element z lewej strony,<br>wklej zrzut ekranu (Ctrl+V) lub wstaw zdjęcie.
+              </div>
+            </div>
+            <div id="rbar" class="absolute z-50 hidden items-center gap-1 whitespace-nowrap rounded-lg border border-ink-600 bg-ink-900 p-1 shadow-2xl"></div>
+            <div id="ftb" class="absolute z-50 hidden items-center gap-0.5 whitespace-nowrap rounded-lg border border-ink-600 bg-ink-900 p-1 shadow-2xl"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    </div></div>
+    <footer class="flex h-7 shrink-0 items-center justify-between gap-4 border-t border-ink-700 bg-ink-900 px-3 text-[11px] text-ink-400">
+      <span id="status" class="truncate"></span><span id="coords" class="shrink-0 tabular-nums text-ink-500"></span>
+      <span class="hidden truncate md:inline">Narzędzia: V A L R O H T C N P B M S · 2× klik – edycja · Shift – 45° / kwadrat / wielokrotne zaznaczenie · Ctrl+V – wklej zrzut · Alt – bez przyciągania</span>
+    </footer>
+  </main>
+
+  <!-- PRAWY PANEL (INSPEKTOR) -->
+  <aside id="inspector" class="w-72 shrink-0 overflow-y-auto border-l border-ink-700 bg-ink-900"></aside>
+</div>
+
+<div id="toast" class="pointer-events-none fixed bottom-10 left-1/2 z-[200] -translate-x-1/2 translate-y-2 rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-white opacity-0 shadow-lg transition-all"></div>
+
+<script src="js/core/registry.js"></script>
+<script src="js/core/utils.js"></script>
+<script src="js/core/assets.js"></script>
+<script src="js/core/state.js"></script>
+<script src="js/core/render.js"></script>
+<script src="js/widgets/basic.js"></script>
+<script src="js/widgets/calendar.js"></script>
+<script src="js/widgets/table.js"></script>
+<script src="js/widgets/web.js"></script>
+<script src="js/widgets/annotations.js"></script>
+<script src="js/widgets/formula.js"></script>
+<script src="js/widgets/chart.js"></script>
+<script src="js/widgets/extra.js"></script>
+<script src="js/ui/inspector.js"></script>
+<script src="js/ui/layers.js"></script>
+<script src="js/ui/colorpicker.js"></script>
+<script src="js/ui/actions.js"></script>
+<script src="js/ui/toolbar.js"></script>
+<script src="js/ui/topbar.js"></script>
+<script src="js/tools/interact.js"></script>
+<script src="js/tools/draw.js"></script>
+<script src="js/tools/canvas-nav.js"></script>
+<script src="js/tools/region.js"></script>
+<script src="js/io/export-import.js"></script>
+<script src="examples/manifest.js"></script>
+<script src="js/io/templates.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
