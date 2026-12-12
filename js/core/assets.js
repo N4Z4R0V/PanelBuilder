@@ -206,6 +206,8 @@ ICON.search = '<circle cx="11" cy="11" r="6.500"/><path d="m16 16 4.500 4.500"/>
 ICON.colorpick = '<path d="M12 3a9 9 0 1 0 0 18c1.500 0 2-1 1.500-2.200-.6-1.300.2-2.800 1.800-2.800H18a3 3 0 0 0 3-3C21 6.500 17 3 12 3z"/><circle cx="7.500" cy="11" r="1"/><circle cx="10" cy="7.500" r="1"/><circle cx="14.500" cy="7.500" r="1"/>';
 ICON.range = '<path d="M3 12h18"/><circle cx="8" cy="12" r="2.500" fill="currentColor"/><circle cx="16" cy="12" r="2.500" fill="currentColor"/>';
 ICON.steps = '<circle cx="5" cy="12" r="2.500"/><circle cx="12" cy="12" r="2.500"/><circle cx="19" cy="12" r="2.500"/><path d="M7.500 12h2M14.500 12h2"/>';
+ICON.checklist = '<rect x="3.500" y="4" width="5" height="5" rx="1"/><path d="m4.500 6.500 1 1 2-2.200M12 6.500h8.500"/><rect x="3.500" y="14" width="5" height="5" rx="1"/><path d="M12 16.500h8.500"/>';
+ICON.radiogroup = '<circle cx="6" cy="7" r="2.800"/><circle cx="6" cy="7" r="1" fill="currentColor"/><path d="M12 7h8.500"/><circle cx="6" cy="17" r="2.800"/><path d="M12 17h8.500"/>';
 ICON.ring = '<circle cx="12" cy="12" r="8.500" opacity=".35"/><path d="M12 3.500a8.500 8.500 0 0 1 8.500 8.500"/>';
 ICON.link = '<path d="M10 14a4 4 0 0 0 5.700 0l3-3a4 4 0 0 0-5.700-5.700l-1 1"/><path d="M14 10a4 4 0 0 0-5.700 0l-3 3a4 4 0 0 0 5.700 5.700l1-1"/>';
 ICON.time = '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>';

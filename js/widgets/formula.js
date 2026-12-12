@@ -5,6 +5,8 @@
    pbFxLib trafia też do wyeksportowanego HTML (przez toString) – musi pozostać samodzielną funkcją globalną.
    Składnia: liczby, + - * / % ^, nawiasy, {id_elementu}, round(x[;n]) floor ceil abs sqrt min max sum avg count,
    w tabeli także B2, B2:B5. Dzielenie przez zero → „—”.
+   Warunki: if(w; a; b) and or not, porównania < > <= >= = <>; tekst: "..", & (łączenie), len upper lower trim concat left right contains text value,
+   {id$} = tekst z pola (np. {imie$}). Wynik tekstowy jest wyświetlany bez przedrostka/przyrostka.
    ===================================================================== */
 function pbFxLib() {
   var L = { hooks: [] };
@@ -29,26 +31,48 @@ function pbFxLib() {
         if (rm) { i += rm[0].length; t.push({ k: 'g', a: a, b: { c: colIdx(rm[1]), r: +rm[2] - 1 } }); } else t.push({ k: 'c', a: a });
         continue;
       }
+      if ((m = /^"([^"]*)"|^'([^']*)'/.exec(rest))) { t.push({ k: 's', v: m[1] != null ? m[1] : m[2] }); i += m[0].length; continue; }
+      if ((m = /^(<=|>=|<>|!=|==|<|>|=|&)/.exec(rest))) { t.push({ k: 'o', v: m[1] }); i += m[0].length; continue; }
       if ('+-*/%^(),;'.indexOf(ch) >= 0) { t.push({ k: 'o', v: ch === ';' ? ',' : ch }); i++; continue; }
       throw 0;
     }
     return t;
   }
   /* cx = { v(id), c(kol, wiersz), r(k1, w1, k2, w2) → tablica }; zwraca liczbę lub NaN */
-  L.eval = function (expr, cx) {
+  L.eval = function (expr, cx) { var r = L.evalAny(expr, cx); return typeof r === 'number' ? r : NaN; };
+  L.evalAny = function (expr, cx) {
     var t, p = 0, depth = 0; cx = cx || {};
     try { t = lex(String(expr == null ? '' : expr)); } catch (e) { return NaN; }
     function isO(v) { var x = t[p]; return !!x && x.k === 'o' && x.v === v; }
-    function sc(v) { if (Array.isArray(v)) { var s = 0; v.forEach(function (x) { s += x; }); return s; } return v; }
-    function ex() { var v = sc(tm()); while (isO('+') || isO('-')) { var o = t[p++].v, r = sc(tm()); v = o === '+' ? v + r : v - r; } return v; }
-    function tm() { var v = un(); while (isO('*') || isO('/') || isO('%')) { var o = t[p++].v, r = sc(un()); v = sc(v); v = o === '*' ? v * r : r === 0 ? NaN : o === '/' ? v / r : v % r; } return v; }
+    function N(v) { if (typeof v === 'string') { var q = v.replace(/[\s\u00a0]/g, '').replace(',', '.'); return q !== '' && isFinite(+q) ? +q : NaN; } return v; }
+    function S(v) { if (Array.isArray(v)) v = sc(v); return typeof v === 'number' ? String(Math.round(v * 1e12) / 1e12) : String(v); }
+    function sc(v) { if (Array.isArray(v)) { var s = 0; v.forEach(function (x) { s += N(x); }); return s; } return N(v); }
+    function T(x) { return typeof x === 'string' ? x !== '' : Array.isArray(x) ? sc(x) !== 0 : !!x && !isNaN(x); }
+    function ex() { var v = tm(); if (!(isO('+') || isO('-'))) return Array.isArray(v) ? sc(v) : v; v = sc(v); while (isO('+') || isO('-')) { var o = t[p++].v, r = sc(tm()); v = o === '+' ? v + r : v - r; } return v; }
+    function tm() { var v = un(); if (!(isO('*') || isO('/') || isO('%'))) return v; v = sc(v); while (isO('*') || isO('/') || isO('%')) { var o = t[p++].v, r = sc(un()); v = sc(v); v = o === '*' ? v * r : r === 0 ? NaN : o === '/' ? v / r : v % r; } return v; }
+    function cc() { var v = ex(); while (isO('&')) { p++; var r = ex(); v = S(v) + S(r); } return v; }
+    function cmp(a, o, b) {
+      var x, y; if (typeof a === 'number' && typeof b === 'number') { x = a; y = b; }
+      else { x = S(a).toLowerCase(); y = S(b).toLowerCase(); var nx = N(x), ny = N(y); if (!isNaN(nx) && !isNaN(ny)) { x = nx; y = ny; } }
+      switch (o) { case '<': return x < y; case '>': return x > y; case '<=': return x <= y; case '>=': return x >= y; case '=': case '==': return x === y; default: return x !== y; }
+    }
+    function cm() { var v = cc(); while (t[p] && t[p].k === 'o' && /^(<|>|<=|>=|=|==|!=|<>)$/.test(t[p].v)) { var o = t[p++].v, r = cc(); v = cmp(v, o, r) ? 1 : 0; } return v; }
     function un() { if (isO('-')) { p++; return -sc(un()); } if (isO('+')) { p++; return sc(un()); } return pw(); }
     function pw() { var b = pr(); if (isO('^')) { p++; return Math.pow(sc(b), sc(un())); } return b; }
     function fn(n, a) {
       var f = []; a.forEach(function (x) { if (Array.isArray(x)) f = f.concat(x); else f.push(x); });
       var rz = function (x) { return Math.round(x * 1e12) / 1e12; };
-      var sum = function () { var s = 0; f.forEach(function (x) { s += x; }); return s; };
+      var sum = function () { var s = 0; f.forEach(function (x) { s += N(x); }); return s; };
+      var S0 = function (i) { return a[i] === undefined ? '' : S(a[i]); }, n1 = function () { return Math.max(0, Math.round(sc(a[1]) || 0)); };
       switch (n) {
+        case 'if': { var rr = T(a[0]) ? (a.length > 1 ? a[1] : 0) : (a.length > 2 ? a[2] : 0); return Array.isArray(rr) ? sc(rr) : rr; }
+        case 'and': return a.every(T) ? 1 : 0; case 'or': return a.some(T) ? 1 : 0; case 'not': return T(a[0]) ? 0 : 1;
+        case 'len': return S0(0).length; case 'upper': return S0(0).toUpperCase(); case 'lower': return S0(0).toLowerCase(); case 'trim': return S0(0).replace(/^\s+|\s+$/g, '');
+        case 'concat': case 'join': return a.map(function (x, i) { return S0(i); }).join('');
+        case 'left': return S0(0).slice(0, n1()); case 'right': return n1() ? S0(0).slice(-n1()) : '';
+        case 'contains': return S0(0).toLowerCase().indexOf(S0(1).toLowerCase()) >= 0 ? 1 : 0;
+        case 'value': return N(S0(0));
+        case 'text': return L.fmt(sc(a[0]), a.length > 1 ? Math.max(0, Math.round(sc(a[1]) || 0)) : null, '', '', false);
         case 'round': var d = a.length > 1 ? Math.max(0, Math.min(10, Math.round(sc(a[1])))) : 0, k = Math.pow(10, d); return Math.round(sc(a[0]) * k) / k;
         case 'floor': return Math.floor(f[0]); case 'ceil': return Math.ceil(f[0]); case 'abs': return Math.abs(f[0]); case 'sqrt': return Math.sqrt(f[0]);
         case 'min': return f.length ? Math.min.apply(null, f) : 0; case 'max': return f.length ? Math.max.apply(null, f) : 0;
@@ -68,25 +92,27 @@ function pbFxLib() {
       if (++depth > 60) throw 0;
       var x = t[p++], v; if (!x) throw 0;
       if (x.k === 'n') v = x.v;
-      else if (x.k === 'v') v = cx.v ? cx.v(x.v) : 0;
+      else if (x.k === 's') v = x.v;
+      else if (x.k === 'v') v = /\$$/.test(x.v) ? (cx.t ? cx.t(x.v.slice(0, -1)) : '') : (cx.v ? cx.v(x.v) : 0);
       else if (x.k === 'c') v = cx.c ? cx.c(x.a.c, x.a.r) : 0;
       else if (x.k === 'g') v = cx.r ? cx.r(x.a.c, x.a.r, x.b.c, x.b.r) : [];
       else if (x.k === 'f') {
         p++; var a = [];
         if (!isO(')')) for (;;) {
           var q = t[p], q2 = t[p + 1];
-          if (q && q.k === 'g' && q2 && q2.k === 'o' && (q2.v === ',' || q2.v === ')')) { p++; a.push(cx.r ? cx.r(q.a.c, q.a.r, q.b.c, q.b.r) : []); } else a.push(ex());
+          if (q && q.k === 'g' && q2 && q2.k === 'o' && (q2.v === ',' || q2.v === ')')) { p++; a.push(cx.r ? cx.r(q.a.c, q.a.r, q.b.c, q.b.r) : []); } else a.push(cm());
           if (isO(',')) { p++; continue; } break;
         }
         if (!isO(')')) throw 0; p++; v = fn(x.v, a);
-      } else if (x.k === 'o' && x.v === '(') { v = ex(); if (!isO(')')) throw 0; p++; }
+      } else if (x.k === 'o' && x.v === '(') { v = cm(); if (!isO(')')) throw 0; p++; }
       else throw 0;
       depth--; return v;
     }
-    try { var r = sc(ex()); if (p < t.length) return NaN; return typeof r === 'number' && isFinite(r) ? r : NaN; } catch (e) { return NaN; }
+    try { var r = cm(); if (Array.isArray(r)) r = sc(r); if (p < t.length) return NaN; if (typeof r === 'string') return r; return typeof r === 'number' && isFinite(r) ? r : NaN; } catch (e) { return NaN; }
   };
   L.num = num;
   L.fmt = function (v, prec, pre, suf, grp) {
+    if (typeof v === 'string') return v;
     if (typeof v !== 'number' || !isFinite(v)) return '—';
     var o = { useGrouping: !!grp };
     if (prec == null || prec === '') { o.minimumFractionDigits = 0; o.maximumFractionDigits = 2; }
@@ -131,9 +157,15 @@ function pbFxLib() {
       return L.read(m[id]);
     };
     L.val = val;
+    var txt = function (id) {
+      var n = m[id]; if (!n) return '';
+      if (n.type === 'checkbox' || n.type === 'radio') return n.checked ? 'tak' : 'nie';
+      if (n.options && n.selectedIndex >= 0) return n.options[n.selectedIndex].text;
+      return String(n.value !== undefined && n.value !== '' ? n.value : n.textContent || '');
+    };
     var fs = document.querySelectorAll('[data-pbf]');
     for (var pass = 0; pass <= Math.min(fs.length, 8); pass++) Array.prototype.forEach.call(fs, function (f) {
-      var v = L.eval(f.getAttribute('data-pbf'), { v: val });
+      var v = L.evalAny(f.getAttribute('data-pbf'), { v: val, t: txt });
       f.setAttribute('data-pbv', isFinite(v) ? v : '');
       f.textContent = L.fmt(v, f.getAttribute('data-prec'), f.getAttribute('data-pre'), f.getAttribute('data-suf'), f.getAttribute('data-grp') === '1');
     });
@@ -159,31 +191,42 @@ function fxModelVal(id, depth = 0) {
   if (!e || depth > 6) return 0;
   switch (e.type) {
     case 'range': return exRangeVals(e)[hi ? 1 : 0];
+    case 'checklist': case 'radiogroup': return exGroupVal(e);
     case 'steps': { const n = String(e.label || '').split(/[,;\n]/).filter(s => s.trim()).length || 1; return clamp(Math.round(+e.value || 1), 1, n); }
     case 'checkbox': case 'radio': case 'switch': return e.checked ? 1 : 0;
     case 'slider': case 'progress': case 'ring': case 'rating': return +e.value || 0;
     case 'input': case 'textarea': return PBFX.num(e.label);
     case 'select': return PBFX.num(fxOptions(e.label)[0].v);
-    case 'formula': return fxEval(e, depth + 1);
+    case 'formula': { const v = fxEval(e, depth + 1); return typeof v === 'number' ? v : PBFX.num(v); }
     case 'kpi': { const v = PBFX.eval(e.kpiValue, { v: i => fxModelVal(i, depth + 1) }); return isFinite(v) ? v : 0; }
   }
   return 0;
 }
 const fxOptions = label => String(label || 'Opcja 1').split(',').map(s => { s = s.trim(); const m = /^(.*?)\s*=\s*(-?[\d.,]+)$/.exec(s); return m ? { t: m[1], v: m[2] } : { t: s, v: s }; });
-const fxEval = (e, depth = 0) => PBFX.eval(e.formula, { v: id => fxModelVal(id, depth) });
+const fxModelText = id => {
+  const e = elements.find(x => x.aiId === id); if (!e) return '';
+  switch (e.type) {
+    case 'checkbox': case 'radio': case 'switch': return e.checked ? 'tak' : 'nie';
+    case 'input': case 'textarea': return String(e.label == null ? '' : e.label);
+    case 'select': return fxOptions(e.label)[0].t;
+  }
+  return String(fxModelVal(id));
+};
+const fxEval = (e, depth = 0) => PBFX.evalAny(e.formula, { v: id => fxModelVal(id, depth), t: fxModelText });
 const fxFormat = (e, v) => PBFX.fmt(v, e.precision, e.prefix, e.suffix, e.group !== false);
 /* czy eksport potrzebuje skryptu przeliczającego */
 const fxNeeded = () => elements.some(e => !isHid(e) && inPanel(e) && (e.type === 'formula' || e.type === 'chart' || e.type === 'kpi' || (e.type === 'table' && tblRows(e).some(r => r.some(x => /^\s*=/.test(x))))));
 const fxScript = () => `<script>\n${pbChartSvg}\n${pbChartItems}\n${pbKpiCalc}\n${pbVizHook}\nvar PBFX = (${pbFxLib})();\nPBFX.hooks.push(pbVizHook);\nPBFX.start();\n<\/script>\n`;
 
 /* elementy, które można zliczać – chipy w inspektorze */
-const FX_TYPES = ['input', 'slider', 'select', 'checkbox', 'radio', 'switch', 'progress', 'rating', 'ring', 'range', 'steps', 'formula', 'kpi'];
+const FX_TYPES = ['input', 'slider', 'select', 'checkbox', 'radio', 'switch', 'progress', 'rating', 'ring', 'range', 'steps', 'checklist', 'radiogroup', 'formula', 'kpi'];
 function fxChips(self, forProp, ops = true) {
   const list = elements.filter(x => x !== self && FX_TYPES.includes(x.type) && x.aiId);
   const chip = 'rounded border border-ink-600 bg-ink-800 px-1.5 py-0.5 font-mono text-[10px] text-ink-100 hover:bg-ink-700';
   const btn = (txt, ins, title) => `<button type="button" data-fx="${esc(ins)}" data-fx-for="${forProp}" title="${esc(title || ins)}" class="${chip}">${esc(txt)}</button>`;
-  return `<div class="fld"><span class="lbl">Wstaw element (kliknij, by dodać do wzoru)</span><div class="flex flex-wrap gap-1">${list.length ? list.map(x => btn(x.aiId, '{' + x.aiId + '}', `${TYPES[x.type].name}${x.type === 'range' ? ' (od)' : x.label ? ': ' + x.label : ''}`) + (x.type === 'range' ? btn(x.aiId + '_do', '{' + x.aiId + '_do}', 'Zakres (do)') : '')).join('') : '<span class="text-[10px] text-ink-500">Brak pól, suwaków i przełączników do zliczania – dodaj je na płótnie.</span>'}</div></div>` +
+  return `<div class="fld"><span class="lbl">Wstaw element (kliknij, by dodać do wzoru)</span><div class="flex flex-wrap gap-1">${list.length ? list.map(x => btn(x.aiId, '{' + x.aiId + '}', `${TYPES[x.type].name}${x.type === 'range' ? ' (od)' : x.label ? ': ' + x.label : ''}`) + (x.type === 'range' ? btn(x.aiId + '_do', '{' + x.aiId + '_do}', 'Zakres (do)') : '') + (['input', 'textarea', 'select'].includes(x.type) ? btn(x.aiId + '$', '{' + x.aiId + '$}', 'Tekst z pola (do funkcji tekstowych i warunków)') : '')).join('') : '<span class="text-[10px] text-ink-500">Brak pól, suwaków i przełączników do zliczania – dodaj je na płótnie.</span>'}</div></div>` +
     (ops ? `<div class="flex flex-wrap gap-1">${['+', '-', '*', '/', '(', ')'].map(o => btn(o, ' ' + o + ' ')).join('')}${['round(', 'min(', 'max(', 'sum(', 'avg('].map(o => btn(o, o)).join('')}</div>
+      <details class="rounded border border-ink-700 px-2 py-1"><summary class="cursor-pointer text-[11px] text-ink-300">Warunki i tekst</summary><div class="mt-1.5 flex flex-wrap gap-1">${[['if(', 'if(warunek; gdy_prawda; gdy_fałsz)'], ['and(', 'and(a; b) – oba prawdziwe'], ['or(', 'or(a; b) – któryś prawdziwy'], ['not(', 'not(a)'], ['>', 'większe'], ['<', 'mniejsze'], ['>=', 'większe lub równe'], ['<=', 'mniejsze lub równe'], ['=', 'równe'], ['<>', 'różne'], ['&', 'łączenie tekstów'], ['""', 'tekst w cudzysłowie'], ['len(', 'długość tekstu'], ['upper(', 'WIELKIE litery'], ['lower(', 'małe litery'], ['trim(', 'bez spacji z brzegów'], ['concat(', 'połącz teksty'], ['left(', 'left(tekst; n)'], ['right(', 'right(tekst; n)'], ['contains(', 'contains(tekst; fragment)'], ['text(', 'text(liczba; miejsca)'], ['value(', 'tekst na liczbę']].map(([o, ti]) => btn(o, o === '>' || o === '<' || o === '>=' || o === '<=' || o === '=' || o === '<>' || o === '&' ? ' ' + o + ' ' : o === '""' ? '""' : o, ti)).join('')}</div></details>
       <details class="rounded border border-ink-700 px-2 py-1"><summary class="cursor-pointer text-[11px] text-ink-300">Trygonometria i stałe</summary><div class="mt-1.5 flex flex-wrap gap-1">${['sin(', 'cos(', 'tan(', 'asin(', 'acos(', 'atan(', 'sind(', 'cosd(', 'tand(', 'asind(', 'acosd(', 'atand(', 'rad(', 'deg(', 'ln(', 'log(', 'pi'].map(o => btn(o, o)).join('')}</div></details>` : '');
 }
 document.addEventListener('click', e => {

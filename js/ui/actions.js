@@ -96,6 +96,8 @@ document.addEventListener('click', e => {
     case 'set': els.forEach(x => { x[p] = v; if (x.type === 'table' && p === 'textAlign') { x.colAlign = tblRows(x)[0].map(() => v); x.cells = Object.fromEntries(Object.entries(x.cells || {}).map(([k, s]) => { const n = { ...s }; delete n.a; return [k, n]; })); } }); break;
     case 'align': alignSel(p); break;
     case 'dist': distribute(p); break;
+    case 'size': sameSize(p); break;
+    case 'grid': gridDup(); return;
     case 'z': zOrder(p); break;
     case 'lock': { const nv = !els[0].locked; els.forEach(x => x.locked = nv); break; }
     case 'lockid': { const x = byId(p); x.locked = !x.locked; break; }

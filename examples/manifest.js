@@ -128,13 +128,120 @@
     txt('note', 40, 800, 714, 60, 'Uwaga: wnioski urlopowe należy składać z co najmniej 14-dniowym wyprzedzeniem. Zastępstwa uzgadnia kierownik działu.', { fontSize:11, textColor:'#94a3b8' })
   ];
 
+  /* ---------- 6. Formularz kontaktowy ---------- */
+  const contact = [
+    box('hdr', 0, 0, 560, 72, { bgColor:'#0f766e' }),
+    hd('title', 24, 12, 400, 32, 'Skontaktuj się z nami', { fontSize:22, textColor:'#ffffff' }),
+    txt('sub', 24, 44, 460, 20, 'Odpowiemy w ciągu jednego dnia roboczego', { fontSize:12, textColor:'#ccfbf1' }),
+    box('card', 16, 88, 528, 396, { bgColor:'#ffffff', borderWidth:1, borderColor:'#e2e8f0', radius:10, boxShadow:true }),
+    lab('l_name', 36, 102, 'Imię i nazwisko', 240),
+    E('input', 'name', 'Imię i nazwisko nadawcy', 36, 124, 238, 34, '', { placeholder:'Jan Kowalski' }),
+    lab('l_mail', 290, 102, 'E-mail', 240),
+    E('input', 'email', 'Adres e-mail do odpowiedzi', 290, 124, 238, 34, '', { placeholder:'jan@example.com', inputType:'email' }),
+    lab('l_topic', 36, 170, 'Temat', 240),
+    E('select', 'topic', 'Temat wiadomości', 36, 192, 238, 34, 'Pytanie o ofertę, Wsparcie techniczne, Współpraca, Inne'),
+    lab('l_phone', 290, 170, 'Telefon (opcjonalnie)', 240),
+    E('input', 'phone', 'Telefon', 290, 192, 238, 34, '', { placeholder:'+48 600 000 000', inputType:'tel' }),
+    lab('l_msg', 36, 238, 'Wiadomość', 490),
+    E('textarea', 'message', 'Treść wiadomości', 36, 260, 492, 120, '', { placeholder:'Opisz, w czym możemy pomóc…' }),
+    E('checkbox', 'consent', 'Zgoda na kontakt', 36, 394, 492, 28, 'Wyrażam zgodę na kontakt w sprawie mojego zapytania', { checked:false, fontSize:12 }),
+    E('button', 'send', 'Wyślij wiadomość', 36, 432, 150, 38, 'Wyślij wiadomość', { bgColor:'#0f766e' }),
+    txt('priv', 200, 440, 330, 24, 'Twoje dane wykorzystamy wyłącznie do odpowiedzi.', { fontSize:11, textColor:'#94a3b8' })
+  ];
+
+  /* ---------- 7. Ankieta satysfakcji ---------- */
+  const survey = [
+    box('hdr', 0, 0, 560, 64, { bgColor:'#7c3aed' }),
+    hd('title', 24, 14, 480, 34, 'Jak oceniasz naszą obsługę?', { fontSize:21, textColor:'#ffffff' }),
+    box('card', 16, 80, 528, 440, { bgColor:'#ffffff', borderWidth:1, borderColor:'#e2e8f0', radius:10, boxShadow:true }),
+    lab('l_rate', 36, 96, 'Ogólna ocena', 400),
+    E('rating', 'rate', 'Ocena ogólna 1–5', 36, 120, 200, 36, '', { value:4, max:5, accent:'#f59e0b' }),
+    E('formula', 'rate_v', 'Ocena liczbowa', 250, 122, 120, 32, '', { formula:'{rate}', precision:0, suffix:' / 5', fontSize:15, bgColor:'transparent', group:false }),
+    lab('l_how', 36, 172, 'Jak się o nas dowiedziałeś(-aś)?', 400),
+    E('radiogroup', 'source', 'Źródło informacji', 36, 196, 240, 92, '', { label:'Polecenie znajomych, Wyszukiwarka, Media społecznościowe', value:'1' }),
+    lab('l_like', 300, 172, 'Co Ci się podobało? (wiele odpowiedzi)', 230),
+    E('checklist', 'liked', 'Elementy, które się podobały', 300, 196, 230, 92, '', { label:'Szybkość, Cena, Jakość, Kontakt', value:'1,3' }),
+    lab('l_nps', 36, 304, 'Czy polecisz nas innym? (0–10)', 400),
+    E('slider', 'nps', 'Skala 0–10', 36, 328, 400, 24, '', { value:8, min:0, max:10 }),
+    E('formula', 'nps_v', 'Wartość skali', 450, 324, 70, 30, '', { formula:'{nps}', precision:0, suffix:'', fontSize:15, bgColor:'transparent', group:false, textAlign:'right' }),
+    E('formula', 'nps_t', 'Komentarz do oceny', 36, 364, 484, 30, '', { formula:'if({nps}>=9;"Dziękujemy – jesteś naszym ambasadorem!";if({nps}>=7;"Dziękujemy za dobrą ocenę.";"Przykro nam – napisz, co poprawić."))', fontSize:13, bgColor:'transparent', group:false, textColor:'#6d28d9' }),
+    lab('l_cmt', 36, 404, 'Uwagi', 400),
+    E('textarea', 'comment', 'Dodatkowe uwagi', 36, 426, 484, 56, '', { placeholder:'Twoja opinia…' }),
+    E('button', 'send', 'Wyślij ankietę', 36, 474, 150, 36, 'Wyślij ankietę', { bgColor:'#7c3aed' })
+  ];
+
+  /* ---------- 8. Cennik ---------- */
+  const tier = (key, x, name, price, feats, color, hot) => [
+    box('card_' + key, x, 84, 232, 340, { bgColor:'#ffffff', borderWidth:hot ? 2 : 1, borderColor:hot ? color : '#e2e8f0', radius:12, boxShadow:true }),
+    E('text', 'name_' + key, '', x + 20, 102, 192, 24, name, { fontSize:15, fontWeight:'700', textColor:color }),
+    E('text', 'price_' + key, '', x + 20, 130, 192, 44, price, { fontSize:32, fontWeight:'700', textColor:'#0f172a' }),
+    txt('per_' + key, x + 20, 176, 192, 20, 'za stanowisko / miesiąc', { fontSize:11, textColor:'#94a3b8' }),
+    E('divider', 'sep_' + key, '', x + 20, 204, 192, 10, '', { bgColor:'#e2e8f0', thickness:1, radius:0 }),
+    txt('feat_' + key, x + 20, 220, 192, 120, feats, { fontSize:13, textColor:'#334155', lineHeight:180 }),
+    E('button', 'btn_' + key, 'Wybierz plan ' + name, x + 20, 366, 192, 40, 'Wybierz ' + name, { bgColor:hot ? color : '#334155' })
+  ];
+  const pricing = [
+    hd('title', 24, 14, 640, 36, 'Wybierz plan dla swojego zespołu', { fontSize:24, textAlign:'center' }),
+    ...tier('a', 24, 'Basic', '29 zł', '✓ do 5 użytkowników\n✓ 10 GB miejsca\n✓ wsparcie e-mail', '#0ea5e9', false),
+    ...tier('b', 272, 'Pro', '79 zł', '✓ do 25 użytkowników\n✓ 100 GB miejsca\n✓ wsparcie priorytetowe', '#6366f1', true),
+    ...tier('c', 520, 'Business', '199 zł', '✓ bez limitu użytkowników\n✓ 1 TB miejsca\n✓ opiekun konta', '#0f766e', false),
+    E('badge', 'hot', 'Wyróżnienie planu', 346, 72, 84, 24, 'Polecany', { bgColor:'#6366f1', textColor:'#ffffff', radius:12 })
+  ];
+
+  /* ---------- 9. Karta produktu ---------- */
+  const product = [
+    box('card', 0, 0, 360, 470, { bgColor:'#ffffff', borderWidth:1, borderColor:'#e2e8f0', radius:14, boxShadow:true }),
+    E('image', 'photo', 'Zdjęcie produktu (wstaw własne)', 12, 12, 336, 190, '', { radius:10 }),
+    E('badge', 'tag', 'Etykieta promocji', 24, 24, 70, 24, '-20%', { bgColor:'#ef4444', textColor:'#ffffff', radius:12 }),
+    hd('name', 20, 216, 320, 30, 'Słuchawki bezprzewodowe', { fontSize:19 }),
+    E('rating', 'stars', 'Ocena produktu', 20, 250, 120, 22, '', { value:4, max:5, accent:'#f59e0b' }),
+    txt('reviews', 146, 251, 160, 20, '4,0 (128 opinii)', { fontSize:12, textColor:'#64748b' }),
+    lab('l_color', 20, 284, 'Kolor', 160),
+    E('radiogroup', 'color', 'Wariant kolorystyczny', 20, 306, 320, 28, '', { label:'Czarny, Biały, Niebieski', value:'1', horizontal:true, fontSize:13 }),
+    lab('l_qty', 20, 344, 'Ilość', 100),
+    E('input', 'qty', 'Liczba sztuk', 20, 366, 90, 34, '1', { inputType:'number' }),
+    E('formula', 'price', 'Cena do zapłaty', 130, 362, 210, 42, '', { formula:'{qty} * 239', suffix:' zł', fontSize:24, fontWeight:'700', textAlign:'right', bgColor:'transparent', textColor:'#0f172a' }),
+    E('button', 'buy', 'Dodaj do koszyka', 20, 418, 320, 40, 'Dodaj do koszyka', { bgColor:'#2563eb' })
+  ];
+
+  /* ---------- 10. Faktura / wycena A4 ---------- */
+  const irows = [['Lp.', 'Opis usługi', 'Ilość', 'Cena netto', 'Wartość netto'],
+    ['1', 'Projekt graficzny panelu', '1', '1 200,00', '=C2*D2'],
+    ['2', 'Wdrożenie i konfiguracja', '8', '150,00', '=C3*D3'],
+    ['3', 'Szkolenie zespołu', '2', '400,00', '=C4*D4'],
+    ['', 'Razem netto', '', '', '=SUM(E2:E4)']];
+  const invoice = [
+    box('top', 0, 0, 794, 10, { bgColor:'#0f172a' }),
+    hd('title', 40, 36, 400, 44, 'Faktura / wycena', { fontSize:32 }),
+    txt('nr', 40, 84, 300, 22, 'Nr dokumentu: 2026/12/001', { fontSize:13, textColor:'#64748b' }),
+    txt('date', 534, 44, 220, 22, 'Data wystawienia: 12.12.2026', { fontSize:13, textColor:'#64748b', textAlign:'right' }),
+    txt('due', 534, 68, 220, 22, 'Termin płatności: 26.12.2026', { fontSize:13, textColor:'#64748b', textAlign:'right' }),
+    box('seller', 40, 130, 340, 110, { bgColor:'#f8fafc', borderWidth:1, borderColor:'#e2e8f0', radius:8 }),
+    E('text', 'seller_t', '', 56, 142, 310, 92, 'Sprzedawca\nFirma Przykładowa Sp. z o.o.\nul. Główna 1, 00-001 Warszawa\nNIP 000-000-00-00', { fontSize:13, textColor:'#334155', lineHeight:160 }),
+    box('buyer', 414, 130, 340, 110, { bgColor:'#f8fafc', borderWidth:1, borderColor:'#e2e8f0', radius:8 }),
+    E('text', 'buyer_t', '', 430, 142, 310, 92, 'Nabywca\nKlient Testowy S.A.\nul. Polna 5, 60-001 Poznań\nNIP 111-111-11-11', { fontSize:13, textColor:'#334155', lineHeight:160 }),
+    E('table', 'items', 'Pozycje faktury; wartości liczone formułą', 40, 270, 714, 220, '', { rows:irows, colAlign:['center', 'left', 'center', 'right', 'right'], headBg:'#0f172a', striped:true, fontSize:13, cellPad:9, borderWidth:1 }),
+    lab('l_vat', 440, 520, 'Stawka VAT', 120),
+    E('select', 'vat', 'Stawka VAT; wartość = procent', 560, 514, 194, 34, '23%=23, 8%=8, 0%=0'),
+    E('formula', 'vat_v', 'Kwota VAT', 560, 560, 194, 30, '', { formula:'{net} * {vat} / 100', suffix:' zł', fontSize:14, textAlign:'right', bgColor:'transparent' }),
+    lab('l_vv', 440, 562, 'Kwota VAT', 120),
+    E('formula', 'net', 'Suma netto', 560, 600, 194, 30, '', { formula:'1200 + 8 * 150 + 2 * 400', suffix:' zł', fontSize:14, textAlign:'right', bgColor:'transparent' }),
+    lab('l_nn', 440, 602, 'Netto', 120),
+    E('kpi', 'gross', 'Do zapłaty brutto', 440, 650, 314, 90, 'Do zapłaty (brutto)', { kpiValue:'{net} + {vat_v}', trend:'', suffix:' zł', accent:'#0f172a' }),
+    txt('foot', 40, 1040, 714, 40, 'Dziękujemy za współpracę. Numer konta: 00 0000 0000 0000 0000 0000 0000', { fontSize:11, textColor:'#94a3b8' })
+  ];
   const P = (title, w, h, bg, ai) => ({ title, width:w, height:h, bgColor:bg, aiDescription:ai || '' });
   PB.examples = [
     { id:'booking', cat:'Formularze', name:'Rezerwacja wizyty', desc:'Formularz z kalendarzem, listą usług i przełącznikami powiadomień.', panel:P('Rezerwacja wizyty', 640, 440, '#f1f5f9', 'Formularz rezerwacji wizyty. Użytkownik podaje dane kontaktowe, wybiera usługę i priorytet, ustawia opcje powiadomień oraz termin w kalendarzu.'), elements:booking },
     { id:'cv', cat:'CV', name:'Nowoczesne CV A4', desc:'Jedna strona A4: pasek boczny z gradientem, awatar, umiejętności i doświadczenie.', panel:P('CV – Anna Nowak', 794, 1123, '#ffffff', 'Życiorys zawodowy w formacie A4.'), elements:cv },
     { id:'calc', cat:'Kalkulatory', name:'Kalkulator wyceny', desc:'Formuły powiązane z polami: ilość × plan, rabat, VAT i wykres podziału.', panel:P('Kalkulator wyceny', 640, 440, '#f8fafc', 'Kalkulator wyceny: liczy netto, VAT i kwotę brutto na podstawie liczby stanowisk, planu, rabatu i przełącznika VAT.'), elements:calc },
     { id:'dash', cat:'Dashboardy', name:'Dashboard sprzedażowy', desc:'Karty KPI i trzy wykresy sterowane suwakami i polem celu.', panel:P('Dashboard sprzedażowy', 760, 500, '#f1f5f9', 'Dashboard sprzedaży: suwaki kwartałów sterują kartami KPI i wykresami.'), elements:dash },
-    { id:'leave', cat:'Arkusze PDF', name:'Grafik urlopów A4', desc:'Dwa kalendarze i tabela z sumą liczoną formułą – gotowe do „PDF”.', panel:P('Grafik urlopów', 794, 1123, '#ffffff', 'Arkusz A4 z grafikiem urlopów zespołu.'), elements:plan }
+    { id:'leave', cat:'Arkusze PDF', name:'Grafik urlopów A4', desc:'Dwa kalendarze i tabela z sumą liczoną formułą – gotowe do „PDF”.', panel:P('Grafik urlopów', 794, 1123, '#ffffff', 'Arkusz A4 z grafikiem urlopów zespołu.'), elements:plan },
+    { id:'contact', cat:'Formularze', name:'Formularz kontaktowy', desc:'Dane nadawcy, temat, wiadomość, zgoda i przycisk wysyłki.', panel:P('Formularz kontaktowy', 560, 500, '#f1f5f9', 'Formularz kontaktowy z polami imienia, e-maila, tematu i wiadomości.'), elements:contact },
+    { id:'survey', cat:'Formularze', name:'Ankieta satysfakcji', desc:'Ocena gwiazdkami, grupa opcji, lista pól, skala 0–10 i komentarz zależny od wyniku.', panel:P('Ankieta satysfakcji', 560, 540, '#f5f3ff', 'Ankieta z oceną gwiazdkami, wyborem źródła i skalą polecenia.'), elements:survey },
+    { id:'pricing', cat:'Cenniki i produkty', name:'Cennik – trzy plany', desc:'Trzy karty planów z cechami i wyróżnionym planem Pro.', panel:P('Cennik', 768, 450, '#f8fafc', 'Cennik z trzema planami: Basic, Pro i Business.'), elements:pricing },
+    { id:'product', cat:'Cenniki i produkty', name:'Karta produktu', desc:'Zdjęcie, ocena, wybór wariantu, ilość i cena liczona na żywo.', panel:P('Karta produktu', 360, 470, '#f1f5f9', 'Karta produktu ze zdjęciem, oceną, wariantem i ceną zależną od ilości.'), elements:product },
+    { id:'invoice', cat:'Arkusze PDF', name:'Faktura / wycena A4', desc:'Dane stron, tabela pozycji z formułami, stawka VAT i kwota brutto – gotowe do „PDF”.', panel:P('Faktura / wycena', 794, 1123, '#ffffff', 'Arkusz A4: faktura lub wycena z tabelą pozycji i podsumowaniem.'), elements:invoice }
   ];
-  PB.exampleCats = ['Formularze', 'CV', 'Kalkulatory', 'Dashboardy', 'Arkusze PDF'];
+  PB.exampleCats = ['Formularze', 'Cenniki i produkty', 'CV', 'Kalkulatory', 'Dashboardy', 'Arkusze PDF'];
 })();

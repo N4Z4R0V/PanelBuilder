@@ -65,6 +65,8 @@ function renderInspector() {
   if (all(ANN)) { if (!all(['callout','step'])) content = ''; style = annStyle(els, e); }
   const more = [];
   if (multi) more.push(`<button class="btn" data-act="group" title="Ctrl+G – grupa zaznacza się razem (Alt + klik = pojedynczy element)">Grupuj</button>`);
+  if (multi) more.push(`<button class="btn" data-act="size:w" title="Szerokość jak pierwszy zaznaczony element">Ta sama szerokość</button><button class="btn" data-act="size:h" title="Wysokość jak pierwszy zaznaczony element">Ta sama wysokość</button>`);
+  more.push(`<button class="btn${multi ? '' : ' col-span-2'}" data-act="grid" title="Powiel zaznaczenie w siatce kolumny × wiersze">Powiel w siatce…</button>`);
   if (els.some(x => x.groupId)) more.push(`<button class="btn" data-act="ungroup" title="Ctrl+Shift+G">Rozgrupuj</button>`);
   if (els.length === 2 && els.every(linkable)) more.push(`<button class="btn" data-act="connect" title="Ctrl+L – strzałka podąża za elementami">Połącz strzałką</button>`);
   if (!multi && linkable(e)) more.push(`<button class="btn" data-act="addchild" title="Tab – nowy blok potomny połączony strzałką (Mind Map)">${ic('plus')} Potomek (Tab)</button>`);
@@ -307,6 +309,30 @@ function alignSel(kind) {
     if (kind === 'middle') e.y = Math.round(ref.y + (ref.h - e.h) / 2);
     if (kind === 'bottom') e.y = Math.max(0, ref.y + ref.h - e.h);
   });
+}
+/* ten sam rozmiar: wymiary pierwszego zaznaczonego elementu (which: w | h | wh) */
+function sameSize(which) {
+  const els = selected().filter(e => !isLock(e) && !isLine(e)); if (els.length < 2) return toast('Zaznacz min. 2 elementy (nie linie)');
+  const r = els[0];
+  els.slice(1).forEach(e => { if (which !== 'h') e.w = r.w; if (which !== 'w') e.h = r.h; });
+}
+/* powiel zaznaczone elementy w siatce kolumny × wiersze (odstęp 16 px) */
+function gridDup() {
+  const src = selected().filter(e => !isLock(e)); if (!src.length) return;
+  const v = prompt('Powiel w siatce – liczba kolumn x wierszy (np. 3x2):', '3x2'); if (v == null) return;
+  const m = /^\s*(\d{1,2})\s*[x×*,; ]\s*(\d{1,2})\s*$/i.exec(v); if (!m) return toast('Wpisz np. 3x2');
+  const cols = +m[1], rows = +m[2]; if (cols * rows < 2) return;
+  if (cols * rows * src.length > 400) return toast('Za dużo kopii (max 400 elementów)');
+  const b = bbox(src), gap = 16, all = [];
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    if (!r && !c) continue;
+    all.push(...cloneEls(src, { dx:c * (b.w + gap), dy:r * (b.h + gap) }));
+  }
+  elements.push(...all);
+  const w = Math.max(...elements.map(e => e.x + e.w)), h = Math.max(...elements.map(e => e.y + e.h));
+  if (w > panel.width) panel.width = clamp(Math.round(w + 16), 1, 3840);
+  if (h > panel.height) panel.height = clamp(Math.round(h + 16), 1, 3840);
+  commit(); setSel([...src.map(e => e.id), ...all.map(e => e.id)]); toast('Utworzono ' + all.length + ' kopii');
 }
 function distribute(axis) {
   const els = selected().filter(e => !isLock(e)); if (els.length < 3) return toast('Zaznacz min. 3 elementy');

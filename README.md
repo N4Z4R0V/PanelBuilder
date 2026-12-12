@@ -10,10 +10,11 @@ Wizualny kreator paneli HTML działający w całości w przeglądarce. Układasz
 
 ## Możliwości
 
-- **Elementy** pogrupowane w palecie: stemple, układ i okna, tekst i media, pola formularza (pole, lista, przełączniki, suwak, data, godzina, ocena, plik, hasło, szukaj, kolor, zakres), przyciski i status (przycisk, postęp, alert, plakietka, kroki, postęp kołowy), dane i obliczenia (tabela, formuła, wykres, KPI).
-- **Formuły** – wartości pól można łączyć w obliczenia, które przeliczają się na żywo także w wyeksportowanym pliku.
+- **Elementy** pogrupowane w palecie: stemple, układ i okna, tekst i media, pola formularza (pole, lista, przełączniki, lista pól, grupa opcji, suwak, data, godzina, ocena, plik, hasło, szukaj, kolor, zakres), przyciski i status (przycisk, postęp, alert, plakietka, kroki, postęp kołowy), dane i obliczenia (tabela, formuła, wykres, KPI).
+- **Formuły** – wartości pól można łączyć w obliczenia, które przeliczają się na żywo także w wyeksportowanym pliku. Obsługują warunki (`if`, `and`, `or`, `not`, porównania) i teksty (`&`, `len`, `upper`, `left`, `text`…), np. `if({ocena}>=4; "Dziękujemy!"; "Napisz, co poprawić")`.
 - **Narzędzia rysunkowe** – adnotacje, strzałki, pędzel, kadrowanie, zaznaczanie obszaru, rozmycie („Ukryj”), stemple.
 - **Warstwy** – kolejność warstw i elementów zmieniasz strzałkami.
+- **Układ** – wyrównanie, równe odstępy, grupowanie, ta sama szerokość / wysokość i powielanie w siatce.
 - **Linijki i prowadnice**, siatka, przyciąganie.
 - **Zakładki** i wiele paneli w jednym projekcie, galeria szablonów i presety.
 - **Wymiary panelu** od 1 do 3840 px (4K).
@@ -31,7 +32,7 @@ Dane (szablony, ustawienia, motyw) zapisują się w `localStorage` przeglądarki
 
 ## Przykłady i szablony
 
-Galeria szablonów (przycisk „Szablony” na górnym pasku) zawiera gotowe projekty: rezerwację wizyty, nowoczesne CV A4, kalkulator wyceny, dashboard sprzedażowy i grafik urlopów A4. Są zdefiniowane w `examples/manifest.js`.
+Galeria szablonów (przycisk „Szablony” na górnym pasku) zawiera gotowe projekty: rezerwację wizyty, formularz kontaktowy, ankietę satysfakcji, cennik, kartę produktu, nowoczesne CV A4, kalkulator wyceny, dashboard sprzedażowy, grafik urlopów A4 oraz fakturę / wycenę A4. Są zdefiniowane w `examples/manifest.js`.
 
 Własne szablony możesz dodać na dwa sposoby:
 - zapisać bieżący projekt do „Moich szablonów” w galerii (trafia do `localStorage`),

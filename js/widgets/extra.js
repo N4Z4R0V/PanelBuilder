@@ -116,6 +116,53 @@ PB.register('steps', {
   inspector: (e, F) => F.text('Nazwy kroków (po przecinku)', 'label', e.label) + F.num('Aktywny krok (nr)', 'value', e.value, { min:1, max:12 })
 });
 
+/* ---- Lista wyboru (pola zaznaczane) i grupa opcji (radio) ----
+   Opcje po przecinku; zapis „Nazwa=12” nadaje wartość używaną w formułach
+   (lista: suma wartości zaznaczonych, bez „=” każda opcja liczy się jako 1; grupa: wartość wybranej, bez „=” numer opcji). */
+const exOpts = (label, ph, byIdx) => {
+  const o = String(label == null ? '' : label).split(/[,;\n]/).map(s => s.trim()).filter(Boolean).slice(0, 24).map((s, i) => {
+    const m = /^(.*?)\s*=\s*(-?[\d.,]+)$/.exec(s);
+    return m ? { t: m[1], v: parseFloat(m[2].replace(',', '.')) || 0 } : { t: s, v: byIdx ? i + 1 : 1 };
+  });
+  return o.length ? o : [{ t: ph, v: 1 }];
+};
+const exSet = (value, n) => new Set(String(value == null ? '' : value).split(/[,;\s]+/).map(Number).filter(k => k >= 1 && k <= n));
+const exGroupVal = e => {
+  const radio = e.type === 'radiogroup', o = exOpts(e.label, 'Opcja', radio), sel = exSet(e.value, o.length);
+  if (radio) { const k = [...sel][0]; return k ? o[k - 1].v : 0; }
+  return o.reduce((a, x, i) => a + (sel.has(i + 1) ? x.v : 0), 0);
+};
+const exGroupInspector = (e, F, radio) =>
+  F.area('Opcje (po przecinku; „Nazwa=cena” nadaje wartość do formuł)', 'label', e.label, { rows:3 }) +
+  F.text(radio ? 'Wybrana na starcie (numer)' : 'Zaznaczone na starcie (numery po przecinku)', 'value', e.value) +
+  F.check('Opcje obok siebie', 'horizontal', e.horizontal);
+const exGroupRender = (el, c, radio) => {
+  const { attrs, common, T, ac, ti } = c;
+  const o = exOpts(el.label, 'Opcja', radio), sel = exSet(el.value, o.length), hz = !!el.horizontal, nm = esc(el.aiId || el.id);
+  const on = radio
+    ? ` onchange="var k=this.querySelectorAll('input'),i;for(i=0;i<k.length;i++)if(k[i].checked)this.setAttribute('data-value',k[i].getAttribute('data-v'))"`
+    : ` onchange="var s=0,k=this.querySelectorAll('input'),i;for(i=0;i<k.length;i++)if(k[i].checked)s+=+k[i].getAttribute('data-v');this.setAttribute('data-value',s)"`;
+  let s = '';
+  o.forEach((x, i) => {
+    const on1 = radio ? i + 1 === [...sel][0] : sel.has(i + 1);
+    s += `<label style="display:flex;align-items:center;gap:8px;cursor:pointer;"><input${ti} type="${radio ? 'radio' : 'checkbox'}" name="${nm}" data-v="${x.v}"${on1 ? ' checked' : ''} style="width:16px;height:16px;margin:0;flex:none;accent-color:${ac};"><span>${esc(x.t)}</span></label>`;
+  });
+  return `<div${attrs}${on} role="${radio ? 'radiogroup' : 'group'}" data-value="${exGroupVal(el)}" style="${common}${T}display:flex;flex-direction:${hz ? 'row;flex-wrap:wrap;align-items:center' : 'column;justify-content:center'};gap:${hz ? '6px 18px' : '6px'};">${s}</div>`;
+};
+PB.register('checklist', {
+  name:'Lista pól', pl:'Lista pól wyboru (zaznaczanie wielu opcji)', group:'Pola formularza',
+  caps:{ text:1, accent:1, editable:false, linkable:1 },
+  defaults: { w:200, h:92, label:'Opcja A, Opcja B, Opcja C', value:'1', accent:'#2563eb', fontSize:14 },
+  render: (el, c) => exGroupRender(el, c, false),
+  inspector: (e, F) => exGroupInspector(e, F, false)
+});
+PB.register('radiogroup', {
+  name:'Grupa opcji', pl:'Grupa opcji (wybór jednej z wielu)', group:'Pola formularza',
+  caps:{ text:1, accent:1, editable:false, linkable:1 },
+  defaults: { w:200, h:92, label:'Opcja A, Opcja B, Opcja C', value:'1', accent:'#2563eb', fontSize:14 },
+  render: (el, c) => exGroupRender(el, c, true),
+  inspector: (e, F) => exGroupInspector(e, F, true)
+});
 /* ---- Postęp kołowy ---- */
 PB.register('ring', {
   name:'Postęp kołowy', pl:'Okrągły wskaźnik postępu (procent w środku)', group:'Przyciski i status',
