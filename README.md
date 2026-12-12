@@ -46,4 +46,4 @@ W pliku z katalogu `js/widgets/` wywołaj `PB.register` z polami: `name`, `pl` (
 
 ## Licencja
 
-Brak określonej licencji – wszelkie prawa zastrzeżone, dopóki autor nie wskaże inaczej.
+[MIT](LICENSE)
