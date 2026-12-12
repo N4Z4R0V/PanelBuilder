@@ -1,0 +1,302 @@
+'use strict';
+/* =====================================================================
+   TABELA: dane i wymiary (tblRows, tblDims, tblSetDims, tblShift, tblOp), zaznaczanie komórek (tcRange, tcApply, tblCellAt),
+   uchwyty .tblh, edycja komórki na płótnie, wklejanie z Excela (\t\n), pasek formatowania komórek
+   ===================================================================== */
+/* tabela: dane jako prostokątna tablica tekstów (kopia, nigdy referencja do DEFAULTS) */
+function tblRows(el) {
+  const src = Array.isArray(el.rows) && el.rows.length ? el.rows : [['']];
+  const nc = Math.max(1, ...src.map(r => Array.isArray(r) ? r.length : 1));
+  return src.map(r => Array.from({ length:nc }, (_, c) => String((Array.isArray(r) ? r[c] : '') ?? '')));
+}
+/* wymiary kolumn i wierszy: wagi (colW / rowH) przeliczone na px tak, by sumowały się do w / h */
+function tblDims(x) {
+  const R = tblRows(x);
+  const norm = (arr, n, tot) => {
+    let a = Array.from({ length:n }, (_, i) => +(arr || [])[i] > 0 ? +arr[i] : 0);
+    const k = a.filter(v => v > 0), avg = k.length ? k.reduce((s, v) => s + v, 0) / k.length : 1;
+    a = a.map(v => v || avg); const s = a.reduce((p, v) => p + v, 0);
+    return a.map(v => v / s * tot);
+  };
+  return { cw:norm(x.colW, R[0].length, x.w), rh:norm(x.rowH, R.length, x.h) };
+}
+function tblSetDims(x, cw, rh) {
+  x.colW = cw.map(v => Math.round(v * 10) / 10); x.rowH = rh.map(v => Math.round(v * 10) / 10);
+  x.w = Math.max(40, Math.round(cw.reduce((s, v) => s + v, 0))); x.h = Math.max(20, Math.round(rh.reduce((s, v) => s + v, 0)));
+}
+/* style pojedynczych komórek (x.cells["wiersz,kolumna"]) przesuwają się razem z wierszami / kolumnami */
+function tblShift(x, axis, idx, delta) {
+  const out = {};
+  Object.entries(x.cells || {}).forEach(([k, v]) => {
+    let [r, c] = k.split(',').map(Number), n = axis === 'r' ? r : c;
+    if (delta > 0) { if (n >= idx) n++; } else { if (n === idx) return; if (n > idx) n--; }
+    if (axis === 'r') r = n; else c = n;
+    out[r + ',' + c] = v;
+  });
+  x.cells = out;
+}
+/* zaznaczone komórki tabeli (ui.tc) – tylko gdy ta tabela jest jedynym zaznaczonym elementem */
+function tcRange(el) {
+  const t = ui.tc; if (!t || ui.live || t.id !== el.id || selIds.length !== 1 || selIds[0] !== el.id) return null;
+  const R = tblRows(el), nr = R.length, nc = R[0].length, cl = (v, m) => Math.max(0, Math.min(m - 1, v));
+  return { r1:cl(Math.min(t.r1, t.r2), nr), r2:cl(Math.max(t.r1, t.r2), nr), c1:cl(Math.min(t.c1, t.c2), nc), c2:cl(Math.max(t.c1, t.c2), nc) };
+}
+function tcApply(x, fn) {
+  const rg = tcRange(x); if (!rg) return;
+  x.cells = { ...(x.cells || {}) };
+  for (let r = rg.r1; r <= rg.r2; r++) for (let c = rg.c1; c <= rg.c2; c++) {
+    const k = r + ',' + c, s = { ...(x.cells[k] || {}) }; fn(s);
+    if (Object.keys(s).length) x.cells[k] = s; else delete x.cells[k];
+  }
+}
+/* która komórka leży pod kursorem (z uwzględnieniem obrotu tabeli) */
+function tblCellAt(el, e) {
+  const p = toPanel(e), t = -(el.rot || 0) * Math.PI / 180, cx = el.x + el.w / 2, cy = el.y + el.h / 2, dx = p.x - cx, dy = p.y - cy;
+  const lx = cx + dx * Math.cos(t) - dy * Math.sin(t) - el.x, ly = cy + dx * Math.sin(t) + dy * Math.cos(t) - el.y;
+  const { cw, rh } = tblDims(el), find = (arr, v) => { let a = 0; for (let i = 0; i < arr.length; i++) { a += arr[i]; if (v < a) return i; } return arr.length - 1; };
+  return { r:find(rh, Math.max(0, ly)), c:find(cw, Math.max(0, lx)) };
+}
+function tblOp(x, op, i) {
+  const rows = tblRows(x), nr = rows.length, nc = rows[0].length, al = x.colAlign || [];
+  const { cw, rh } = tblDims(x), avgC = x.w / nc, avgR = x.h / nr;
+  if (op === 'addrow') { rows.push(Array(nc).fill('')); rh.push(avgR); }
+  else if (op === 'insrow') { rows.splice(i, 0, Array(nc).fill('')); rh.splice(i, 0, avgR); tblShift(x, 'r', i, 1); }
+  else if (op === 'inscol') { rows.forEach(r => r.splice(i, 0, '')); al.splice(i, 0, al[i] || 'left'); cw.splice(i, 0, avgC); tblShift(x, 'c', i, 1); }
+  else if (op === 'delrow' && nr > 1) { rows.splice(i, 1); rh.splice(i, 1); tblShift(x, 'r', i, -1); }
+  else if (op === 'addcol') { rows.forEach(r => r.push('')); al[nc] = 'left'; cw.push(avgC); }
+  else if (op === 'delcol' && nc > 1) { rows.forEach(r => r.splice(i, 1)); al.splice(i, 1); cw.splice(i, 1); tblShift(x, 'c', i, -1); }
+  else if (op === 'align') al[i] = { left:'center', center:'right', right:'left' }[al[i] || 'left'];
+  else if (op === 'eqcols') cw.fill(x.w / nc);
+  else if (op === 'eqrows') rh.fill(x.h / nr);
+  x.rows = rows; x.colAlign = al; tblSetDims(x, cw, rh);
+}
+function tablePicker(e) {
+  const rows = tblRows(e), nr = rows.length, nc = rows[0].length, AL = { left:'aL', center:'aC', right:'aR' };
+  const { cw, rh } = tblDims(e);
+  const cols = `grid-template-columns:repeat(${nc},minmax(78px,1fr)) 24px 50px`;
+  const wRow = cw.map((v, c) => `<input class="field !h-6 !px-1 text-center !text-[10px]" type="number" min="16" data-colw="${c}" value="${Math.round(v)}" title="Szerokość kolumny ${c + 1} (px)">`).join('') + '<span></span><span class="self-center text-[9px] text-ink-500">w / h px</span>';
+  const colHead = Array.from({ length:nc }, (_, c) => {
+    const a = (e.colAlign || [])[c] || 'left';
+    return `<div class="flex items-center gap-0.5"><button class="ib ib-sm" data-act="tbl:align:${c}" title="Wyrównanie kolumny ${c + 1} (kliknij, aby zmienić)">${ic(AL[a])}</button><span class="flex-1 truncate text-center text-[10px] text-ink-500">${c + 1}</span><button class="ib ib-sm" data-act="tbl:delcol:${c}" title="Usuń kolumnę ${c + 1}" ${nc < 2 ? 'disabled' : ''}>${ic('x')}</button></div>`;
+  }).join('') + '<span></span><span></span>';
+  const grid = rows.map((r, ri) => r.map((v, ci) => `<input class="field !h-7 !px-1.5 !text-[11px] ${e.headerRow !== false && ri === 0 ? '!font-bold' : ''}" data-cell="${ri},${ci}" value="${esc(v)}">`).join('') +
+    `<button class="ib ib-sm self-center" data-act="tbl:delrow:${ri}" title="Usuń wiersz ${ri + 1}" ${nr < 2 ? 'disabled' : ''}>${ic('x')}</button><input class="field !h-6 !px-1 text-center !text-[10px] self-center" type="number" min="16" data-rowh="${ri}" value="${Math.round(rh[ri])}" title="Wysokość wiersza ${ri + 1} (px)">`).join('');
+  return `<div class="fld"><span class="lbl">Dane tabeli (${nr} × ${nc})</span>
+      <div class="max-h-72 overflow-auto rounded-md border border-ink-700 bg-ink-950 p-1.5"><div class="grid min-w-max gap-1" style="${cols}">${colHead}${wRow}${grid}</div></div></div>
+    <div class="grid grid-cols-2 gap-2"><button class="btn" data-act="tbl:addrow">${ic('plus')} Wiersz</button><button class="btn" data-act="tbl:addcol">${ic('plus')} Kolumna</button><button class="btn" data-act="tbl:eqcols" title="Wyrównaj szerokości wszystkich kolumn">Równe kolumny</button><button class="btn" data-act="tbl:eqrows" title="Wyrównaj wysokości wszystkich wierszy">Równe wiersze</button></div>
+    <p class="text-[10px] leading-snug text-ink-500">Szerokość kolumny i wysokość wiersza zmienisz w polach pod numerami kolumn i po prawej stronie wierszy albo przeciągając granice na zaznaczonej tabeli.</p>
+    <p class="text-[10px] leading-snug text-ink-500">Edycja na płótnie: kliknij komórkę (Shift+klik = zakres), dwuklik lub zacznij pisać = edycja tekstu, Tab / Enter / strzałki = przejście do innej komórki. Nad tabelą pojawia się pasek formatowania komórek (wyrównanie, kolor, tło, wstawianie i usuwanie wierszy i kolumn). Dane z Excela możesz wkleić Ctrl+V w polu poniżej.</p>
+    ${F.check('Wyróżniony nagłówek (pierwszy wiersz)', 'headerRow', e.headerRow !== false)}
+    ${F.check('Wyróżniona pierwsza kolumna', 'headerCol', e.headerCol)}
+    ${F.check('Paski (co drugi wiersz)', 'striped', e.striped)}
+    ${F.select('Linie siatki', 'gridMode', e.gridMode || 'all', [['all','Wszystkie (poziome i pionowe)'],['rows','Tylko poziome'],['none','Brak linii wewnętrznych']])}
+    ${F.num('Odstęp w komórkach (px)', 'cellPad', e.cellPad ?? 8, { min:0, max:200 })}
+    <div class="grid grid-cols-2 gap-2">${F.color('Tło nagłówka', 'headBg', e.headBg)}${F.color('Tekst nagłówka', 'headColor', e.headColor)}${F.color('Tło 1. kolumny', 'colBg', e.colBg)}${F.color('Tło pasków', 'stripeColor', e.stripeColor)}</div>`;
+}
+/* przeciąganie granic kolumn / wierszy na płótnie (sąsiednia kolumna / wiersz kompensuje, rozmiar tabeli bez zmian) */
+board.addEventListener('pointerdown', e => {
+  const h = e.target.closest && e.target.closest('.tblh'); if (!h || ui.live) return;
+  const x = byId(h.closest('.el')?.dataset.id); if (!x) return;
+  e.stopPropagation(); e.preventDefault();
+  const col = h.dataset.tcol !== undefined, i = +(col ? h.dataset.tcol : h.dataset.trow);
+  const { cw, rh } = tblDims(x), arr = col ? cw : rh, a0 = arr[i], b0 = arr[i + 1], p0 = col ? e.clientX : e.clientY;
+  const mv = ev => {
+    let d = ((col ? ev.clientX : ev.clientY) - p0) / ui.zoom;
+    d = Math.max(-(a0 - 16), Math.min(b0 - 16, d));
+    arr[i] = a0 + d; arr[i + 1] = b0 - d;
+    tblSetDims(x, cw, rh); renderBoard(); positionFtb();
+    const g = board.querySelector(`.tblh[data-${col ? 'tcol' : 'trow'}="${i}"]`); if (g) g.classList.add('on');
+  };
+  const up = () => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); commit(); renderInspector(); };
+  window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up);
+}, true);
+document.addEventListener('change', e => {
+  const t = e.target, isC = t.matches && t.matches('[data-colw]'), isR = t.matches && t.matches('[data-rowh]');
+  if (!(isC || isR) || !t.closest('#inspector')) return;
+  const x = selected()[0]; if (!x || x.type !== 'table') return;
+  const { cw, rh } = tblDims(x), v = Math.max(16, parseFloat(t.value) || 16);
+  if (isC) cw[+t.dataset.colw] = v; else rh[+t.dataset.rowh] = v;
+  tblSetDims(x, cw, rh); commit(); refresh();
+});
+/* zaznaczanie komórek kliknięciem (Shift = zakres) – przeciągnięcie nadal przesuwa tabelę */
+board.addEventListener('pointerdown', e => {
+  if (ui.live || ui.tool !== 'select' || ui.crop || e.button !== 0) return;
+  const node = e.target.closest('.el'); if (!node || e.target.closest('.hdl, .tblh, .inline-edit')) return;
+  const x = byId(node.dataset.id); if (!x || x.type !== 'table' || isLock(x)) return;
+  const sx = e.clientX, sy = e.clientY, shift = e.shiftKey, id = x.id;
+  const up = ev => {
+    window.removeEventListener('pointerup', up);
+    if (Math.hypot(ev.clientX - sx, ev.clientY - sy) > 4) return;
+    const t = byId(id); if (!t) return; const hit = tblCellAt(t, ev);
+    ui.tc = shift && tcRange(t) ? { ...ui.tc, r2:hit.r, c2:hit.c } : { id, r1:hit.r, c1:hit.c, r2:hit.r, c2:hit.c };
+    selIds = [id]; refresh();
+  };
+  window.addEventListener('pointerup', up);
+});
+/* edycja tekstu komórki na płótnie */
+function openCellEditor(el, r, c, first) {
+  ui.tc = { id:el.id, r1:r, c1:c, r2:r, c2:c }; selIds = [el.id]; refresh();
+  const node = board.querySelector(`.el[data-id="${el.id}"]`); if (!node) return;
+  const { cw, rh } = tblDims(el), rows = tblRows(el), st = (el.cells || {})[r + ',' + c] || {};
+  const left = cw.slice(0, c).reduce((s, v) => s + v, 0), top = rh.slice(0, r).reduce((s, v) => s + v, 0);
+  const inp = document.createElement('textarea');
+  inp.className = 'inline-edit select-text';
+  inp.value = first !== undefined ? first : rows[r][c];
+  Object.assign(inp.style, { inset:'auto', left:left + 'px', top:top + 'px', width:cw[c] + 'px', height:rh[r] + 'px', fontFamily:`'${String(el.fontFamily).replace(/[^\w\s-]/g, '')}',sans-serif`, fontSize:((+st.fs || +el.fontSize || 14)) + 'px', zIndex:60 });
+  node.appendChild(inp); inp.focus(); if (first === undefined) inp.select(); else inp.setSelectionRange(inp.value.length, inp.value.length);
+  let done = false;
+  const finish = (ok, dr = 0, dc = 0) => {
+    if (done) return; done = true;
+    if (ok && inp.value !== rows[r][c]) { const R = tblRows(el); R[r][c] = inp.value; el.rows = R; commit(); }
+    const nr = clamp(r + dr, 0, rows.length - 1), nc = clamp(c + dc, 0, rows[0].length - 1);
+    ui.tc = { id:el.id, r1:nr, c1:nc, r2:nr, c2:nc }; refresh();
+  };
+  inp.addEventListener('blur', () => finish(true));
+  inp.addEventListener('pointerdown', ev => ev.stopPropagation());
+  inp.addEventListener('keydown', ev => {
+    ev.stopPropagation();
+    if (ev.key === 'Escape') finish(false);
+    else if (ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); finish(true, 1, 0); }
+    else if (ev.key === 'Tab') { ev.preventDefault(); finish(true, 0, ev.shiftKey ? -1 : 1); }
+  });
+}
+/* przyciski paska komórki */
+function tcAction(x, p, v) {
+  const rg = tcRange(x); if (!rg) return false;
+  const first = (x.cells || {})[rg.r1 + ',' + rg.c1] || {};
+  const nr = tblRows(x).length, nc = tblRows(x)[0].length, T = ui.tc;
+  if (p === 'a') tcApply(x, s => { s.a = v; });
+  else if (p === 'va') tcApply(x, s => { if (v === 'middle') delete s.v; else s.v = v; });
+  else if (p === 'b') { const hd = (x.headerRow !== false && rg.r1 === 0) || (x.headerCol && rg.c1 === 0), cur = first.b !== undefined ? first.b : hd; tcApply(x, s => { s.b = !cur; }); }
+  else if (p === 'i') { const nv = !first.i; tcApply(x, s => { if (nv) s.i = true; else delete s.i; }); }
+  else if (p === 'u') { const nv = !first.u; tcApply(x, s => { if (nv) s.u = true; else delete s.u; }); }
+  else if (p === 'clear') tcApply(x, s => { Object.keys(s).forEach(k => delete s[k]); });
+  else if (p === 'selrow') ui.tc = { id:x.id, r1:rg.r1, r2:rg.r2, c1:0, c2:nc - 1 };
+  else if (p === 'selcol') ui.tc = { id:x.id, c1:rg.c1, c2:rg.c2, r1:0, r2:nr - 1 };
+  else if (p === 'insrow') { const at = v === 'above' ? rg.r1 : rg.r2 + 1; tblOp(x, 'insrow', at); if (v === 'above') { T.r1 += 1; T.r2 += 1; } }
+  else if (p === 'inscol') { const at = v === 'left' ? rg.c1 : rg.c2 + 1; tblOp(x, 'inscol', at); if (v === 'left') { T.c1 += 1; T.c2 += 1; } }
+  else if (p === 'delrow') { for (let r = rg.r2; r >= rg.r1; r--) if (tblRows(x).length > 1) tblOp(x, 'delrow', r); }
+  else if (p === 'delcol') { for (let c = rg.c2; c >= rg.c1; c--) if (tblRows(x)[0].length > 1) tblOp(x, 'delcol', c); }
+  else if (p === 'exit') ui.tc = null;
+  else return false;
+  return true;
+}
+document.addEventListener('input', e => {
+  const t = e.target, prop = t.dataset && t.dataset.cellprop; if (!prop || !t.closest('#ftb')) return;
+  const x = selected()[0]; if (!x || x.type !== 'table') return;
+  const v = t.type === 'number' ? (parseFloat(t.value) || undefined) : t.value;
+  tcApply(x, s => { if (v === undefined) delete s[prop]; else s[prop] = v; }); renderBoard();
+});
+document.addEventListener('change', e => { if (e.target.dataset && e.target.dataset.cellprop && e.target.closest('#ftb')) commit(); });
+/* edycja komórek tabeli w inspektorze (bez przerysowania inspektora, żeby nie tracić fokusu) */
+document.addEventListener('input', e => {
+  const t = e.target; if (!t.matches || !t.matches('[data-cell]') || !t.closest('#inspector')) return;
+  const x = selected()[0]; if (!x || x.type !== 'table') return;
+  const [r, c] = t.dataset.cell.split(',').map(Number), rows = tblRows(x); rows[r][c] = t.value; x.rows = rows;
+  renderBoard();
+});
+document.addEventListener('change', e => { if (e.target.matches && e.target.matches('[data-cell]') && e.target.closest('#inspector')) commit(); });
+document.addEventListener('paste', e => {
+  const t = e.target; if (!t.matches || !t.matches('[data-cell]') || !t.closest('#inspector')) return;
+  const txt = (e.clipboardData || window.clipboardData).getData('text');
+  if (!/[\t\n]/.test(txt.replace(/\r?\n$/, ''))) return;   // pojedyncza wartość – zwykłe wklejanie
+  e.preventDefault();
+  const x = selected()[0]; if (!x || x.type !== 'table') return;
+  const [r0, c0] = t.dataset.cell.split(',').map(Number);
+  const data = txt.replace(/\r?\n$/, '').split(/\r?\n/).map(l => l.split('\t'));
+  const rows = tblRows(x), al = x.colAlign || [];
+  const needR = r0 + data.length, needC = c0 + Math.max(...data.map(d => d.length));
+  const oldR = rows.length, oldC = rows[0].length, rh = x.h / oldR, cw = x.w / oldC;
+  while (rows.length < needR) rows.push(Array(oldC).fill(''));
+  if (needC > oldC) { rows.forEach(r => { while (r.length < needC) r.push(''); }); for (let i = oldC; i < needC; i++) al[i] = al[i] || 'left'; }
+  data.forEach((d, i) => d.forEach((v, j) => { rows[r0 + i][c0 + j] = v.replace(/^"|"$/g, ''); }));
+  x.rows = rows; x.colAlign = al;
+  if (needR > oldR) x.h = Math.round(rh * needR); if (needC > oldC) x.w = Math.round(cw * needC);
+  commit(); refresh(); toast(`Wklejono ${data.length} × ${Math.max(...data.map(d => d.length))} komórek`);
+});
+
+PB.register('table', {
+  name:'Tabela', pl:'Tabela (nagłówek, kolumny, paski)', group:'Dane i obliczenia',
+  caps:{ text:1, frame:1, editable:false, linkable:1 },
+  defaults: { w:360, h:136, rows:[['Nazwa','Ilość','Cena'],['Produkt A','2','49,00 zł'],['Produkt B','5','19,00 zł'],['Produkt C','1','99,00 zł']], colAlign:['left','center','right'],
+headerRow:true, headerCol:false, striped:true, gridMode:'all', cellPad:8, fontSize:13, bgColor:'#ffffff', borderWidth:1, borderColor:'#cbd5e1', radius:6,
+headBg:'#1e293b', headColor:'#ffffff', colBg:'#eef2f7', stripeColor:'#f8fafc' },
+  render(el, c) { const { attrs, common, T, frame, bc, o, live, exp } = c;
+    {
+      const rows = tblRows(el), nr = rows.length, nc = rows[0].length, bw = Math.max(0, +el.borderWidth || 0), mode = el.gridMode || 'all';
+      const hr = el.headerRow !== false, hc = !!el.headerCol, pad = Math.max(0, +el.cellPad ?? 8);
+      const hb = safeColor(el.headBg, '#1e293b'), hcol = safeColor(el.headColor, '#ffffff'), cb = safeColor(el.colBg, '#eef2f7'), sb = safeColor(el.stripeColor, '#f8fafc');
+      const line = `${bw || 1}px solid ${bc}`;
+      const { cw, rh } = tblDims(el);
+      const cg = '<colgroup>' + cw.map(v => `<col style="width:${(v / el.w * 100).toFixed(3)}%">`).join('') + '</colgroup>';
+      const rg = !exp && !live && !o.snap ? tcRange(el) : null;   // zaznaczone komórki (tylko w edytorze)
+      const fx = exp || live || o.snap ? PBFX.calcTable(rows, id => fxModelVal(id)) : null;   // komórki „=…” (Podgląd, eksport, PNG)
+      const hasF = !!fx && fx.some(r => r.some(x => x !== null));
+      const body = rows.map((r, ri) => {
+        const isH = hr && ri === 0;
+        return `<tr style="height:${rh[ri].toFixed(2)}px">` + r.map((txt, ci) => {
+          const isC = hc && ci === 0 && !isH, tag = isH ? 'th' : isC ? 'th' : 'td', st = (el.cells || {})[ri + ',' + ci] || {};
+          const ta = ['left','center','right'].includes(st.a) ? st.a : ['left','center','right'].includes((el.colAlign || [])[ci]) ? el.colAlign[ci] : (el.textAlign || 'left');
+          let s = `padding:${pad}px ${pad + 2}px;text-align:${ta};vertical-align:${{ top:'top', bottom:'bottom' }[st.v] || 'middle'};overflow:hidden;word-break:break-word;white-space:pre-wrap;`;
+          if (st.i) s += 'font-style:italic;';
+          if (st.u) s += 'text-decoration:underline;';
+          if (st.c) s += `color:${safeColor(st.c, 'inherit')};`;
+          if (+st.fs) s += `font-size:${+st.fs}px;`;
+          const stBg = st.bg ? `background:${safeColor(st.bg, 'transparent')};` : '';
+          const selCell = rg && ri >= rg.r1 && ri <= rg.r2 && ci >= rg.c1 && ci <= rg.c2;
+          if (bw && mode !== 'none') {
+            if (ri < nr - 1) s += `border-bottom:${line};`;
+            if (mode === 'all' && ci < nc - 1) s += `border-right:${line};`;
+          }
+          if (isH) s += `background:${hb};color:${hcol};font-weight:700;`;
+          else if (isC) s += `background:${cb};font-weight:700;`;
+          else if (el.striped && (ri - (hr ? 1 : 0)) % 2 === 1) s += `background:${sb};`;
+          s += stBg;
+          if (st.b !== undefined) s += `font-weight:${st.b ? 700 : 400};`;
+          if (selCell) s += 'outline:2px solid #3b82f6;outline-offset:-2px;background-image:linear-gradient(rgba(59,130,246,.16),rgba(59,130,246,.16));';
+          const fv = fx ? fx[ri][ci] : null;
+          return `<${tag}${isH ? ' scope="col"' : isC ? ' scope="row"' : ''}${fv !== null && !o.snap ? ` data-pbc="${esc(txt)}"` : ''} style="${s}">${esc(fv !== null ? fv : txt)}</${tag}>`;
+        }).join('') + '</tr>';
+      }).join('');
+      let hdl = '';   // uchwyty do przeciągania granic (tylko w edytorze, dla zaznaczonej tabeli)
+      if (!exp && !live && !o.snap && !isLock(el) && selIds.length === 1 && selIds[0] === el.id) {
+        let acc = 0;
+        cw.slice(0, -1).forEach((v, i) => { acc += v; hdl += `<div class="tblh" data-tcol="${i}" style="left:calc(${(acc / el.w * 100).toFixed(3)}% - calc(5px * var(--iz)));top:0;width:calc(10px * var(--iz));height:100%;cursor:col-resize"></div>`; });
+        acc = 0;
+        rh.slice(0, -1).forEach((v, i) => { acc += v; hdl += `<div class="tblh" data-trow="${i}" style="top:calc(${(acc / el.h * 100).toFixed(3)}% - calc(5px * var(--iz)));left:0;height:calc(10px * var(--iz));width:100%;cursor:row-resize"></div>`; });
+      }
+      return `<div${attrs}${hasF && !o.snap ? ' data-pbtbl' : ''} style="${common}${T}${frame}overflow:hidden;"><table style="width:100%;height:100%;border-collapse:collapse;table-layout:fixed;font:inherit;color:inherit;">${cg}${body}</table>${hdl}</div>`;
+    }
+  },
+  inspector: (e) => tablePicker(e),
+  /* pasek formatowania komórek nad zaznaczoną tabelą (null = zwykły pasek) */
+  ftb(e, caseMenu) {
+    const rgc = tcRange(e); if (!rgc) return null;
+        const st = (e.cells || {})[rgc.r1 + ',' + rgc.c1] || {}, hd = (e.headerRow !== false && rgc.r1 === 0) || (e.headerCol && rgc.c1 === 0);
+    const al = st.a || (e.colAlign || [])[rgc.c1] || e.textAlign || 'left', va = st.v || 'middle', bold = st.b !== undefined ? st.b : hd;
+    const cb = (act, icon, title, on) => `<button class="ib ${on ? 'on' : ''}" data-act="${act}" title="${title}">${ic(icon, 'w-4 h-4')}</button>`;
+    const tb = (act, txt, title) => `<button class="btn btn-sm" data-act="${act}" title="${title}">${txt}</button>`;
+    const n = (rgc.r2 - rgc.r1 + 1) * (rgc.c2 - rgc.c1 + 1);
+    return (
+      `<span class="px-1.5 text-[10px] font-semibold text-ink-300" title="Zaznaczone komórki (Shift+klik = zakres)">${n > 1 ? n + ' kom.' : 'Komórka ' + (rgc.r1 + 1) + '·' + (rgc.c1 + 1)}</span><div class="sep mx-1"></div>` +
+      cb('tc:b', 'bold', 'Pogrubienie komórki', bold) + cb('tc:i', 'italic', 'Kursywa', st.i) + cb('tc:u', 'underline', 'Podkreślenie', st.u) + cb('case:menu', 'upper', 'Zmień wielkość liter w komórkach', ui.caseMenu) +
+      `<input type="number" data-cellprop="fs" min="1" max="1920" value="${+st.fs || +e.fontSize || 14}" title="Rozmiar czcionki komórki" class="mx-0.5 h-7 w-11 rounded-md border border-ink-600 bg-ink-950 text-center text-[11px] text-ink-100 outline-none focus:border-brand">` +
+      `<input type="color" data-cellprop="c" value="${toHex(st.c || e.textColor)}" title="Kolor tekstu komórki" class="h-7 w-7 cursor-pointer rounded-md border border-ink-600 bg-ink-950 p-0.5">` +
+      `<input type="color" data-cellprop="bg" value="${toHex(st.bg || (hd ? e.headBg : e.bgColor === 'transparent' ? '#ffffff' : e.bgColor))}" title="Kolor tła komórki" class="ml-0.5 h-7 w-7 cursor-pointer rounded-md border border-ink-600 bg-ink-950 p-0.5">` +
+      `<div class="sep mx-1"></div>` +
+      cb('tc:a:left', 'taL', 'Do lewej', al === 'left') + cb('tc:a:center', 'taC', 'Wyśrodkuj poziomo', al === 'center') + cb('tc:a:right', 'taR', 'Do prawej', al === 'right') +
+      cb('tc:va:top', 'aT', 'Do góry komórki', va === 'top') + cb('tc:va:middle', 'aM', 'Środek komórki (pion)', va === 'middle') + cb('tc:va:bottom', 'aB', 'Do dołu komórki', va === 'bottom') +
+      `<div class="sep mx-1"></div>` +
+      tb('tc:selrow', 'Wiersz', 'Zaznacz cały wiersz') + tb('tc:selcol', 'Kolumna', 'Zaznacz całą kolumnę') +
+      `<div class="sep mx-1"></div>` +
+      tb('tc:insrow:above', '+W↑', 'Wstaw wiersz powyżej') + tb('tc:insrow:below', '+W↓', 'Wstaw wiersz poniżej') +
+      tb('tc:inscol:left', '+K←', 'Wstaw kolumnę z lewej') + tb('tc:inscol:right', '+K→', 'Wstaw kolumnę z prawej') +
+      `<button class="btn btn-sm hover:!bg-red-950 hover:!text-red-400" data-act="tc:delrow" title="Usuń zaznaczone wiersze">−W</button><button class="btn btn-sm hover:!bg-red-950 hover:!text-red-400" data-act="tc:delcol" title="Usuń zaznaczone kolumny">−K</button>` +
+      `<div class="sep mx-1"></div>` + tb('tc:clear', 'Wyczyść', 'Usuń formatowanie komórek') + cb('tc:exit', 'x', 'Zakończ edycję komórek (Esc) – wróć do całej tabeli') + caseMenu);
+  },
+  acts: ['tbl', 'tc'],
+  onAction(els, k, p, v) {
+    if (k === 'tbl') { els.forEach(x => tblOp(x, p, +v)); return true; }
+    return !!(els[0] && tcAction(els[0], p, v));
+  }
+});

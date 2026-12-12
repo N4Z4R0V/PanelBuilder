@@ -1,0 +1,344 @@
+'use strict';
+/* =====================================================================
+   EKSPORT / IMPORT: HTML, JSON, SVG, PDF, PNG (canvasBlur), saveBlob, obrazy i schowek
+   ===================================================================== */
+/* ikona karty wyeksportowanego HTML (wbudowany SVG – bez dodatkowych plików, działa z file://) */
+const PB_FAVICON = pbIconUri(false);
+/* kontener panelu (bieżący panel / elements) w wersji eksportowej */
+/* stack = tryb mobilny „jedna kolumna”: kolejność wizualna (CSS order) wg y, potem x; znaczniki data-pbs: t = tekst (wysokość auto),
+   x = adnotacje / strzałki, d = dekoracyjny kontener bez tekstu – ukrywane w CSS tylko na wąskim ekranie */
+function panelContainerHtml(mode) {
+  const list = elements.filter(e => !isHid(e) && inPanel(e)), stack = mode === 'stack';
+  const rank = stack ? new Map([...list].sort((a, b) => a.y - b.y || a.x - b.x).map((e, i) => [e, i])) : null;
+  const kind = e => (PB.widgets[e.type].caps || {}).ann ? 'x' : e.type === 'box' && !String(e.label || '').trim() ? 'd' : ['heading', 'text'].includes(e.type) ? 't' : '';
+  const body = list.map(e => {
+    let h = controlHtml(e, { exp:true, pos:`position:absolute;left:${e.x}px;top:${e.y}px;width:${e.w}px;height:${e.h}px;${e.rot ? `transform:rotate(${e.rot}deg);` : ''}${stack ? `order:${rank.get(e)};` : ''}` });
+    if (stack && kind(e)) h = h.replace(/^<([a-z0-9]+)/i, `<$1 data-pbs="${kind(e)}"`);
+    return '  ' + h;
+  }).join('\n');
+  return `<div class="panel-container${stack ? ' pb-stack' + (panel.stackHideDecor === true ? ' pb-nodecor' : '') : ''}">\n${body}\n</div>`;
+}
+/* skalowanie panelu do szerokości ekranu (tryb „scale”) – trafia do eksportu przez toString */
+function pbFitPanel() {
+  var f = document.querySelector('.pb-fit'), c = f && f.firstElementChild; if (!c) return;
+  var W = +f.getAttribute('data-w'), H = +f.getAttribute('data-h');
+  function fit() {
+    var w = window.innerWidth, s = w >= 200 && w < 640 ? w / W : 1;
+    c.style.transformOrigin = '0 0'; c.style.transform = s < 1 ? 'scale(' + s + ')' : '';
+    f.style.width = s < 1 ? '100%' : W + 'px'; f.style.height = Math.ceil(H * s) + 'px'; f.style.overflow = s < 1 ? 'hidden' : '';
+  }
+  fit(); window.addEventListener('resize', fit);
+}
+function exportHtml(noMobile) {
+  const mode = noMobile ? 'fixed' : ['scale', 'stack'].includes(panel.mobileMode) ? panel.mobileMode : 'fixed';
+  const mobCss = mode === 'scale' ? `
+  @media screen and (max-width:639px) { body { display:block; min-height:0; background:#fff; } .panel-container { box-shadow:none; border-radius:0; } }` : mode === 'stack' ? `
+  @media screen and (max-width:639px) {
+    body { display:block; min-height:0; background:#fff; }
+    .panel-container.pb-stack { width:100%; height:auto; display:flex; flex-direction:column; gap:12px; padding:12px; box-sizing:border-box; border-radius:0; box-shadow:none; overflow:visible; }
+    .pb-stack > * { position:relative !important; left:auto !important; top:auto !important; width:100% !important; max-width:100%; transform:none !important; flex:none; }
+    .pb-stack > [data-pbs="t"] { height:auto !important; min-height:1.6em; }
+    .pb-stack > [data-pbs="x"], .pb-stack.pb-nodecor > [data-pbs="d"] { display:none !important; }
+  }` : '';
+  const cont = mode === 'scale' ? `<div class="pb-fit" data-w="${panel.width}" data-h="${panel.height}" style="position:relative;width:${panel.width}px;height:${panel.height}px;">${panelContainerHtml()}</div>` : panelContainerHtml(mode);
+  const hiddenImgs = usedImgs(elements.filter(e => isHid(e) || !inPanel(e)));
+  const data = JSON.stringify({ panel, elements, nextId, ...(Object.keys(hiddenImgs).length ? { images:hiddenImgs } : {}) }).replace(/</g, '\\u003c');
+  return `<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>${esc(panel.title)}</title>
+<link rel="icon" type="image/svg+xml" href="${PB_FAVICON}">
+<style>
+  body { margin:0; font-family:'Segoe UI',Arial,sans-serif; background:#f0f2f5; display:flex; justify-content:center; align-items:center; min-height:100vh; }
+  .panel-container { position:relative; width:${panel.width}px; height:${panel.height}px; background:${safeColor(panel.bgColor, '#fff')}; box-shadow:0 8px 24px rgba(0,0,0,.12); border-radius:6px; overflow:hidden; }${mobCss}
+</style>
+</head>
+<body>
+${cont}
+${mode === 'scale' ? `<script>\n${pbFitPanel}\npbFitPanel();\n<\/script>\n` : ''}${elements.some(e => e.type === 'calendar' && !isHid(e) && inPanel(e)) ? `<script>\n${calInner}\n${pbCalClick}\ndocument.addEventListener('click', pbCalClick);\n<\/script>\n` : ''}${fxNeeded() ? fxScript() : ''}<!-- Metadane PanelBuilder (pozwalają ponownie wczytać ten plik do edytora) -->
+<script id="pb-project-data" type="application/json">${data}<\/script>
+</body>
+</html>`;
+}
+const projectJson = () => JSON.stringify({ panel, elements, nextId, images:usedImgs() }, null, 2);
+
+/* =====================================================================
+   IMPORT (JSON / HTML z metadanymi / dowolny HTML)
+   ===================================================================== */
+function rgbToHex(c) {
+  if (!c || c === 'transparent' || c === 'rgba(0, 0, 0, 0)') return 'transparent';
+  if (c.startsWith('#')) return toHex(c);
+  const m = c.match(/[\d.]+/g); if (!m || m.length < 3) return '#ffffff';
+  return '#' + [0, 1, 2].map(i => Math.round(+m[i]).toString(16).padStart(2, '0')).join('');
+}
+function importText(raw) {
+  const text = raw.trim(); if (!text) throw new Error('Pusta zawartość');
+  if (text.startsWith('{')) {
+    const d = JSON.parse(text); if (!d.panel || !Array.isArray(d.elements)) throw new Error('To nie jest projekt PanelBuilder');
+    loadProject(d); commit(); refresh(); return toast('Wczytano projekt JSON');
+  }
+  const doc = new DOMParser().parseFromString(raw, 'text/html');
+  const emb = doc.getElementById('pb-project-data');
+  if (emb) {
+    const d = JSON.parse(emb.textContent);
+    Object.entries(d.images || {}).forEach(([k, v]) => { if (!imgs[k]) regImg(k, v); });
+    (d.elements || []).forEach(el => { if (String(el.src).startsWith('pbimg:')) { const im0 = doc.getElementById(el.aiId), im = im0 && (im0.tagName === 'IMG' ? im0 : im0.querySelector('img')), s = im && im.getAttribute('src'); if (s) regImg(el.src.slice(6), s); } });
+    loadProject(d); commit(); refresh(); fitZoom(); return toast('Wczytano zapisany projekt HTML'); }
+
+  // dowolny HTML – parsowanie stylów inline
+  const container = doc.querySelector('.panel-container, main, section, form, body > div') || doc.body;
+  const cs = container.style || {};
+  const np = { ...DEFAULT_PANEL(), title: doc.title || 'Zaimportowany HTML', width: parseInt(cs.width) || 580, height: parseInt(cs.height) || 380, aiDescription: 'Zaimportowano z pliku HTML.' };
+  const bgc = rgbToHex(cs.backgroundColor || cs.background); if (bgc !== 'transparent') np.bgColor = bgc;
+  const out = []; let flowY = 24, n = 1;
+  const walk = node => {
+    if (node.nodeType !== 1) return;
+    const tag = node.tagName.toLowerCase(); if (['script','style','meta','link','title'].includes(tag)) return;
+    const s = node.style, abs = s.left !== '' || s.top !== '';
+    const make = (type, dw, dh, label, extra = {}) => {
+      const w = parseInt(s.width) || dw, h = parseInt(s.height) || dh, x = abs ? parseInt(s.left) || 0 : 24, y = abs ? parseInt(s.top) || 0 : flowY;
+      if (!abs) flowY += h + 12;
+      const bg = s.backgroundColor || s.background;
+      const p = { id:'el_' + (n++), type, aiId: node.id || '', x, y, w, h, label: label ?? '',
+        fontSize: parseInt(s.fontSize) || DEFAULTS[type]?.fontSize || 14, fontWeight: (s.fontWeight === 'bold' || parseInt(s.fontWeight) >= 600 || /^h\d$/.test(tag)) ? '700' : '400',
+        italic: s.fontStyle === 'italic', underline: (s.textDecoration || '').includes('underline'), uppercase: s.textTransform === 'uppercase',
+        radius: s.borderRadius ? parseInt(s.borderRadius) || 0 : DEFAULTS[type]?.radius ?? 4, opacity: s.opacity ? Math.round(parseFloat(s.opacity) * 100) : 100, ...extra };
+      if (s.textAlign) p.textAlign = s.textAlign;
+      if (bg) p.bgColor = rgbToHex(bg); if (s.color) p.textColor = rgbToHex(s.color);
+      if (s.borderWidth) p.borderWidth = parseInt(s.borderWidth) || 0; if (s.borderColor) p.borderColor = rgbToHex(s.borderColor);
+      if (s.fontFamily) { const f = s.fontFamily.replace(/['"]/g, '').split(',')[0].trim(); if (FONTS.includes(f)) p.fontFamily = f; }
+      if (!p.aiId) delete p.aiId;
+      out.push(p);
+    };
+    if (/^h[1-6]$/.test(tag)) make('heading', 280, 38, node.textContent.trim(), { level: tag });
+    else if (tag === 'button') make('button', 120, 36, node.textContent.trim());
+    else if (tag === 'input') {
+      const it = (node.getAttribute('type') || 'text').toLowerCase();
+      if (it === 'range') make('slider', 180, 28, '', { min:+node.min || 0, max:+node.max || 100, value:+node.value || 50 });
+      else if (it === 'checkbox') make('checkbox', 160, 28, 'Opcja', { checked:node.hasAttribute('checked') });
+      else if (it === 'radio') make('radio', 160, 28, 'Opcja', { checked:node.hasAttribute('checked'), group:node.name || 'grupa1' });
+      else if (it === 'submit' || it === 'button') make('button', 120, 36, node.value || 'Wyślij');
+      else if (it === 'date') make('date', 160, 34, '', { value:node.getAttribute('value') || '' });
+      else make('input', 160, 34, node.value || '', { placeholder:node.placeholder || '', inputType: ['number','password','email','tel'].includes(it) ? it : 'text' });
+    }
+    else if (tag === 'textarea') make('textarea', 240, 84, node.value || node.textContent.trim(), { placeholder:node.placeholder || '' });
+    else if (tag === 'select') make('select', 170, 34, [...node.querySelectorAll('option')].map(o => o.textContent.trim()).join(', ') || 'Opcja 1');
+    else if (tag === 'label' && node.querySelector('input[type=checkbox],input[type=radio]')) {
+      const i = node.querySelector('input'); make(i.type === 'radio' ? 'radio' : 'checkbox', 180, 28, node.textContent.trim(), { checked:i.hasAttribute('checked') });
+    }
+    else if (node.hasAttribute('data-pbcal')) make('calendar', 260, 268, '', { value:node.dataset.sel || '', accent:node.dataset.ac || '#2563eb' });
+    else if (tag === 'table') {
+      const rws = [...node.querySelectorAll('tr')].map(tr => [...tr.children].map(c => c.textContent.trim())).filter(r => r.length);
+      if (rws.length) make('table', 360, 136, '', { rows:rws, headerRow:!!node.querySelector('thead, tr:first-child th') });
+    }
+    else if (tag === 'hr') make('divider', 240, 12, '');
+    else if (tag === 'img') make('image', 160, 100, '', { src:node.getAttribute('src') || '' });
+    else if (['ul','ol'].includes(tag) && node.querySelector('li') && ![...node.children].some(c => c.tagName !== 'LI')) {
+      const li = [...node.children].map(c => c.textContent.trim()).filter(Boolean); make('text', 220, li.length * 24 + 8, li.join('\n'), { tag, marker:'disc' });
+    }
+    else if (['p','span','a','label','li','blockquote'].includes(tag)) { if (node.textContent.trim()) make('text', 180, 28, node.textContent.trim(), tag === 'p' || tag === 'blockquote' ? { tag } : {}); }
+    else if (['div','section','form','ul','nav','header','footer','article'].includes(tag)) {
+      if (!node.children.length && node.textContent.trim()) make('text', 180, 28, node.textContent.trim());
+      else { if (node !== container && (s.backgroundColor || s.borderWidth)) make('box', 240, 140, ''); [...node.children].forEach(walk); }
+    } else [...node.children].forEach(walk);
+  };
+  [...container.children].forEach(walk);
+  if (flowY + 20 > np.height) np.height = Math.min(1600, flowY + 20);
+  loadProject({ panel:np, elements:out, nextId:n + 1 });
+  commit(); refresh(); fitZoom(); toast(`Zaimportowano ${out.length} elementów z HTML`);
+}
+
+let imgTarget = null;
+function pickImage(targetId) { imgTarget = targetId || null; $('#img-loader').click(); }
+$('#img-loader').addEventListener('change', e => {
+  const files = [...e.target.files], tgt = imgTarget; imgTarget = null; e.target.value = '';
+  files.forEach((f, i) => insertImageFile(f, null, i === 0 ? tgt : null));
+});
+async function insertImageFile(file, at, targetId, disp) {
+  if (!file || !/^image\//.test(file.type)) return toast('To nie jest plik obrazu');
+  try {
+    let url = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(file); });
+    const im = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+    let nw = im.naturalWidth || 300, nh = im.naturalHeight || 150;
+    const MAX = 2400;
+    if (Math.max(nw, nh) > MAX) {
+      const k = MAX / Math.max(nw, nh), c = document.createElement('canvas');
+      c.width = Math.round(nw * k); c.height = Math.round(nh * k);
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      url = c.toDataURL(file.type === 'image/png' ? 'image/png' : 'image/jpeg', .92); nw = c.width; nh = c.height;
+    }
+    placeImage(url, nw, nh, (file.name || 'zrzut ekranu').replace(/\.[^.]+$/, ''), at, targetId, disp);
+  } catch { toast('Nie udało się wczytać obrazu'); }
+}
+function placeImage(url, nw, nh, name, at, targetId, disp) {
+  const key = 'img_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  regImg(key, url);
+  const tgt = targetId && byId(targetId);
+  if (tgt) { tgt.src = 'pbimg:' + key; tgt.nw = nw; tgt.nh = nh; commit(); refresh(); return toast('Zmieniono obraz'); }
+  const empty = elements.length === 0;
+  let w = disp ? disp.w : nw, h = disp ? disp.h : nh, x = 0, y = 0;
+  if (empty) { panel.width = clamp(w, 1, 3840); panel.height = clamp(h, 1, 3840); w = panel.width; h = panel.height; }
+  else {
+    const k = Math.min(1, panel.width * .9 / w, panel.height * .9 / h);
+    w = Math.max(8, Math.round(w * k)); h = Math.max(8, Math.round(h * k));
+    x = Math.max(0, Math.round(at ? at.x - w / 2 : (panel.width - w) / 2)); y = Math.max(0, Math.round(at ? at.y - h / 2 : (panel.height - h) / 2));
+  }
+  const el = mk('image', { src:'pbimg:' + key, fit:'fill', nw, nh, x, y, w, h, label:name, bgColor:'transparent', borderWidth:0, radius:0, aiNote:'Zrzut ekranu / zdjęcie (osadzony obraz)', locked:empty });
+  if (empty) elements.unshift(el); else elements.push(el);
+  commit(); setSel([el.id]);
+  if (empty) { fitZoom(); toast('Obraz jest tłem panelu (zablokowany) – rysuj po nim narzędziami z paska'); } else toast('Wstawiono obraz');
+}
+document.addEventListener('paste', e => {
+  if (ui.live || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) return;
+  const files = [...(e.clipboardData?.files || [])].filter(f => /^image\//.test(f.type));
+  if (files.length && !(ui.lastKind === 'els' && clipboard.length && files[0].size === ui.lastSize)) {
+    e.preventDefault(); ui.tool = 'select'; ui.region = null;
+    const same = ui.buf && ui.buf.blob.size === files[0].size;
+    files.forEach(f => insertImageFile(f, null, null, same ? { w:ui.buf.w, h:ui.buf.h } : null)); return;
+  }
+  if (!clipboard.length) return;
+  e.preventDefault(); ui.tool = 'select'; ui.region = null; pasteElements();
+});
+document.addEventListener('dragover', e => { if ([...(e.dataTransfer?.types || [])].includes('Files')) e.preventDefault(); });
+document.addEventListener('drop', e => {
+  const files = [...(e.dataTransfer?.files || [])]; if (!files.length) return;
+  e.preventDefault(); if (ui.live) return;
+  const proj = files.find(f => /\.(html?|json)$/i.test(f.name));
+  if (proj) { const r = new FileReader(); r.onload = ev => { try { importInto(ev.target.result, true); } catch (err) { alert('Nie udało się wczytać pliku: ' + err.message); } }; r.readAsText(proj); return; }
+  const pics = files.filter(f => /^image\//.test(f.type)); if (!pics.length) return toast('Przeciągnij plik obrazu (PNG, JPG, WebP, GIF)');
+  const r = board.getBoundingClientRect(), inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+  pics.forEach(f => insertImageFile(f, inside ? toPanel(e) : null));
+});
+
+/* Zapis płótna z adnotacjami jako PNG (renderowanie przez SVG foreignObject) */
+const loadImg = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
+const visibleEls = () => elements.filter(e => !isHid(e) && inPanel(e));
+// rysuje wskazane elementy panelu na canvasie (SVG foreignObject); zwraca canvas i skalę
+function panelSvg(list, bgOn) {
+  const W = panel.width, H = panel.height, wrap = document.createElement('div');
+  wrap.style.cssText = `position:relative;width:${W}px;height:${H}px;overflow:hidden;${bgOn ? `background:${safeColor(panel.bgColor, '#fff')};` : ''}font-family:'Segoe UI',Arial,sans-serif;`;
+  wrap.innerHTML = list.map(e => controlHtml(e, { exp:true, snap:true, pos:`position:absolute;left:${e.x}px;top:${e.y}px;width:${e.w}px;height:${e.h}px;${e.rot ? `transform:rotate(${e.rot}deg);` : ''}` })).join('');
+  const xml = new XMLSerializer().serializeToString(wrap);
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><foreignObject x="0" y="0" width="${W}" height="${H}">${xml}</foreignObject></svg>`;
+}
+const fileBase = () => ((panel.title || 'panel').toLowerCase().replace(/ł/g, 'l').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'panel');
+// Zapis pliku: Tauri (natywne okno „Zapisz jako”) → showSaveFilePicker → <a download>. Zwraca true tylko po faktycznym zapisaniu.
+async function saveBlob(blob, name) {
+  const ext = (name.split('.').pop() || '').toLowerCase();
+  const T = window.__TAURI__;
+  if (T && T.dialog && T.dialog.save) {
+    try {
+      const path = await T.dialog.save({ defaultPath: name, filters: [{ name: ext.toUpperCase(), extensions: [ext] }] });
+      if (!path) return false;
+      const bytes = new Uint8Array(await blob.arrayBuffer());
+      try { if (!(T.fs && T.fs.writeFile)) throw new Error('no fs'); await T.fs.writeFile(path, bytes); }
+      catch (e) { const inv = (T.core && T.core.invoke) || (T.tauri && T.tauri.invoke); if (!inv) throw e; await inv('save_file', { path, bytes: Array.from(bytes) }); }
+      return true;
+    } catch (err) { console.error(err); toast('Nie udało się zapisać pliku'); return false; }
+  }
+  if (window.showSaveFilePicker) {
+    try {
+      const h = await window.showSaveFilePicker({ suggestedName: name, types: [{ description: ext.toUpperCase(), accept: { [blob.type || 'application/octet-stream']: ['.' + ext] } }] });
+      const w = await h.createWritable(); await w.write(blob); await w.close(); return true;
+    } catch (err) { if (err && err.name === 'AbortError') return false; }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000); return true;
+}async function exportSvg() {
+  try { if (await saveBlob(new Blob(['<?xml version="1.0" encoding="UTF-8"?>\n' + panelSvg(visibleEls(), true)], { type:'image/svg+xml' }), fileBase() + '.svg')) toast('Zapisano SVG'); }
+  catch (err) { console.error(err); toast('Nie udało się wygenerować SVG'); }
+}
+// PDF: wektorowy wydruk strony o rozmiarze panelu → w oknie drukowania wybierz „Zapisz jako PDF”
+function printHtml(html) {
+  const f = document.createElement('iframe');
+  f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
+  f.srcdoc = html;
+  f.onload = () => { setTimeout(() => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch { toast('Nie udało się otworzyć drukowania'); } setTimeout(() => f.remove(), 60000); }, 300); };
+  document.body.appendChild(f);
+  toast('W oknie drukowania wybierz „Zapisz jako PDF”, margines: brak');
+}
+function exportPdf() {
+  const extra = `<style>@page{size:${panel.width}px ${panel.height}px;margin:0}html,body{margin:0!important;padding:0!important;background:none!important;display:block!important;min-height:0!important;overflow:hidden!important;height:${panel.height}px!important}.panel-container{break-inside:avoid;page-break-inside:avoid;box-shadow:none!important;border-radius:0!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}</style>`;
+  printHtml(exportHtml(true).replace('</head>', extra + '</head>'));
+}
+/* PDF ze wszystkich kart: każda karta = osobna strona o rozmiarze własnego panelu (nazwane @page), bez pustych stron i marginesów.
+   Linki z tekstu formatowanego zostają klikalne (<a href> w druku do PDF). */
+function exportPdfAll() {
+  stashTab();
+  const keep = { panel, elements }; let css = '', body = '', cal = false;
+  try {
+    tabs.forEach((t, i) => {
+      panel = t.panel; elements = t.elements;
+      const last = i === tabs.length - 1;
+      css += `@page pg${i}{size:${panel.width}px ${panel.height}px;margin:0}.pp${i}{page:pg${i};width:${panel.width}px;height:${panel.height}px;background:${safeColor(panel.bgColor, '#fff')};${last ? '' : 'break-after:page;page-break-after:always;'}}`;
+      body += panelContainerHtml().replace('class="panel-container"', `class="panel-container pp${i}"`) + '\n';
+      if (elements.some(e => e.type === 'calendar' && !isHid(e) && inPanel(e))) cal = true;
+    });
+  } finally { panel = keep.panel; elements = keep.elements; }
+  printHtml(`<!DOCTYPE html><html lang="pl"><head><meta charset="UTF-8"><title>${esc(panel.title)}</title><style>html,body{margin:0;padding:0;font-family:'Segoe UI',Arial,sans-serif}.panel-container{position:relative;overflow:hidden;break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}${css}</style></head><body>${body}${cal ? `<script>\n${calInner}\n${pbCalClick}\ndocument.addEventListener('click', pbCalClick);\n<\/script>` : ''}</body></html>`);
+}
+// Rozmycie na canvasie: backdrop-filter nie działa w SVG foreignObject, więc nakładamy prawdziwą pikselizację (mozaikę) + lekkie rozmycie
+function canvasBlur(ctx, c, e, s) {
+  const mode = e.mode || 'gauss', fx = blurFx(e), block = Math.max(2, Math.round(fx.block * s));
+  // obrys obróconego prostokąta + zapas na promień rozmycia – przetwarzamy tylko ten wycinek, nie całe płótno
+  const rotA = (+e.rot || 0) * Math.PI / 180, ca = Math.abs(Math.cos(rotA)), sa = Math.abs(Math.sin(rotA));
+  const rh = (e.h + BLUR_PAD * 2) * s, ew = (e.w + BLUR_PAD * 2) * s;
+  const bbw = ew * ca + rh * sa, bbh = ew * sa + rh * ca, pad = Math.ceil(fx.r * s * 3) + block;
+  const bx = Math.max(0, Math.floor((e.x + e.w / 2) * s - bbw / 2 - pad)), by = Math.max(0, Math.floor((e.y + e.h / 2) * s - bbh / 2 - pad));
+  const bx2 = Math.min(c.width, Math.ceil((e.x + e.w / 2) * s + bbw / 2 + pad)), by2 = Math.min(c.height, Math.ceil((e.y + e.h / 2) * s + bbh / 2 + pad));
+  const pw = bx2 - bx, ph = by2 - by; if (pw < 1 || ph < 1) return;
+  const src = document.createElement('canvas'); src.width = pw; src.height = ph; src.getContext('2d').drawImage(c, bx, by, pw, ph, 0, 0, pw, ph);   // kopia samego wycinka
+  ctx.save();
+  ctx.translate((e.x + e.w / 2) * s, (e.y + e.h / 2) * s); ctx.rotate((+e.rot || 0) * Math.PI / 180);
+  const w = (e.w + BLUR_PAD * 2) * s, h = (e.h + BLUR_PAD * 2) * s, r = Math.min(Math.max(0, +e.radius || 0) * s, w / 2, h / 2);
+  ctx.beginPath(); ctx.moveTo(-w / 2 + r, -h / 2); ctx.arcTo(w / 2, -h / 2, w / 2, h / 2, r); ctx.arcTo(w / 2, h / 2, -w / 2, h / 2, r); ctx.arcTo(-w / 2, h / 2, -w / 2, -h / 2, r); ctx.arcTo(-w / 2, -h / 2, w / 2, -h / 2, r); ctx.closePath(); ctx.clip();
+  const rot = (+e.rot || 0) * Math.PI / 180, cx = (e.x + e.w / 2) * s, cy = (e.y + e.h / 2) * s;
+  ctx.rotate(-rot); ctx.translate(-cx, -cy);
+  const pixelate = () => {
+    const sw = Math.max(1, Math.ceil(pw / block)), sh = Math.max(1, Math.ceil(ph / block));
+    const small = document.createElement('canvas'); small.width = sw; small.height = sh;
+    const sc = small.getContext('2d'); sc.imageSmoothingEnabled = true; sc.drawImage(src, 0, 0, sw, sh);
+    ctx.imageSmoothingEnabled = false; ctx.drawImage(small, 0, 0, sw, sh, bx, by, sw * block, sh * block); ctx.imageSmoothingEnabled = true;
+  };
+  const gauss = rad => { if ('filter' in ctx) { ctx.filter = `blur(${rad}px)`; ctx.drawImage(src, bx, by); ctx.filter = 'none'; } else pixelate(); };
+  if (mode === 'solid') { ctx.fillStyle = e.maskColor || '#000'; ctx.fillRect(bx, by, pw, ph); }
+  else if (mode === 'pixel') pixelate();
+  else {
+    gauss(fx.r * s);
+    if (mode === 'frost') {
+      ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(bx, by, pw, ph);
+      const n = document.createElement('canvas'); n.width = n.height = 128; const nx = n.getContext('2d'), id = nx.createImageData(128, 128);
+      for (let i = 0; i < id.data.length; i += 4) { const v = Math.random() * 255; id.data[i] = id.data[i + 1] = id.data[i + 2] = v; id.data[i + 3] = 60; }
+      nx.putImageData(id, 0, 0); ctx.fillStyle = ctx.createPattern(n, 'repeat'); ctx.fillRect(bx, by, pw, ph);
+    }
+  }
+  ctx.restore();
+}
+async function panelCanvas(list, bgOn, maxS) {
+  const W = panel.width, H = panel.height;
+  const s = Math.min(maxS, 8000 / Math.max(W, H)), c = document.createElement('canvas');
+  c.width = Math.round(W * s); c.height = Math.round(H * s);
+  const ctx = c.getContext('2d');
+  let seg = [], first = true;
+  const flush = async () => {
+    if (!seg.length && !first) return;
+    const img = await loadImg('data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(panelSvg(seg, first && bgOn)))));
+    ctx.save(); ctx.scale(s, s); ctx.drawImage(img, 0, 0, W, H); ctx.restore(); first = false; seg = [];
+  };
+  for (const e of list) { if (e.type === 'blur') { await flush(); canvasBlur(ctx, c, e, s); } else seg.push(e); }
+  await flush();
+  return { c, s };
+}
+const PNG_SCALES = { '1': '1x (96 DPI)', '2': '2x (192 DPI)', '3': '3x (300 DPI)' };
+async function exportPng() {
+  try {
+    const sc = +(localStorage.getItem('panelbuilder_pngscale') || 2) || 2;
+    const { c } = await panelCanvas(visibleEls(), true, sc);
+    const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+    if (!blob) throw new Error('canvas');
+    if (await saveBlob(blob, fileBase() + '.png')) toast('Zapisano PNG');
+  } catch (err) { console.error(err); toast('Nie udało się wygenerować PNG w tej przeglądarce'); }
+}
+

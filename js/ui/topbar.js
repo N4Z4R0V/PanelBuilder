@@ -1,0 +1,128 @@
+'use strict';
+/* =====================================================================
+   PASEK GÓRNY
+   ===================================================================== */
+function setLive(on) {
+  ui.live = on; ui.tool = 'select'; $('#toolbar').classList.toggle('hidden', on); setSel([]);
+  $('#left').classList.toggle('hidden', on); inspector.classList.toggle('hidden', on);
+  const b = $('#btn-preview'); b.classList.toggle('btn-on', on);
+  b.innerHTML = on ? `${ic('pencil')} Edycja` : `${ic('play')} Podgląd`;
+  if (on) fitZoom();
+}
+/* Rozwijana lista „Zapisz” (okno przyczepione do <body>, bo pasek górny ma overflow) */
+const saveMenu = document.createElement('div');
+saveMenu.id = 'save-menu'; saveMenu.className = 'fixed z-[150] hidden w-56 rounded-lg border border-ink-600 bg-ink-900 p-1 shadow-2xl';
+document.body.appendChild(saveMenu);
+let saveMenuPng = false;
+function closeSaveMenu() { saveMenu.classList.add('hidden'); saveMenuPng = false; }
+function renderSaveMenu() {
+  const it = (act, label, hint, extra = '') => `<button class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-xs text-ink-100 hover:bg-ink-800 ${extra}" data-act="${act}">${ic('download', 'w-4 h-4')}<span class="flex-1">${label}</span><span class="text-[10px] text-ink-500">${hint}</span></button>`;
+  const cur = localStorage.getItem('panelbuilder_pngscale') || '2';
+  const sub = Object.entries(PNG_SCALES).map(([k, n]) => `<button class="flex w-full items-center gap-2 rounded-md py-1.5 pl-9 pr-2.5 text-left text-xs hover:bg-ink-800 ${k === cur ? 'text-ink-50' : 'text-ink-300'}" data-act="png:${k}"><span class="w-3">${k === cur ? '✓' : ''}</span>${n}</button>`).join('');
+  saveMenu.innerHTML = it('dlhtml', 'HTML', 'plik .html') + it('dljson', 'JSON', 'projekt .json') +
+    `<button class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-xs text-ink-100 hover:bg-ink-800" data-savepng>${ic('download', 'w-4 h-4')}<span class="flex-1">PNG</span><span class="text-[10px] text-ink-500">${cur}x</span>${ic('chevron', 'w-3.5 h-3.5')}</button>` +
+    (saveMenuPng ? sub : '') + it('svg', 'SVG', 'wektor') + it('pdf', 'PDF', 'ta karta') + it('pdfall', 'PDF (wszystkie karty)', `${tabs.length} str.`);
+}
+$('#btn-save').addEventListener('click', e => {
+  e.stopPropagation();
+  if (!saveMenu.classList.contains('hidden')) { closeSaveMenu(); return; }
+  renderSaveMenu(); saveMenu.classList.remove('hidden');
+  const r = e.currentTarget.getBoundingClientRect();
+  saveMenu.style.left = Math.max(8, Math.min(r.left, innerWidth - 232)) + 'px'; saveMenu.style.top = r.bottom + 4 + 'px';
+});
+saveMenu.addEventListener('click', e => {
+  if (e.target.closest('[data-savepng]')) { e.stopPropagation(); saveMenuPng = !saveMenuPng; renderSaveMenu(); return; }
+  if (e.target.closest('[data-act]')) closeSaveMenu();
+});
+document.addEventListener('pointerdown', e => { if (!saveMenu.classList.contains('hidden') && !e.target.closest('#save-menu, #btn-save')) closeSaveMenu(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSaveMenu(); });
+// Ikona aplikacji (SVG) – dwa warianty zależne od motywu
+function pbIconSvg(light) {
+  const c = light
+    ? { b1:'#ffffff', b2:'#dbe7fb', st:'#93b4f0', h1:'#2563eb', h2:'#4f46e5', l:'#3b82f6', rt:'#7c3aed', rb:'#0ea5e9' }
+    : { b1:'#22304a', b2:'#0e1525', st:'#3a4a68', h1:'#22d3ee', h2:'#3b82f6', l:'#3b82f6', rt:'#a855f7', rb:'#22d3ee' };
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512"><defs>' +
+    `<linearGradient id="a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c.b1}"/><stop offset="1" stop-color="${c.b2}"/></linearGradient>` +
+    `<linearGradient id="b" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${c.h1}"/><stop offset="1" stop-color="${c.h2}"/></linearGradient></defs>` +
+    `<rect x="12" y="12" width="488" height="488" rx="120" fill="url(#a)" stroke="${c.st}" stroke-width="${light ? 8 : 6}" stroke-opacity="${light ? 1 : .8}"/>` +
+    '<rect x="76" y="76" width="360" height="76" rx="22" fill="url(#b)"/>' +
+    `<rect x="76" y="180" width="164" height="256" rx="22" fill="${c.l}"/>` +
+    `<rect x="272" y="180" width="164" height="108" rx="22" fill="${c.rt}"/>` +
+    `<rect x="272" y="320" width="164" height="116" rx="22" fill="${c.rb}"/></svg>`;
+}
+const pbIconUri = light => 'data:image/svg+xml;base64,' + btoa(pbIconSvg(light));
+function applyTheme(light) {
+  const lg = document.getElementById('logo'); if (lg) lg.src = pbIconUri(light);
+  const fv = document.querySelector('link[rel=icon]'); if (fv) fv.href = pbIconUri(light);
+  document.documentElement.classList.toggle('theme-light', light);
+  const b = $('#btn-theme'); if (b) { b.innerHTML = ic(light ? 'moon' : 'sun'); b.title = light ? 'Przełącz na motyw ciemny' : 'Przełącz na motyw jasny'; }
+  if (typeof drawRulers === 'function') drawRulers();
+}
+function toggleTheme() {
+  const light = !document.documentElement.classList.contains('theme-light');
+  try { localStorage.setItem('panelbuilder_theme', light ? 'light' : 'dark'); } catch {}
+  applyTheme(light);
+}
+document.addEventListener('click', e => { if (e.target.closest('#btn-theme')) toggleTheme(); });
+function initTop() {
+  $('#btn-undo').innerHTML = ic('undo'); $('#btn-redo').innerHTML = ic('redo');
+  $('#btn-grid').innerHTML = `${ic('grid')} Siatka`; $('#btn-guides').innerHTML = `${ic('guides')} Linie`;
+  $('#zoom-out').innerHTML = ic('minus'); $('#zoom-in').innerHTML = ic('plus'); $('#zoom-fit').innerHTML = ic('fit');
+  $('#btn-save').innerHTML = `${ic('download')} Zapisz ${ic('chevron', 'w-3.5 h-3.5')}`; $('#btn-example').innerHTML = `${ic('sparkles')} Szablony`; $('#btn-new').innerHTML = `${ic('file')} Nowy`; $('#btn-load').innerHTML = `${ic('upload')} Wczytaj`;
+  $('#btn-preview').innerHTML = `${ic('play')} Podgląd`;
+  applyTheme(localStorage.getItem('panelbuilder_theme') === 'light');
+  $('#btn-cb-copy').innerHTML = `${ic('copy')} Kopiuj`; $('#btn-cb-paste').innerHTML = `${ic('paste')} Wstaw`;
+  buildToolbar();
+}
+$('#btn-undo').addEventListener('click', undo);
+$('#btn-redo').addEventListener('click', redo);
+{
+  const gs = $('#grid-step'), steps = [...new Set([2, 4, 5, 8, 10, 12, 16, 20, 24, 25, 32, 40, 50, GRID])].sort((a, b) => a - b);
+  gs.innerHTML = steps.map(n => `<option value="${n}">${n} px</option>`).join(''); gs.value = GRID;
+  gs.addEventListener('change', () => { GRID = +gs.value; try { localStorage.setItem('panelbuilder_grid', GRID); } catch {} renderBoard(); toast('Skok siatki: ' + GRID + ' px'); });
+}
+$('#btn-grid').addEventListener('click', e => { ui.grid = !ui.grid; e.currentTarget.classList.toggle('btn-on', ui.grid); renderBoard(); });
+$('#btn-guides').addEventListener('click', e => { ui.guides = !ui.guides; e.currentTarget.classList.toggle('btn-on', ui.guides); });
+$('#zoom-in').addEventListener('click', () => setZoom(ui.zoom + .1));
+$('#zoom-out').addEventListener('click', () => setZoom(ui.zoom - .1));
+$('#zoom-label').addEventListener('click', () => setZoom(1));
+$('#zoom-fit').addEventListener('click', fitZoom);
+$('#btn-preview').addEventListener('click', () => setLive(!ui.live));
+$('#btn-new').addEventListener('click', () => { if (elements.length || tabs.length > 1) newTab(); else toast('Ta karta jest już pusta'); });
+$('#btn-load').addEventListener('click', () => $('#file-loader').click());
+$('#file-loader').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = ev => { try { importInto(ev.target.result, true); } catch (err) { alert('Nie udało się wczytać pliku: ' + err.message); } };
+  r.readAsText(f); e.target.value = '';
+});
+/* Stary przycisk „Przykład” zastąpiła galeria (js/io/templates.js + examples/manifest.js). Poniższy kod – już nie podpięty – został jako wzór. */
+const legacyExample = () => {
+  if (elements.length) newTab();
+  panel = { ...DEFAULT_PANEL(), title:'Rezerwacja wizyty', width:640, height:440, bgColor:'#f1f5f9', aiDescription:'Formularz rezerwacji wizyty. Użytkownik podaje dane kontaktowe, wybiera usługę i priorytet, ustawia opcje powiadomień oraz termin w kalendarzu. „Zarezerwuj” waliduje pola i wysyła rezerwację, „Anuluj” czyści formularz.' };
+  nextId = 1; elements = [];
+  const add = (type, aiId, aiNote, x, y, w, h, label, extra = {}) => { elements.push(mk(type, { aiId, aiNote, x, y, w, h, label, ...extra })); };
+  const lab = (aiId, x, y, text) => add('text', aiId, 'Etykieta pola', x, y, 280, 20, text, { fontSize:12, fontWeight:'600', textColor:'#475569' });
+  add('box', 'header_bg', 'Tło nagłówka', 0, 0, 640, 68, '', { bgColor:'#1e3a8a', radius:0, borderWidth:0 });
+  add('heading', 'title_booking', 'Tytuł formularza', 24, 10, 400, 30, 'Rezerwacja wizyty', { fontSize:22, textColor:'#ffffff' });
+  add('text', 'subtitle', 'Podtytuł', 24, 40, 400, 20, 'Wybierz termin i uzupełnij dane kontaktowe', { fontSize:12, textColor:'#bfdbfe' });
+  add('box', 'card_left', 'Karta z danymi kontaktowymi', 16, 84, 296, 340, '', { bgColor:'#ffffff', borderWidth:1, borderColor:'#e2e8f0', radius:10, boxShadow:true });
+  add('box', 'card_right', 'Karta z wyborem terminu', 328, 84, 296, 340, '', { bgColor:'#ffffff', borderWidth:1, borderColor:'#e2e8f0', radius:10, boxShadow:true });
+  lab('lbl_name', 32, 96, 'Imię i nazwisko');
+  add('input', 'input_name', 'Pole wymagane: imię i nazwisko klienta', 32, 118, 264, 34, '', { placeholder:'Jan Kowalski' });
+  lab('lbl_email', 32, 160, 'Adres e-mail');
+  add('input', 'input_email', 'Pole wymagane: poprawny adres e-mail', 32, 182, 264, 34, '', { placeholder:'jan@example.com', inputType:'email' });
+  lab('lbl_service', 32, 224, 'Rodzaj usługi');
+  add('select', 'select_service', 'Wybór rodzaju usługi', 32, 246, 264, 34, 'Konsultacja, Przegląd, Serwis, Montaż');
+  lab('lbl_priority', 32, 288, 'Priorytet');
+  add('slider', 'slider_priority', 'Priorytet zgłoszenia 0–100', 32, 310, 264, 24, '', { value:60 });
+  add('checkbox', 'chk_sms', 'Wysyłaj przypomnienie SMS dzień przed wizytą', 32, 342, 264, 28, 'Przypomnienie SMS', { checked:true });
+  add('switch', 'sw_email', 'Włącza powiadomienia e-mail o zmianach terminu', 32, 374, 264, 30, 'Powiadomienia e-mail', { checked:true });
+  lab('lbl_date', 344, 96, 'Data wizyty');
+  add('date', 'date_visit', 'Wybrana data wizyty – zsynchronizowana z kalendarzem', 344, 118, 264, 34, '', { value:'2026-12-18' });
+  add('calendar', 'calendar_visit', 'Kalendarz wyboru terminu; kliknięcie dnia ustawia pole daty', 344, 164, 264, 200, '', { value:'2026-12-18', accent:'#2563eb' });
+  add('button', 'btn_cancel', 'Czyści formularz', 344, 378, 110, 36, 'Anuluj', { bgColor:'#e2e8f0', textColor:'#334155', fontWeight:'600', textAlign:'center', radius:8 });
+  add('button', 'btn_book', 'Waliduje formularz i wysyła rezerwację', 466, 378, 142, 36, 'Zarezerwuj', { bgColor:'#2563eb', textColor:'#ffffff', fontWeight:'700', textAlign:'center', radius:8 });
+  selIds = []; commit(); refresh(); fitZoom(); toast('Załadowano przykład: Rezerwacja wizyty');
+};
+

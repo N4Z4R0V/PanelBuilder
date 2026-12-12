@@ -1,0 +1,330 @@
+'use strict';
+/* =====================================================================
+   INSPEKTOR
+   ===================================================================== */
+const F = {
+  num: (label, prop, v, o = {}) => `<label class="fld"><span class="lbl">${label}</span><input class="field" type="number" data-prop="${prop}" data-num ${o.scope ? `data-scope="${o.scope}"` : ''} value="${esc(v)}" ${o.min != null ? `min="${o.min}"` : ''} ${o.max != null ? `max="${o.max}"` : ''} ${o.step ? `step="${o.step}"` : ''}></label>`,
+  text: (label, prop, v, o = {}) => `<label class="fld"><span class="lbl">${label}</span><input class="field" type="text" data-prop="${prop}" ${o.scope ? `data-scope="${o.scope}"` : ''} value="${esc(v)}" placeholder="${esc(o.ph || '')}"></label>`,
+  area: (label, prop, v, o = {}) => `<label class="fld"><span class="lbl">${label}</span><textarea class="field select-text" rows="${o.rows || 2}" data-prop="${prop}" ${o.scope ? `data-scope="${o.scope}"` : ''} placeholder="${esc(o.ph || '')}">${esc(v)}</textarea></label>`,
+  color: (label, prop, v, o = {}) => `<div class="fld"><span class="lbl">${label}</span><div class="flex gap-1.5"><input class="clr" type="color" data-prop="${prop}" ${o.scope ? `data-scope="${o.scope}"` : ''} value="${toHex(v)}"><input class="field" type="text" data-prop="${prop}" ${o.scope ? `data-scope="${o.scope}"` : ''} value="${esc(v)}"></div></div>`,
+  select: (label, prop, v, opts) => `<label class="fld"><span class="lbl">${label}</span><select class="field" data-prop="${prop}">${opts.map(([k, n]) => `<option value="${esc(k)}" ${String(v) === String(k) ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>`,
+  check: (label, prop, v) => `<label class="chk"><input type="checkbox" data-prop="${prop}" ${v ? 'checked' : ''}> ${label}</label>`,
+  seg: (items) => `<div class="seg">${items.map(([act, icon, title, on]) => `<button data-act="${act}" title="${title}" class="${on ? 'on' : ''}">${ic(icon, 'w-4 h-4')}</button>`).join('')}</div>`
+};
+const sec = (id, title, body) => `<details class="sec" data-sec="${id}" ${ui.open.has(id) ? 'open' : ''}><summary>${title}${ic('chevron', 'w-3.5 h-3.5')}</summary><div class="sec-body">${body}</div></details>`;
+const head = (t, sub = '') => `<div class="border-b border-ink-700 bg-ink-900 px-3.5 py-2.5 text-[11px] font-bold uppercase tracking-wider text-ink-50">Panel narzędzi</div><div class="flex items-center justify-between gap-2 border-b border-ink-700 bg-ink-850 px-3.5 py-3"><span class="truncate text-xs font-semibold text-ink-50">${t}</span><span class="truncate font-mono text-[10px] text-ink-500">${sub}</span></div>`;
+
+function renderInspector() {
+  const els = selected();
+  if (!els.length) { inspector.innerHTML = REGION_TOOLS.includes(ui.tool) ? regionInspector() : COLOR_TOOLS.includes(ui.tool) ? colorToolInspector() : ui.tool !== 'select' ? toolInspector() : panelInspector(); return; }
+  const e = els[0], multi = els.length > 1, t = e.type;
+  const any = arr => els.some(x => arr.includes(x.type));
+  const all = arr => els.every(x => arr.includes(x.type));
+
+  const alignSeg = F.seg([['align:left','aL','Do lewej'],['align:center','aC','Wyśrodkuj poziomo'],['align:right','aR','Do prawej']]) +
+                   F.seg([['align:top','aT','Do góry'],['align:middle','aM','Wyśrodkuj pionowo'],['align:bottom','aB','Do dołu']]);
+  let pos = `<div class="grid grid-cols-2 gap-2">${alignSeg}</div>`;
+  if (multi) pos += `<div class="grid grid-cols-2 gap-2">${F.seg([['dist:h','dH','Rozłóż równo w poziomie']])}${F.seg([['dist:v','dV','Rozłóż równo w pionie']])}</div>`;
+  else pos += `<div class="grid grid-cols-2 gap-2">${F.num('Szerokość', 'w', e.w, { min:8 })}${F.num('Wysokość', 'h', e.h, { min:4 })}${F.num('X (px)', 'x', e.x)}${F.num('Y (px)', 'y', e.y)}</div>`;
+  if (!multi && !isLine(e)) pos += `<div class="grid grid-cols-2 gap-2">${F.num('Obrót (°)', 'rot', e.rot || 0, { min:-360, max:360 })}<button class="btn self-end" data-act="resetrot" title="Przywróć obrót 0°">Resetuj obrót</button></div>`;
+  pos += F.select('Warstwa', 'layer', e.layer, (panel.layers || []).map(l => [l.id, l.name])).replace('<select', '<select title="Przenieś zaznaczone elementy do tej warstwy"');
+  pos += `<div class="grid grid-cols-3 gap-2">${F.seg([['z:front','front','Na wierzch']])}${F.seg([['z:back','back','Pod spód']])}${F.seg([['lock','lock', e.locked ? 'Odblokuj' : 'Zablokuj', e.locked]])}</div>`;
+
+  // Treść
+  let content = '';
+  const WS = els.every(x => x.type === t) ? PB.widgets[t] : null;   // jednorodne zaznaczenie â†’ inspektor jego widgetu
+  if (!multi && WS && WS.inspector) content += WS.inspector(e, F, { any, all });  const ai = multi ? '' : sec('ai', 'Identyfikator', F.text('ID elementu', 'aiId', e.aiId, { ph:'np. btn_rot_x' }) + F.area('Rola / opis (data-role)', 'aiNote', e.aiNote, { rows:3, ph:'Np. Obraca obiekt w osi X o podany kąt' }));
+
+  // Czcionka
+  const font = any(HAS_TEXT) ? sec('font', 'Czcionka i tekst', `
+    ${F.select('Krój', 'fontFamily', e.fontFamily, FONTS.map(f => [f, f]))}
+    <div class="grid grid-cols-2 gap-2">
+      ${F.select('Grubość', 'fontWeight', e.fontWeight, [['300','Lekka 300'],['400','Normalna 400'],['600','Półgruba 600'],['700','Gruba 700']])}
+      ${F.num('Rozmiar (px)', 'fontSize', e.fontSize, { min:1, max:1920 })}
+    </div>
+    ${F.seg([['toggle:bold','bold','Pogrubienie', e.fontWeight === '700'],['toggle:italic','italic','Kursywa', e.italic],['toggle:underline','underline','Podkreślenie', e.underline],['toggle:uppercase','upper','Wielkie litery', e.uppercase]])}
+    ${F.seg([['set:textAlign:left','taL','Do lewej', e.textAlign === 'left'],['set:textAlign:center','taC','Wyśrodkuj', e.textAlign === 'center'],['set:textAlign:right','taR','Do prawej', e.textAlign === 'right']])}
+    <div class="grid grid-cols-2 gap-2">${F.num('Interlinia (%)', 'lineHeight', e.lineHeight, { min:20, max:1000 })}${F.num('Odstęp liter (px)', 'letterSpacing', e.letterSpacing, { min:-50, max:500 })}</div>
+    ${F.color('Kolor tekstu', 'textColor', e.textColor)}
+    ${F.check('Cień tekstu', 'textShadow', e.textShadow)}`) : '';
+
+  // Styl
+  const swatches = ['transparent','#ffffff','#f3f4f6','#e5e7eb','#1f2937','#ef4444','#22c55e','#3b82f6','#2563eb','#f59e0b'];
+  let style = '';
+  if (any(HAS_FRAME) || any(['divider'])) {
+    style += F.color(all(['divider']) ? 'Kolor linii' : 'Kolor tła', 'bgColor', e.bgColor);
+    style += `<div class="flex flex-wrap gap-1.5">${swatches.map(c => `<button data-act="set:bgColor:${c}" title="${c}" class="h-5 w-5 rounded border border-ink-600 hover:scale-110" style="background:${c === 'transparent' ? 'repeating-conic-gradient(#888 0 25%,#444 0 50%) 50%/8px 8px' : c}"></button>`).join('')}</div>`;
+  }
+  if (any(HAS_ACCENT)) style += (WS && WS.accentFields ? WS.accentFields(e, F) : F.color('Kolor akcentu', 'accent', e.accent));
+  if (any(HAS_FRAME)) style += `<div class="grid grid-cols-2 gap-2">${F.num('Zaokrąglenie (px)', 'radius', e.radius, { min:0, max:2000 })}${F.num('Obramowanie (px)', 'borderWidth', e.borderWidth, { min:0, max:200 })}</div>${F.color('Kolor ramki', 'borderColor', e.borderColor)}`;
+  else if (any(['divider'])) style += F.num('Zaokrąglenie (px)', 'radius', e.radius, { min:0, max:200 });
+  if (WS && WS.style) style += WS.style(e, F);
+  style += F.num('Krycie (%)', 'opacity', e.opacity, { min:0, max:100 });
+  style += F.check('Cień elementu', 'boxShadow', e.boxShadow);
+
+  if (all(ANN)) { if (!all(['callout','step'])) content = ''; style = annStyle(els, e); }
+  const more = [];
+  if (multi) more.push(`<button class="btn" data-act="group" title="Ctrl+G – grupa zaznacza się razem (Alt + klik = pojedynczy element)">Grupuj</button>`);
+  if (els.some(x => x.groupId)) more.push(`<button class="btn" data-act="ungroup" title="Ctrl+Shift+G">Rozgrupuj</button>`);
+  if (els.length === 2 && els.every(linkable)) more.push(`<button class="btn" data-act="connect" title="Ctrl+L – strzałka podąża za elementami">Połącz strzałką</button>`);
+  if (!multi && linkable(e)) more.push(`<button class="btn" data-act="addchild" title="Tab – nowy blok potomny połączony strzałką (Mind Map)">${ic('plus')} Potomek (Tab)</button>`);
+  if (!multi && isLine(e) && (e.fromId || e.toId)) more.push(`<button class="btn" data-act="unlink" title="Odłącz oba końce od elementów">Odłącz od elementów</button>`);
+  const actions =`<div class="flex gap-2 p-3.5"><button class="btn flex-1" data-act="dup">${ic('copy')} Duplikuj</button><button class="btn btn-danger flex-1" data-act="del">${ic('trash')} Usuń</button></div>` + (more.length ? `<div class="grid grid-cols-2 gap-2 px-3.5 pb-3.5">${more.join('')}</div>` : '');
+  const title = multi ? `Zaznaczono ${els.length} elementy` : TYPES[t].name;
+  inspector.innerHTML = head(title, multi ? '' : esc(e.aiId)) + sec('pos', multi ? 'Wyrównanie' : 'Pozycja i rozmiar', pos) + (content ? sec('content', 'Treść', content) : '') + ai + font + sec('style', 'Wygląd', style) + actions;
+}
+
+/* Kolor główny adnotacji (dla „Szybkich stylów” i paska narzędzi) */
+function mainColor(e) {
+  if (['arrow','line','pen'].includes(e.type)) return e.stroke;
+  if (e.type === 'shape') return +e.strokeWidth > 0 ? e.stroke : e.bgColor;
+  return e.bgColor;
+}
+function applyMainColor(e, c) {
+  if (['arrow','line','pen'].includes(e.type)) e.stroke = c;
+  else if (e.type === 'shape') { if (+e.strokeWidth > 0) e.stroke = c; else e.bgColor = c; }
+  else if (e.type === 'callout') { e.bgColor = c; e.stroke = c; e.textColor = contrast(c); }
+  else if (e.type === 'step') { e.bgColor = c; e.textColor = contrast(c); }
+}
+const QS = ['#ef4444','#f97316','#f59e0b','#eab308','#22c55e','#14b8a6','#3b82f6','#8b5cf6','#ec4899','#111827','#6b7280','#ffffff'];
+const quickStyles = cur => `<div class="grid grid-cols-6 gap-1.5">${QS.map(c => `<button data-act="qs:${c}" title="${c}" class="h-7 rounded-md border ${String(cur).toLowerCase() === c ? 'border-white ring-2 ring-brand' : 'border-ink-600'} hover:scale-105" style="background:${c}"></button>`).join('')}</div>`;
+const HEADS = [['none','Brak'],['triangle','Trójkąt'],['open','Strzałka otwarta'],['dot','Kropka']];
+
+// animacja przepływu (strzałki, linie, kształty, kontenery) – działa w trybie Podgląd i w eksportowanym HTML
+const flowFields = e => F.select('Animacja przepływu', 'anim', e.anim || 'off', [['off','Wyłączona'],['slow','Wolna'],['normal','Normalna'],['fast','Szybka']]) +
+  (e.anim && e.anim !== 'off' ? F.color('Kolor impulsu / przepływu', 'flowColor', e.flowColor || '#22d3ee') : '');
+function colorToolInspector() {
+  const fill = ui.tool === 'fill';
+  return head(fill ? 'Wypełnij' : 'Selektor kolorów', fill ? 'F' : 'I') +
+    sec('t-qs', 'Kolor', quickStyles(ui.draw.color)) +
+    sec('t-props', 'Aktualny kolor', F.color('Kolor', 'color', ui.draw.color, { scope:'draw' })) +
+    `<p class="px-3.5 py-3 text-[11px] leading-relaxed text-ink-500">${fill
+      ? 'Kliknij element, aby wypełnić go aktualnym kolorem (linie, strzałki i pióro zmieniają kolor linii). Kliknięcie pustego tła zmienia kolor tła panelu. Zablokowany obraz tła jest pomijany.'
+      : 'Kliknij dowolny punkt ekranu, aby pobrać jego kolor (jak zakraplacz w Paint). Pobrany kolor staje się kolorem rysowania i wypełniania. W przeglądarkach bez tej funkcji kliknij element na płótnie.'}</p>`;
+}
+function toolInspector() {
+  const t = TOOLS[ui.tool];
+  return head('Narzędzie: ' + t.name, 'rysowanie') +
+    sec('t-qs', 'Szybkie style', quickStyles(ui.draw.color)) +
+    sec('t-props', 'Właściwości narzędzia', F.color('Kolor', 'color', ui.draw.color, { scope:'draw' }) + F.num('Grubość linii (px)', 'width', ui.draw.width, { scope:'draw', min:1, max:400 })) +
+    `<p class="px-3.5 py-3 text-[11px] leading-relaxed text-ink-500">Przeciągnij po płótnie, aby narysować (kliknięcie wstawia domyślny kształt). Shift – kąt 45° / kwadrat. Esc – powrót do wyboru. Pinezka na pasku utrzymuje narzędzie aktywne.</p>`;
+}
+function annStyle(els, e) {
+  const all = a => els.every(x => a.includes(x.type));
+  const dash = F.select('Styl linii', 'dash', e.dash, [['solid','Ciągła'],['dashed','Kreskowana'],['dotted','Kropkowana']]);
+  let s = all(['blur']) ? '' : quickStyles(mainColor(e));
+  if (all(['arrow','line'])) s += F.color('Kolor linii', 'stroke', e.stroke) + F.num('Grubość (px)', 'strokeWidth', e.strokeWidth, { min:1, max:400 }) + dash +
+    `<div class="grid grid-cols-2 gap-2">${F.select('Początek', 'headStart', e.headStart, HEADS)}${F.select('Koniec', 'headEnd', e.headEnd, HEADS)}</div><button class="btn" data-act="swapheads">Zamień końce</button>` +
+    `<button class="btn" data-act="straighten" ${(+e.ox || +e.oy) ? '' : 'disabled'} title="Usuń krzywiznę (pomarańczowy punkt na środku linii wygina ją)">Wyprostuj linię</button>` + flowFields(e);
+  else if (all(['shape'])) s += F.select('Kształt', 'shape', e.shape, SHAPE_LIST) +
+    F.color('Wypełnienie', 'bgColor', e.bgColor) + F.color('Obrys', 'stroke', e.stroke) +
+    `<div class="grid grid-cols-2 gap-2">${F.num('Grubość obrysu', 'strokeWidth', e.strokeWidth, { min:0, max:400 })}${F.num('Zaokrąglenie', 'radius', e.radius, { min:0, max:2000 })}</div>` + dash + flowFields(e);
+  else if (all(['callout'])) s += F.color('Wypełnienie', 'bgColor', e.bgColor) + F.color('Obrys', 'stroke', e.stroke) +
+    `<div class="grid grid-cols-2 gap-2">${F.num('Grubość obrysu', 'strokeWidth', e.strokeWidth, { min:0, max:200 })}${F.num('Zaokrąglenie', 'radius', e.radius, { min:0, max:2000 })}</div>` +
+    `<p class="text-[11px] leading-snug text-ink-500">Pomarańczowy punkt na płótnie ustawia, gdzie wskazuje dymek.</p>`;
+  else if (all(['step'])) s += F.color('Wypełnienie', 'bgColor', e.bgColor) + F.color('Obrys', 'stroke', e.stroke) + F.num('Grubość obrysu', 'strokeWidth', e.strokeWidth, { min:0, max:200 });
+  else if (all(['pen'])) s += F.color('Kolor linii', 'stroke', e.stroke) + F.num('Grubość (px)', 'strokeWidth', e.strokeWidth, { min:1, max:400 }) + dash;
+  else if (all(['blur'])) s += F.select('Tryb ukrywania', 'mode', e.mode || 'gauss', BLUR_MODES.map(m => [m[0], m[1]])) +
+    ((e.mode || 'gauss') === 'solid' ? F.color('Kolor zamazania', 'maskColor', e.maskColor || '#000000') : F.num('Siła efektu (%) – skaluje się z wysokością', 'power', e.power ?? 100, { min:1, max:1000 })) +
+    F.num('Zaokrąglenie', 'radius', e.radius, { min:0, max:2000 }) + `<p class="text-[10px] text-ink-500">Obszar jest automatycznie powiększany o ${BLUR_PAD} px z każdej strony.</p>`;
+  s += F.num('Krycie (%)', 'opacity', e.opacity, { min:0, max:100 });
+  if (!all(['blur'])) s += F.check('Cień', 'boxShadow', e.boxShadow);
+  return s;
+}
+
+function panelInspector() {
+  const presets = [['Okno','580x340'],['A4 pion','794x1123'],['A4 poziom','1123x794'],['A5 pion','559x794'],['A3 pion','1123x1587'],['A3 poziom','1587x1123'],['Letter','816x1056'],['Kwadrat','800x800'],['Mobile','375x667'],['Tablet','768x1024'],['Desktop','1280x720'],['Full HD','1920x1080']];
+  return head('Panel', `${panel.width} × ${panel.height} px`) +
+    sec('p-main', 'Wymiary i tło', `
+      ${F.text('Nazwa panelu', 'title', panel.title, { scope:'panel' })}
+      <div class="grid grid-cols-2 gap-2">${F.num('Szerokość', 'width', panel.width, { scope:'panel', min:1, max:3840 })}${F.num('Wysokość', 'height', panel.height, { scope:'panel', min:1, max:3840 })}</div>
+      <div class="grid grid-cols-3 gap-1.5">${presets.map(([n, s]) => `<button class="btn !px-1 ${panel.width + 'x' + panel.height === s ? 'btn-on' : ''}" data-act="preset:${s}" title="${s.replace('x', ' × ')} px">${n}</button>`).join('')}<button class="btn !px-1" data-act="preset:swap" title="Zamień szerokość z wysokością (pion ↔ poziom)">⟲ Obróć</button></div>
+      <p class="text-[10px] leading-snug text-ink-500">Arkusze A liczone przy 96 DPI (A4 = 794 × 1123 px).</p>
+      ${F.color('Kolor tła', 'bgColor', panel.bgColor, { scope:'panel' })}`) +
+    sec('p-canvas', 'Marginesy i dopasowanie', `<div class="grid grid-cols-1 gap-2"><button class="btn" data-act="panel:margin" title="Powiększa płótno z każdej strony i przesuwa elementy o 40 px – miejsce na strzałki i numery kroków">${ic('plus')} Dodaj margines (+40 px)</button><button class="btn" data-act="panel:fit" title="Ustawia rozmiar panelu na obrys wszystkich elementów (z małym marginesem)">${ic('fit')} Dopasuj panel do zawartości</button></div>`) +
+    sec('p-mobile', 'Eksport HTML na telefonie', `
+      <label class="fld"><span class="lbl">Tryb mobilny (ekran węższy niż 640 px)</span><select class="field" data-prop="mobileMode" data-scope="panel">${[['fixed', 'Stały rozmiar (jak dotąd)'], ['scale', 'Skalowanie do szerokości ekranu'], ['stack', 'Układ jednokolumnowy (elementy jeden pod drugim)']].map(([k, n]) => `<option value="${k}" ${(panel.mobileMode || 'fixed') === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+      ${panel.mobileMode === 'stack' ? `<label class="chk"><input type="checkbox" data-prop="stackHideDecor" data-scope="panel" ${panel.stackHideDecor === true ? 'checked' : ''}> Ukryj kontenery bez tekstu (tła, karty)</label>` : ''}
+      <p class="text-[10px] leading-snug text-ink-500">Dotyczy tylko eksportu HTML (nie PNG / PDF). Układ jednokolumnowy sortuje elementy od góry do dołu, a w tym samym rzędzie od lewej (strzałki i adnotacje są ukrywane; przy układzie dwukolumnowym kolejność może wymagać ręcznej korekty pozycji); pola, formuły i wykresy działają jak na komputerze.</p>`) +
+    sec('p-guides', 'Linijki i prowadnice', `<p class="text-[11px] leading-snug text-ink-400">Przeciągnij z linijki (góra / lewo), aby dodać prowadnicę. Przeciągnij prowadnicę z powrotem na linijkę, aby ją usunąć. Elementy można odkładać także poza panelem – służą wtedy jako pomoc robocza i nie trafiają do eksportu.</p><button class="btn" data-act="clearguides" ${(panel.guides || []).length ? '' : 'disabled'}>Usuń wszystkie prowadnice (${(panel.guides || []).length})</button>`) +
+    `<p class="px-3.5 py-3 text-[11px] leading-relaxed text-ink-500">Kliknij element na płótnie, aby edytować jego właściwości. Przeciągnij po pustym obszarze, aby zaznaczyć kilka elementów.</p>`;
+}
+
+function buildPalette() {
+  const meta = id => id.startsWith('stamp:') ? { icon:STAMPS[id.slice(6)].icon, name:STAMPS[id.slice(6)].name, pl:STAMPS[id.slice(6)].pl } : TOOLS[id] ? { icon:TOOLS[id].icon, name:TOOLS[id].name, pl:TOOLS[id].name } : { icon:id, name:TYPES[id].name, pl:TYPES[id].pl };
+  $('#palette').innerHTML =
+    GROUPS.map(([g, types]) => `<div class="group-title">${g}</div><div class="grid grid-cols-2 gap-2">` +
+      types.map(t => { const m = meta(t); return `<button class="tile" draggable="true" data-type="${t}" title="${esc(m.pl)}">${ic(m.icon, 'w-5 h-5')}<span>${m.name}</span></button>`; }).join('') + '</div>').join('');
+}
+
+/* =====================================================================
+   ODŚWIEŻANIE UI
+   ===================================================================== */
+function renderTop() {
+  $('#btn-undo').disabled = hi <= 0; $('#btn-redo').disabled = hi >= hist.length - 1;
+}
+function renderStatus() {
+  const s = selected();
+  const outN = elements.filter(e => !inPanel(e)).length;
+  $('#status').textContent = `Panel ${panel.width}×${panel.height}px · ${elements.length} el.` + (outN ? ` (${outN} poza panelem – nie trafi do eksportu)` : '') +
+    (s.length === 1 ? ` · ${TYPES[s[0].type].name} „${s[0].aiId}” (${s[0].x}, ${s[0].y}) ${s[0].w}×${s[0].h}` : s.length > 1 ? ` · zaznaczono ${s.length}` : '');
+}
+function renderLeftTabs() {
+  ['add','layers'].forEach(k => {
+    $('#pane-' + k).classList.toggle('hidden', ui.ltab !== k);
+    const b = $('#tab-' + k), on = ui.ltab === k;
+    b.classList.toggle('border-brand', on); b.classList.toggle('text-ink-50', on);
+    b.classList.toggle('border-transparent', !on); b.classList.toggle('text-ink-400', !on);
+  });
+}
+function refresh() { renderBoard(); renderInspector(); renderLayers(); renderFtb(); renderRegionBar(); renderStatus(); renderTop(); syncToolbar(); }
+const CASES = [['lower','lower case'],['upper','UPPER CASE'],['title','Title Case'],['sentence','Sentence case'],['camel','lowerCamelCase'],['pascal','UpperCamelCase'],['snake','snake_case'],['kebab','kebab-case'],['constant','CONSTANT_CASE']];
+function caseConv(kind, s) {
+  s = String(s ?? '');
+  const words = t => (t.replace(/(\p{Ll}|\p{N})(\p{Lu})/gu, '$1 $2').match(/[\p{L}\p{N}]+/gu) || []).map(w => w.toLowerCase());
+  const cap = w => w.charAt(0).toUpperCase() + w.slice(1);
+  return s.split('\n').map(line => {
+    switch (kind) {
+      case 'lower': return line.toLowerCase();
+      case 'upper': return line.toUpperCase();
+      case 'title': return line.toLowerCase().replace(/(^|[^\p{L}\p{N}'’])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
+      case 'sentence': { const l = line.toLowerCase(); return l.replace(/\p{L}/u, c => c.toUpperCase()); }
+      case 'camel': return words(line).map((w, i) => i ? cap(w) : w).join('');
+      case 'pascal': return words(line).map(cap).join('');
+      case 'snake': return words(line).join('_');
+      case 'kebab': return words(line).join('-');
+      case 'constant': return words(line).join('_').toUpperCase();
+    }
+    return line;
+  }).join('\n');
+}
+function setSel(ids) { ui.caseMenu = false; selIds = ids; if (ui.tc && !(ids.length === 1 && ids[0] === ui.tc.id)) ui.tc = null; refresh(); }
+function setZoom(z) {
+  ui.zoom = clamp(Math.round(z * 100) / 100, .1, 4);
+  $('#zoom-label').textContent = Math.round(ui.zoom * 100) + '%';
+  renderBoard(); renderFtb(); renderRegionBar();
+}
+function fitZoom() {
+  const z = Math.min((area.clientWidth - 112) / panel.width, (area.clientHeight - 140) / panel.height, 1.5);
+  setZoom(Math.floor(z * 20) / 20);
+  centerBoard();
+}
+function centerBoard() {
+  const r = stage.getBoundingClientRect(), a = area.getBoundingClientRect();
+  area.scrollLeft += (r.left + r.width / 2) - (a.left + a.width / 2);
+  area.scrollTop += (r.top + r.height / 2) - (a.top + a.height / 2);
+  drawRulers();
+}
+
+/* =====================================================================
+   OPERACJE NA ELEMENTACH
+   ===================================================================== */
+function addEl(id, x, y) {
+  const st = id.startsWith('stamp:') ? STAMPS[id.slice(6)] : null;
+  if (st) id = 'box';
+  const t = TOOLS[id], type = t ? t.type : id;
+  const el = mk(type, st ? { textAlign:'center', fontWeight:700, fontSize:15, vMid:true, ...st.props } : t ? t.make() : {});
+  if (isLine(el)) setLineEnds(el, x - 60, y, x + 60, y);
+  else {
+    const sn = v => ui.grid && !t ? Math.round(v / GRID) * GRID : Math.round(v);
+    el.x = Math.max(0, sn(x - el.w / 2)); el.y = Math.max(0, sn(y - el.h / 2));
+  }
+  if (type === 'box' && !st) elements.unshift(el); else elements.push(el);   // kontener idzie pod spód, stempel na wierzch
+  commit(); setSel([el.id]);
+  return el;
+}
+function deleteSel() {
+  const ids = selIds.filter(id => byId(id) && !isLock(byId(id)));
+  if (!ids.length) return;
+  elements = elements.filter(e => !ids.includes(e.id));
+  commit(); setSel([]);
+}
+function cloneEls(list, off) {
+  const idMap = {}, gMap = {};
+  const out = list.map(src => {
+    const c = JSON.parse(JSON.stringify(src)), n = nextId++;
+    idMap[src.id] = 'el_' + n;
+    c.id = 'el_' + n; c.aiId = `${c.type}_${n}`; c.x += typeof off === 'object' ? off.dx : off; c.y += typeof off === 'object' ? off.dy : off;
+    if (c.groupId) c.groupId = gMap[c.groupId] || (gMap[c.groupId] = 'g' + nextId++);   // kopie tworzą własną grupę
+    return c;
+  });
+  out.forEach(c => ['fromId', 'toId'].forEach(k => { if (c[k]) { if (idMap[c[k]]) c[k] = idMap[c[k]]; else delete c[k]; } }));   // połączenia tylko wewnątrz kopiowanego zestawu
+  return out;
+}
+/* ---------- Grupowanie ---------- */
+const grp = ids => { const g = new Set(ids.map(i => (byId(i) || {}).groupId).filter(Boolean)); return g.size ? [...new Set([...ids, ...elements.filter(e => g.has(e.groupId)).map(e => e.id)])] : ids; };
+function groupSel() {
+  const s = selected(); if (s.length < 2) return toast('Zaznacz co najmniej 2 elementy, aby je zgrupować');
+  const gid = 'g' + nextId++; s.forEach(e => { e.groupId = gid; }); commit(); refresh(); toast('Zgrupowano ' + s.length + ' elementy (Alt + klik = pojedynczy element)');
+}
+function ungroupSel() {
+  const s = selected().filter(e => e.groupId); if (!s.length) return;
+  const g = new Set(s.map(e => e.groupId)); elements.forEach(e => { if (g.has(e.groupId)) delete e.groupId; }); commit(); refresh(); toast('Rozgrupowano');
+}
+/* ---------- Połączenia (strzałki przypięte do elementów) ---------- */
+function newLink(a, b, props = {}) {
+  const l = mk('arrow', { stroke:dc(), strokeWidth:Math.max(2, dw()), fromId:a.id, toId:b.id, ...props });
+  elements.push(l); syncLink(l); return l;
+}
+function connectSel() {
+  const s = selected().filter(linkable); if (s.length !== 2) return toast('Zaznacz dokładnie 2 elementy (nie linie), aby połączyć je strzałką');
+  const l = newLink(s[0], s[1]); commit(); setSel([l.id]); toast('Połączono – strzałka podąża za elementami');
+}
+function addChild() {
+  const s = selected(); if (s.length !== 1 || !linkable(s[0])) return;
+  const p = s[0], n = elements.filter(l => isLine(l) && l.fromId === p.id).length;
+  const [c] = cloneEls([p], { dx:p.w + 80, dy:n * (p.h + 24) }); delete c.groupId;
+  elements.push(c); newLink(p, c); commit(); setSel([c.id]);
+}
+// Ctrl przy puszczeniu końca strzałki: zaczep do elementu leżącego pod tym punktem
+function attachEnd(l, dir) {
+  const E = lineEnds(l), [px, py] = dir === 'p1' ? [E[0], E[1]] : [E[2], E[3]], m = 6;
+  const t = [...elements].reverse().find(o => o.id !== l.id && !isHid(o) && linkable(o) && px >= o.x - m && px <= o.x + o.w + m && py >= o.y - m && py <= o.y + o.h + m);
+  if (!t) { toast('Pod końcem strzałki nie ma elementu do połączenia'); return false; }
+  l[dir === 'p1' ? 'fromId' : 'toId'] = t.id; syncLink(l); toast('Połączono z: ' + layerName(t)); return true;
+}
+// Inteligentne Ctrl+D: gdy kopię przesunięto, kolejne Ctrl+D powtarzają to samo przesunięcie
+let lastDup = null;
+function duplicateSel() {
+  const src = selected(); if (!src.length) return;
+  let off = 16;
+  if (lastDup && lastDup.copyIds.length === src.length && lastDup.copyIds.every((id, i) => id === src[i].id)) {
+    const o = byId(lastDup.srcIds[0]), c = src[0];
+    if (o && (c.x !== o.x || c.y !== o.y)) off = { dx:c.x - o.x, dy:c.y - o.y };
+  }
+  const copies = cloneEls(src, off);
+  lastDup = { srcIds:src.map(s => s.id), copyIds:copies.map(c => c.id) };
+  elements.push(...copies); commit(); setSel(copies.map(c => c.id));
+}
+function alignSel(kind) {
+  const els = selected().filter(e => !isLock(e)); if (!els.length) return;
+  const ref = els.length === 1 ? { x:0, y:0, w:panel.width, h:panel.height } : bbox(els);
+  els.forEach(e => {
+    if (kind === 'left') e.x = ref.x;
+    if (kind === 'center') e.x = Math.round(ref.x + (ref.w - e.w) / 2);
+    if (kind === 'right') e.x = Math.max(0, ref.x + ref.w - e.w);
+    if (kind === 'top') e.y = ref.y;
+    if (kind === 'middle') e.y = Math.round(ref.y + (ref.h - e.h) / 2);
+    if (kind === 'bottom') e.y = Math.max(0, ref.y + ref.h - e.h);
+  });
+}
+function distribute(axis) {
+  const els = selected().filter(e => !isLock(e)); if (els.length < 3) return toast('Zaznacz min. 3 elementy');
+  const p = axis === 'h' ? 'x' : 'y', s = axis === 'h' ? 'w' : 'h';
+  els.sort((a, b) => a[p] - b[p]);
+  const first = els[0], last = els[els.length - 1];
+  const total = els.reduce((n, e) => n + e[s], 0);
+  const gap = (last[p] + last[s] - first[p] - total) / (els.length - 1);
+  let cur = first[p];
+  els.forEach(e => { e[p] = Math.round(cur); cur += e[s] + gap; });
+}
+function zOrder(kind) {
+  const ids = selIds, picked = elements.filter(e => ids.includes(e.id)), rest = elements.filter(e => !ids.includes(e.id));
+  if (kind === 'front') elements = [...rest, ...picked];
+  else if (kind === 'back') elements = [...picked, ...rest];
+}
+
+inspector.addEventListener('toggle', e => {
+  const s = e.target.dataset?.sec; if (!s) return;
+  e.target.open ? ui.open.add(s) : ui.open.delete(s);
+}, true);

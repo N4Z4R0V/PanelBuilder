@@ -1,0 +1,52 @@
+'use strict';
+/* =====================================================================
+   PASEK NARZĘDZI RYSOWANIA (styl Snagit) + lista kształtów
+   ===================================================================== */
+function buildToolbar() {
+  const items = [['select', 'cursor', 'Wybierz', 'V'], ...Object.entries(TOOLS).filter(([id]) => id !== 'ellipse').map(([id, t]) => [id, t.icon, t.name, t.key.toUpperCase()])];
+  $('#toolbar').innerHTML =
+    `<button class="tool" data-act="insertimg" title="Wstaw zdjęcie lub zrzut ekranu (albo wklej Ctrl+V / przeciągnij plik na płótno)">${ic('camera', 'w-5 h-5')}<span>Zdjęcie</span></button><div class="sep mx-1.5 !h-9"></div>` +
+    items.map(([id, icon, name, key]) => `<button class="tool" data-act="tool:${id}" title="${name} (${key})">${ic(icon, 'w-5 h-5')}<span>${name}</span></button>`).join('') +
+    `<div class="sep mx-1.5 !h-9"></div>` +
+    [['fill', 'Wypełnij', 'F', 'Wypełnij – kliknij element, aby nadać mu aktualny kolor'], ['pick', 'Selektor', 'I', 'Selektor kolorów – pobierz kolor z dowolnego miejsca ekranu']]
+      .map(([id, name, key, tip]) => `<button class="tool" data-act="tool:${id}" title="${tip} (${key})">${ic(id, 'w-5 h-5')}<span>${name}</span></button>`).join('') +
+    `<div class="sep mx-1.5 !h-9"></div>` +
+    [['rsel', 'Zaznacz', 'M', 'Zaznaczenie prostokątne – zaznacz obszar, aby skopiować lub wyciąć fragment zdjęcia'], ['lasso', 'Lasso', 'S', 'Lasso – zaznacz dowolny kształt, aby skopiować lub wyciąć fragment zdjęcia']]
+      .map(([id, name, key, tip]) => `<button class="tool" data-act="tool:${id}" title="${tip} (${key})">${ic(id, 'w-5 h-5')}<span>${name}</span></button>`).join('') +
+    `<div class="flex-1"></div>` +
+    `<div class="flex shrink-0 items-center gap-2 pl-3">
+      <label class="flex items-center gap-1.5 text-[11px] text-ink-400" title="Kolor rysowania (zmienia też zaznaczoną adnotację)"><span>Kolor</span><input id="tb-color" data-qs type="color" class="h-7 w-8 cursor-pointer rounded-md border border-ink-600 bg-ink-950 p-0.5"></label>
+      <label class="flex items-center gap-1.5 text-[11px] text-ink-400"><span>Grubość</span><select id="tb-width" data-qsw class="field !h-7 !w-[72px]">${[1, 2, 3, 4, 6, 8, 12, 16, 24].map(n => `<option value="${n}">${n} px</option>`).join('')}</select></label>
+      <button class="btn btn-sq" id="tb-pin" data-act="pin" title="Pozostaw narzędzie aktywne po narysowaniu">${ic('pin')}</button>
+    </div>`;
+}
+function syncToolbar() {
+  if (!$('#tb-color')) return;
+  $$('#toolbar [data-act^="tool:"]').forEach(b => b.classList.toggle('on', b.dataset.act === 'tool:' + ui.tool));
+  $('#tb-pin').classList.toggle('btn-on', ui.sticky);
+  const s = selected(), a = s.length && s.every(x => ANN.includes(x.type) && x.type !== 'blur') ? s[0] : null;
+  $('#tb-color').value = toHex(a ? mainColor(a) : ui.draw.color);
+  const wd = a && a.strokeWidth !== undefined ? +a.strokeWidth : ui.draw.width, sel = $('#tb-width');
+  if (![...sel.options].some(o => +o.value === wd)) sel.add(new Option(wd + ' px', wd));
+  sel.value = wd;
+}
+function setTool(id) {
+  if (id === 'pick' && ui.tool !== 'pick') ui.prevTool = ui.tool;
+  ui.tool = id; if (id !== 'select') selIds = []; if (!REGION_TOOLS.includes(id)) ui.region = null; refresh();
+  if (id === 'pick') pickScreenColor();
+}
+/* lista kształtów (rozwijana pod przyciskiem „Kształty”) */
+const shapePop = document.createElement('div');
+shapePop.id = 'shape-pop'; shapePop.className = 'fixed z-[150] hidden rounded-lg border border-ink-600 bg-ink-900 p-2 shadow-2xl';
+shapePop.innerHTML = `<div class="grid grid-cols-7 gap-1">${SHAPE_LIST.map(([id, n]) => `<button class="ib !h-9 !w-9" data-shape="${id}" title="${n}"><svg viewBox="-6 -6 112 112" class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="7" stroke-linejoin="round">${shapePreview(id)}</svg></button>`).join('')}</div>`;
+document.body.appendChild(shapePop);
+function toggleShapePop(btn) {
+  if (!shapePop.classList.contains('hidden')) { shapePop.classList.add('hidden'); return; }
+  const r = btn.getBoundingClientRect(); shapePop.classList.remove('hidden');
+  shapePop.style.left = Math.max(4, Math.min(r.left, innerWidth - shapePop.offsetWidth - 4)) + 'px'; shapePop.style.top = r.bottom + 6 + 'px';
+}
+document.addEventListener('click', e => {
+  const s = e.target.closest('[data-shape]');
+  if (s) { ui.shapeKind = s.dataset.shape; shapePop.classList.add('hidden'); setTool('shapes'); toast('Kształt: ' + SHAPE_NAME[ui.shapeKind]); return; }
+  if (!e.target.closest('#shape-pop, [data-act="tool:shapes"]')) shapePop.classList.add('hidden');
+});
