@@ -1,4 +1,8 @@
+<p align="center"><img src="icon-dark.svg" width="72" alt="PanelBuilder"></p>
+
 # PanelBuilder
+
+![Zrzut ekranu PanelBuilder z przykładowym dashboardem](docs/screenshot.png)
 
 Wizualny kreator paneli HTML działający w całości w przeglądarce. Układasz elementy metodą przeciągnij i upuść, ustawiasz ich wygląd w inspektorze, a gotowy panel eksportujesz do samodzielnego pliku HTML, obrazu lub PDF.
 
@@ -24,6 +28,14 @@ Nie wymaga instalacji ani budowania.
 - skorzystaj z wersji online pod adresem podanym wyżej.
 
 Dane (szablony, ustawienia, motyw) zapisują się w `localStorage` przeglądarki, osobno dla każdego adresu.
+
+## Przykłady i szablony
+
+Galeria szablonów (przycisk „Szablony” na górnym pasku) zawiera gotowe projekty: rezerwację wizyty, nowoczesne CV A4, kalkulator wyceny, dashboard sprzedażowy i grafik urlopów A4. Są zdefiniowane w `examples/manifest.js`.
+
+Własne szablony możesz dodać na dwa sposoby:
+- zapisać bieżący projekt do „Moich szablonów” w galerii (trafia do `localStorage`),
+- dopisać wpis do `examples/index.json` (opcjonalne, wczytywane przez HTTP) w formacie `{ "templates": [ { "id", "cat", "name", "desc", "panel", "elements" } ] }`.
 
 ## Struktura projektu
 

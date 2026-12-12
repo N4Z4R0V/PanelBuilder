@@ -120,12 +120,16 @@ function pbFxLib() {
     if (n.hasAttribute('data-pbf') || n.hasAttribute('data-pbv')) return parseFloat(n.getAttribute('data-pbv')) || 0;
     var t = n.type; if (t === 'checkbox' || t === 'radio') return n.checked ? 1 : 0;
     if (n.hasAttribute('data-value')) return parseFloat(n.getAttribute('data-value')) || 0;
+    if (n.hasAttribute('data-from')) return parseFloat(n.getAttribute('data-from')) || 0;
     if (n.getAttribute('role') === 'progressbar') return parseFloat(n.getAttribute('aria-valuenow')) || 0;
     return num(n.value !== undefined ? n.value : n.textContent);
   };
   L.run = function () {
     var m = {}; Array.prototype.forEach.call(document.querySelectorAll('[data-pbid]'), function (n) { m[n.getAttribute('data-pbid')] = n; });
-    var val = function (id) { return L.read(m[id]); };
+    var val = function (id) {
+      if (!m[id] && /_do$/.test(id) && m[id.slice(0, -3)]) return parseFloat(m[id.slice(0, -3)].getAttribute('data-to')) || 0;
+      return L.read(m[id]);
+    };
     L.val = val;
     var fs = document.querySelectorAll('[data-pbf]');
     for (var pass = 0; pass <= Math.min(fs.length, 8); pass++) Array.prototype.forEach.call(fs, function (f) {
@@ -150,8 +154,12 @@ const PBFX = pbFxLib();
 
 /* wartość elementu wg modelu (stan początkowy – do renderu statycznego: edytor, PNG, PDF, start eksportu) */
 function fxModelVal(id, depth = 0) {
-  const e = elements.find(x => x.aiId === id); if (!e || depth > 6) return 0;
+  let e = elements.find(x => x.aiId === id), hi = false;
+  if (!e && /_do$/.test(id)) { e = elements.find(x => x.aiId === id.slice(0, -3) && x.type === 'range'); hi = true; }
+  if (!e || depth > 6) return 0;
   switch (e.type) {
+    case 'range': return exRangeVals(e)[hi ? 1 : 0];
+    case 'steps': { const n = String(e.label || '').split(/[,;\n]/).filter(s => s.trim()).length || 1; return clamp(Math.round(+e.value || 1), 1, n); }
     case 'checkbox': case 'radio': case 'switch': return e.checked ? 1 : 0;
     case 'slider': case 'progress': case 'ring': case 'rating': return +e.value || 0;
     case 'input': case 'textarea': return PBFX.num(e.label);
@@ -169,12 +177,12 @@ const fxNeeded = () => elements.some(e => !isHid(e) && inPanel(e) && (e.type ===
 const fxScript = () => `<script>\n${pbChartSvg}\n${pbChartItems}\n${pbKpiCalc}\n${pbVizHook}\nvar PBFX = (${pbFxLib})();\nPBFX.hooks.push(pbVizHook);\nPBFX.start();\n<\/script>\n`;
 
 /* elementy, które można zliczać – chipy w inspektorze */
-const FX_TYPES = ['input', 'slider', 'select', 'checkbox', 'radio', 'switch', 'progress', 'rating', 'ring', 'formula', 'kpi'];
+const FX_TYPES = ['input', 'slider', 'select', 'checkbox', 'radio', 'switch', 'progress', 'rating', 'ring', 'range', 'steps', 'formula', 'kpi'];
 function fxChips(self, forProp, ops = true) {
   const list = elements.filter(x => x !== self && FX_TYPES.includes(x.type) && x.aiId);
   const chip = 'rounded border border-ink-600 bg-ink-800 px-1.5 py-0.5 font-mono text-[10px] text-ink-100 hover:bg-ink-700';
   const btn = (txt, ins, title) => `<button type="button" data-fx="${esc(ins)}" data-fx-for="${forProp}" title="${esc(title || ins)}" class="${chip}">${esc(txt)}</button>`;
-  return `<div class="fld"><span class="lbl">Wstaw element (kliknij, by dodać do wzoru)</span><div class="flex flex-wrap gap-1">${list.length ? list.map(x => btn(x.aiId, '{' + x.aiId + '}', `${TYPES[x.type].name}${x.label ? ': ' + x.label : ''}`)).join('') : '<span class="text-[10px] text-ink-500">Brak pól, suwaków i przełączników do zliczania – dodaj je na płótnie.</span>'}</div></div>` +
+  return `<div class="fld"><span class="lbl">Wstaw element (kliknij, by dodać do wzoru)</span><div class="flex flex-wrap gap-1">${list.length ? list.map(x => btn(x.aiId, '{' + x.aiId + '}', `${TYPES[x.type].name}${x.type === 'range' ? ' (od)' : x.label ? ': ' + x.label : ''}`) + (x.type === 'range' ? btn(x.aiId + '_do', '{' + x.aiId + '_do}', 'Zakres (do)') : '')).join('') : '<span class="text-[10px] text-ink-500">Brak pól, suwaków i przełączników do zliczania – dodaj je na płótnie.</span>'}</div></div>` +
     (ops ? `<div class="flex flex-wrap gap-1">${['+', '-', '*', '/', '(', ')'].map(o => btn(o, ' ' + o + ' ')).join('')}${['round(', 'min(', 'max(', 'sum(', 'avg('].map(o => btn(o, o)).join('')}</div>
       <details class="rounded border border-ink-700 px-2 py-1"><summary class="cursor-pointer text-[11px] text-ink-300">Trygonometria i stałe</summary><div class="mt-1.5 flex flex-wrap gap-1">${['sin(', 'cos(', 'tan(', 'asin(', 'acos(', 'atan(', 'sind(', 'cosd(', 'tand(', 'asind(', 'acosd(', 'atand(', 'rad(', 'deg(', 'ln(', 'log(', 'pi'].map(o => btn(o, o)).join('')}</div></details>` : '');
 }

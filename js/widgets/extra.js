@@ -75,6 +75,11 @@ PB.register('colorpick', {
 });
 
 /* ---- Zakres od–do (dwa suwaki) ---- */
+const exRangeVals = el => {
+  const mn = +el.min || 0, mx = Number.isFinite(+el.max) ? +el.max : 100;
+  const a = clamp(+el.from || 0, mn, mx), b = clamp(el.to == null ? mx : +el.to, mn, mx);
+  return [Math.min(a, b), Math.max(a, b)];
+};
 PB.register('range', {
   name:'Zakres', pl:'Zakres od–do (dwa suwaki)', group:'Pola formularza',
   caps:{ text:1, accent:1, editable:false, linkable:0 },
