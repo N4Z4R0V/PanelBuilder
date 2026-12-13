@@ -71,7 +71,7 @@ function snap45(px, py, ax, ay) {
 function drawMove(e) {
   const p = toPanel(e), t = TOOLS[drag.tool], ox = drag.ox, oy = drag.oy;
   let px = p.x, py = p.y, el = drag.el, fresh = false;
-  if (!el) { el = drag.el = mk(t.type, t.make()); elements.push(el); fresh = true; }
+  if (!el) { el = drag.el = PB.i18n.el(mk(t.type, t.make())); elements.push(el); fresh = true; }
   if (isLine(el)) {
     if (e.shiftKey) [px, py] = snap45(px, py, ox, oy);
     setLineEnds(el, ox, oy, px, py);

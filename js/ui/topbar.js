@@ -64,13 +64,58 @@ function toggleTheme() {
   applyTheme(light);
 }
 document.addEventListener('click', e => { if (e.target.closest('#btn-theme')) toggleTheme(); });
+/* ---------- Język interfejsu ---------- */
+const langMenu = document.createElement('div');
+langMenu.id = 'lang-menu'; langMenu.className = 'fixed z-[150] hidden w-64 rounded-lg border border-ink-600 bg-ink-900 p-1 shadow-2xl';
+document.body.appendChild(langMenu);
+const closeLangMenu = () => langMenu.classList.add('hidden');
+function updateLangBtn() { const b = $('#btn-lang'); if (b) b.textContent = PB.i18n.lang.toUpperCase(); }
+function renderLangMenu() {
+  const I = PB.i18n, it = 'flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-xs text-ink-100 hover:bg-ink-800';
+  langMenu.innerHTML = I.list().map(l => `<div class="flex items-center gap-1"><button class="flex min-w-0 flex-1 items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs hover:bg-ink-800 ${l.code === I.lang ? 'text-ink-50' : 'text-ink-300'}" data-lang="${l.code}"><span class="w-3">${l.code === I.lang ? '✓' : ''}</span><span class="flex-1 truncate" data-no-i18n>${esc(l.name)}</span><span class="text-[10px] uppercase text-ink-500" data-no-i18n>${l.code}</span></button>${l.custom ? `<button class="ib ib-sm" data-lang-del="${l.code}" title="Usuń ten język">${ic('x', 'w-3.5 h-3.5')}</button>` : ''}</div>`).join('') +
+    '<div class="my-1 border-t border-ink-700"></div>' +
+    `<button class="${it}" data-lang-add>${ic('upload', 'w-4 h-4')}<span class="flex-1">Dodaj język z pliku (.json)…</span></button>` +
+    `<button class="${it}" data-lang-tpl>${ic('download', 'w-4 h-4')}<span class="flex-1">Pobierz szablon do tłumaczenia (.json)</span></button>`;
+}
+$('#btn-lang').addEventListener('click', e => {
+  e.stopPropagation();
+  if (!langMenu.classList.contains('hidden')) { closeLangMenu(); return; }
+  renderLangMenu(); langMenu.classList.remove('hidden');
+  const r = e.currentTarget.getBoundingClientRect();
+  langMenu.style.left = Math.max(8, Math.min(r.left, innerWidth - 264)) + 'px'; langMenu.style.top = r.bottom + 4 + 'px';
+});
+langMenu.addEventListener('click', e => {
+  const sel = e.target.closest('[data-lang]'), del = e.target.closest('[data-lang-del]');
+  if (sel) { PB.i18n.setLang(sel.dataset.lang); closeLangMenu(); return; }
+  if (del) { if (confirm('Usunąć ten język z przeglądarki?')) { PB.i18n.removePack(del.dataset.langDel); renderLangMenu(); } return; }
+  if (e.target.closest('[data-lang-tpl]')) {
+    closeLangMenu();
+    saveBlob(new Blob([JSON.stringify(PB.i18n.template(), null, 2)], { type: 'application/json' }), 'panelbuilder-jezyk-szablon.json').then(ok => { if (ok) toast('Zapisano szablon tłumaczenia'); });
+    return;
+  }
+  if (e.target.closest('[data-lang-add]')) {
+    closeLangMenu();
+    const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
+    inp.onchange = () => {
+      const f = inp.files && inp.files[0]; if (!f) return;
+      f.text().then(txt => {
+        const code = PB.i18n.addPack(JSON.parse(txt)); PB.i18n.setLang(code);
+        toast('Dodano język: ' + PB.i18n.langs[code].name);
+      }).catch(() => toast('To nie jest poprawny plik języka (.json)'));
+    };
+    inp.click();
+  }
+});
+document.addEventListener('pointerdown', e => { if (!langMenu.classList.contains('hidden') && !e.target.closest('#lang-menu, #btn-lang')) closeLangMenu(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLangMenu(); });
+PB.i18n.listeners.push(() => { updateLangBtn(); if (typeof renderInspector === 'function') { try { refresh(); } catch (e) {} } });
 function initTop() {
   $('#btn-undo').innerHTML = ic('undo'); $('#btn-redo').innerHTML = ic('redo');
   $('#btn-grid').innerHTML = `${ic('grid')} Siatka`; $('#btn-guides').innerHTML = `${ic('guides')} Linie`;
   $('#zoom-out').innerHTML = ic('minus'); $('#zoom-in').innerHTML = ic('plus'); $('#zoom-fit').innerHTML = ic('fit');
   $('#btn-save').innerHTML = `${ic('download')} Zapisz ${ic('chevron', 'w-3.5 h-3.5')}`; $('#btn-example').innerHTML = `${ic('sparkles')} Szablony`; $('#btn-new').innerHTML = `${ic('file')} Nowy`; $('#btn-load').innerHTML = `${ic('upload')} Wczytaj`;
   $('#btn-preview').innerHTML = `${ic('play')} Podgląd`;
-  applyTheme(localStorage.getItem('panelbuilder_theme') === 'light');
+  applyTheme(localStorage.getItem('panelbuilder_theme') === 'light'); updateLangBtn();
   $('#btn-cb-copy').innerHTML = `${ic('copy')} Kopiuj`; $('#btn-cb-paste').innerHTML = `${ic('paste')} Wstaw`;
   buildToolbar();
 }

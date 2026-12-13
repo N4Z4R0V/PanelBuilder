@@ -225,7 +225,7 @@ function addEl(id, x, y) {
   const st = id.startsWith('stamp:') ? STAMPS[id.slice(6)] : null;
   if (st) id = 'box';
   const t = TOOLS[id], type = t ? t.type : id;
-  const el = mk(type, st ? { textAlign:'center', fontWeight:700, fontSize:15, vMid:true, ...st.props } : t ? t.make() : {});
+  const el = PB.i18n.el(mk(type, st ? { textAlign:'center', fontWeight:700, fontSize:15, vMid:true, ...st.props } : t ? t.make() : {}));
   if (isLine(el)) setLineEnds(el, x - 60, y, x + 60, y);
   else {
     const sn = v => ui.grid && !t ? Math.round(v / GRID) * GRID : Math.round(v);

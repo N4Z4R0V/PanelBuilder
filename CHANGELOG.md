@@ -1,5 +1,10 @@
 # Historia zmian
 
+## Niewydane
+
+### Dodano
+- **Wielojęzyczność:** przycisk języka na górnym pasku, pełny angielski interfejs (w tym szablony i komunikaty), zapamiętywanie wyboru; domyślnym językiem jest angielski. Kolejne języki można dodać bez zmian w kodzie (plik .json z menu języka) albo jako plik `js/i18n/xx.js`. Opis w README, sekcja „Języki interfejsu”.
+
 ## 1.0.0 – 2026-12-12
 
 Pierwsze oznaczone wydanie.

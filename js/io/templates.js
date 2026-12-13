@@ -38,7 +38,7 @@ function tplThumb(t, boxW, boxH) {
 }
 
 function useTemplate(t) {
-  const d = JSON.parse(JSON.stringify({ panel:t.panel, elements:t.elements, images:t.images }));
+  const d = PB.i18n.tpl(JSON.parse(JSON.stringify({ panel:t.panel, elements:t.elements, images:t.images })));
   if (elements.length) newTab();
   nextId = 1;
   d.elements = d.elements.map((e, i) => ({ id:'el_' + (i + 1), ...e }));
