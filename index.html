@@ -138,7 +138,8 @@
 .el.outside { opacity:.6; }
 .rgn .ants { animation: ants .5s linear infinite; }
 @keyframes ants { to { stroke-dashoffset: -9; } }
-#board.drawing, #board.drawing .el { cursor:crosshair; }
+/* własny kursor (biały środek z czarną obwódką) – systemowy 'crosshair' sam odwraca kolory i bywa biały na białym tle */
+#board.drawing, #board.drawing .el { cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='-14 -14 28 28'%3E%3Cpath d='M-11 0H11M0 -11V11' stroke='%23000' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M-11 0H11M0 -11V11' stroke='%23fff' stroke-width='1' stroke-linecap='round'/%3E%3C/svg%3E") 14 14, crosshair; }
 .ib:disabled{opacity:.3;pointer-events:none}
 #dropcross{position:fixed;display:none;width:36px;height:36px;margin:-18px 0 0 -18px;pointer-events:none;z-index:99999;}
 
