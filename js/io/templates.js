@@ -83,7 +83,7 @@ document.addEventListener('click', e => {
   const del = q('[data-tpl-del]'); if (del) { if (confirm('Usunąć ten szablon z „Moje”?')) { tplSaveMine(tplMine().filter(x => x.id !== del.dataset.tplDel)); renderTplModal(); } return; }
   const dl = q('[data-tpl-dl]'); if (dl) {
     const tp = tplMine().find(x => x.id === dl.dataset.tplDl); if (!tp) return;
-    saveBlob(new Blob([JSON.stringify({ panel:tp.panel, elements:tp.elements, nextId:tp.elements.length + 1, ...(tp.images ? { images:tp.images } : {}) }, null, 2)], { type:'application/json' }), (tp.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'szablon') + '.json');
+    saveBlob(new Blob([JSON.stringify({ panel:tp.panel, elements:tp.elements, nextId:tp.elements.length + 1, ...(tp.images ? { images:tp.images } : {}) }, null, 2)], { type:'application/json' }), (tp.name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'szablon') + '.json');
     return;
   }
   if (q('[data-tpl-save]')) {

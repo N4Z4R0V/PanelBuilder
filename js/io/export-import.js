@@ -223,7 +223,7 @@ function panelSvg(list, bgOn) {
   const xml = new XMLSerializer().serializeToString(wrap);
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><foreignObject x="0" y="0" width="${W}" height="${H}">${xml}</foreignObject></svg>`;
 }
-const fileBase = () => ((panel.title || 'panel').toLowerCase().replace(/ł/g, 'l').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'panel');
+const fileBase = () => ((panel.title || 'panel').normalize('NFC').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'panel');
 // Zapis pliku: Tauri (natywne okno „Zapisz jako”) → showSaveFilePicker → <a download>. Zwraca true tylko po faktycznym zapisaniu.
 async function saveBlob(blob, name) {
   const ext = (name.split('.').pop() || '').toLowerCase();
