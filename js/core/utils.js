@@ -76,7 +76,7 @@ function svgGradient(c, id) {
   const a = g.angle * Math.PI / 180, dx = Math.sin(a) / 2, dy = -Math.cos(a) / 2, f = v => +(v * 100).toFixed(2) + '%';
   return { fill: `url(#${sid})`, defs: `<defs><linearGradient id="${sid}" x1="${f(.5 - dx)}" y1="${f(.5 - dy)}" x2="${f(.5 + dx)}" y2="${f(.5 + dy)}">${stops}</linearGradient></defs>` };
 }
-const safeUrl = u => /^\s*(javascript|vbscript):/i.test(u || '') ? '' : String(u || '').trim();
+const safeUrl = u => /^(javascript:|vbscript:|data:text\/html)/i.test(String(u || '').replace(/[\u0000-\u0020\u00a0]+/g, '')) ? '' : String(u || '').trim();   // białe i sterujące znaki w schemacie (java\tscript:) też są odrzucane
 const toHex = c => {
   c = String(c || '').trim();
   if (/^#[0-9a-f]{6}$/i.test(c)) return c;
