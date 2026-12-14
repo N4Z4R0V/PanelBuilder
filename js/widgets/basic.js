@@ -86,7 +86,7 @@ PB.register('button', {
     {
       /* akcja „wyślij formularz”: w eksporcie dane trafiają pod adres odbiorcy lub do wiadomości e-mail, w Podglądzie jest tylko komunikat */
       const act = ['post', 'json', 'mailto'].includes(el.action) ? el.action : '';
-      const actA = !act ? '' : exp ? ` data-pbact="${act}" data-pburl="${esc(String(el.actionUrl || '').trim())}" data-pbsubj="${esc(el.actionSubject || panel.title || '')}" data-pbok="${esc(el.okMsg || pxt('ok'))}" data-pberr="${esc(el.errMsg || pxt('err'))}"` : live ? ' data-pbdemo="1"' : '';
+      const actA = !act ? '' : exp ? ` data-pbact="${act}" data-pburl="${esc(String(el.actionUrl || '').trim())}" data-pbsubj="${esc(el.actionSubject || panel.title || '')}" data-pbok="${esc(el.okMsg || pxt('ok'))}" data-pberr="${esc(el.errMsg || pxt('err'))}"${act !== 'mailto' && ['reset', 'redirect'].includes(el.afterSend) ? ` data-pbafter="${el.afterSend}" data-pbafterurl="${esc(String(el.afterUrl || '').trim())}"` : ''}` : live ? ' data-pbdemo="1"' : '';
       return `<button type="button"${attrs}${actA}${ti} ${live ? `onclick="this.animate([{transform:'scale(.96)'},{transform:'scale(1)'}],{duration:150})"` : ''} style="${common}${flex}${T}${frame}padding:0 10px;cursor:pointer;">${lab}</button>`;
 }
   },
@@ -95,7 +95,10 @@ PB.register('button', {
     (!e.action ? '' :
       F.text(e.action === 'mailto' ? 'Adres e-mail odbiorcy' : 'Adres odbiorcy (https://…)', 'actionUrl', e.actionUrl, { ph: e.action === 'mailto' ? 'kontakt@twojadomena.pl' : 'https://formspree.io/f/…' }) +
       (e.action === 'mailto' ? F.text('Temat wiadomości', 'actionSubject', e.actionSubject, { ph: panel.title }) :
-        F.text('Komunikat po wysłaniu', 'okMsg', e.okMsg, { ph: pxt('ok') }) + F.text('Komunikat o błędzie', 'errMsg', e.errMsg, { ph: pxt('err') })) +
+        F.text('Komunikat po wysłaniu', 'okMsg', e.okMsg, { ph: pxt('ok') }) + F.text('Komunikat o błędzie', 'errMsg', e.errMsg, { ph: pxt('err') }) +
+          F.select('Po udanej wysyłce', 'afterSend', e.afterSend || '', [['', 'Tylko komunikat'], ['reset', 'Komunikat i wyczyszczenie pól'], ['redirect', 'Przejście na inną stronę']]) +
+          F.check('Ochrona przed spamem (ukryte pole-pułapka dla botów)', 'honeypot', e.honeypot !== false) +
+          (e.afterSend === 'redirect' ? F.text('Adres strony „Dziękujemy”', 'afterUrl', e.afterUrl, { ph: 'https://twojadomena.pl/dziekujemy' }) : '')) +
       '<p class="text-[10px] leading-snug text-ink-500">Przycisk wysyła wartości pól tego panelu (nazwa = „Identyfikator” elementu). Działa w wyeksportowanym HTML (plik, fragment, iframe); w trybie „Podgląd” nic nie jest wysyłane. Odbiorcą może być usługa formularzy (np. Formspree, Getform, Netlify) lub własny serwer z włączonym CORS.</p>')
 });
 document.addEventListener('click', e => { if (ui.live && e.target.closest && e.target.closest('[data-pbdemo]')) toast('Podgląd: formularz nie jest wysyłany – dane wyśle dopiero wyeksportowany plik'); });

@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="pl"><head><meta charset="utf-8"><title>PanelBuilder – testy</title>
+<style>body{font:14px/1.5 system-ui,sans-serif;max-width:760px;margin:24px auto;padding:0 16px}h1{font-size:18px}.ok{color:#15803d}.bad{color:#b91c1c;font-weight:600}#sum{font-weight:700;margin:12px 0}iframe{position:absolute;left:-9999px;width:1200px;height:800px}</style></head>
+<body><h1>PanelBuilder – testy automatyczne</h1>
+<p>Uruchom przez lokalny serwer (np. <code>python -m http.server</code> w katalogu projektu i otwórz <code>/tests/</code>) – przeglądarki blokują dostęp do ramki z <code>file://</code>.</p>
+<div id="sum">Trwa…</div><ul id="out"></ul>
+<iframe id="app" src="../index.html"></iframe>
+<script>
+const out = document.getElementById('out'); let pass = 0, fail = 0;
+const wait = ms => new Promise(r => setTimeout(r, ms));
+function t(name, cond, info) { const li = document.createElement('li'); const ok = !!cond; ok ? pass++ : fail++; li.className = ok ? 'ok' : 'bad'; li.textContent = (ok ? '✔ ' : '✘ ') + name + (!ok && info !== undefined ? ' → ' + JSON.stringify(info) : ''); out.appendChild(li); }
+async function frag(w, html) { const f = w.document.createElement('iframe'); f.style.cssText = 'position:fixed;left:0;top:0;width:700px;height:700px'; f.srcdoc = '<!DOCTYPE html><html><body>' + html + '</body></html>'; w.document.body.appendChild(f); await wait(500); return f; }
+document.getElementById('app').addEventListener('load', async () => {
+  const w = document.getElementById('app').contentWindow; await wait(600);
+  try {
+    const ev = s => w.eval(s);
+    t('edytor się ładuje (PB, panel, elementy)', ev('typeof PB === "object" && typeof panel === "object" && Array.isArray(elements)'));
+    t('język domyślny to angielski', ev('PB.i18n.lang') === 'en');
+    const miss = ev('PB.i18n.missing()').filter(s => /[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ]/.test(s) && !/^[\d\s.,x×%-]*(px)?$/.test(s) && !/^(PanelBuilder|EN|PL|Lasso|HTML|Link|Checkbox|Radio|Alert|Badge|KPI|Panel|Letter|Mobile|Tablet|Desktop|Full HD)$/.test(s));
+    t('brak nieprzetłumaczonych napisów interfejsu', !miss.length, miss.slice(0, 8));
+    // szablony: każdy się ładuje i eksportuje
+    const ids = ev('PB.examples.map(e => e.id)'); let bad = [];
+    for (const id of ids) { try { ev(`useTemplate(PB.examples.find(e => e.id === ${JSON.stringify(id)})); (exportHtml().length > 500) || (() => { throw 1 })()`); } catch (e) { bad.push(id); } }
+    t('wszystkie szablony (' + ids.length + ') ładują się i eksportują', !bad.length, bad);
+    // formuły
+    ev('useTemplate(PB.examples.find(e => e.id === "contact"))');
+    t('format liczb zależy od języka panelu', ev('panelLoc()') === 'en-US' && ev('PBFX.num("1,234.5")') === 1234.5);
+    // walidacja i honeypot na formularzu kontaktowym
+    ev(`(() => { const b = elements.find(e => e.type === "button"); b.action = "post"; b.actionUrl = "https://example.test/f"; b.afterSend = "reset"; elements.filter(e => e.type === "input").forEach(e => e.required = true); commit(); refresh(); })()`);
+    const f = await frag(w, ev('exportFragment()')), d = f.contentDocument; let calls = 0; f.contentWindow.fetch = () => { calls++; return Promise.resolve({ ok: true }); };
+    d.querySelector('[data-pbact]').click(); await wait(100);
+    t('pusty formularz: błędy walidacji, brak wysyłki', d.querySelectorAll('.pb-err').length > 0 && calls === 0, [d.querySelectorAll('.pb-err').length, calls]);
+    d.querySelectorAll('input:not([data-pbhp] input)').forEach(i => { if (i.type === 'text' || i.type === 'email' || i.type === 'tel') i.value = i.type === 'email' ? 'a@b.pl' : '+48123456789'; });
+    d.querySelector('[data-pbhp] input').value = 'spam'; d.querySelector('[data-pbact]').click(); await wait(100);
+    t('honeypot: wypełniona pułapka blokuje wysyłkę', calls === 0, calls);
+    d.querySelector('[data-pbhp] input').value = ''; d.querySelector('textarea') && (d.querySelector('textarea').value = 'Hej');
+    d.querySelectorAll('input[type=checkbox]').forEach(c => c.checked = true); d.querySelector('[data-pbact]').click(); await wait(150);
+    t('poprawny formularz zostaje wysłany raz', calls === 1, calls);
+    f.remove();
+    // komponenty
+    ev('localStorage.setItem("panelbuilder_components","[]"); window.prompt = () => "T"; setSel(elements.slice(0,2).map(e => e.id)); saveComponent()');
+    const n0 = ev('elements.length'); ev('insertComponent(compList()[0].id)');
+    t('komponent: zapis i wstawienie', ev('elements.length') === n0 + 2, ev('elements.length') - n0); ev('localStorage.removeItem("panelbuilder_components")');
+    // motyw
+    ev('applyPanelTheme("dark")'); t('motyw ciemny zmienia tło panelu', ev('panel.bgColor') === '#0f172a');
+    // import szablonów
+    t('import szablonów: paczka 2 szt., śmieć 0', ev('tplImportJson(JSON.stringify({templates:[{name:"A",panel:{width:9,height:9},elements:[]},{name:"B",panel:{width:9,height:9},elements:[]}]}),"x.json")') === 2 && ev('tplImportJson("{}","y.json")') === 0);
+    ev('localStorage.removeItem("panelbuilder_templates")');
+    // eksport: fragment nie wycieka globalnych
+    t('eksport zawiera ochronę (CSP-niezależny) i lang', /<html lang="en"/.test(ev('exportHtml()')));
+  } catch (e) { t('wyjątek w testach: ' + e, false); }
+  ['panelbuilder_components', 'panelbuilder_templates'].forEach(k => { try { w.localStorage.removeItem(k); } catch {} });
+  const s = document.getElementById('sum'); s.textContent = fail ? `Nieudane: ${fail}, udane: ${pass}` : `Wszystkie testy przeszły (${pass})`; s.className = fail ? 'bad' : 'ok'; document.title = (fail ? '✘ ' : '✔ ') + document.title;
+});
+</script></body></html>

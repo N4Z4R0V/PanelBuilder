@@ -28,6 +28,7 @@
     Object.keys(pack.dict || {}).forEach(k => { if (typeof pack.dict[k] === 'string') dict[norm(k)] = pack.dict[k]; });
     const rx = [];
     (pack.rules || []).forEach(r => { try { if (Array.isArray(r) && typeof r[1] === 'string') rx.push([new RegExp(r[0]), r[1]]); } catch (e) {} });
+    if (pack.locale && /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$/.test(pack.locale)) I.locales[code] = pack.locale;   // opcjonalnie: język i format panelu dla tego języka (np. "de-DE")
     const ex = I.langs[code];
     if (ex && !ex.custom && !custom) {   // dopisanie kolejnej części do wbudowanego pakietu (np. szablony)
       Object.assign(ex.dict, dict); ex.rx.push(...rx); ex.rules = ex.rules.concat(pack.rules || []);
@@ -130,6 +131,9 @@
     I.listeners.forEach(f => { try { f(code); } catch (e) {} });
   };
   /* teksty widziane w interfejsie, które nie mają tłumaczenia w bieżącym języku (pomoc przy tworzeniu pakietu) */
+  /* język i format panelu odpowiadający językowi interfejsu (nowe panele, wczytane szablony) */
+  I.locales = { en: 'en-US' };
+  I.panelLocale = () => I.locales[I.lang] || 'pl-PL';
   I.missing = () => I.lang === 'pl' ? [] : [...I.seen].filter(s => I.t(s) === s);
   I.list = () => Object.keys(I.langs).map(c => ({ code: c, name: I.langs[c].name, custom: I.langs[c].custom }));
 
@@ -157,7 +161,7 @@
       Object.keys(I.langs[c].dict).forEach(k => { dict[k] = k; });
       (I.langs[c].rules || []).forEach(r => { if (!rules.some(x => x[0] === r[0])) rules.push([r[0], r[1]]); });
     });
-    return { code: 'xx', name: 'Nazwa języka', dict, rules };
+    return { code: 'xx', name: 'Nazwa języka', locale: 'xx-XX', dict, rules };
   };
 
   /* okna dialogowe przeglądarki (prompt / confirm / alert) */
@@ -177,6 +181,7 @@
   I.tpl = function (d) {
     if (I.lang === 'pl' || !d) return d;
     const t = I.t;
+    if (I.locales[I.lang] && d.panel) d.panel.locale = I.locales[I.lang];
     if (d.panel && d.panel.title) d.panel.title = t(d.panel.title);
     (d.elements || []).forEach(e => {
       ['label', 'placeholder'].forEach(k => { if (typeof e[k] === 'string' && e[k]) e[k] = t(e[k]); });

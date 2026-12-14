@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>PanelBuilder – Wizualny kreator paneli web</title>
 <link rel="icon" type="image/svg+xml" href="">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2563eb">
 
 <!-- Tailwind CSS: lokalna kopia (tailwind.js obok pliku – działa offline), a gdy jej brak – CDN -->
 <script src="tailwind.js"></script>
@@ -288,6 +290,9 @@
 <script src="js/widgets/extra.js"></script>
 <script src="js/ui/inspector.js"></script>
 <script src="js/ui/layers.js"></script>
+<script src="js/ui/components.js"></script>
+<script src="js/ui/themes.js"></script>
+<script src="js/ui/shortcuts.js"></script>
 <script src="js/ui/colorpicker.js"></script>
 <script src="js/ui/actions.js"></script>
 <script src="js/ui/toolbar.js"></script>
@@ -300,5 +305,9 @@
 <script src="examples/manifest.js"></script>
 <script src="js/io/templates.js"></script>
 <script src="js/app.js"></script>
+<script>
+/* PWA: instalacja i praca offline (tylko po HTTP/HTTPS; na localhost wyłączone, żeby nie cache'ować wersji roboczej – dopisz ?pwa do adresu, by przetestować) */
+if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && (!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || /[?&]pwa\b/.test(location.search))) navigator.serviceWorker.register("sw.js").catch(function () {});
+</script>
 </body>
 </html>

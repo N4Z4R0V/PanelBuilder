@@ -4,7 +4,9 @@
    ===================================================================== */
 const DEFAULT_PANEL = () => ({ title:'Mój panel', width:580, height:340, bgColor:'#ffffff', aiDescription:'', guides:[], locale:'pl-PL' });
 const inPanel = e => e.x < panel.width && e.y < panel.height && e.x + e.w > 0 && e.y + e.h > 0;
-let panel = DEFAULT_PANEL(), elements = [], nextId = 1, selIds = [];
+/* nowy (pusty) panel dostaje język i format zgodny z językiem interfejsu; wczytane projekty bez pola locale zostają polskie */
+const NEW_PANEL = () => ({ ...DEFAULT_PANEL(), locale: PB.i18n.panelLocale() });
+let panel = NEW_PANEL(), elements = [], nextId = 1, selIds = [];
 const ui = { shapeKind:'triangle', grid:true, guides:true, live:false, zoom:1, ltab:'add', tool:'select', sticky:false, draw:{ color:'#ef4444', width:4 }, open:new Set(['pos','content','font','style','t-qs','t-props']) };
 const imgs = {}, blobs = {};   // obrazy osadzone w projekcie: klucz → data URL / blob URL
 function regImg(key, dataUrl) {
@@ -105,7 +107,7 @@ function restore(i) {
    KARTY (wiele paneli naraz) – każda ma własny stan i historię cofania
    ===================================================================== */
 let tabs = [], activeTab = null, tabSeq = 1;
-const newTabRec = () => ({ id:'t' + Date.now().toString(36) + (tabSeq++), panel:DEFAULT_PANEL(), elements:[], nextId:1, hist:[], hi:-1, zoom:null, sx:0, sy:0 });
+const newTabRec = () => ({ id:'t' + Date.now().toString(36) + (tabSeq++), panel:NEW_PANEL(), elements:[], nextId:1, hist:[], hi:-1, zoom:null, sx:0, sy:0 });
 function stashTab() {
   const t = tabs.find(x => x.id === activeTab); if (!t) return;
   Object.assign(t, { panel, elements, nextId, hist, hi, zoom:ui.zoom, sx:area.scrollLeft, sy:area.scrollTop });
@@ -128,7 +130,7 @@ function closeTab(id, force) {
   const i = tabs.findIndex(x => x.id === id); if (i < 0) return;
   const t = tabs[i], cur = id === activeTab;
   if (!force && (cur ? elements : t.elements).length && !confirm(`Zamknąć kartę „${cur ? panel.title : t.panel.title}”? Jej zawartość zostanie utracona.`)) return;
-  if (tabs.length === 1) { Object.assign(t, { panel:DEFAULT_PANEL(), elements:[], nextId:1, hist:[], hi:-1, zoom:null }); activate(t); return; }
+  if (tabs.length === 1) { Object.assign(t, { panel:NEW_PANEL(), elements:[], nextId:1, hist:[], hi:-1, zoom:null }); activate(t); return; }
   tabs.splice(i, 1);
   if (cur) activate(tabs[i] || tabs[i - 1]); else { renderTabs(); autosave(); }
 }

@@ -35,6 +35,14 @@ function renderInspector() {
   const WS = els.every(x => x.type === t) ? PB.widgets[t] : null;   // jednorodne zaznaczenie â†’ inspektor jego widgetu
   if (!multi && WS && WS.inspector) content += WS.inspector(e, F, { any, all });  const ai = multi ? '' : sec('ai', 'Identyfikator', F.text('ID elementu', 'aiId', e.aiId, { ph:'np. btn_rot_x' }) + F.area('Rola / opis (data-role)', 'aiNote', e.aiNote, { rows:3, ph:'Np. Obraca obiekt w osi X o podany kąt' }));
 
+  // Walidacja (pola formularza wysyłane przyciskiem)
+  const valid = !multi && VALIDATABLE.has(t) ? sec('valid', 'Walidacja przy wysyłce',
+    F.check('Pole wymagane', 'required', e.required) +
+    (FORMAT_TYPES.has(t) ? F.select('Format wartości', 'validate', e.validate || '', [['', 'Dowolny tekst'], ['email', 'Adres e-mail'], ['url', 'Adres www (https://…)'], ['tel', 'Numer telefonu'], ['number', 'Liczba']]) : '') +
+    (e.validate === 'number' && FORMAT_TYPES.has(t) ? `<div class="grid grid-cols-2 gap-2">${F.text('Minimum', 'vmin', e.vmin, { ph: 'bez limitu' })}${F.text('Maksimum', 'vmax', e.vmax, { ph: 'bez limitu' })}</div>` : '') +
+    ((e.required || e.validate) ? F.text('Własny komunikat błędu', 'vmsg', e.vmsg, { ph: e.required ? pxt('req') : pxt('f_' + e.validate) }) : '') +
+    '<p class="text-[10px] leading-snug text-ink-500">Sprawdzane po kliknięciu przycisku wysyłającego formularz (w wyeksportowanym HTML): błąd pojawia się pod polem, a formularz nie jest wysyłany, dopóki pola nie są poprawne.</p>') : '';
+
   // Czcionka
   const font = any(HAS_TEXT) ? sec('font', 'Czcionka i tekst', `
     ${F.select('Krój', 'fontFamily', e.fontFamily, FONTS.map(f => [f, f]))}
@@ -67,13 +75,14 @@ function renderInspector() {
   if (multi) more.push(`<button class="btn" data-act="group" title="Ctrl+G – grupa zaznacza się razem (Alt + klik = pojedynczy element)">Grupuj</button>`);
   if (multi) more.push(`<button class="btn" data-act="size:w" title="Szerokość jak pierwszy zaznaczony element">Ta sama szerokość</button><button class="btn" data-act="size:h" title="Wysokość jak pierwszy zaznaczony element">Ta sama wysokość</button>`);
   more.push(`<button class="btn${multi ? '' : ' col-span-2'}" data-act="grid" title="Powiel zaznaczenie w siatce kolumny × wiersze">Powiel w siatce…</button>`);
+  more.push(`<button class="btn col-span-2" data-act="savecomp" title="Zapisuje zaznaczone elementy jako komponent – wstawisz go w dowolnym panelu z grupy „Komponenty” w palecie">Zapisz jako komponent…</button>`);
   if (els.some(x => x.groupId)) more.push(`<button class="btn" data-act="ungroup" title="Ctrl+Shift+G">Rozgrupuj</button>`);
   if (els.length === 2 && els.every(linkable)) more.push(`<button class="btn" data-act="connect" title="Ctrl+L – strzałka podąża za elementami">Połącz strzałką</button>`);
   if (!multi && linkable(e)) more.push(`<button class="btn" data-act="addchild" title="Tab – nowy blok potomny połączony strzałką (Mind Map)">${ic('plus')} Potomek (Tab)</button>`);
   if (!multi && isLine(e) && (e.fromId || e.toId)) more.push(`<button class="btn" data-act="unlink" title="Odłącz oba końce od elementów">Odłącz od elementów</button>`);
   const actions =`<div class="flex gap-2 p-3.5"><button class="btn flex-1" data-act="dup">${ic('copy')} Duplikuj</button><button class="btn btn-danger flex-1" data-act="del">${ic('trash')} Usuń</button></div>` + (more.length ? `<div class="grid grid-cols-2 gap-2 px-3.5 pb-3.5">${more.join('')}</div>` : '');
   const title = multi ? `Zaznaczono ${els.length} elementy` : TYPES[t].name;
-  inspector.innerHTML = head(title, multi ? '' : esc(e.aiId)) + sec('pos', multi ? 'Wyrównanie' : 'Pozycja i rozmiar', pos) + (content ? sec('content', 'Treść', content) : '') + ai + font + sec('style', 'Wygląd', style) + actions;
+  inspector.innerHTML = head(title, multi ? '' : esc(e.aiId)) + sec('pos', multi ? 'Wyrównanie' : 'Pozycja i rozmiar', pos) + (content ? sec('content', 'Treść', content) : '') + ai + valid + font + sec('style', 'Wygląd', style) + actions;
 }
 
 /* Kolor główny adnotacji (dla „Szybkich stylów” i paska narzędzi) */
@@ -143,6 +152,7 @@ function panelInspector() {
       <div class="grid grid-cols-3 gap-1.5">${presets.map(([n, s]) => `<button class="btn !px-1 ${panel.width + 'x' + panel.height === s ? 'btn-on' : ''}" data-act="preset:${s}" title="${s.replace('x', ' × ')} px">${n}</button>`).join('')}<button class="btn !px-1" data-act="preset:swap" title="Zamień szerokość z wysokością (pion ↔ poziom)">⟲ Obróć</button></div>
       <p class="text-[10px] leading-snug text-ink-500">Arkusze A liczone przy 96 DPI (A4 = 794 × 1123 px).</p>
       ${F.color('Kolor tła', 'bgColor', panel.bgColor, { scope:'panel' })}`) +
+    sec('p-theme', 'Motywy kolorystyczne', `<div class="grid grid-cols-2 gap-1.5">${THEMES.map(t => `<button class="btn !justify-start !gap-1.5 !px-2" data-act="theme:${t.id}" title="Przemalowuje cały panel na paletę „${esc(t.name)}” (Ctrl+Z cofa)"><span class="inline-flex shrink-0 overflow-hidden rounded border border-ink-600">${[t.bg, t.surface, t.accent, t.text].map(c => `<i style="display:block;width:7px;height:16px;background:${c}"></i>`).join('')}</span><span class="truncate">${t.name}</span></button>`).join('')}</div><p class="text-[10px] leading-snug text-ink-500">Kolory elementów są dobierane wg roli (akcent, tło, tekst, obrys). Zmianę cofniesz przez Ctrl+Z.</p>`) +
     sec('p-canvas', 'Marginesy i dopasowanie', `<div class="grid grid-cols-1 gap-2"><button class="btn" data-act="panel:margin" title="Powiększa płótno z każdej strony i przesuwa elementy o 40 px – miejsce na strzałki i numery kroków">${ic('plus')} Dodaj margines (+40 px)</button><button class="btn" data-act="panel:fit" title="Ustawia rozmiar panelu na obrys wszystkich elementów (z małym marginesem)">${ic('fit')} Dopasuj panel do zawartości</button></div>`) +
     sec('p-mobile', 'Eksport HTML na telefonie', `
       <label class="fld"><span class="lbl">Tryb mobilny (ekran węższy niż 640 px)</span><select class="field" data-prop="mobileMode" data-scope="panel">${[['fixed', 'Stały rozmiar (jak dotąd)'], ['scale', 'Skalowanie do szerokości ekranu'], ['stack', 'Układ jednokolumnowy (elementy jeden pod drugim)']].map(([k, n]) => `<option value="${k}" ${(panel.mobileMode || 'fixed') === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
@@ -160,6 +170,7 @@ function buildPalette() {
   $('#palette').innerHTML =
     GROUPS.map(([g, types]) => `<div class="group-title">${g}</div><div class="grid grid-cols-2 gap-2">` +
       types.map(t => { const m = meta(t); return `<button class="tile" draggable="true" data-type="${t}" title="${esc(m.pl)}">${ic(m.icon, 'w-5 h-5')}<span>${m.name}</span></button>`; }).join('') + '</div>').join('');
+  if (typeof renderComponents === 'function') renderComponents();   // lista zapisanych komponentów pod grupami
 }
 
 /* =====================================================================

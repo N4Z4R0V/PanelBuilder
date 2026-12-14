@@ -1,5 +1,19 @@
 # Historia zmian
 
+## Niewydane
+
+### Dodano
+- **Walidacja pól przy wysyłce** (sekcja „Walidacja przy wysyłce” w inspektorze pola): pole wymagane (także zgoda, lista pól, grupa opcji, ocena, plik) oraz format: e-mail, adres www, telefon, liczba (z minimum i maksimum). Błąd pojawia się pod polem (czerwona ramka, własny lub domyślny komunikat w języku panelu), pierwsze błędne pole dostaje fokus, a formularz nie jest wysyłany, dopóki pola nie są poprawne. Działa też w układzie jednokolumnowym.
+- **Po udanej wysyłce:** tylko komunikat, wyczyszczenie pól (powrót do stanu początkowego, razem z przeliczeniem formuł i wykresów) albo przejście na stronę „Dziękujemy”.
+- Nowe panele i wczytywane szablony dostają język i format panelu zgodny z językiem interfejsu (angielski → en-US). Pakiet językowy może podać własny `locale`.
+- **Ochrona przed spamem:** formularze wysyłane przyciskiem dostają ukryte pole-pułapkę (honeypot) – gdy bot je wypełni, wysyłka jest po cichu pomijana. Można wyłączyć w inspektorze przycisku.
+- **Komponenty:** zaznaczone elementy zapisujesz jako komponent („Zapisz jako komponent…”) i wstawiasz jednym kliknięciem w dowolnym panelu (grupa „Komponenty” na dole palety).
+- **Szablony:** import z pliku .json (pojedynczy projekt lub paczka) i „Pobierz wszystkie moje” – przenoszenie własnych szablonów między komputerami.
+- **Motywy kolorystyczne** panelu (Jasny, Ciemny, Ocean, Las, Zachód słońca, Fiolet, Mono, Noc + złoto): przemalowują cały panel wg ról kolorów; Ctrl+Z cofa.
+- **Skróty klawiszowe:** Ctrl+S (zapis JSON), Ctrl+Enter (podgląd), Ctrl+0 (dopasuj do okna), `?` lub F1 – lista skrótów.
+- **Testy automatyczne:** `tests/index.html` (przez lokalny serwer) sprawdza ładowanie szablonów, eksport, walidację, honeypot, komponenty, motywy, import i tłumaczenia.
+- **PWA:** manifest i service worker – edytor można zainstalować i używać offline (po HTTP/HTTPS; na localhost tylko z `?pwa`).
+
 ## 1.1.0 – 2026-12-14
 
 ### Dodano

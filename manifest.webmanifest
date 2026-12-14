@@ -1,0 +1,13 @@
+{
+  "name": "PanelBuilder",
+  "short_name": "PanelBuilder",
+  "description": "Wizualny kreator paneli web – Visual web panel builder",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#2563eb",
+  "icons": [
+    { "src": "icon-light.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

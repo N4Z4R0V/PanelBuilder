@@ -1,0 +1,35 @@
+'use strict';
+/* =====================================================================
+   SKRÓTY KLAWISZOWE: Ctrl+S (zapis JSON), Ctrl+Enter (podgląd), Ctrl+0 (dopasuj do okna), ? lub F1 (lista skrótów)
+   ===================================================================== */
+const SHORTCUTS = [
+  ['Plik i widok', [
+    ['Ctrl + S', 'Zapisz projekt (.json)'], ['Ctrl + Enter', 'Podgląd panelu (Esc = powrót)'], ['Ctrl + 0', 'Dopasuj panel do okna'],
+    ['Ctrl + kółko myszy', 'Powiększenie'], ['Spacja + przeciąganie', 'Przesuwanie widoku'], ['? lub F1', 'Ta lista skrótów']]],
+  ['Edycja', [
+    ['Ctrl + Z / Ctrl + Y', 'Cofnij / ponów'], ['Ctrl + C / X / V', 'Kopiuj / wytnij / wklej'], ['Ctrl + D', 'Duplikuj (powtarza przesunięcie)'],
+    ['Ctrl + A', 'Zaznacz wszystko'], ['Delete', 'Usuń zaznaczone'], ['Strzałki (Shift = siatka)', 'Przesuń zaznaczone']]],
+  ['Układ', [
+    ['Ctrl + G / Ctrl + Shift + G', 'Grupuj / rozgrupuj'], ['Ctrl + L', 'Połącz dwa elementy strzałką'], ['Tab', 'Nowy połączony blok potomny (mapa myśli)'],
+    ['Ctrl + B', 'Pogrubienie'], ['Esc', 'Odznacz / wróć do narzędzia zaznaczania'], ['Alt przy przeciąganiu', 'Wyłącza przyciąganie do siatki']]]
+];
+function closeShortcuts() { const m = $('#sc-modal'); if (m) m.remove(); }
+function openShortcuts() {
+  closeShortcuts();
+  const m = document.createElement('div'); m.id = 'sc-modal'; m.className = 'fixed inset-0 z-[190] flex items-center justify-center bg-black/60 p-4';
+  m.innerHTML = `<div class="max-h-[90vh] w-[620px] max-w-full overflow-y-auto rounded-xl border border-ink-600 bg-ink-900 p-4 shadow-2xl">
+    <div class="mb-2 flex items-center justify-between"><h2 class="text-sm font-bold text-ink-50">Skróty klawiszowe</h2><button class="ib" data-sc-close title="Zamknij (Esc)">${ic('x', 'w-4 h-4')}</button></div>
+    ${SHORTCUTS.map(([g, rows]) => `<div class="group-title">${g}</div>` + rows.map(([k, d]) => `<div class="flex items-center justify-between gap-3 border-b border-ink-800 py-1.5 text-xs"><span class="text-ink-200">${d}</span><kbd class="shrink-0 rounded border border-ink-600 bg-ink-800 px-1.5 py-0.5 text-[11px] text-ink-100" data-no-i18n>${k}</kbd></div>`).join('')).join('')}
+    <p class="pt-3 text-[11px] text-ink-500">Skróty narzędzi (litery) widać w podpowiedziach przycisków na pasku narzędzi.</p></div>`;
+  document.body.appendChild(m);
+}
+document.addEventListener('click', e => { const m = $('#sc-modal'); if (m && (e.target === m || (e.target.closest && e.target.closest('[data-sc-close]')))) closeShortcuts(); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && $('#sc-modal')) { closeShortcuts(); e.stopPropagation(); return; }
+  if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) || document.activeElement.isContentEditable) return;
+  const ctrl = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
+  if (ctrl && k === 's') { e.preventDefault(); saveBlob(new Blob([projectJson()], { type:'application/json' }), fileBase() + '.json').then(ok => ok && toast('Zapisano plik JSON')); return; }
+  if (ctrl && e.key === 'Enter') { e.preventDefault(); setLive(!ui.live); return; }
+  if (ctrl && k === '0') { e.preventDefault(); fitZoom(); return; }
+  if (!ctrl && !e.altKey && (e.key === '?' || e.key === 'F1')) { e.preventDefault(); openShortcuts(); }
+}, true);

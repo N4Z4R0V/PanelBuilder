@@ -26,6 +26,7 @@ document.addEventListener('click', e => {
     }
     case 'ly': if (layerOp(p, v)) break; return;
     case 'elmv': if (moveElOrder(p, v)) break; return;
+    case 'theme': applyPanelTheme(p); return;
     case 'group': groupSel(); return;
     case 'ungroup': ungroupSel(); return;
     case 'connect': connectSel(); return;
@@ -102,6 +103,7 @@ document.addEventListener('click', e => {
     case 'dist': distribute(p); break;
     case 'size': sameSize(p); break;
     case 'grid': gridDup(); return;
+    case 'savecomp': saveComponent(); return;
     case 'z': zOrder(p); break;
     case 'lock': { const nv = !els[0].locked; els.forEach(x => x.locked = nv); break; }
     case 'lockid': { const x = byId(p); x.locked = !x.locked; break; }

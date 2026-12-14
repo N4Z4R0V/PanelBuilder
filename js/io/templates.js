@@ -72,7 +72,23 @@ function renderTplModal() {
     <div class="flex flex-wrap items-center gap-2 border-t border-ink-700 px-4 py-3">
       <input id="tpl-name" class="field !h-8 min-w-0 flex-1" placeholder="Nazwa własnego szablonu" value="${esc(panel.title || '')}" maxlength="60">
       <button class="btn btn-sm" data-tpl-save title="Zapisuje bieżący panel w pamięci przeglądarki jako szablon w kategorii „Moje”">${ic('download', 'w-4 h-4')} Zapisz obecny panel jako mój szablon</button>
+      <button class="btn btn-sm" data-tpl-import title="Wczytuje szablon z pliku .json (z „.json”, z Zapisz → JSON albo paczkę wielu szablonów)">${ic('upload', 'w-4 h-4')} Importuj .json</button>
+      <button class="btn btn-sm" data-tpl-dlall ${tplMine().length ? '' : 'disabled'} title="Pobiera wszystkie własne szablony jako jedną paczkę .json – do przeniesienia na inny komputer">${ic('download', 'w-4 h-4')} Pobierz wszystkie moje</button>
     </div></div>`;
+}
+/* import szablonów z pliku: pojedynczy projekt {panel, elements}, paczka {templates:[…]} albo tablica; zwraca liczbę dodanych */
+function tplImportJson(text, fname) {
+  let j; try { j = JSON.parse(text); } catch { return 0; }
+  const arr = Array.isArray(j) ? j : j && Array.isArray(j.templates) ? j.templates : [j];
+  const ok = arr.filter(t => t && typeof t === 'object' && t.panel && Array.isArray(t.elements));
+  if (!ok.length) return 0;
+  const mine = tplMine(), base = String(fname || 'szablon').replace(/\.json$/i, '');
+  ok.forEach((t, i) => {
+    const els = JSON.parse(JSON.stringify(t.elements)).filter(x => x && typeof x === 'object' && x.type).map(x => { delete x.id; return x; });
+    const name = String(t.name || (t.panel && t.panel.title) || base).slice(0, 60);
+    mine.push({ id: 'my_' + Date.now().toString(36) + i, name, desc: String(t.desc || 'Zaimportowany z pliku ' + (fname || '')).slice(0, 200), panel: { ...t.panel, title: name }, elements: els, ...(t.images && typeof t.images === 'object' ? { images: t.images } : {}) });
+  });
+  return tplSaveMine(mine) ? ok.length : 0;
 }
 document.addEventListener('click', e => {
   const m = $('#tpl-modal'); if (!m) return;
@@ -85,6 +101,16 @@ document.addEventListener('click', e => {
     const tp = tplMine().find(x => x.id === dl.dataset.tplDl); if (!tp) return;
     saveBlob(new Blob([JSON.stringify({ panel:tp.panel, elements:tp.elements, nextId:tp.elements.length + 1, ...(tp.images ? { images:tp.images } : {}) }, null, 2)], { type:'application/json' }), (tp.name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'szablon') + '.json');
     return;
+  }
+  if (q('[data-tpl-dlall]')) {
+    const l = tplMine(); if (!l.length) return;
+    saveBlob(new Blob([JSON.stringify({ panelbuilderTemplates: 1, templates: l.map(({ id, name, desc, panel: p, elements: els, images }) => ({ id, name, desc, panel: p, elements: els, ...(images ? { images } : {}) })) }, null, 2)], { type: 'application/json' }), 'moje-szablony.json');
+    return;
+  }
+  if (q('[data-tpl-import]')) {
+    const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json'; inp.multiple = true;
+    inp.onchange = async () => { let n = 0; for (const f of inp.files) n += tplImportJson(await f.text(), f.name); if (n) { tplCat = 'Moje'; renderTplModal(); toast('Zaimportowano szablony: ' + n); } else toast('W pliku nie ma szablonu panelu'); };
+    inp.click(); return;
   }
   if (q('[data-tpl-save]')) {
     const name = ($('#tpl-name').value || '').trim() || panel.title || 'Mój szablon';

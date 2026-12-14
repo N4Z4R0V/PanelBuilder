@@ -16,7 +16,10 @@ function panelContainerHtml(mode) {
     if (stack && kind(e)) h = h.replace(/^<([a-z0-9]+)/i, `<$1 data-pbs="${kind(e)}"`);
     return '  ' + h;
   }).join('\n');
-  return `<div class="panel-container${stack ? ' pb-stack' + (panel.stackHideDecor === true ? ' pb-nodecor' : '') : ''}">\n${body}\n</div>`;
+  /* ochrona przed spamem: ukryte pole-pułapka (boty wypełniają je, ludzie nie widzą) – wypełnione = formularz nie jest wysyłany */
+  const trap = elements.some(e => e.type === 'button' && ['post', 'json'].includes(e.action) && e.honeypot !== false && !isHid(e) && inPanel(e))
+    ? `\n  <div data-pbhp aria-hidden="true" style="position:absolute!important;left:-9999px!important;top:auto!important;width:1px!important;height:1px!important;overflow:hidden;opacity:0"><input type="text" name="website" tabindex="-1" autocomplete="off"></div>` : '';
+  return `<div class="panel-container${stack ? ' pb-stack' + (panel.stackHideDecor === true ? ' pb-nodecor' : '') : ''}">\n${body}\n${trap}\n</div>`;
 }
 /* skalowanie panelu do szerokości ekranu (tryb „scale”) – trafia do eksportu przez toString */
 function pbFitPanel() {
@@ -29,14 +32,38 @@ function pbFitPanel() {
   }
   fit(); window.addEventListener('resize', fit);
 }
-/* wysyłka formularza: przycisk z atrybutem data-pbact zbiera wartości pól (data-pbtype) z tego samego panelu i wysyła je
-   pod adres odbiorcy (POST jako formularz lub JSON) albo otwiera wiadomość e-mail – trafia do eksportu przez toString, bez zależności */
+/* wysyłka formularza: przycisk z atrybutem data-pbact zbiera wartości pól (data-pbtype) z tego samego panelu, sprawdza wymagane pola i format
+   (data-pbreq / data-pbfmt), wysyła dane pod adres odbiorcy (POST jako formularz lub JSON) albo otwiera wiadomość e-mail; po udanej wysyłce
+   może wyczyścić pola (przywraca stan początkowy z migawki pbSnap) lub przejść na inną stronę. Funkcje trafiają do eksportu przez toString, bez zależności. */
+function pbSnap() {
+  var out = [];
+  Array.prototype.forEach.call(document.querySelectorAll('[data-pbtype]'), function (n) {
+    var c = n.closest('.panel-container'), t = n, i; if (!c) return;
+    while (t.parentNode && t.parentNode !== c) t = t.parentNode;
+    if (t.parentNode !== c) return;
+    for (i = 0; i < out.length; i++) if (out[i][0] === t) return;
+    out.push([t, t.outerHTML]);
+  });
+  return out;
+}
 function pbSubmit(e) {
-  var b = e.target.closest && e.target.closest('[data-pbact]'); if (!b || b.disabled) return;
+  var tg = e.target, k;
+  function keyOf(n) { return n.getAttribute('data-pbid') || n.id; }
+  function topOf(n) { var c = n.closest('.panel-container'), t = n; while (t.parentNode && t.parentNode !== c) t = t.parentNode; return t; }
+  function clearErr(key) {
+    Array.prototype.forEach.call(document.querySelectorAll('.pb-err'), function (d) {
+      if (key == null || d.getAttribute('data-pbfor') === key) d.parentNode.removeChild(d);
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-pbtype]'), function (n) {
+      if (key == null || keyOf(n) === key) { var t = topOf(n); if (t.getAttribute('data-pbbad')) { t.style.outline = ''; t.style.outlineOffset = ''; t.removeAttribute('data-pbbad'); } }
+    });
+  }
+  if (e.type !== 'click') { var fld = tg.closest && tg.closest('[data-pbtype]'); if (fld) clearErr(keyOf(fld)); return; }
+  var b = tg.closest && tg.closest('[data-pbact]'); if (!b || b.disabled) return;
   var act = b.getAttribute('data-pbact'), url = (b.getAttribute('data-pburl') || '').trim();
-  var root = b.closest('.panel-container') || document, data = {}, files = {}, k;
+  var root = b.closest('.panel-container') || document, data = {}, files = {}, nodes = [];
   Array.prototype.forEach.call(root.querySelectorAll('[data-pbtype]'), function (n) {
-    var key = n.getAttribute('data-pbid') || n.id, t = n.getAttribute('data-pbtype'), a, v; if (!key) return;
+    var key = keyOf(n), t = n.getAttribute('data-pbtype'), a, v; if (!key) return;
     if (t === 'checkbox' || t === 'radio' || t === 'switch') v = n.checked;
     else if (t === 'calendar') v = n.getAttribute('data-sel') || '';
     else if (t === 'rating') v = +n.getAttribute('data-value') || 0;
@@ -48,12 +75,46 @@ function pbSubmit(e) {
     else if (t === 'fileinput') { v = n.files && n.files[0] ? n.files[0].name : ''; if (v) files[key] = n.files[0]; }
     else if (t === 'formula') v = n.textContent;
     else v = n.value;
-    data[key] = v;
+    data[key] = v; nodes.push([n, key, t, v]);
   });
   function say(msg, good) {
     var d = document.createElement('div'); d.textContent = msg; d.setAttribute('role', 'status');
     d.style.cssText = 'position:absolute;left:50%;bottom:12px;transform:translateX(-50%);max-width:90%;box-sizing:border-box;padding:8px 14px;border-radius:8px;font:600 14px/1.3 system-ui,Segoe UI,Arial,sans-serif;color:#fff;z-index:9999;box-shadow:0 4px 14px rgba(0,0,0,.25);background:' + (good ? '#16a34a' : '#dc2626');
     (b.closest('.panel-container') || b.parentNode).appendChild(d); setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 5000);
+  }
+  var hp = root.querySelector('[data-pbhp] input');
+  if (hp && hp.value) { say(b.getAttribute('data-pbok'), true); return; }   // pułapka na boty: udajemy sukces, niczego nie wysyłamy
+  /* walidacja: wymagane pola i format; błąd pojawia się pod polem, pierwsze błędne pole dostaje fokus */
+  clearErr(null);
+  var bad = [];
+  nodes.forEach(function (x) {
+    var n = x[0], t = x[2], v = x[3], msg = '', text = !(t === 'checkbox' || t === 'radio' || t === 'switch' || t === 'checklist' || t === 'radiogroup' || t === 'rating' || t === 'fileinput');
+    var empty = t === 'checkbox' || t === 'radio' || t === 'switch' ? v !== true : t === 'checklist' ? !v.length : t === 'radiogroup' || t === 'fileinput' ? v === '' : t === 'rating' ? !(v > 0) : String(v).replace(/^\s+|\s+$/g, '') === '';
+    if (n.hasAttribute('data-pbreq') && empty) msg = n.getAttribute('data-pbreq');
+    else if (text && !empty && n.hasAttribute('data-pbfmt')) {
+      var f = n.getAttribute('data-pbfmt'), s = String(v).replace(/^\s+|\s+$/g, ''), ok = true, num;
+      if (f === 'email') ok = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
+      else if (f === 'url') ok = /^https?:\/\/[^\s.]+\.\S+$/i.test(s);
+      else if (f === 'tel') ok = /^[+(]?\d[\d\s().\-]{5,}$/.test(s);
+      else if (f === 'number') {
+        num = Number(s.replace(/\s/g, '').replace(',', '.')); ok = s !== '' && isFinite(num);
+        if (ok) { var lo = n.getAttribute('data-pbmin'), hi = n.getAttribute('data-pbmax'); if ((lo !== '' && lo != null && num < Number(lo.replace(',', '.'))) || (hi !== '' && hi != null && num > Number(hi.replace(',', '.')))) { msg = n.getAttribute('data-pbrng') || n.getAttribute('data-pbfmsg'); ok = true; } }
+      }
+      if (!ok) msg = n.getAttribute('data-pbfmsg');
+    }
+    if (msg) bad.push([n, msg]);
+  });
+  if (bad.length) {
+    bad.forEach(function (x) {
+      var t = topOf(x[0]), st = t.style, d = document.createElement('div');
+      d.className = 'pb-err'; d.setAttribute('role', 'alert'); d.setAttribute('data-pbfor', keyOf(x[0])); d.textContent = x[1];
+      d.style.cssText = 'position:absolute;left:' + (parseFloat(st.left) || 0) + 'px;top:' + ((parseFloat(st.top) || 0) + (parseFloat(st.height) || t.offsetHeight) + 2) + 'px;max-width:90%;box-sizing:border-box;font:600 12px/1.25 system-ui,Segoe UI,Arial,sans-serif;color:#dc2626;background:rgba(255,255,255,.92);padding:1px 5px;border-radius:4px;z-index:9998;order:' + (st.order || 0);
+      t.style.outline = '2px solid #dc2626'; t.style.outlineOffset = '1px'; t.setAttribute('data-pbbad', '1');
+      t.parentNode.appendChild(d);
+    });
+    var first = bad[0][0], fi = first.matches && first.matches('input,textarea,select') ? first : first.querySelector && first.querySelector('input,textarea,select');
+    if (fi && fi.focus) fi.focus();
+    return;
   }
   if (act === 'mailto') {
     if (!/^[^\s@<>"']+@[^\s@<>"']+$/.test(url)) { say(b.getAttribute('data-pberr'), false); return; }
@@ -66,10 +127,23 @@ function pbSubmit(e) {
   if (act === 'json') { body = JSON.stringify(data); headers['Content-Type'] = 'application/json'; }
   else { body = new FormData(); for (k in data) body.append(k, Array.isArray(data[k]) ? data[k].join(', ') : data[k]); for (k in files) body.append(k, files[k]); }
   b.disabled = true;
-  fetch(url, { method: 'POST', body: body, headers: headers }).then(function (r) { b.disabled = false; say(b.getAttribute(r.ok ? 'data-pbok' : 'data-pberr'), r.ok); }, function () { b.disabled = false; say(b.getAttribute('data-pberr'), false); });
+  function done(good) {
+    b.disabled = false; say(b.getAttribute(good ? 'data-pbok' : 'data-pberr'), good);
+    if (!good) return;
+    var after = b.getAttribute('data-pbafter'), go = (b.getAttribute('data-pbafterurl') || '').trim();
+    if (after === 'reset' && pbSubmit.s) {
+      var last;
+      pbSubmit.s.forEach(function (p) { var d = document.createElement('div'); d.innerHTML = p[1]; var nn = d.firstChild; if (p[0].parentNode) { p[0].parentNode.replaceChild(nn, p[0]); p[0] = nn; last = nn; } });
+      if (last) last.dispatchEvent(new Event('change', { bubbles: true }));   // formuły i wykresy przeliczają się na nowo
+    } else if (after === 'redirect' && /^(https?:\/\/|\.{0,2}\/)/i.test(go)) {
+      setTimeout(function () { try { window.top.location.href = go; } catch (er) { location.href = go; } }, 1500);
+    }
+  }
+  fetch(url, { method: 'POST', body: body, headers: headers }).then(function (r) { done(r.ok); }, function () { done(false); });
 }
 const submitNeeded = () => elements.some(e => e.type === 'button' && ['post', 'json', 'mailto'].includes(e.action) && !isHid(e) && inPanel(e));
-const submitScript = () => submitNeeded() ? `<script>\n${pbSubmit}\ndocument.addEventListener('click', pbSubmit);\n<\/script>\n` : '';
+const submitInner = () => `${pbSnap}\n${pbSubmit}\npbSubmit.s = pbSnap();\n['click', 'input', 'change'].forEach(function (n) { document.addEventListener(n, pbSubmit); });`;
+const submitScript = () => submitNeeded() ? `<script>\n${submitInner()}\n<\/script>\n` : '';
 function exportHtml(noMobile) {
   const mode = noMobile ? 'fixed' : ['scale', 'stack'].includes(panel.mobileMode) ? panel.mobileMode : 'fixed';
   const mobCss = mode === 'scale' ? `
@@ -129,7 +203,7 @@ function exportFragment() {
     mode === 'scale' ? `${pbFitPanel}\npbFitPanel();` : '',
     elements.some(e => e.type === 'calendar' && !isHid(e) && inPanel(e)) ? `${calInner}\n${pbCalClick}\ndocument.addEventListener('click', pbCalClick);` : '',
     fxNeeded() ? fxInner() : '',
-    submitNeeded() ? `${pbSubmit}\ndocument.addEventListener('click', pbSubmit);` : ''
+    submitNeeded() ? submitInner() : ''
   ].filter(Boolean).join('\n');
   const js = !code ? '' : `\n<script>\n(function (D) {\n  var root = D.getElementById('${rid}'); if (!root) return;\n  /* zawężenie wyszukiwania i zdarzeń do tego panelu */\n  var document = { querySelector: function (s) { return root.querySelector(s); }, querySelectorAll: function (s) { return root.querySelectorAll(s); }, addEventListener: function (t, f, o) { root.addEventListener(t, f, o); }, getElementById: function (i) { return D.getElementById(i); }, createElement: function (t) { return D.createElement(t); }, createElementNS: function (n, t) { return D.createElementNS(n, t); }, body: D.body };\n${code}\n})(document);\n<\/script>`;
   return `<!-- PanelBuilder: ${String(panel.title || '').replace(/--+/g, '-')} – fragment do wklejenia w stronę (bez <html>/<head>/<body>) -->\n<div id="${rid}">\n<style>\n${css}\n</style>\n${cont}${js}\n</div>\n`;
