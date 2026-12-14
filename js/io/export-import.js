@@ -29,6 +29,47 @@ function pbFitPanel() {
   }
   fit(); window.addEventListener('resize', fit);
 }
+/* wysyłka formularza: przycisk z atrybutem data-pbact zbiera wartości pól (data-pbtype) z tego samego panelu i wysyła je
+   pod adres odbiorcy (POST jako formularz lub JSON) albo otwiera wiadomość e-mail – trafia do eksportu przez toString, bez zależności */
+function pbSubmit(e) {
+  var b = e.target.closest && e.target.closest('[data-pbact]'); if (!b || b.disabled) return;
+  var act = b.getAttribute('data-pbact'), url = (b.getAttribute('data-pburl') || '').trim();
+  var root = b.closest('.panel-container') || document, data = {}, files = {}, k;
+  Array.prototype.forEach.call(root.querySelectorAll('[data-pbtype]'), function (n) {
+    var key = n.getAttribute('data-pbid') || n.id, t = n.getAttribute('data-pbtype'), a, v; if (!key) return;
+    if (t === 'checkbox' || t === 'radio' || t === 'switch') v = n.checked;
+    else if (t === 'calendar') v = n.getAttribute('data-sel') || '';
+    else if (t === 'rating') v = +n.getAttribute('data-value') || 0;
+    else if (t === 'range') { data[key] = +n.getAttribute('data-from') || 0; data[key + '_do'] = +n.getAttribute('data-to') || 0; return; }
+    else if (t === 'checklist' || t === 'radiogroup') {
+      a = []; Array.prototype.forEach.call(n.querySelectorAll('input'), function (i) { if (i.checked) a.push(i.nextElementSibling ? i.nextElementSibling.textContent : ''); });
+      v = t === 'radiogroup' ? (a[0] || '') : a;
+    }
+    else if (t === 'fileinput') { v = n.files && n.files[0] ? n.files[0].name : ''; if (v) files[key] = n.files[0]; }
+    else if (t === 'formula') v = n.textContent;
+    else v = n.value;
+    data[key] = v;
+  });
+  function say(msg, good) {
+    var d = document.createElement('div'); d.textContent = msg; d.setAttribute('role', 'status');
+    d.style.cssText = 'position:absolute;left:50%;bottom:12px;transform:translateX(-50%);max-width:90%;box-sizing:border-box;padding:8px 14px;border-radius:8px;font:600 14px/1.3 system-ui,Segoe UI,Arial,sans-serif;color:#fff;z-index:9999;box-shadow:0 4px 14px rgba(0,0,0,.25);background:' + (good ? '#16a34a' : '#dc2626');
+    (b.closest('.panel-container') || b.parentNode).appendChild(d); setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 5000);
+  }
+  if (act === 'mailto') {
+    if (!/^[^\s@<>"']+@[^\s@<>"']+$/.test(url)) { say(b.getAttribute('data-pberr'), false); return; }
+    var lines = []; for (k in data) lines.push(k + ': ' + (Array.isArray(data[k]) ? data[k].join(', ') : data[k] === true ? '✓' : data[k] === false ? '—' : data[k]));
+    location.href = 'mailto:' + url + '?subject=' + encodeURIComponent(b.getAttribute('data-pbsubj') || '') + '&body=' + encodeURIComponent(lines.join('\n'));
+    return;
+  }
+  if (!/^https?:\/\//i.test(url)) { say(b.getAttribute('data-pberr'), false); return; }
+  var body, headers = { Accept: 'application/json' };
+  if (act === 'json') { body = JSON.stringify(data); headers['Content-Type'] = 'application/json'; }
+  else { body = new FormData(); for (k in data) body.append(k, Array.isArray(data[k]) ? data[k].join(', ') : data[k]); for (k in files) body.append(k, files[k]); }
+  b.disabled = true;
+  fetch(url, { method: 'POST', body: body, headers: headers }).then(function (r) { b.disabled = false; say(b.getAttribute(r.ok ? 'data-pbok' : 'data-pberr'), r.ok); }, function () { b.disabled = false; say(b.getAttribute('data-pberr'), false); });
+}
+const submitNeeded = () => elements.some(e => e.type === 'button' && ['post', 'json', 'mailto'].includes(e.action) && !isHid(e) && inPanel(e));
+const submitScript = () => submitNeeded() ? `<script>\n${pbSubmit}\ndocument.addEventListener('click', pbSubmit);\n<\/script>\n` : '';
 function exportHtml(noMobile) {
   const mode = noMobile ? 'fixed' : ['scale', 'stack'].includes(panel.mobileMode) ? panel.mobileMode : 'fixed';
   const mobCss = mode === 'scale' ? `
@@ -44,7 +85,7 @@ function exportHtml(noMobile) {
   const hiddenImgs = usedImgs(elements.filter(e => isHid(e) || !inPanel(e)));
   const data = JSON.stringify({ panel, elements, nextId, ...(Object.keys(hiddenImgs).length ? { images:hiddenImgs } : {}) }).replace(/</g, '\\u003c');
   return `<!DOCTYPE html>
-<html lang="pl">
+<html lang="${panelLoc().slice(0, 2)}">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -57,7 +98,7 @@ function exportHtml(noMobile) {
 </head>
 <body>
 ${cont}
-${mode === 'scale' ? `<script>\n${pbFitPanel}\npbFitPanel();\n<\/script>\n` : ''}${elements.some(e => e.type === 'calendar' && !isHid(e) && inPanel(e)) ? `<script>\n${calInner}\n${pbCalClick}\ndocument.addEventListener('click', pbCalClick);\n<\/script>\n` : ''}${fxNeeded() ? fxScript() : ''}<!-- Metadane PanelBuilder (pozwalają ponownie wczytać ten plik do edytora) -->
+${mode === 'scale' ? `<script>\n${pbFitPanel}\npbFitPanel();\n<\/script>\n` : ''}${elements.some(e => e.type === 'calendar' && !isHid(e) && inPanel(e)) ? `<script>\n${calInner}\n${pbCalClick}\ndocument.addEventListener('click', pbCalClick);\n<\/script>\n` : ''}${fxNeeded() ? fxScript() : ''}${submitScript()}<!-- Metadane PanelBuilder (pozwalają ponownie wczytać ten plik do edytora) -->
 <script id="pb-project-data" type="application/json">${data}<\/script>
 </body>
 </html>`;
@@ -87,7 +128,8 @@ function exportFragment() {
   const code = [
     mode === 'scale' ? `${pbFitPanel}\npbFitPanel();` : '',
     elements.some(e => e.type === 'calendar' && !isHid(e) && inPanel(e)) ? `${calInner}\n${pbCalClick}\ndocument.addEventListener('click', pbCalClick);` : '',
-    fxNeeded() ? fxInner() : ''
+    fxNeeded() ? fxInner() : '',
+    submitNeeded() ? `${pbSubmit}\ndocument.addEventListener('click', pbSubmit);` : ''
   ].filter(Boolean).join('\n');
   const js = !code ? '' : `\n<script>\n(function (D) {\n  var root = D.getElementById('${rid}'); if (!root) return;\n  /* zawężenie wyszukiwania i zdarzeń do tego panelu */\n  var document = { querySelector: function (s) { return root.querySelector(s); }, querySelectorAll: function (s) { return root.querySelectorAll(s); }, addEventListener: function (t, f, o) { root.addEventListener(t, f, o); }, getElementById: function (i) { return D.getElementById(i); }, createElement: function (t) { return D.createElement(t); }, createElementNS: function (n, t) { return D.createElementNS(n, t); }, body: D.body };\n${code}\n})(document);\n<\/script>`;
   return `<!-- PanelBuilder: ${String(panel.title || '').replace(/--+/g, '-')} – fragment do wklejenia w stronę (bez <html>/<head>/<body>) -->\n<div id="${rid}">\n<style>\n${css}\n</style>\n${cont}${js}\n</div>\n`;

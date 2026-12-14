@@ -5,18 +5,28 @@
    funkcjami globalnymi, bez odwołań do reszty edytora.
    ===================================================================== */
 /* Kalendarz miesięczny – te dwie funkcje trafiają też do wyeksportowanego HTML (toString) */
-function calInner(y, m, sel, ac) {
-  var MO = ['Styczeń','Luty','Marzec','Kwiecień','Maj','Czerwiec','Lipiec','Sierpień','Wrzesień','Październik','Listopad','Grudzień'];
+function calInner(y, m, sel, ac, loc) {
+  loc = loc || 'pl-PL';
+  var MO = ['Styczeń','Luty','Marzec','Kwiecień','Maj','Czerwiec','Lipiec','Sierpień','Wrzesień','Październik','Listopad','Grudzień'], WD = ['Pn','Wt','Śr','Cz','Pt','So','Nd'], sun = false;
+  if (loc.slice(0, 2) !== 'pl') {   // nazwy z wbudowanego Intl przeglądarki; tydzień od niedzieli m.in. w USA
+    var cap = function (s) { return s.charAt(0).toUpperCase() + s.slice(1); }, q;
+    sun = /^(en-US|en-CA|ja|he|ko)/.test(loc);
+    try {
+      MO = []; for (q = 0; q < 12; q++) MO.push(cap(new Date(2024, q, 1).toLocaleDateString(loc, { month: 'long' })));
+      WD = []; for (q = 0; q < 7; q++) WD.push(new Date(2024, 0, 1 + q).toLocaleDateString(loc, { weekday: 'short' }).replace(/\.$/, ''));   // 1.01.2024 to poniedziałek
+    } catch (er) {}
+    if (sun) WD = [WD[6]].concat(WD.slice(0, 6));
+  }
   var pad = function (n) { return (n < 10 ? '0' : '') + n; };
   var now = new Date(), tod = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
-  var off = (new Date(y, m, 1).getDay() + 6) % 7, dim = new Date(y, m + 1, 0).getDate();
+  var off = sun ? new Date(y, m, 1).getDay() : (new Date(y, m, 1).getDay() + 6) % 7, dim = new Date(y, m + 1, 0).getDate();
   var nb = 'border:0;background:transparent;font:inherit;color:inherit;cursor:pointer;padding:0;';
   var h = '<div style="display:flex;align-items:center;justify-content:space-between;padding:0 2px 6px;font-weight:700;">' +
     '<button type="button" data-cal="-1" style="' + nb + 'width:2em;height:2em;border-radius:6px;font-size:1.3em;line-height:1;">‹</button>' +
     '<span>' + MO[m] + ' ' + y + '</span>' +
     '<button type="button" data-cal="1" style="' + nb + 'width:2em;height:2em;border-radius:6px;font-size:1.3em;line-height:1;">›</button></div>' +
     '<div style="display:grid;grid-template-columns:repeat(7,1fr);grid-auto-rows:1fr;flex:1;min-height:0;gap:2px;text-align:center;">';
-  ['Pn','Wt','Śr','Cz','Pt','So','Nd'].forEach(function (d) { h += '<span style="opacity:.55;font-size:.85em;font-weight:600;display:flex;align-items:center;justify-content:center;">' + d + '</span>'; });
+  WD.forEach(function (d) { h += '<span style="opacity:.55;font-size:.85em;font-weight:600;display:flex;align-items:center;justify-content:center;">' + d + '</span>'; });
   for (var i = 0; i < off; i++) h += '<span></span>';
   for (var d = 1; d <= dim; d++) {
     var iso = y + '-' + pad(m + 1) + '-' + pad(d), on = iso === sel;
@@ -30,7 +40,7 @@ function pbCalClick(e) {
   var y = +r.dataset.y, m = +r.dataset.m, s = r.dataset.sel;
   if (t.dataset.day) { s = t.dataset.day; r.dataset.sel = s; }
   else { m += +t.dataset.cal; if (m < 0) { m = 11; y--; } if (m > 11) { m = 0; y++; } r.dataset.y = y; r.dataset.m = m; }
-  r.innerHTML = calInner(y, m, s, r.dataset.ac);
+  r.innerHTML = calInner(y, m, s, r.dataset.ac, r.dataset.loc);
 }
 
 PB.register('calendar', {
@@ -40,7 +50,7 @@ PB.register('calendar', {
   render(el, c) { const { attrs, common, T, frame, ac, sc } = c;
     {
       const v = /^\d{4}-\d{2}-\d{2}$/.test(el.value) ? el.value : todayIso(), [cy, cm] = v.split('-').map(Number);
-      return `<div${attrs} data-pbcal data-y="${cy}" data-m="${cm - 1}" data-sel="${v}" data-ac="${el.accentOff ? '' : esc(ac)}" style="${common}${frame}${T}display:flex;flex-direction:column;justify-content:flex-start;padding:${Math.round(8 * sc)}px;overflow:hidden;">${calInner(cy, cm - 1, v, el.accentOff ? '' : ac)}</div>`;
+      return `<div${attrs} data-pbcal data-y="${cy}" data-m="${cm - 1}" data-sel="${v}" data-loc="${panelLoc()}" data-ac="${el.accentOff ? '' : esc(ac)}" style="${common}${frame}${T}display:flex;flex-direction:column;justify-content:flex-start;padding:${Math.round(8 * sc)}px;overflow:hidden;">${calInner(cy, cm - 1, v, el.accentOff ? '' : ac, panelLoc())}</div>`;
     }
   },
   inspector: (e, F) => `<div class="fld"><span class="lbl">Miesiąc i rok</span><div class="grid grid-cols-4 gap-1.5"><button class="btn !px-0" data-act="calnav:-12" title="Rok wstecz">«</button><button class="btn !px-0" data-act="calnav:-1" title="Poprzedni miesiąc">‹</button><button class="btn !px-0" data-act="calnav:1" title="Następny miesiąc">›</button><button class="btn !px-0" data-act="calnav:12" title="Rok do przodu">»</button></div></div>` +

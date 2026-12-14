@@ -12,6 +12,8 @@ Wizualny kreator paneli HTML działający w całości w przeglądarce. Układasz
 
 - **Elementy** pogrupowane w palecie: stemple, układ i okna, tekst i media, pola formularza (pole, lista, przełączniki, lista pól, grupa opcji, suwak, data, godzina, ocena, plik, hasło, szukaj, kolor, zakres), przyciski i status (przycisk, postęp, alert, plakietka, kroki, postęp kołowy), dane i obliczenia (tabela, formuła, wykres, KPI).
 - **Formuły** – wartości pól można łączyć w obliczenia, które przeliczają się na żywo także w wyeksportowanym pliku. Obsługują warunki (`if`, `and`, `or`, `not`, porównania) i teksty (`&`, `len`, `upper`, `left`, `text`…), np. `if({ocena}>=4; "Dziękujemy!"; "Napisz, co poprawić")`.
+- **Wysyłka formularza** – przycisk może wysłać wartości pól panelu pod wskazany adres (np. Formspree, Getform, Netlify lub własny serwer; POST jako formularz albo JSON) lub otworzyć gotową wiadomość e-mail. Działa w wyeksportowanym HTML, fragmencie i iframe.
+- **Język i format panelu** – nazwy miesięcy i dni w kalendarzu, zapis liczb w formułach, język strony i komunikaty wbudowane w pola (10 języków, w tym polski, angielski, niemiecki, francuski).
 - **Narzędzia rysunkowe** – adnotacje, strzałki, pędzel, kadrowanie, zaznaczanie obszaru, rozmycie („Ukryj”), stemple.
 - **Warstwy** – kolejność warstw i elementów zmieniasz strzałkami.
 - **Układ** – wyrównanie, równe odstępy, grupowanie, ta sama szerokość / wysokość i powielanie w siatce.

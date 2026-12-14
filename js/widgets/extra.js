@@ -3,7 +3,7 @@
    WIDGETY DODATKOWE: ocena (gwiazdki), wybór pliku, hasło, wyszukiwarka, kolor, zakres od–do,
    pasek kroków, postęp kołowy
    ===================================================================== */
-const exIdA = (el, c) => (c.exp ? ` id="${esc(el.aiId)}"` : '') + (c.exp || c.live ? ` data-pbid="${esc(el.aiId)}"` : '') + (c.exp && el.aiNote ? ` data-role="${esc(el.aiNote)}"` : '');
+const exIdA = (el, c) => (c.exp ? ` id="${esc(el.aiId)}"` : '') + (c.exp || c.live ? ` data-pbid="${esc(el.aiId)}"` : '') + pbTypeAttr(el, c.exp) + (c.exp && el.aiNote ? ` data-role="${esc(el.aiNote)}"` : '');
 const exWrap = c => (c.exp ? '' : ' class="ctl"');
 const exInteractive = c => c.live || (c.exp && !c.o.snap);
 const exHex = (v, d) => { v = String(v || ''); return /^#[0-9a-f]{6}$/i.test(v) ? v : /^#[0-9a-f]{8}$/i.test(v) ? v.slice(0, 7) : d; };
@@ -32,8 +32,8 @@ PB.register('fileinput', {
   render(el, c) { const { common, T, frame, flex, lab, ti, ac } = c;
     return `<label${exWrap(c)} style="${common}${flex}gap:10px;${T}${frame}padding:0 10px;cursor:pointer;overflow:hidden;">` +
       `<span style="flex:none;font-weight:600;color:${ac};white-space:nowrap;">${lab}</span>` +
-      `<span style="min-width:0;opacity:.55;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Nie wybrano pliku</span>` +
-      `<input${exIdA(el, c)}${ti} type="file" onchange="this.previousElementSibling.textContent=this.files&&this.files[0]?this.files[0].name:'Nie wybrano pliku'" style="position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;"></label>`;
+      `<span style="min-width:0;opacity:.55;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(pxt('nofile'))}</span>` +
+      `<input${exIdA(el, c)}${ti} type="file" onchange="this.previousElementSibling.textContent=this.files&&this.files[0]?this.files[0].name:'${esc(pxt('nofile'))}'" style="position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;"></label>`;
   },
   inspector: (e, F) => F.text('Tekst przycisku', 'label', e.label)
 });
@@ -48,7 +48,7 @@ PB.register('password', {
     const eye = ICON.eye;
     return `<div${exWrap(c)} style="${common}${flex}gap:6px;${T}${frame}padding:0 8px;">` +
       `<input${exIdA(el, c)}${ti} type="password" value="${esc(el.label)}" placeholder="${esc(el.placeholder)}" style="flex:1;min-width:0;height:100%;border:0;outline:0;background:transparent;color:inherit;font:inherit;padding:0;">` +
-      `<span${exInteractive(c) ? ` onclick="var i=this.previousElementSibling;i.type=i.type==='password'?'text':'password'"` : ''} style="cursor:pointer;display:flex;" title="Pokaż / ukryj">${exSvg(eye)}</span></div>`;
+      `<span${exInteractive(c) ? ` onclick="var i=this.previousElementSibling;i.type=i.type==='password'?'text':'password'"` : ''} style="cursor:pointer;display:flex;" title="${esc(pxt('showhide'))}">${exSvg(eye)}</span></div>`;
   },
   inspector: (e, F) => F.text('Wartość początkowa', 'label', e.label) + F.text('Podpowiedź (placeholder)', 'placeholder', e.placeholder)
 });

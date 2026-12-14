@@ -1,11 +1,18 @@
 # Historia zmian
 
-## Niewydane
+## 1.1.0 – 2026-12-14
 
 ### Dodano
+- **Wysyłka formularza:** przycisk ma akcję „Po kliknięciu”: wyślij pola panelu (POST jako formularz lub JSON) pod wskazany adres albo otwórz wiadomość e-mail (`mailto`). Wartości pól są pobierane po „Identyfikatorze” elementu (także lista pól, grupa opcji, zakres, ocena, kalendarz i plik); po wysłaniu pojawia się komunikat (własny lub domyślny w języku panelu). Działa w pliku HTML, fragmencie i iframe; w Podglądzie nic nie jest wysyłane.
+- **Język i format panelu** (sekcja w inspektorze panelu): polski, angielski (US / UK), niemiecki, francuski, hiszpański, włoski, czeski, rosyjski, ukraiński. Ustala nazwy miesięcy i dni w kalendarzu (w USA tydzień od niedzieli), zapis liczb w formułach i wykresach (separator dziesiętny i tysięcy, także przy odczycie wartości z pól), atrybut `lang` strony, słowa tak / nie dla pól zaznaczanych oraz komunikaty wbudowane w pola.
 - **Fragment HTML** (Zapisz → „Fragment HTML”, do schowka lub jako plik): samowystarczalny blok bez `<html>`/`<head>`/`<body>`, do wklejenia w istniejącą stronę. Style ograniczone do własnego kontenera, skrypty bez nazw globalnych i działające tylko na własnym panelu – można wkleić kilka paneli na jednej stronie.
 - **Iframe** (Zapisz → „Iframe”): panel w ramce `<iframe srcdoc>`, w pełni odizolowany od stylów i skryptów strony; szerokość panelu (maks. 100% strony) i proporcje zachowane.
 - **Wielojęzyczność:** przycisk języka na górnym pasku, pełny angielski interfejs (w tym szablony i komunikaty), zapamiętywanie wyboru; domyślnym językiem jest angielski. Kolejne języki można dodać bez zmian w kodzie (plik .json z menu języka) albo jako plik `js/i18n/xx.js`. Opis w README, sekcja „Języki interfejsu”.
+
+### Zmieniono
+- Menu „Zapisz”: HTML jest rozwijaną listą (cała strona, fragment, iframe), tak jak PNG.
+- Kursor rysowania jest własny (biały środek, czarna obwódka), widoczny na jasnym i ciemnym tle.
+- Nazwy zapisywanych plików zachowują polskie znaki i inne alfabety (np. cyrylicę).
 
 ## 1.0.0 – 2026-12-12
 

@@ -9,8 +9,20 @@
    {id$} = tekst z pola (np. {imie$}). Wynik tekstowy jest wyświetlany bez przedrostka/przyrostka.
    ===================================================================== */
 function pbFxLib() {
-  var L = { hooks: [] };
-  function num(s) { var x = parseFloat(String(s == null ? '' : s).replace(/[\s ]/g, '').replace(',', '.')); return isNaN(x) ? 0 : x; }
+
+  var L = { hooks: [], loc: 'pl-PL', yes: 'tak', no: 'nie' }, dec = ',';
+  function num(s) {
+    s = String(s == null ? '' : s).replace(/[\s ]/g, '');
+    if (dec === '.') s = s.replace(/,/g, ''); else { if (s.indexOf(',') >= 0) s = s.replace(/\./g, ''); s = s.replace(',', '.'); }
+    var x = parseFloat(s); return isNaN(x) ? 0 : x;
+  }
+  /* język i format panelu: separator dziesiętny, zapis liczb oraz słowa tak / nie dla pól zaznaczanych (np. {zgoda$}) */
+  L.setLoc = function (loc) {
+    L.loc = loc || 'pl-PL';
+    try { dec = (1.1).toLocaleString(L.loc).replace(/\d/g, '').charAt(0) || ','; } catch (e) { dec = ','; }
+    var yn = { pl: ['tak', 'nie'], de: ['ja', 'nein'], fr: ['oui', 'non'], es: ['sí', 'no'], it: ['sì', 'no'], cs: ['ano', 'ne'], ru: ['да', 'нет'], uk: ['так', 'ні'] }[String(L.loc).slice(0, 2)] || ['yes', 'no'];
+    L.yes = yn[0]; L.no = yn[1];
+  };
   function colIdx(s) { s = s.toUpperCase(); var n = 0; for (var i = 0; i < s.length; i++) n = n * 26 + s.charCodeAt(i) - 64; return n - 1; }
   function lex(s) {
     var t = [], i = 0, m, rest;
@@ -117,7 +129,7 @@ function pbFxLib() {
     var o = { useGrouping: !!grp };
     if (prec == null || prec === '') { o.minimumFractionDigits = 0; o.maximumFractionDigits = 2; }
     else { prec = Math.max(0, Math.min(8, Math.round(+prec) || 0)); o.minimumFractionDigits = o.maximumFractionDigits = prec; }
-    var s; try { s = v.toLocaleString('pl-PL', o); } catch (e) { s = v.toFixed(o.maximumFractionDigits); }
+    var s; try { s = v.toLocaleString(L.loc, o); } catch (e) { s = v.toFixed(o.maximumFractionDigits); }
     return (pre || '') + s + (suf || '');
   };
   /* tabela: grid = tablica wierszy z surowymi tekstami komórek; zwraca tablicę tekstów (null = zwykła komórka bez „=”) */
@@ -159,7 +171,7 @@ function pbFxLib() {
     L.val = val;
     var txt = function (id) {
       var n = m[id]; if (!n) return '';
-      if (n.type === 'checkbox' || n.type === 'radio') return n.checked ? 'tak' : 'nie';
+      if (n.type === 'checkbox' || n.type === 'radio') return n.checked ? L.yes : L.no;
       if (n.options && n.selectedIndex >= 0) return n.options[n.selectedIndex].text;
       return String(n.value !== undefined && n.value !== '' ? n.value : n.textContent || '');
     };
@@ -206,7 +218,7 @@ const fxOptions = label => String(label || 'Opcja 1').split(',').map(s => { s = 
 const fxModelText = id => {
   const e = elements.find(x => x.aiId === id); if (!e) return '';
   switch (e.type) {
-    case 'checkbox': case 'radio': case 'switch': return e.checked ? 'tak' : 'nie';
+    case 'checkbox': case 'radio': case 'switch': return e.checked ? PBFX.yes : PBFX.no;
     case 'input': case 'textarea': return String(e.label == null ? '' : e.label);
     case 'select': return fxOptions(e.label)[0].t;
   }
@@ -216,7 +228,7 @@ const fxEval = (e, depth = 0) => PBFX.evalAny(e.formula, { v: id => fxModelVal(i
 const fxFormat = (e, v) => PBFX.fmt(v, e.precision, e.prefix, e.suffix, e.group !== false);
 /* czy eksport potrzebuje skryptu przeliczającego */
 const fxNeeded = () => elements.some(e => !isHid(e) && inPanel(e) && (e.type === 'formula' || e.type === 'chart' || e.type === 'kpi' || (e.type === 'table' && tblRows(e).some(r => r.some(x => /^\s*=/.test(x))))));
-const fxInner = () => `${pbChartSvg}\n${pbChartItems}\n${pbKpiCalc}\n${pbVizHook}\nvar PBFX = (${pbFxLib})();\nPBFX.hooks.push(pbVizHook);\nPBFX.start();\n`;
+const fxInner = () => `${pbChartSvg}\n${pbChartItems}\n${pbKpiCalc}\n${pbVizHook}\nvar PBFX = (${pbFxLib})();\nPBFX.setLoc(${JSON.stringify(panelLoc())});\nPBFX.hooks.push(pbVizHook);\nPBFX.start();\n`;
 const fxScript = () => `<script>\n${fxInner()}<\/script>\n`;
 
 /* elementy, które można zliczać – chipy w inspektorze */

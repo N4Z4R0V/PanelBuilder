@@ -82,13 +82,23 @@ PB.register('button', {
   name:'Przycisk', pl:'Przycisk', group:'Przyciski i status',
   caps:{ text:1, frame:1, editable:true, linkable:1 },
   defaults: { w:120, h:36,  label:'Przycisk', bgColor:'#2563eb', textColor:'#ffffff', fontWeight:'600', textAlign:'center', radius:6 },
-  render(el, c) { const { attrs, common, T, frame, flex, lab, ti, live } = c;
+  render(el, c) { const { attrs, common, T, frame, flex, lab, ti, live, exp } = c;
     {
-      return `<button type="button"${attrs}${ti} ${live ? `onclick="this.animate([{transform:'scale(.96)'},{transform:'scale(1)'}],{duration:150})"` : ''} style="${common}${flex}${T}${frame}padding:0 10px;cursor:pointer;">${lab}</button>`;
+      /* akcja „wyślij formularz”: w eksporcie dane trafiają pod adres odbiorcy lub do wiadomości e-mail, w Podglądzie jest tylko komunikat */
+      const act = ['post', 'json', 'mailto'].includes(el.action) ? el.action : '';
+      const actA = !act ? '' : exp ? ` data-pbact="${act}" data-pburl="${esc(String(el.actionUrl || '').trim())}" data-pbsubj="${esc(el.actionSubject || panel.title || '')}" data-pbok="${esc(el.okMsg || pxt('ok'))}" data-pberr="${esc(el.errMsg || pxt('err'))}"` : live ? ' data-pbdemo="1"' : '';
+      return `<button type="button"${attrs}${actA}${ti} ${live ? `onclick="this.animate([{transform:'scale(.96)'},{transform:'scale(1)'}],{duration:150})"` : ''} style="${common}${flex}${T}${frame}padding:0 10px;cursor:pointer;">${lab}</button>`;
 }
   },
-  inspector: textOnly
+  inspector: (e, F) => textOnly(e, F) +
+    F.select('Po kliknięciu (wysyłka formularza)', 'action', e.action || '', [['', 'Nic – tylko wygląd'], ['post', 'Wyślij pola formularza (POST)'], ['json', 'Wyślij pola jako JSON (POST)'], ['mailto', 'Otwórz wiadomość e-mail']]) +
+    (!e.action ? '' :
+      F.text(e.action === 'mailto' ? 'Adres e-mail odbiorcy' : 'Adres odbiorcy (https://…)', 'actionUrl', e.actionUrl, { ph: e.action === 'mailto' ? 'kontakt@twojadomena.pl' : 'https://formspree.io/f/…' }) +
+      (e.action === 'mailto' ? F.text('Temat wiadomości', 'actionSubject', e.actionSubject, { ph: panel.title }) :
+        F.text('Komunikat po wysłaniu', 'okMsg', e.okMsg, { ph: pxt('ok') }) + F.text('Komunikat o błędzie', 'errMsg', e.errMsg, { ph: pxt('err') })) +
+      '<p class="text-[10px] leading-snug text-ink-500">Przycisk wysyła wartości pól tego panelu (nazwa = „Identyfikator” elementu). Działa w wyeksportowanym HTML (plik, fragment, iframe); w trybie „Podgląd” nic nie jest wysyłane. Odbiorcą może być usługa formularzy (np. Formspree, Getform, Netlify) lub własny serwer z włączonym CORS.</p>')
 });
+document.addEventListener('click', e => { if (ui.live && e.target.closest && e.target.closest('[data-pbdemo]')) toast('Podgląd: formularz nie jest wysyłany – dane wyśle dopiero wyeksportowany plik'); });
 PB.register('input', {
   name:'Pole', pl:'Pole tekstowe / liczbowe', group:'Pola formularza',
   caps:{ text:1, frame:1, editable:true, linkable:1 },
@@ -129,7 +139,7 @@ PB.register('select', {
 const renderCheck = (el, c) => { const { common, T, flex, lab, ti, exp, ac } = c;
   {
       const radio = el.type === 'radio';
-      const idA = (exp ? ` id="${esc(el.aiId)}"` : '') + (exp || c.live ? ` data-pbid="${esc(el.aiId)}"` : '');
+      const idA = (exp ? ` id="${esc(el.aiId)}"` : '') + (exp || c.live ? ` data-pbid="${esc(el.aiId)}"` : '') + pbTypeAttr(el, exp);
       const wrapAttrs = exp ? '' : ' class="ctl"';
       return `<label${wrapAttrs} style="${common}${flex}gap:8px;${T}cursor:pointer;padding:0 4px;"><input${idA}${ti} type="${radio ? 'radio' : 'checkbox'}"${radio ? ` name="${esc(el.group || 'grupa1')}"` : ''} ${el.checked ? 'checked' : ''} style="width:16px;height:16px;margin:0;flex:none;accent-color:${ac};"${exp && el.aiNote ? ` data-role="${esc(el.aiNote)}"` : ''}><span>${lab}</span></label>`;
     }
@@ -154,7 +164,7 @@ PB.register('switch', {
   defaults: { w:170, h:28,  label:'Włączone', checked:true },
   render(el, c) { const { common, T, flex, lab, ti, exp, ac } = c;
     {
-      const idA = (exp ? ` id="${esc(el.aiId)}"` : '') + (exp || c.live ? ` data-pbid="${esc(el.aiId)}"` : '');
+      const idA = (exp ? ` id="${esc(el.aiId)}"` : '') + (exp || c.live ? ` data-pbid="${esc(el.aiId)}"` : '') + pbTypeAttr(el, exp);
       const wrapAttrs = exp ? '' : ' class="ctl"';
       const on = el.checked;
       return `<label${wrapAttrs} style="${common}${flex}gap:10px;${T}cursor:pointer;padding:0 4px;"><span style="position:relative;display:inline-block;flex:none;width:38px;height:22px;">` +

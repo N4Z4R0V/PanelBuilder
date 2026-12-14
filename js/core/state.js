@@ -2,7 +2,7 @@
 /* =====================================================================
    STAN
    ===================================================================== */
-const DEFAULT_PANEL = () => ({ title:'Mój panel', width:580, height:340, bgColor:'#ffffff', aiDescription:'', guides:[] });
+const DEFAULT_PANEL = () => ({ title:'Mój panel', width:580, height:340, bgColor:'#ffffff', aiDescription:'', guides:[], locale:'pl-PL' });
 const inPanel = e => e.x < panel.width && e.y < panel.height && e.x + e.w > 0 && e.y + e.h > 0;
 let panel = DEFAULT_PANEL(), elements = [], nextId = 1, selIds = [];
 const ui = { shapeKind:'triangle', grid:true, guides:true, live:false, zoom:1, ltab:'add', tool:'select', sticky:false, draw:{ color:'#ef4444', width:4 }, open:new Set(['pos','content','font','style','t-qs','t-props']) };
