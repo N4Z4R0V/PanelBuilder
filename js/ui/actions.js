@@ -27,6 +27,7 @@ document.addEventListener('click', e => {
     case 'ly': if (layerOp(p, v)) break; return;
     case 'elmv': if (moveElOrder(p, v)) break; return;
     case 'theme': applyPanelTheme(p); return;
+    case 'themeann': toggleThemeAnn(); return;
     case 'group': groupSel(); return;
     case 'ungroup': ungroupSel(); return;
     case 'connect': connectSel(); return;
@@ -34,10 +35,10 @@ document.addEventListener('click', e => {
     case 'unlink': els.forEach(x => { delete x.fromId; delete x.toId; }); break;
     case 'straighten': els.forEach(x => { delete x.ox; delete x.oy; }); break;
     case 'panel': {
-      if (p === 'margin') { const m = 40; panel.width += 2 * m; panel.height += 2 * m; elements.forEach(x => { x.x += m; x.y += m; }); panel.guides = (panel.guides || []).map(g => ({ ...g, p: g.p + m })); }
+      if (p === 'margin') { const m = clamp(Math.round(+($('#margin-val') || {}).value) || 0, 0, 1000); if (!m) return toast('Podaj margines większy niż 0 px'); ui.margin = m; panel.width += 2 * m; panel.height += 2 * m; elements.forEach(x => { x.x += m; x.y += m; }); panel.guides = (panel.guides || []).map(g => ({ ...g, p: g.p + m })); }
       else if (p === 'fit') {
         const list = elements.filter(x => !isHid(x)); if (!list.length) return toast('Brak elementów do dopasowania');
-        const bb = bbox(list), m = 16;
+        const bb = bbox(list), m = 0;
         elements.forEach(x => { x.x -= bb.x - m; x.y -= bb.y - m; }); panel.guides = (panel.guides || []).map(g => ({ ...g, p: g.p - (g.a === 'v' ? bb.x : bb.y) + m }));
         panel.width = clamp(Math.round(bb.w + 2 * m), 1, 3840); panel.height = clamp(Math.round(bb.h + 2 * m), 1, 3840);
       }

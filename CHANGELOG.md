@@ -10,6 +10,16 @@
 - **Komponenty:** zaznaczone elementy zapisujesz jako komponent („Zapisz jako komponent…”) i wstawiasz jednym kliknięciem w dowolnym panelu (grupa „Komponenty” na dole palety).
 - **Szablony:** import z pliku .json (pojedynczy projekt lub paczka) i „Pobierz wszystkie moje” – przenoszenie własnych szablonów między komputerami.
 - **Motywy kolorystyczne** panelu (Jasny, Ciemny, Ocean, Las, Zachód słońca, Fiolet, Mono, Noc + złoto): przemalowują cały panel wg ról kolorów; Ctrl+Z cofa.
+- Motyw jest zapamiętany w panelu: nowo dodawane elementy od razu dostają jego kolory (kolor wybrany wprost, np. przy rysowaniu, zostaje), a zmiana motywu na inny działa poprawnie.
+- Rysunki (strzałki, kształty, pióro, dymki, kroki…) domyślnie zostają bez zmian przy motywach; pole „Zmieniaj też rysunki” w sekcji motywów włącza ich przemalowywanie (także nowych).
+- Przycisk **Wyczyść** (przed „Nowy”): usuwa wszystkie elementy z panelu, Ctrl+Z cofa.
+- **Marginesy** regulowane w px (pole obok przycisku), a „Dopasuj panel do zawartości” dopasowuje dokładnie, bez marginesu.
+- Prawy panel: kolory w jednej linii (etykieta, próbka koloru (kwadrat z zaokrąglonymi narożnikami) i kod), zgrabniejsze próbki tła, akcje (Duplikuj, Usuń, Powiel w siatce, komponent, Potomek) w rozwijanej sekcji „Akcje”, wyraźniejsze nagłówki sekcji.
+- Prawy panel w stylu Nicepage: pola liczbowe z etykietą wewnątrz („Szerokość … 146”), bez strzałek spinnera, jaśniejsze pola, próbki koloru jako zaokrąglone kwadraty (także na pasku narzędzi i w pływającym pasku), przycisk „Przezroczyste” przy kolorze tła zamiast rzędu próbek; akcje w siatce 2 kolumn o równych przyciskach.
+- **11 kolejnych szablonów** (`examples/more2.js`): 4 dashboardy sterowane suwakami (marketing, finanse, projekt, zdrowie), 3 arkusze A4 (oferta handlowa, lista kontrolna, plan tygodnia), 2 ceniki (tabela porównawcza, przełącznik rocznego rozliczenia) i 2 sklepy (karta z wariantami, koszyk z dostawą).
+- **13 nowych szablonów** (`examples/more.js`, tłumaczone na angielski): kategoria **Sklep** (siatka sześciu produktów oraz karta produktu z galerią – zdjęcia to szare makiety do podmiany), **Kalkulatory** codziennych obliczeń (rabat, porównanie cen jednostkowych, budżet domowy, czas dojazdu i koszt paliwa, skalowanie przepisu, powierzchnia i materiał, zarobki godzinowe) oraz **4 kolejne układy CV** (klasyczne, z banerem, kreatywne, minimalistyczne z osią czasu).
+- Komponenty można przemianować (ikona ołówka na kafelku).
+- Krój pisma: 10 nowych (Times New Roman, Calibri, Tahoma, Trebuchet MS, Helvetica, Garamond, Palatino Linotype, Comic Sans MS, Impact, Lucida Console) – korzystają z czcionek zainstalowanych w systemie.
 - **Skróty klawiszowe:** Ctrl+S (zapis JSON), Ctrl+Enter (podgląd), Ctrl+0 (dopasuj do okna), `?` lub F1 – lista skrótów.
 - **Testy automatyczne:** `tests/index.html` (przez lokalny serwer) sprawdza ładowanie szablonów, eksport, walidację, honeypot, komponenty, motywy, import i tłumaczenia.
 - **PWA:** manifest i service worker – edytor można zainstalować i używać offline (po HTTP/HTTPS; na localhost tylko z `?pwa`).

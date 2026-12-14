@@ -3,10 +3,10 @@
    INSPEKTOR
    ===================================================================== */
 const F = {
-  num: (label, prop, v, o = {}) => `<label class="fld"><span class="lbl">${label}</span><input class="field" type="number" data-prop="${prop}" data-num ${o.scope ? `data-scope="${o.scope}"` : ''} value="${esc(v)}" ${o.min != null ? `min="${o.min}"` : ''} ${o.max != null ? `max="${o.max}"` : ''} ${o.step ? `step="${o.step}"` : ''}></label>`,
+  num: (label, prop, v, o = {}) => `<label class="nf" title="${esc(label)}"><span>${String(label).replace(/ \(px\)$/, "")}</span><input type="number" data-prop="${prop}" data-num ${o.scope ? `data-scope="${o.scope}"` : ''} value="${esc(v)}" ${o.min != null ? `min="${o.min}"` : ''} ${o.max != null ? `max="${o.max}"` : ''} ${o.step ? `step="${o.step}"` : ''}></label>`,
   text: (label, prop, v, o = {}) => `<label class="fld"><span class="lbl">${label}</span><input class="field" type="text" data-prop="${prop}" ${o.scope ? `data-scope="${o.scope}"` : ''} value="${esc(v)}" placeholder="${esc(o.ph || '')}"></label>`,
   area: (label, prop, v, o = {}) => `<label class="fld"><span class="lbl">${label}</span><textarea class="field select-text" rows="${o.rows || 2}" data-prop="${prop}" ${o.scope ? `data-scope="${o.scope}"` : ''} placeholder="${esc(o.ph || '')}">${esc(v)}</textarea></label>`,
-  color: (label, prop, v, o = {}) => `<div class="fld"><span class="lbl">${label}</span><div class="flex gap-1.5"><input class="clr" type="color" data-prop="${prop}" ${o.scope ? `data-scope="${o.scope}"` : ''} value="${toHex(v)}"><input class="field" type="text" data-prop="${prop}" ${o.scope ? `data-scope="${o.scope}"` : ''} value="${esc(v)}"></div></div>`,
+  color: (label, prop, v, o = {}) => `<div class="fld fld-row"><span class="lbl">${label}</span><div class="flex shrink-0 items-center gap-1.5">${o.before || ''}<input class="clr" type="color" data-prop="${prop}" ${o.scope ? `data-scope="${o.scope}"` : ''} value="${toHex(v)}"><input class="field" type="text" spellcheck="false" data-prop="${prop}" ${o.scope ? `data-scope="${o.scope}"` : ''} value="${esc(v)}">${o.extra || ''}</div></div>`,
   select: (label, prop, v, opts) => `<label class="fld"><span class="lbl">${label}</span><select class="field" data-prop="${prop}">${opts.map(([k, n]) => `<option value="${esc(k)}" ${String(v) === String(k) ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>`,
   check: (label, prop, v) => `<label class="chk"><input type="checkbox" data-prop="${prop}" ${v ? 'checked' : ''}> ${label}</label>`,
   seg: (items) => `<div class="seg">${items.map(([act, icon, title, on]) => `<button data-act="${act}" title="${title}" class="${on ? 'on' : ''}">${ic(icon, 'w-4 h-4')}</button>`).join('')}</div>`
@@ -46,7 +46,7 @@ function renderInspector() {
   // Czcionka
   const font = any(HAS_TEXT) ? sec('font', 'Czcionka i tekst', `
     ${F.select('Krój', 'fontFamily', e.fontFamily, FONTS.map(f => [f, f]))}
-    <div class="grid grid-cols-2 gap-2">
+    <div class="grid grid-cols-2 items-end gap-2">
       ${F.select('Grubość', 'fontWeight', e.fontWeight, [['300','Lekka 300'],['400','Normalna 400'],['600','Półgruba 600'],['700','Gruba 700']])}
       ${F.num('Rozmiar (px)', 'fontSize', e.fontSize, { min:1, max:1920 })}
     </div>
@@ -60,8 +60,7 @@ function renderInspector() {
   const swatches = ['transparent','#ffffff','#f3f4f6','#e5e7eb','#1f2937','#ef4444','#22c55e','#3b82f6','#2563eb','#f59e0b'];
   let style = '';
   if (any(HAS_FRAME) || any(['divider'])) {
-    style += F.color(all(['divider']) ? 'Kolor linii' : 'Kolor tła', 'bgColor', e.bgColor);
-    style += `<div class="flex flex-wrap gap-1.5">${swatches.map(c => `<button data-act="set:bgColor:${c}" title="${c}" class="h-5 w-5 rounded border border-ink-600 hover:scale-110" style="background:${c === 'transparent' ? 'repeating-conic-gradient(#888 0 25%,#444 0 50%) 50%/8px 8px' : c}"></button>`).join('')}</div>`;
+    style += F.color(all(['divider']) ? 'Kolor linii' : 'Kolor tła', 'bgColor', e.bgColor, { before: `<button data-act="set:bgColor:transparent" title="Przezroczyste" class="ib ib-sm shrink-0 ${e.bgColor === 'transparent' ? 'on' : ''}" style="background-image:repeating-conic-gradient(#888 0 25%,#444 0 50%);background-size:8px 8px;border-radius:6px;width:28px;height:28px;border:1px solid #475569"></button>` });
   }
   if (any(HAS_ACCENT)) style += (WS && WS.accentFields ? WS.accentFields(e, F) : F.color('Kolor akcentu', 'accent', e.accent));
   if (any(HAS_FRAME)) style += `<div class="grid grid-cols-2 gap-2">${F.num('Zaokrąglenie (px)', 'radius', e.radius, { min:0, max:2000 })}${F.num('Obramowanie (px)', 'borderWidth', e.borderWidth, { min:0, max:200 })}</div>${F.color('Kolor ramki', 'borderColor', e.borderColor)}`;
@@ -74,13 +73,13 @@ function renderInspector() {
   const more = [];
   if (multi) more.push(`<button class="btn" data-act="group" title="Ctrl+G – grupa zaznacza się razem (Alt + klik = pojedynczy element)">Grupuj</button>`);
   if (multi) more.push(`<button class="btn" data-act="size:w" title="Szerokość jak pierwszy zaznaczony element">Ta sama szerokość</button><button class="btn" data-act="size:h" title="Wysokość jak pierwszy zaznaczony element">Ta sama wysokość</button>`);
-  more.push(`<button class="btn${multi ? '' : ' col-span-2'}" data-act="grid" title="Powiel zaznaczenie w siatce kolumny × wiersze">Powiel w siatce…</button>`);
-  more.push(`<button class="btn col-span-2" data-act="savecomp" title="Zapisuje zaznaczone elementy jako komponent – wstawisz go w dowolnym panelu z grupy „Komponenty” w palecie">Zapisz jako komponent…</button>`);
+  more.push(`<button class="btn" data-act="grid" title="Powiel zaznaczenie w siatce kolumny × wiersze">Powiel w siatce…</button>`);
+  more.push(`<button class="btn" data-act="savecomp" title="Zapisuje zaznaczone elementy jako komponent – wstawisz go w dowolnym panelu z grupy „Komponenty” w palecie">Zapisz jako komponent…</button>`);
   if (els.some(x => x.groupId)) more.push(`<button class="btn" data-act="ungroup" title="Ctrl+Shift+G">Rozgrupuj</button>`);
   if (els.length === 2 && els.every(linkable)) more.push(`<button class="btn" data-act="connect" title="Ctrl+L – strzałka podąża za elementami">Połącz strzałką</button>`);
-  if (!multi && linkable(e)) more.push(`<button class="btn" data-act="addchild" title="Tab – nowy blok potomny połączony strzałką (Mind Map)">${ic('plus')} Potomek (Tab)</button>`);
+  if (!multi && linkable(e)) more.push(`<button class="btn" data-act="addchild" title="Tab – nowy blok potomny połączony strzałką (Mind Map)">${ic('plus')} Potomek</button>`);
   if (!multi && isLine(e) && (e.fromId || e.toId)) more.push(`<button class="btn" data-act="unlink" title="Odłącz oba końce od elementów">Odłącz od elementów</button>`);
-  const actions =`<div class="flex gap-2 p-3.5"><button class="btn flex-1" data-act="dup">${ic('copy')} Duplikuj</button><button class="btn btn-danger flex-1" data-act="del">${ic('trash')} Usuń</button></div>` + (more.length ? `<div class="grid grid-cols-2 gap-2 px-3.5 pb-3.5">${more.join('')}</div>` : '');
+  const actions = sec('act', 'Akcje', `<div class="act-grid grid grid-cols-2 gap-2"><button class="btn" data-act="dup" title="Ctrl+D">${ic('copy')} Duplikuj</button><button class="btn btn-danger" data-act="del" title="Delete">${ic('trash')} Usuń</button>${more.join('')}</div>`);
   const title = multi ? `Zaznaczono ${els.length} elementy` : TYPES[t].name;
   inspector.innerHTML = head(title, multi ? '' : esc(e.aiId)) + sec('pos', multi ? 'Wyrównanie' : 'Pozycja i rozmiar', pos) + (content ? sec('content', 'Treść', content) : '') + ai + valid + font + sec('style', 'Wygląd', style) + actions;
 }
@@ -152,8 +151,8 @@ function panelInspector() {
       <div class="grid grid-cols-3 gap-1.5">${presets.map(([n, s]) => `<button class="btn !px-1 ${panel.width + 'x' + panel.height === s ? 'btn-on' : ''}" data-act="preset:${s}" title="${s.replace('x', ' × ')} px">${n}</button>`).join('')}<button class="btn !px-1" data-act="preset:swap" title="Zamień szerokość z wysokością (pion ↔ poziom)">⟲ Obróć</button></div>
       <p class="text-[10px] leading-snug text-ink-500">Arkusze A liczone przy 96 DPI (A4 = 794 × 1123 px).</p>
       ${F.color('Kolor tła', 'bgColor', panel.bgColor, { scope:'panel' })}`) +
-    sec('p-theme', 'Motywy kolorystyczne', `<div class="grid grid-cols-2 gap-1.5">${THEMES.map(t => `<button class="btn !justify-start !gap-1.5 !px-2" data-act="theme:${t.id}" title="Przemalowuje cały panel na paletę „${esc(t.name)}” (Ctrl+Z cofa)"><span class="inline-flex shrink-0 overflow-hidden rounded border border-ink-600">${[t.bg, t.surface, t.accent, t.text].map(c => `<i style="display:block;width:7px;height:16px;background:${c}"></i>`).join('')}</span><span class="truncate">${t.name}</span></button>`).join('')}</div><p class="text-[10px] leading-snug text-ink-500">Kolory elementów są dobierane wg roli (akcent, tło, tekst, obrys). Zmianę cofniesz przez Ctrl+Z.</p>`) +
-    sec('p-canvas', 'Marginesy i dopasowanie', `<div class="grid grid-cols-1 gap-2"><button class="btn" data-act="panel:margin" title="Powiększa płótno z każdej strony i przesuwa elementy o 40 px – miejsce na strzałki i numery kroków">${ic('plus')} Dodaj margines (+40 px)</button><button class="btn" data-act="panel:fit" title="Ustawia rozmiar panelu na obrys wszystkich elementów (z małym marginesem)">${ic('fit')} Dopasuj panel do zawartości</button></div>`) +
+    sec('p-theme', 'Motywy kolorystyczne', `<div class="grid grid-cols-2 gap-1.5">${THEMES.map(t => `<button class="btn !justify-start !gap-1.5 !px-2" data-act="theme:${t.id}" title="Przemalowuje cały panel na paletę „${esc(t.name)}” (Ctrl+Z cofa)"><span class="inline-flex shrink-0 overflow-hidden rounded border border-ink-600">${[t.bg, t.surface, t.accent, t.text].map(c => `<i style="display:block;width:7px;height:16px;background:${c}"></i>`).join('')}</span><span class="truncate">${t.name}</span></button>`).join('')}</div><label class="chk"><input type="checkbox" data-act="themeann" ${panel.themeAnn ? "checked" : ""}> Zmieniaj też rysunki</label><p class="text-[10px] leading-snug text-ink-500">Kolory elementów są dobierane wg roli (akcent, tło, tekst, obrys). Zmianę cofniesz przez Ctrl+Z.</p>`) +
+    sec('p-canvas', 'Marginesy i dopasowanie', `<div class="flex items-end gap-2"><label class="fld w-24 shrink-0"><span class="lbl">Margines (px)</span><input class="field" type="number" id="margin-val" min="1" max="1000" value="${ui.margin || 40}" title="O ile px powiększyć płótno z każdej strony"></label><button class="btn min-w-0 flex-1" data-act="panel:margin" title="Powiększa płótno z każdej strony o podany margines i przesuwa elementy – miejsce na strzałki i numery kroków">${ic('plus')} Dodaj margines</button></div><button class="btn" data-act="panel:fit" title="Ustawia rozmiar panelu dokładnie na obrys wszystkich elementów (bez marginesu)">${ic('fit')} Dopasuj panel do zawartości</button>`) +
     sec('p-mobile', 'Eksport HTML na telefonie', `
       <label class="fld"><span class="lbl">Tryb mobilny (ekran węższy niż 640 px)</span><select class="field" data-prop="mobileMode" data-scope="panel">${[['fixed', 'Stały rozmiar (jak dotąd)'], ['scale', 'Skalowanie do szerokości ekranu'], ['stack', 'Układ jednokolumnowy (elementy jeden pod drugim)']].map(([k, n]) => `<option value="${k}" ${(panel.mobileMode || 'fixed') === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
       ${panel.mobileMode === 'stack' ? `<label class="chk"><input type="checkbox" data-prop="stackHideDecor" data-scope="panel" ${panel.stackHideDecor === true ? 'checked' : ''}> Ukryj kontenery bez tekstu (tła, karty)</label>` : ''}

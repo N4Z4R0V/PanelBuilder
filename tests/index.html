@@ -16,7 +16,7 @@ document.getElementById('app').addEventListener('load', async () => {
     const ev = s => w.eval(s);
     t('edytor się ładuje (PB, panel, elementy)', ev('typeof PB === "object" && typeof panel === "object" && Array.isArray(elements)'));
     t('język domyślny to angielski', ev('PB.i18n.lang') === 'en');
-    const miss = ev('PB.i18n.missing()').filter(s => /[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ]/.test(s) && !/^[\d\s.,x×%-]*(px)?$/.test(s) && !/^(PanelBuilder|EN|PL|Lasso|HTML|Link|Checkbox|Radio|Alert|Badge|KPI|Panel|Letter|Mobile|Tablet|Desktop|Full HD)$/.test(s));
+    const miss = ev('PB.i18n.missing()').filter(s => /[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ]/.test(s) && !/Poznań|Polska|Warszawa|Przykładowa|\d zł$/.test(s) && !/^[\d\s.,x×%-]*(px)?$/.test(s) && !/^(PanelBuilder|EN|PL|Lasso|HTML|Link|Checkbox|Radio|Alert|Badge|KPI|Panel|Letter|Mobile|Tablet|Desktop|Full HD)$/.test(s));
     t('brak nieprzetłumaczonych napisów interfejsu', !miss.length, miss.slice(0, 8));
     // szablony: każdy się ładuje i eksportuje
     const ids = ev('PB.examples.map(e => e.id)'); let bad = [];

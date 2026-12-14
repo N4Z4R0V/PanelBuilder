@@ -15,8 +15,9 @@ function buildToolbar() {
       .map(([id, name, key, tip]) => `<button class="tool" data-act="tool:${id}" title="${tip} (${key})">${ic(id, 'w-5 h-5')}<span>${name}</span></button>`).join('') +
     `<div class="flex-1"></div>` +
     `<div class="flex shrink-0 items-center gap-2 pl-3">
-      <label class="flex items-center gap-1.5 text-[11px] text-ink-400" title="Kolor rysowania (zmienia też zaznaczoną adnotację)"><span>Kolor</span><input id="tb-color" data-qs type="color" class="h-7 w-8 cursor-pointer rounded-md border border-ink-600 bg-ink-950 p-0.5"></label>
-      <label class="flex items-center gap-1.5 text-[11px] text-ink-400"><span>Grubość</span><select id="tb-width" data-qsw class="field !h-7 !w-[72px]">${[1, 2, 3, 4, 6, 8, 12, 16, 24].map(n => `<option value="${n}">${n} px</option>`).join('')}</select></label>
+      <label class="flex items-center gap-1.5 text-[11px] text-ink-400" title="Kolor rysowania (zmienia też zaznaczoną adnotację)"><input id="tb-color" data-qs type="color" class="clr-r h-7 w-7 cursor-pointer"></label>
+      <label class="flex items-center gap-1.5 text-[11px] text-ink-400" title="Grubość linii"><select id="tb-width" title="Grubość linii" data-qsw class="field !h-7 !w-[72px]">${[1, 2, 3, 4, 6, 8, 12, 16, 24].map(n => `<option value="${n}">${n} px</option>`).join('')}</select></label>
+      <div class="sep"></div>
       <button class="btn btn-sq" id="tb-pin" data-act="pin" title="Pozostaw narzędzie aktywne po narysowaniu">${ic('pin')}</button>
     </div>`;
 }

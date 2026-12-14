@@ -26,6 +26,7 @@
     pack = pack || {};
     const dict = Object.create(null);
     Object.keys(pack.dict || {}).forEach(k => { if (typeof pack.dict[k] === 'string') dict[norm(k)] = pack.dict[k]; });
+    Object.keys(dict).forEach(k => { if (/ \(px\)$/.test(k) && typeof dict[k] === 'string') { const s = k.replace(/ \(px\)$/, ''); if (!(s in dict)) dict[s] = dict[k].replace(/ \(px\)$/, ''); } });   // etykiety pól liczbowych w inspektorze są bez jednostki (px w podpowiedzi)
     const rx = [];
     (pack.rules || []).forEach(r => { try { if (Array.isArray(r) && typeof r[1] === 'string') rx.push([new RegExp(r[0]), r[1]]); } catch (e) {} });
     if (pack.locale && /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$/.test(pack.locale)) I.locales[code] = pack.locale;   // opcjonalnie: język i format panelu dla tego języka (np. "de-DE")

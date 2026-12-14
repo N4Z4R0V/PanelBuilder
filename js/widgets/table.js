@@ -281,8 +281,8 @@ headBg:'#1e293b', headColor:'#ffffff', colBg:'#eef2f7', stripeColor:'#f8fafc' },
       `<span class="px-1.5 text-[10px] font-semibold text-ink-300" title="Zaznaczone komórki (Shift+klik = zakres)">${n > 1 ? n + ' kom.' : 'Komórka ' + (rgc.r1 + 1) + '·' + (rgc.c1 + 1)}</span><div class="sep mx-1"></div>` +
       cb('tc:b', 'bold', 'Pogrubienie komórki', bold) + cb('tc:i', 'italic', 'Kursywa', st.i) + cb('tc:u', 'underline', 'Podkreślenie', st.u) + cb('case:menu', 'upper', 'Zmień wielkość liter w komórkach', ui.caseMenu) +
       `<input type="number" data-cellprop="fs" min="1" max="1920" value="${+st.fs || +e.fontSize || 14}" title="Rozmiar czcionki komórki" class="mx-0.5 h-7 w-11 rounded-md border border-ink-600 bg-ink-950 text-center text-[11px] text-ink-100 outline-none focus:border-brand">` +
-      `<input type="color" data-cellprop="c" value="${toHex(st.c || e.textColor)}" title="Kolor tekstu komórki" class="h-7 w-7 cursor-pointer rounded-md border border-ink-600 bg-ink-950 p-0.5">` +
-      `<input type="color" data-cellprop="bg" value="${toHex(st.bg || (hd ? e.headBg : e.bgColor === 'transparent' ? '#ffffff' : e.bgColor))}" title="Kolor tła komórki" class="ml-0.5 h-7 w-7 cursor-pointer rounded-md border border-ink-600 bg-ink-950 p-0.5">` +
+      `<input type="color" data-cellprop="c" value="${toHex(st.c || e.textColor)}" title="Kolor tekstu komórki" class="clr-r h-7 w-7 cursor-pointer">` +
+      `<input type="color" data-cellprop="bg" value="${toHex(st.bg || (hd ? e.headBg : e.bgColor === 'transparent' ? '#ffffff' : e.bgColor))}" title="Kolor tła komórki" class="clr-r ml-0.5 h-7 w-7 cursor-pointer">` +
       `<div class="sep mx-1"></div>` +
       cb('tc:a:left', 'taL', 'Do lewej', al === 'left') + cb('tc:a:center', 'taC', 'Wyśrodkuj poziomo', al === 'center') + cb('tc:a:right', 'taR', 'Do prawej', al === 'right') +
       cb('tc:va:top', 'aT', 'Do góry komórki', va === 'top') + cb('tc:va:middle', 'aM', 'Środek komórki (pion)', va === 'middle') + cb('tc:va:bottom', 'aB', 'Do dołu komórki', va === 'bottom') +

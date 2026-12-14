@@ -106,14 +106,14 @@ function renderFtb() {
       ${b('toggle:underline','underline','Podkreślenie', e.underline)}
       ${b('case:menu','upper','Zmień wielkość liter (lower, UPPER, camelCase, snake_case…)', ui.caseMenu)}
       <input type="number" data-prop="fontSize" data-num min="8" max="1920" value="${fs}" title="Rozmiar czcionki" class="mx-0.5 h-7 w-11 rounded-md border border-ink-600 bg-ink-950 text-center text-[11px] text-ink-100 outline-none focus:border-brand">
-      <input type="color" data-prop="textColor" value="${toHex(e.textColor)}" title="Kolor tekstu" class="h-7 w-7 cursor-pointer rounded-md border border-ink-600 bg-ink-950 p-0.5">
+      <input type="color" data-prop="textColor" value="${toHex(e.textColor)}" title="Kolor tekstu" class="clr-r h-7 w-7 cursor-pointer">
       <div class="sep mx-1"></div>
       ${b('set:textAlign:left','taL','Do lewej', e.textAlign === 'left')}
       ${b('set:textAlign:center','taC','Wyśrodkuj', e.textAlign === 'center')}
       ${b('set:textAlign:right','taR','Do prawej', e.textAlign === 'right')}
       <div class="sep mx-1"></div>` : '') +
     (els.length === 1 && e.type === 'text' && e.rich ? `<span class="px-1 text-[10px] font-semibold text-ink-400" title="Formatowanie zaznaczonego fragmentu (w trybie edycji – dwuklik)">Fragment</span>${b('rich:b','bold','Pogrubienie fragmentu (Ctrl+B)')}${b('rich:i','italic','Kursywa fragmentu (Ctrl+I)')}${b('rich:u','underline','Podkreślenie fragmentu (Ctrl+U)')}<button class="btn btn-sm" data-act="rich:link" title="Wstaw / usuń link (Ctrl+K)">Link</button><button class="btn btn-sm" data-act="rich:clear" title="Usuń formatowanie fragmentu">Wyczyść</button><div class="sep mx-1"></div>` : '') +
-    (els.every(x => ANN.includes(x.type) && x.type !== 'blur') ? `<input type="color" data-qs value="${toHex(mainColor(e))}" title="Kolor" class="h-7 w-7 cursor-pointer rounded-md border border-ink-600 bg-ink-950 p-0.5">` +
+    (els.every(x => ANN.includes(x.type) && x.type !== 'blur') ? `<input type="color" data-qs value="${toHex(mainColor(e))}" title="Kolor" class="clr-r h-7 w-7 cursor-pointer">` +
       (els.every(x => ['arrow','line','pen','shape','callout'].includes(x.type)) ? `<select data-qsw title="Grubość linii" class="mx-0.5 h-7 rounded-md border-0 bg-ink-800 px-1 text-[11px] text-ink-100 outline-none">${[1,2,3,4,6,8,12,16,24].map(n => `<option value="${n}" ${+e.strokeWidth === n ? 'selected' : ''}>${n} px</option>`).join('')}</select>` : '') +
       '<div class="sep mx-1"></div>' : '') +
     (els.length === 1 && e.type === 'image' ? `<button class="btn btn-sm" data-act="crop" title="Przytnij obraz (2× klik)">${ic('crop', 'w-4 h-4')} Przytnij</button><div class="sep mx-1"></div>` : '') +

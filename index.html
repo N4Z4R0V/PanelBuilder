@@ -54,9 +54,25 @@
     /* Pola formularzy */
     .fld { @apply flex flex-col gap-1 min-w-0; }
     .lbl { @apply text-[11px] text-ink-400; }
-    .field { @apply w-full h-8 rounded-md border border-ink-600 bg-ink-950 px-2 text-xs text-ink-100 outline-none transition-colors placeholder:text-ink-500 focus:border-brand focus:ring-1 focus:ring-brand/50; }
+    .field { @apply w-full h-8 rounded-md border border-ink-700 bg-ink-800 hover:border-ink-600 px-2 text-xs text-ink-100 outline-none transition-colors placeholder:text-ink-500 focus:border-brand focus:ring-1 focus:ring-brand/50; }
     textarea.field { @apply h-auto py-1.5 resize-y leading-snug; }
     .clr { @apply h-8 w-9 shrink-0 cursor-pointer rounded-md border border-ink-600 bg-ink-950 p-0.5; }
+    .clr-r { @apply rounded-md border border-ink-600 bg-transparent p-0; }
+    .clr-r::-webkit-color-swatch-wrapper { padding: 0; }
+    .clr-r::-webkit-color-swatch { border: 0; border-radius: 5px; }
+    .act-grid .btn { @apply h-auto min-h-8 min-w-0 whitespace-normal px-2 py-1 text-center leading-tight; }
+    /* kolor w jednej linii: etykieta po lewej, próbka + kod po prawej */
+    .fld-row { @apply flex-row items-center justify-between gap-2; }
+    .fld-row .lbl { @apply truncate; }
+    .fld-row .clr { @apply h-7 w-7 rounded-md border-ink-600 p-0; }
+    .fld-row .clr::-webkit-color-swatch-wrapper { padding: 0; }
+    .fld-row .clr::-webkit-color-swatch { border: 0; border-radius: 5px; }
+    .fld-row .field { @apply h-7 w-[88px] font-mono text-[11px]; }
+    /* liczba z etykietą wewnątrz pola (jak w Nicepage): „Szerokość ………… 146” */
+    .nf { @apply flex h-8 min-w-0 cursor-text items-center gap-1.5 rounded-md border border-ink-700 bg-ink-800 px-2 transition-colors hover:border-ink-600 focus-within:border-brand focus-within:ring-1 focus-within:ring-brand/50; }
+    .nf > span { @apply min-w-0 flex-1 truncate text-[11px] text-ink-400; }
+    .nf > input { @apply w-12 shrink-0 bg-transparent p-0 text-right text-xs tabular-nums text-ink-100 outline-none; -moz-appearance: textfield; }
+    .nf > input::-webkit-inner-spin-button, .nf > input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
     .chk { @apply flex items-center gap-2 text-xs text-ink-300 cursor-pointer; }
     .chk input { @apply h-3.5 w-3.5 accent-blue-500; }
     .seg { @apply flex overflow-hidden rounded-md border border-ink-600 bg-ink-950; }
@@ -67,10 +83,11 @@
 
     /* Sekcje inspektora */
     .sec { @apply border-b border-ink-700; }
-    .sec > summary { @apply flex cursor-pointer list-none items-center justify-between px-3.5 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-ink-400 hover:text-ink-200; }
+    .sec > summary { @apply flex cursor-pointer list-none items-center justify-between px-3.5 py-3 text-[11px] font-semibold uppercase tracking-wider text-ink-300 transition-colors hover:bg-ink-800/60 hover:text-ink-100; }
+    .sec[open] > summary { @apply text-ink-200; }
     .sec > summary svg { @apply transition-transform; }
     .sec[open] > summary svg { @apply rotate-180; }
-    .sec-body { @apply flex flex-col gap-2.5 px-3.5 pb-3.5 pt-0.5; }
+    .sec-body { @apply flex flex-col gap-2 px-3.5 pb-4 pt-0.5; }
 
     /* Paleta / warstwy */
     .tile { @apply flex cursor-grab flex-col items-center justify-center gap-1.5 rounded-lg border border-ink-700 bg-ink-800 py-3 text-[11px] text-ink-300 transition-colors hover:border-brand hover:bg-ink-700 hover:text-ink-50 active:cursor-grabbing; }
@@ -201,6 +218,7 @@
   <div class="flex-1"></div>
 
   <div class="flex shrink-0 items-center gap-1.5">
+    <button class="btn btn-danger" id="btn-clear" title="Wyczyść – usuwa wszystkie elementy z panelu (Ctrl+Z cofa)"></button>
     <button class="btn" id="btn-new" title="Nowy – karta z pustym panelem"></button>
     <button class="btn" id="btn-example" title="Szablony – przykłady i własne szablony"></button>
     <div class="sep mx-1"></div>
@@ -303,6 +321,8 @@
 <script src="js/tools/region.js"></script>
 <script src="js/io/export-import.js"></script>
 <script src="examples/manifest.js"></script>
+<script src="examples/more.js"></script>
+<script src="examples/more2.js"></script>
 <script src="js/io/templates.js"></script>
 <script src="js/app.js"></script>
 <script>

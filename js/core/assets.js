@@ -332,7 +332,7 @@ const TOOLS = {
 };
 const REGION_TOOLS = ['rsel', 'lasso'], COLOR_TOOLS = ['fill', 'pick'];
 const TOOL_KEYS = { v:'select', m:'rsel', s:'lasso', f:'fill', i:'pick', ...Object.fromEntries(Object.entries(TOOLS).map(([id, t]) => [t.key, id])) };
-const FONTS = ['Segoe UI','Roboto','Arial','Verdana','Georgia','Courier New'];
+const FONTS = ['Segoe UI','Roboto','Arial','Verdana','Georgia','Courier New','Times New Roman','Calibri','Tahoma','Trebuchet MS','Helvetica','Garamond','Palatino Linotype','Comic Sans MS','Impact','Lucida Console'];
 
 const BASE = {
   aiNote:'', label:'', fontFamily:'Segoe UI', fontSize:14, fontWeight:'400', italic:false, underline:false, uppercase:false,

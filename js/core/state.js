@@ -7,7 +7,7 @@ const inPanel = e => e.x < panel.width && e.y < panel.height && e.x + e.w > 0 &&
 /* nowy (pusty) panel dostaje język i format zgodny z językiem interfejsu; wczytane projekty bez pola locale zostają polskie */
 const NEW_PANEL = () => ({ ...DEFAULT_PANEL(), locale: PB.i18n.panelLocale() });
 let panel = NEW_PANEL(), elements = [], nextId = 1, selIds = [];
-const ui = { shapeKind:'triangle', grid:true, guides:true, live:false, zoom:1, ltab:'add', tool:'select', sticky:false, draw:{ color:'#ef4444', width:4 }, open:new Set(['pos','content','font','style','t-qs','t-props']) };
+const ui = { shapeKind:'triangle', grid:true, guides:true, live:false, zoom:1, ltab:'add', tool:'select', sticky:false, draw:{ color:'#ef4444', width:4 }, open:new Set(['pos','content','font','style','act','t-qs','t-props']) };
 const imgs = {}, blobs = {};   // obrazy osadzone w projekcie: klucz → data URL / blob URL
 function regImg(key, dataUrl) {
   imgs[key] = dataUrl;
@@ -51,6 +51,9 @@ function mk(type, props = {}) {
   const e = { id:'el_' + n, type, aiId:`${type}_${n}`, ...BASE, ...DEFAULTS[type], layer:layerById(ui.activeLayer) ? ui.activeLayer : undefined, ...props };
   if ((type === 'date' || type === 'calendar') && !e.value) e.value = todayIso();
   if (type === 'table') { e.rows = tblRows(e); e.colAlign = [...(e.colAlign || [])]; }
+  if (typeof panel === 'object' && panel && panel.theme && typeof themeElement === 'function' && !themeSkip(e)) {   // aktywny motyw kolorystyczny: nowy element od razu w jego barwach
+    const th = THEMES.find(t => t.id === panel.theme); if (th) themeElement(e, th, null, props);   // kolory podane wprost (np. wybrany kolor rysowania) zostają
+  }
   return e;
 }
 function normalize(raw) {

@@ -116,7 +116,7 @@ function initTop() {
   $('#btn-undo').innerHTML = ic('undo'); $('#btn-redo').innerHTML = ic('redo');
   $('#btn-grid').innerHTML = `${ic('grid')} Siatka`; $('#btn-guides').innerHTML = `${ic('guides')} Linie`;
   $('#zoom-out').innerHTML = ic('minus'); $('#zoom-in').innerHTML = ic('plus'); $('#zoom-fit').innerHTML = ic('fit');
-  $('#btn-save').innerHTML = `${ic('download')} Zapisz ${ic('chevron', 'w-3.5 h-3.5')}`; $('#btn-example').innerHTML = `${ic('sparkles')} Szablony`; $('#btn-new').innerHTML = `${ic('file')} Nowy`; $('#btn-load').innerHTML = `${ic('upload')} Wczytaj`;
+  $('#btn-save').innerHTML = `${ic('download')} Zapisz ${ic('chevron', 'w-3.5 h-3.5')}`; $('#btn-example').innerHTML = `${ic('sparkles')} Szablony`; $('#btn-clear').innerHTML = `${ic('trash')} Wyczyść`; $('#btn-new').innerHTML = `${ic('file')} Nowy`; $('#btn-load').innerHTML = `${ic('upload')} Wczytaj`;
   $('#btn-preview').innerHTML = `${ic('play')} Podgląd`;
   applyTheme(localStorage.getItem('panelbuilder_theme') === 'light'); updateLangBtn();
   $('#btn-cb-copy').innerHTML = `${ic('copy')} Kopiuj`; $('#btn-cb-paste').innerHTML = `${ic('paste')} Wstaw`;
@@ -136,6 +136,7 @@ $('#zoom-out').addEventListener('click', () => setZoom(ui.zoom - .1));
 $('#zoom-label').addEventListener('click', () => setZoom(1));
 $('#zoom-fit').addEventListener('click', fitZoom);
 $('#btn-preview').addEventListener('click', () => setLive(!ui.live));
+$('#btn-clear').addEventListener('click', () => { if (ui.live) return; if (!elements.length) return toast('Panel jest już pusty'); const n = elements.length; elements = []; commit(); setSel([]); refresh(); toast('Wyczyszczono panel: usunięto ' + n + ' el. (Ctrl+Z cofa)'); });
 $('#btn-new').addEventListener('click', () => { if (elements.length || tabs.length > 1) newTab(); else toast('Ta karta jest już pusta'); });
 $('#btn-load').addEventListener('click', () => $('#file-loader').click());
 $('#file-loader').addEventListener('change', e => {

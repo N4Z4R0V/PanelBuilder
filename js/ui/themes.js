@@ -29,18 +29,32 @@ function themeRole(c) {
   if (L < 0.32) return 'text';
   return 'border';
 }
+/* kolor → nowy kolor motywu. Kolory z poprzednio zastosowanego motywu są rozpoznawane dokładnie (zmiana motywu nie psuje ról) */
+function themeColor(v, th, prev) {
+  if (typeof v !== 'string' || !v) return v;
+  const lc = v.trim().toLowerCase();
+  if (prev) for (const k of ['bg', 'surface', 'text', 'border', 'accent']) if (prev[k] === lc) return th[k];
+  const r = themeRole(v); if (!r) return v;
+  if (r !== 'surface') return th[r];
+  return themeRgb(v).every(x => x > 250) ? th.bg : th.surface;
+}
+function themeElement(e, th, prev, skip) {
+  let n = 0;
+  THEME_PROPS.forEach(p => { if (skip && p in skip) return; if (typeof e[p] === "string" && e[p]) { const c = themeColor(e[p], th, prev); if (c !== e[p]) { e[p] = c; n++; } } });
+  return n;
+}
 function applyPanelTheme(id) {
   const th = THEMES.find(t => t.id === id); if (!th) return;
-  let n = 0;
-  /* tło panelu: zawsze kolor tła motywu; elementy: kolor wg roli (jasny element = powierzchnia, ale biały „papier” zostaje tłem) */
-  panel.bgColor = th.bg;
-  elements.forEach(e => {
-    THEME_PROPS.forEach(p => {
-      if (typeof e[p] !== 'string' || !e[p]) return;
-      const r = themeRole(e[p]); if (!r) return;
-      const rgb = themeRgb(e[p]), white = rgb.every(x => x > 250);
-      e[p] = r === 'surface' ? (white ? th.bg : th.surface) : th[r]; n++;
-    });
-  });
+  const prev = THEMES.find(t => t.id === panel.theme) || null;
+  panel.bgColor = th.bg; panel.theme = th.id;   // motyw zostaje zapamiętany: nowo dodawane elementy dostają jego kolory
+  let n = 0; elements.forEach(e => { if (themeSkip(e)) return; n += themeElement(e, th, prev); });
   commit(); refresh(); toast('Zastosowano motyw: ' + th.name + ' (przemalowano ' + n + ' kolorów)');
+}
+/* elementy rysowania (strzałki, kształty, pióro, dymki, kroki…) zostają bez zmian, chyba że włączono „Zmieniaj też rysunki” */
+const themeSkip = e => !panel.themeAnn && !!((PB.widgets[e.type] || {}).caps || {}).ann;
+function toggleThemeAnn() {
+  panel.themeAnn = !panel.themeAnn;
+  const th = THEMES.find(t => t.id === panel.theme);
+  if (panel.themeAnn && th) { let n = 0; elements.forEach(e => { if (((PB.widgets[e.type] || {}).caps || {}).ann) n += themeElement(e, th, th); }); toast('Przemalowano rysunki: ' + n + ' kolorów'); }
+  commit(); refresh();
 }
