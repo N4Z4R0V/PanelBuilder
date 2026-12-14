@@ -3,6 +3,8 @@
 ## Niewydane
 
 ### Dodano
+- **Fragment HTML** (Zapisz → „Fragment HTML”, do schowka lub jako plik): samowystarczalny blok bez `<html>`/`<head>`/`<body>`, do wklejenia w istniejącą stronę. Style ograniczone do własnego kontenera, skrypty bez nazw globalnych i działające tylko na własnym panelu – można wkleić kilka paneli na jednej stronie.
+- **Iframe** (Zapisz → „Iframe”): panel w ramce `<iframe srcdoc>`, w pełni odizolowany od stylów i skryptów strony; szerokość panelu (maks. 100% strony) i proporcje zachowane.
 - **Wielojęzyczność:** przycisk języka na górnym pasku, pełny angielski interfejs (w tym szablony i komunikaty), zapamiętywanie wyboru; domyślnym językiem jest angielski. Kolejne języki można dodać bez zmian w kodzie (plik .json z menu języka) albo jako plik `js/i18n/xx.js`. Opis w README, sekcja „Języki interfejsu”.
 
 ## 1.0.0 – 2026-12-12

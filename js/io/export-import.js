@@ -62,6 +62,49 @@ ${mode === 'scale' ? `<script>\n${pbFitPanel}\npbFitPanel();\n<\/script>\n` : ''
 </body>
 </html>`;
 }
+/* =====================================================================
+   FRAGMENT HTML – jeden samowystarczalny blok do wklejenia w istniejącą stronę (CMS, szablon, e-mail z HTML)
+   Bez <html>/<head>/<body>; style ograniczone do unikalnego kontenera; skrypty w funkcji (zero globalnych nazw)
+   i widzące tylko własny kontener, więc kilka paneli na jednej stronie nie koliduje, a reszta strony nie jest ruszana.
+   ===================================================================== */
+function exportFragment() {
+  const mode = ['scale', 'stack'].includes(panel.mobileMode) ? panel.mobileMode : 'fixed';
+  const rid = 'pb-' + Math.random().toString(36).slice(2, 8), R = '#' + rid;
+  const cont = mode === 'scale' ? `<div class="pb-fit" data-w="${panel.width}" data-h="${panel.height}" style="position:relative;width:${panel.width}px;height:${panel.height}px;">${panelContainerHtml()}</div>` : panelContainerHtml(mode);
+  const css = [
+    `${R}{all:initial;display:block;max-width:100%;overflow-x:auto;font-family:'Segoe UI',Arial,sans-serif;line-height:normal;text-align:left;color:#000}`,
+    `${R} *,${R} *::before,${R} *::after{box-sizing:revert}`,
+    `${R} .panel-container{position:relative;width:${panel.width}px;height:${panel.height}px;background:${safeColor(panel.bgColor, '#fff')};border-radius:6px;overflow:hidden}`,
+    ...(mode === 'scale' ? [`@media screen and (max-width:639px){${R} .panel-container{border-radius:0}}`] : []),
+    ...(mode === 'stack' ? [
+      `@media screen and (max-width:639px){`,
+      `${R} .panel-container.pb-stack{width:100%;height:auto;display:flex;flex-direction:column;gap:12px;padding:12px;box-sizing:border-box;border-radius:0;overflow:visible}`,
+      `${R} .pb-stack>*{position:relative!important;left:auto!important;top:auto!important;width:100%!important;max-width:100%;transform:none!important;flex:none}`,
+      `${R} .pb-stack>[data-pbs="t"]{height:auto!important;min-height:1.6em}`,
+      `${R} .pb-stack>[data-pbs="x"],${R} .pb-stack.pb-nodecor>[data-pbs="d"]{display:none!important}`,
+      `}`] : [])
+  ].join('\n');
+  const code = [
+    mode === 'scale' ? `${pbFitPanel}\npbFitPanel();` : '',
+    elements.some(e => e.type === 'calendar' && !isHid(e) && inPanel(e)) ? `${calInner}\n${pbCalClick}\ndocument.addEventListener('click', pbCalClick);` : '',
+    fxNeeded() ? fxInner() : ''
+  ].filter(Boolean).join('\n');
+  const js = !code ? '' : `\n<script>\n(function (D) {\n  var root = D.getElementById('${rid}'); if (!root) return;\n  /* zawężenie wyszukiwania i zdarzeń do tego panelu */\n  var document = { querySelector: function (s) { return root.querySelector(s); }, querySelectorAll: function (s) { return root.querySelectorAll(s); }, addEventListener: function (t, f, o) { root.addEventListener(t, f, o); }, getElementById: function (i) { return D.getElementById(i); }, createElement: function (t) { return D.createElement(t); }, createElementNS: function (n, t) { return D.createElementNS(n, t); }, body: D.body };\n${code}\n})(document);\n<\/script>`;
+  return `<!-- PanelBuilder: ${String(panel.title || '').replace(/--+/g, '-')} – fragment do wklejenia w stronę (bez <html>/<head>/<body>) -->\n<div id="${rid}">\n<style>\n${css}\n</style>\n${cont}${js}\n</div>\n`;
+}
+/* IFRAME – pełna izolacja od stylów i skryptów strony: panel żyje we własnym dokumencie (srcdoc), nic nie wychodzi na zewnątrz ani nie wchodzi do środka.
+   Szerokość = szerokość panelu (maks. 100% strony), wysokość z proporcji panelu. */
+function exportIframe() {
+  const page = exportHtml().replace(/<!-- Metadane PanelBuilder[\s\S]*?<\/script>\s*/, '')
+    .replace('background:#f0f2f5;', 'background:transparent;').replace('box-shadow:0 8px 24px rgba(0,0,0,.12); ', '');
+  const srcdoc = page.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+  return `<!-- PanelBuilder: ${String(panel.title || '').replace(/--+/g, '-')} – panel w ramce iframe (w pełni odizolowany od stylów strony) -->\n<iframe title="${esc(panel.title)}" loading="lazy" style="display:block;border:0;width:${panel.width}px;max-width:100%;aspect-ratio:${panel.width} / ${panel.height};" srcdoc="${srcdoc}"></iframe>\n`;
+}
+async function copyText(s) {
+  try { await navigator.clipboard.writeText(s); return true; } catch {}
+  const ta = document.createElement('textarea'); ta.value = s; ta.style.cssText = 'position:fixed;left:-9999px;top:0'; document.body.appendChild(ta); ta.select();
+  let ok = false; try { ok = document.execCommand('copy'); } catch {} ta.remove(); return ok;
+}
 const projectJson = () => JSON.stringify({ panel, elements, nextId, images:usedImgs() }, null, 2);
 
 /* =====================================================================
