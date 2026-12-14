@@ -39,6 +39,10 @@ document.getElementById('app').addEventListener('load', async () => {
     const trMiss = ev('PB.i18n.missing()').filter(s => (/[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ]/.test(s) || PL_WORDS.test(s)) && !/Poznań|Polska|Warszawa|Przykładowa|\d zł$|Sp\. z o\.o\.|Zieliński|Wójcik/.test(s) && !/^[\d\s.,x×%-]*(px)?$/.test(s) && !/^(PanelBuilder|EN|PL|Lasso|HTML|Link|Checkbox|Radio|Alert|Badge|KPI|Panel|Letter|Mobile|Tablet|Desktop|Full HD)$/.test(s));
     t('tłumaczenia: okna, menu, panele elementów i szablony przeszły bez błędów', !tr.length, tr);
     t('tłumaczenia: w trybie EN nie zostało polskich napisów (wszystkie okna, elementy, szablony)', !trMiss.length, trMiss.slice(0, 15));
+    // numer wersji w przewodniku zgadza się z wersją cache service workera
+    const swVer = ((await (await fetch('../sw.js', { cache: 'no-store' })).text()).match(/VERSION = '([^']+)'/) || [])[1];
+    ev('openWelcome()'); const shown = ev('document.querySelector("#welcome-modal [data-no-i18n]").textContent'); ev('closeWelcome()');
+    t('wersja w przewodniku = VERSION w sw.js', !!swVer && shown === 'v' + swVer, [shown, swVer]);
     // formuły
     ev('useTemplate(PB.examples.find(e => e.id === "contact"))');
     t('format liczb zależy od języka panelu', ev('panelLoc()') === 'en-US' && ev('PBFX.num("1,234.5")') === 1234.5);
