@@ -99,7 +99,14 @@ PB.register('button', {
           F.select('Po udanej wysyłce', 'afterSend', e.afterSend || '', [['', 'Tylko komunikat'], ['reset', 'Komunikat i wyczyszczenie pól'], ['redirect', 'Przejście na inną stronę']]) +
           F.check('Ochrona przed spamem (ukryte pole-pułapka dla botów)', 'honeypot', e.honeypot !== false) +
           (e.afterSend === 'redirect' ? F.text('Adres strony „Dziękujemy”', 'afterUrl', e.afterUrl, { ph: 'https://twojadomena.pl/dziekujemy' }) : '')) +
-      '<p class="text-[10px] leading-snug text-ink-500">Przycisk wysyła wartości pól tego panelu (nazwa = „Identyfikator” elementu). Działa w wyeksportowanym HTML (plik, fragment, iframe); w trybie „Podgląd” nic nie jest wysyłane. Odbiorcą może być usługa formularzy (np. Formspree, Getform, Netlify) lub własny serwer z włączonym CORS.</p>')
+      '<p class="text-[10px] leading-snug text-ink-500">Przycisk wysyła wartości pól tego panelu (nazwa = „Identyfikator” elementu). Działa w wyeksportowanym HTML (plik, fragment, iframe); w trybie „Podgląd” nic nie jest wysyłane.</p>' +
+      '<details class="mt-1 rounded-md border border-ink-700 bg-ink-800 px-2 py-1.5 text-[11px] leading-snug text-ink-300"><summary class="cursor-pointer font-semibold text-ink-100">Jak to uruchomić – krok po kroku</summary>' +
+        '<ol class="mt-1.5 list-decimal space-y-1 pl-4"><li>Załóż darmowy formularz w usłudze, np. Formspree, Getform lub Netlify Forms, i skopiuj jego adres (np. https://formspree.io/f/abcd1234).</li>' +
+        '<li>Wklej ten adres w polu „Adres odbiorcy”. Tryb „Wyślij pola formularza (POST)” pasuje do większości usług, „JSON” do własnego serwera.</li>' +
+        '<li>Zaznacz pola, które mają zostać wysłane, i nadaj im czytelne „Identyfikatory” – to nazwy pól w wiadomości.</li>' +
+        '<li>Wyeksportuj panel („Zapisz” → HTML) i otwórz go z serwera lub strony WWW. Wysyłka nie działa w trybie „Podgląd”.</li>' +
+        '<li>Wypełnij formularz i kliknij przycisk – pierwsza wiadomość zwykle wymaga potwierdzenia adresu w panelu usługi.</li></ol>' +
+        '<p class="mt-1.5 text-ink-400">Bez konta możesz wybrać „Otwórz wiadomość e-mail” – otworzy się program pocztowy z gotową treścią. Własny serwer musi zezwalać na CORS.</p></details>')
 });
 document.addEventListener('click', e => { if (ui.live && e.target.closest && e.target.closest('[data-pbdemo]')) toast('Podgląd: formularz nie jest wysyłany – dane wyśle dopiero wyeksportowany plik'); });
 PB.register('input', {

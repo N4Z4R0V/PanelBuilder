@@ -213,7 +213,32 @@ function caseConv(kind, s) {
     return line;
   }).join('\n');
 }
-function setSel(ids) { ui.caseMenu = false; selIds = ids; if (ui.tc && !(ids.length === 1 && ids[0] === ui.tc.id)) ui.tc = null; refresh(); }
+/* Zaznaczenie: odświeża tylko elementy, którym zmienił się stan (ramka, uchwyty), zamiast przebudowywać całą planszę.
+   Przy dużych zmianach (np. zaznacz wszystko) wraca do pełnego odświeżenia. */
+function setSel(ids) {
+  const old = selIds, tcId = ui.tc && ui.tc.id;
+  ui.caseMenu = false; selIds = ids;
+  if (ui.tc && !(ids.length === 1 && ids[0] === ui.tc.id)) ui.tc = null;
+  if (ui.live || ui.crop || ui.tc || tcId) return refresh();
+  const was = new Set(old), now = new Set(ids), hit = new Set();
+  const handles = old.length === 1 || ids.length === 1;               // uchwyty są tylko przy pojedynczym zaznaczeniu
+  old.forEach(i => { if (handles || !now.has(i)) hit.add(i); });
+  ids.forEach(i => { if (handles || !was.has(i)) hit.add(i); });
+  if (hit.size > 40) return refresh();
+  /* plansza musi odpowiadać liście elementów (po dodaniu / usunięciu elementu wywołujący polega na pełnym odświeżeniu) */
+  const shown = elements.filter(e => !isHid(e)).length;
+  if (board.querySelectorAll(':scope > .el').length !== shown) return refresh();
+  const todo = [];
+  for (const i of hit) {
+    const e = elements.find(x => x.id === i), n = board.querySelector(`.el[data-id="${i}"]`);
+    if (e ? (!isHid(e) && !n) : n) return refresh();                  // brak węzła dla widocznego elementu lub „duch” po usuniętym
+    if (e && n) todo.push(e);
+  }
+  todo.forEach(refreshEl);
+  $$('.layer.is-sel', layersList).forEach(n => { if (!now.has(n.dataset.id)) n.classList.remove('is-sel'); });   // lista warstw: tylko podświetlenie
+  ids.forEach(i => { const n = layersList.querySelector(`.layer[data-id="${i}"]`); if (n) n.classList.add('is-sel'); });
+  renderInspector(); renderFtb(); renderRegionBar(); renderStatus(); renderTop(); syncToolbar();
+}
 function setZoom(z) {
   ui.zoom = clamp(Math.round(z * 100) / 100, .1, 4);
   $('#zoom-label').textContent = Math.round(ui.zoom * 100) + '%';

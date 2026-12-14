@@ -186,6 +186,8 @@
     <button class="btn btn-sq ml-1" id="btn-theme" title="Motyw: ciemny / jasny"></button>
     <div class="sep"></div>
     <button class="btn btn-sq text-[11px] font-bold" id="btn-lang" title="Język interfejsu">EN</button>
+    <div class="sep"></div>
+    <button class="btn btn-sq text-[13px] font-bold" id="btn-help" title="Przewodnik: jak zacząć">?</button>
   </div>
   <div class="sep"></div>
 
@@ -219,6 +221,7 @@
 
   <div class="flex shrink-0 items-center gap-1.5">
     <button class="btn btn-danger" id="btn-clear" title="Wyczyść – usuwa wszystkie elementy z panelu (Ctrl+Z cofa)"></button>
+    <div class="sep mx-1"></div>
     <button class="btn" id="btn-new" title="Nowy – karta z pustym panelem"></button>
     <button class="btn" id="btn-example" title="Szablony – przykłady i własne szablony"></button>
     <div class="sep mx-1"></div>
@@ -311,6 +314,7 @@
 <script src="js/ui/components.js"></script>
 <script src="js/ui/themes.js"></script>
 <script src="js/ui/shortcuts.js"></script>
+<script src="js/ui/welcome.js"></script>
 <script src="js/ui/colorpicker.js"></script>
 <script src="js/ui/actions.js"></script>
 <script src="js/ui/toolbar.js"></script>
@@ -327,7 +331,15 @@
 <script src="js/app.js"></script>
 <script>
 /* PWA: instalacja i praca offline (tylko po HTTP/HTTPS; na localhost wyłączone, żeby nie cache'ować wersji roboczej – dopisz ?pwa do adresu, by przetestować) */
-if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && (!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || /[?&]pwa\b/.test(location.search))) navigator.serviceWorker.register("sw.js").catch(function () {});
+if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && (!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || /[?&]pwa\b/.test(location.search))) {
+  var hadSw = !!navigator.serviceWorker.controller;                   // była już wersja pod kontrolą SW → następna zmiana = aktualizacja
+  navigator.serviceWorker.addEventListener("controllerchange", function () { if (hadSw && window.pbShowUpdateBar) window.pbShowUpdateBar(); hadSw = true; });
+  navigator.serviceWorker.register("sw.js").then(function (reg) {
+    var check = function () { reg.update().catch(function () {}); };
+    document.addEventListener("visibilitychange", function () { if (!document.hidden) check(); });   // sprawdź po powrocie do karty
+    setInterval(check, 60 * 60 * 1000);
+  }).catch(function () {});
+}
 </script>
 </body>
 </html>

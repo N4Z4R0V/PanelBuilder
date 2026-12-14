@@ -3,6 +3,9 @@
 ## Niewydane
 
 ### Dodano
+- **Aktualizacje PWA bez ręcznego odświeżania:** service worker pobiera najpierw najnowsze pliki z sieci (pamięć podręczna tylko offline), cache jest wersjonowany (`VERSION` w `sw.js` – podbij przy wydaniu), a otwarta karta sprawdza aktualizacje po powrocie i co godzinę i pokazuje pasek „Dostępna nowa wersja” z przyciskiem Odśwież.
+- **Przewodnik pierwszego uruchomienia** (5 kroków, pokazywany raz; później przycisk „?” u góry) oraz rozwijana pomoc „Jak to uruchomić – krok po kroku” przy przycisku wysyłającym formularz.
+- Szybsze zaznaczanie: odświeża tylko zmienione elementy i podświetlenie na liście warstw zamiast całej planszy (przy 1000 elementów ok. 13 ms zamiast ok. 98 ms).
 - **Walidacja pól przy wysyłce** (sekcja „Walidacja przy wysyłce” w inspektorze pola): pole wymagane (także zgoda, lista pól, grupa opcji, ocena, plik) oraz format: e-mail, adres www, telefon, liczba (z minimum i maksimum). Błąd pojawia się pod polem (czerwona ramka, własny lub domyślny komunikat w języku panelu), pierwsze błędne pole dostaje fokus, a formularz nie jest wysyłany, dopóki pola nie są poprawne. Działa też w układzie jednokolumnowym.
 - **Po udanej wysyłce:** tylko komunikat, wyczyszczenie pól (powrót do stanu początkowego, razem z przeliczeniem formuł i wykresów) albo przejście na stronę „Dziękujemy”.
 - Nowe panele i wczytywane szablony dostają język i format panelu zgodny z językiem interfejsu (angielski → en-US). Pakiet językowy może podać własny `locale`.
