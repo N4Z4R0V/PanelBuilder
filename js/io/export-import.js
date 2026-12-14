@@ -364,6 +364,7 @@ document.addEventListener('dragover', e => { if ([...(e.dataTransfer?.types || [
 document.addEventListener('drop', e => {
   const files = [...(e.dataTransfer?.files || [])]; if (!files.length) return;
   e.preventDefault(); if (ui.live) return;
+  const pdf = files.find(f => /\.pdf$/i.test(f.name) || f.type === 'application/pdf'); if (pdf) { importPdfFile(pdf); return; }
   const proj = files.find(f => /\.(html?|json)$/i.test(f.name));
   if (proj) { const r = new FileReader(); r.onload = ev => { try { importInto(ev.target.result, true); } catch (err) { alert('Nie udało się wczytać pliku: ' + err.message); } }; r.readAsText(proj); return; }
   const pics = files.filter(f => /^image\//.test(f.type)); if (!pics.length) return toast('Przeciągnij plik obrazu (PNG, JPG, WebP, GIF)');
@@ -410,17 +411,41 @@ async function saveBlob(blob, name) {
   catch (err) { console.error(err); toast('Nie udało się wygenerować SVG'); }
 }
 // PDF: wektorowy wydruk strony o rozmiarze panelu → w oknie drukowania wybierz „Zapisz jako PDF”
-function printHtml(html) {
-  const f = document.createElement('iframe');
-  f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
+/* rozpoznaje panel o rozmiarze arkusza A5–A2 (96 DPI, ±3 px) → dokładny format papieru w @page (np. „A3 landscape”), żeby wydruk miał prawdziwe wymiary */
+function pdfPaper(w, h) {
+  const mm = 96 / 25.4, S = { A5:[148, 210], A4:[210, 297], A3:[297, 420], A2:[420, 594] };
+  for (const k in S) {
+    const [a, b] = S[k];
+    if (Math.abs(w - a * mm) < 3 && Math.abs(h - b * mm) < 3) return k + ' portrait';
+    if (Math.abs(w - b * mm) < 3 && Math.abs(h - a * mm) < 3) return k + ' landscape';
+  }
+  return null;
+}
+/* Druk w osobnym oknie (zwykła strona najwyższego poziomu: arkusz drukuje się 1:1 według @page); gdy przeglądarka zablokuje okno – ukryta ramka o rozmiarze panelu.
+   Okno trzeba otworzyć synchronicznie w obsłudze kliknięcia, więc printHtml wywołuj bezpośrednio z akcji menu. */
+function printHtml(html, paper, size) {
+  toast(paper ? 'W oknie drukowania wybierz „Zapisz jako PDF”, skala 100%, margines: brak' : 'W oknie drukowania wybierz „Zapisz jako PDF”, margines: brak');
+  let w = null; try { w = window.open('', '_blank'); } catch { w = null; }
+  if (w && w.document) {
+    w.document.open(); w.document.write(html); w.document.close();
+    let done = false; const go = () => { if (done) return; done = true; try { w.focus(); w.print(); } catch { toast('Nie udało się otworzyć drukowania'); } };
+    w.addEventListener('load', () => setTimeout(go, 300)); setTimeout(go, 1500);
+    w.addEventListener('afterprint', () => setTimeout(() => { try { w.close(); } catch {} }, 300));
+    return;
+  }
+  const f = document.createElement('iframe'), W = Math.max(1, size && size.w || 1123), H = Math.max(1, size && size.h || 794);
+  f.style.cssText = `position:fixed;left:-${W + 100}px;top:0;width:${W}px;height:${H}px;border:0;visibility:hidden;`;
   f.srcdoc = html;
   f.onload = () => { setTimeout(() => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch { toast('Nie udało się otworzyć drukowania'); } setTimeout(() => f.remove(), 60000); }, 300); };
   document.body.appendChild(f);
-  toast('W oknie drukowania wybierz „Zapisz jako PDF”, margines: brak');
 }
-function exportPdf() {
-  const extra = `<style>@page{size:${panel.width}px ${panel.height}px;margin:0}html,body{margin:0!important;padding:0!important;background:none!important;display:block!important;min-height:0!important;overflow:hidden!important;height:${panel.height}px!important}.panel-container{break-inside:avoid;page-break-inside:avoid;box-shadow:none!important;border-radius:0!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}</style>`;
-  printHtml(exportHtml(true).replace('</head>', extra + '</head>'));
+/* fit = „A4” / „A3”: cały panel skaluje się (zoom) do jednej strony tego formatu – np. rysunek A2 do wydruku na A4; bez fit: strona o rozmiarze panelu */
+function exportPdf(fit) {
+  const F = { A4:[210, 297], A3:[297, 420] }[fit], mm = 96 / 25.4, land = panel.width >= panel.height;
+  let paper = pdfPaper(panel.width, panel.height), pw = panel.width, ph = panel.height, k = 1;
+  if (F) { pw = (land ? F[1] : F[0]) * mm; ph = (land ? F[0] : F[1]) * mm; k = Math.min(pw / panel.width, ph / panel.height); paper = `${fit} ${land ? 'landscape' : 'portrait'}`; }
+  const extra = `<style>@page{size:${paper || panel.width + 'px ' + panel.height + 'px'};margin:0}html,body{margin:0!important;padding:0!important;background:none!important;display:block!important;min-height:0!important;overflow:hidden!important;height:${Math.floor(ph)}px!important}.panel-container{${k !== 1 ? `zoom:${k};` : ''}break-inside:avoid;page-break-inside:avoid;box-shadow:none!important;border-radius:0!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}</style>`;
+  printHtml(exportHtml(true).replace('</head>', extra + '</head>'), paper, { w:pw, h:ph });
 }
 /* PDF ze wszystkich kart: każda karta = osobna strona o rozmiarze własnego panelu (nazwane @page), bez pustych stron i marginesów.
    Linki z tekstu formatowanego zostają klikalne (<a href> w druku do PDF). */
@@ -431,7 +456,7 @@ function exportPdfAll() {
     tabs.forEach((t, i) => {
       panel = t.panel; elements = t.elements;
       const last = i === tabs.length - 1;
-      css += `@page pg${i}{size:${panel.width}px ${panel.height}px;margin:0}.pp${i}{page:pg${i};width:${panel.width}px;height:${panel.height}px;background:${safeColor(panel.bgColor, '#fff')};${last ? '' : 'break-after:page;page-break-after:always;'}}`;
+      css += `@page pg${i}{size:${pdfPaper(panel.width, panel.height) || panel.width + 'px ' + panel.height + 'px'};margin:0}.pp${i}{page:pg${i};width:${panel.width}px;height:${panel.height}px;background:${safeColor(panel.bgColor, '#fff')};${last ? '' : 'break-after:page;page-break-after:always;'}}`;
       body += panelContainerHtml().replace('class="panel-container"', `class="panel-container pp${i}"`) + '\n';
       if (elements.some(e => e.type === 'calendar' && !isHid(e) && inPanel(e))) cal = true;
     });

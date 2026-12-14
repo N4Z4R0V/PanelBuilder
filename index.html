@@ -231,7 +231,9 @@
     <div class="sep mx-1"></div>
     <input type="file" id="file-loader" accept=".html,.htm,.json" class="hidden">
     <input type="file" id="img-loader" accept="image/*" multiple class="hidden">
+    <input type="file" id="pdf-loader" accept=".pdf,application/pdf" class="hidden">
     <button class="btn" id="btn-load" title="Wczytaj plik .html lub .json"></button>
+    <button class="btn" id="btn-pdf" title="Wczytaj PDF jako zablokowany podkład (każda strona = karta) – rysujesz nad nim i zapisujesz nowy PDF"></button>
     <button class="btn" id="btn-save" title="Zapisz panel jako HTML, JSON, PNG, SVG lub PDF"></button>
     <div class="sep mx-1"></div>
     <button class="btn" id="btn-preview" title="Przetestuj panel bez ramek edycji (Esc = powrót)"></button>
@@ -329,6 +331,7 @@
 <script src="js/tools/canvas-nav.js"></script>
 <script src="js/tools/region.js"></script>
 <script src="js/io/export-import.js"></script>
+<script src="js/io/pdf-import.js"></script>
 <script src="examples/manifest.js"></script>
 <script src="examples/more.js"></script>
 <script src="examples/more2.js"></script>

@@ -85,6 +85,18 @@ document.getElementById('app').addEventListener('load', async () => {
       elements.length = 0; refresh(); return res;
     })()`);
     t('kotwice: wymiar i przyklejona figura podążają za figurą; kąt z trzech punktów', an.dim.join() === '150,120,450,120' && an.len === '300' && an.glue.join() === '450,220' && an.deg === '90°' && an.ui && !an.dupAn, an);
+    t('PDF: panel o rozmiarze A3/A4 drukuje się w dokładnym formacie papieru', ev('[pdfPaper(1587, 1123), pdfPaper(794, 1123), pdfPaper(1123, 794), pdfPaper(500, 500)].join()') === 'A3 landscape,A4 portrait,A4 landscape,');
+    // import PDF jako podkład: minimalny PDF A4 → zablokowany obraz tła, karta 794 × 1123
+    const pdfRes = await ev(`(async () => {
+      const objs = ['<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Kids [3 0 R] /Count 1 >>', '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << >> >>'];
+      const stream = '0 0 0 rg 100 100 200 200 re f'; objs.push('<< /Length ' + stream.length + ' >>\\nstream\\n' + stream + '\\nendstream');
+      let pdf = '%PDF-1.4\\n', off = []; objs.forEach((o, i) => { off.push(pdf.length); pdf += (i + 1) + ' 0 obj\\n' + o + '\\nendobj\\n'; });
+      const xr = pdf.length; pdf += 'xref\\n0 ' + (objs.length + 1) + '\\n0000000000 65535 f \\n' + off.map(o => String(o).padStart(10, '0') + ' 00000 n \\n').join('') + 'trailer\\n<< /Size ' + (objs.length + 1) + ' /Root 1 0 R >>\\nstartxref\\n' + xr + '\\n%%EOF';
+      elements.length = 0; refresh();
+      await importPdfFile(new File([pdf], 'test.pdf', { type: 'application/pdf' }));
+      const e = elements[0]; return { n: elements.length, type: e && e.type, locked: e && e.locked, w: panel.width, h: panel.height, tabs: tabs.length };
+    })()`);
+    t('import PDF: strona staje się zablokowanym podkładem o rozmiarze papieru (A4 ≈ 794 × 1123)', pdfRes.n === 1 && pdfRes.type === 'image' && pdfRes.locked === true && Math.abs(pdfRes.w - 794) <= 1 && pdfRes.h === 1123, pdfRes);
     // formuły
     ev('useTemplate(PB.examples.find(e => e.id === "contact"))');
     t('format liczb zależy od języka panelu', ev('panelLoc()') === 'en-US' && ev('PBFX.num("1,234.5")') === 1234.5);

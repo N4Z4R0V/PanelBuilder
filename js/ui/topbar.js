@@ -23,7 +23,7 @@ function renderSaveMenu() {
   const htmlSub = subItem('dlhtml', 'Cała strona (plik .html)', 'Samodzielny plik HTML do otwarcia lub wgrania na serwer') + subItem('fragcopy', 'Fragment – do schowka', 'Blok do wklejenia w istniejącą stronę (style i skrypty ograniczone do panelu)') + subItem('fragdl', 'Fragment – plik', 'Blok do wklejenia w istniejącą stronę, zapisany jako plik') + subItem('ifrcopy', 'Iframe – do schowka', 'Panel w ramce iframe – w pełni odizolowany od stylów strony') + subItem('ifrdl', 'Iframe – plik', 'Panel w ramce iframe, zapisany jako plik');
   saveMenu.innerHTML = `<button class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-xs text-ink-100 hover:bg-ink-800" data-savehtml>${ic('download', 'w-4 h-4')}<span class="flex-1">HTML</span><span class="text-[10px] text-ink-500">.html</span>${ic('chevron', 'w-3.5 h-3.5')}</button>` + (saveMenuHtml ? htmlSub : '') + it('dljson', 'JSON', 'projekt .json') +
     `<button class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-xs text-ink-100 hover:bg-ink-800" data-savepng>${ic('download', 'w-4 h-4')}<span class="flex-1">PNG</span><span class="text-[10px] text-ink-500">${cur}x</span>${ic('chevron', 'w-3.5 h-3.5')}</button>` +
-    (saveMenuPng ? sub : '') + it('svg', 'SVG', 'wektor') + it('pdf', 'PDF', 'ta karta') + it('pdfall', 'PDF (wszystkie karty)', `${tabs.length} str.`);
+    (saveMenuPng ? sub : '') + it('svg', 'SVG', 'wektor') + it('pdf', 'PDF', 'ta karta') + it('pdf:A4', 'PDF – dopasuj do A4', '1 strona') + it('pdf:A3', 'PDF – dopasuj do A3', '1 strona') + it('pdfall', 'PDF (wszystkie karty)', `${tabs.length} str.`);
 }
 $('#btn-save').addEventListener('click', e => {
   e.stopPropagation();
@@ -116,7 +116,7 @@ function initTop() {
   $('#btn-undo').innerHTML = ic('undo'); $('#btn-redo').innerHTML = ic('redo');
   $('#btn-grid').innerHTML = `${ic('grid')} Siatka`; $('#btn-guides').innerHTML = `${ic('guides')} Linie`;
   $('#zoom-out').innerHTML = ic('minus'); $('#zoom-in').innerHTML = ic('plus'); $('#zoom-fit').innerHTML = ic('fit');
-  $('#btn-save').innerHTML = `${ic('download')} Zapisz ${ic('chevron', 'w-3.5 h-3.5')}`; $('#btn-example').innerHTML = `${ic('sparkles')} Szablony`; $('#btn-clear').innerHTML = `${ic('trash')} Wyczyść`; $('#btn-new').innerHTML = `${ic('file')} Nowy`; $('#btn-load').innerHTML = `${ic('upload')} Wczytaj`;
+  $('#btn-save').innerHTML = `${ic('download')} Zapisz ${ic('chevron', 'w-3.5 h-3.5')}`; $('#btn-example').innerHTML = `${ic('sparkles')} Szablony`; $('#btn-clear').innerHTML = `${ic('trash')} Wyczyść`; $('#btn-new').innerHTML = `${ic('file')} Nowy`; $('#btn-load').innerHTML = `${ic('upload')} Wczytaj`; $('#btn-pdf').innerHTML = `${ic('file')} Podkład PDF`;
   $('#btn-preview').innerHTML = `${ic('play')} Podgląd`;
   applyTheme(localStorage.getItem('panelbuilder_theme') === 'light'); updateLangBtn();
   $('#btn-cb-copy').innerHTML = `${ic('copy')} Kopiuj`; $('#btn-cb-paste').innerHTML = `${ic('paste')} Wstaw`;

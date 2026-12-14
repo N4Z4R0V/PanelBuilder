@@ -12,6 +12,9 @@
 - Kąt z trzech punktów: wierzchołek, koniec ramienia i trzeci punkt (klik); wartość liczy się sama, opcja „Wpisz kąt ręcznie”.
 - Punkty przyciągania działają też przy rysowaniu linii, strzałek i figur oraz przy przeciąganiu końców linii.
 - Kotwice punktowe: wymiary, linie i strzałki przyciągnięte do punktu figury podążają za nią przy przesuwaniu i zmianie rozmiaru; figura narysowana od punktu innej figury przykleja się do niej.
+- Eksport PDF: panel o rozmiarze arkusza A5–A2 (np. szablony rysunku) drukuje się w dokładnym formacie papieru, w prawdziwych wymiarach; wskazówka „skala 100%, margines: brak”.
+- Zapisz → „PDF – dopasuj do A4 / A3”: cały panel (np. rysunek A2) skaluje się na jedną stronę wybranego formatu. Druk otwiera się w osobnym oknie.
+- „Podkład PDF”: import PDF jako zablokowanego tła (każda strona = karta o rozmiarze papieru, 96 DPI, do 20 stron; także przeciągnięciem pliku). Rysujesz nad nim, a zapis PDF / PNG zachowuje podkład z dodatkami. PDF.js 3.11.174 (Apache 2.0) w `lib/pdfjs`, ładowany dopiero przy imporcie.
 - Narzędzie „Promień” (J): wymiar promienia ze strzałką tylko po stronie okręgu i napisem na wyprowadzeniu; opcja „Średnica (×2, ⌀)”.
 - Przy narzędziach Wymiar, Kąt i Promień widać punkty przyciągania (narożniki, środki krawędzi, środek prostokąta i koła, końce i środek linii); najbliższy jest podświetlony. Groty rosną razem z grubością linii.
 - Kąt: ramiona są domyślnie niewidoczne (opcja „Pokaż ramiona kąta”).
