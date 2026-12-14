@@ -8,6 +8,7 @@ const TOOL_GROUPS = [
   { id:'anns', name:'Adnotacje', tools:['highlight', 'callout', 'step', 'pen', 'blur'], after:'annText' }
 ];
 const groupLast = {};
+const TOOL_HINT = { dim:'Kliknij dwa punkty (przyciągają się do figur), przeciągnij, by odsunąć linię wymiarową. Alt wyłącza przyciąganie.', dimang:'Kliknij wierzchołek, koniec ramienia i trzeci punkt – kąt liczy się sam.', dimrad:'Kliknij środek koła i punkt na okręgu; w panelu przełączysz R / ⌀.' };
 const groupOf = id => TOOL_GROUPS.find(g => g.tools.includes(id));
 function groupBtn(g) {
   const cur = groupLast[g.id] || g.tools[0], t = TOOLS[cur];
@@ -68,7 +69,7 @@ document.body.appendChild(grpPop);
 function toggleGrpPop(btn, g) {
   if (!grpPop.classList.contains('hidden') && grpPop.dataset.g === g.id) { grpPop.classList.add('hidden'); return; }
   grpPop.dataset.g = g.id;
-  grpPop.innerHTML = g.tools.map(id => { const t = TOOLS[id]; return `<button class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-xs text-ink-100 hover:bg-ink-800" data-gtool="${id}">${ic(t.icon, 'w-4 h-4')}<span class="flex-1">${t.name}</span><span class="text-[10px] text-ink-500">${t.key.toUpperCase()}</span></button>`; }).join('');
+  grpPop.innerHTML = g.tools.map(id => { const t = TOOLS[id]; return `<button class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-xs text-ink-100 hover:bg-ink-800" data-gtool="${id}"${TOOL_HINT[id] ? ` title="${TOOL_HINT[id]}"` : ''}>${ic(t.icon, 'w-4 h-4')}<span class="flex-1">${t.name}</span><span class="text-[10px] text-ink-500">${t.key.toUpperCase()}</span></button>`; }).join('');
   const r = btn.getBoundingClientRect(); grpPop.classList.remove('hidden');
   grpPop.style.left = Math.max(4, Math.min(r.left, innerWidth - 180)) + 'px'; grpPop.style.top = r.bottom + 6 + 'px';
 }

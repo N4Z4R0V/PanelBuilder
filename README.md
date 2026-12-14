@@ -15,7 +15,10 @@ Wizualny kreator paneli HTML działający w całości w przeglądarce. Układasz
 - **Wysyłka formularza** – przycisk może wysłać wartości pól panelu pod wskazany adres (np. Formspree, Getform, Netlify lub własny serwer; POST jako formularz albo JSON) lub otworzyć gotową wiadomość e-mail. Działa w wyeksportowanym HTML, fragmencie i iframe. Przed wysyłką sprawdza **wymagane pola i format** (e-mail, adres www, telefon, liczba z zakresem), a po udanej wysyłce może wyczyścić pola lub przejść na stronę „Dziękujemy”.
 - **Ochrona przed spamem** (honeypot), **komponenty** wielokrotnego użytku, **motywy kolorystyczne**, import/eksport szablonów (.json), skróty klawiszowe (`?` / F1), instalacja jako aplikacja (PWA, praca offline) oraz testy automatyczne (`tests/index.html` przez lokalny serwer).
 - **Język i format panelu** – nazwy miesięcy i dni w kalendarzu, zapis liczb w formułach, język strony i komunikaty wbudowane w pola (10 języków, w tym polski, angielski, niemiecki, francuski).
-- **Narzędzia rysunkowe** – adnotacje, strzałki, pędzel, kadrowanie, zaznaczanie obszaru, rozmycie („Ukryj”), stemple.
+- **Narzędzia rysunkowe** – adnotacje, strzałki, pióro, zakreślacz, dymki, kroki, zaznaczanie obszaru, lasso, rozmycie („Ukryj”), stemple; narzędzia pogrupowane w listy (Wymiary, Adnotacje).
+- **Rysunek techniczny** – narzędzia Wymiar, Kąt (z trzech punktów) i Promień/średnica w stylu CAD, skala rysunku (1:1 … 1:100, 2:1 … 10:1), punkty przyciągania i kotwice (wymiar i figury podążają za figurą), szablony arkuszy A3/A4 poziomo i pionowo z ramką, strefami i tabliczką.
+- **PDF** – „Wczytaj → PDF jako podkład” wstawia strony PDF jako zablokowane tło kart (PDF.js lokalnie, bez internetu); rysujesz nad nim i zapisujesz nowy PDF. „Zapisz → PDF” drukuje arkusze A5–A2 w dokładnym formacie papieru, „Dopasuj do A3” skaluje panel na jedną stronę, „Wszystkie karty” drukuje każdą kartę osobno.
+- **Animacje przepływu** – impuls biegnący po ramce, linii lub strzałce: kilka trybów, kierunków i długości odcinka (działają też w eksporcie HTML).
 - **Warstwy** – kolejność warstw i elementów zmieniasz strzałkami.
 - **Układ** – wyrównanie, równe odstępy, grupowanie, ta sama szerokość / wysokość i powielanie w siatce.
 - **Linijki i prowadnice**, siatka, przyciąganie.

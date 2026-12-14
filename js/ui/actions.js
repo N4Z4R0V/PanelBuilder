@@ -59,7 +59,7 @@ document.addEventListener('click', e => {
     case 'ifrcopy': copyText(exportIframe()).then(ok => toast(ok ? 'Skopiowano kod iframe – wklej go w kod swojej strony' : 'Nie udało się skopiować – użyj „Iframe” (plik)')); return;
     case 'ifrdl': saveBlob(new Blob([exportIframe()], { type:'text/html' }), fileBase() + '-iframe.html').then(ok => ok && toast('Zapisano kod iframe')); return;
     case 'pdf': exportPdf(p); return;
-    case 'pdfall': exportPdfAll(); return;
+    case 'pdfall': exportPdfAll(p); return;
     case 'cbcopy': doCopy(false, true); return;
     case 'cbpaste': pasteClipboard(); return;
     case 'rg':

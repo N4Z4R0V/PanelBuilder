@@ -6,6 +6,10 @@ const SHORTCUTS = [
   ['Plik i widok', [
     ['Ctrl + S', 'Zapisz projekt (.json)'], ['Ctrl + Enter', 'Podgląd panelu (Esc = powrót)'], ['Ctrl + 0', 'Dopasuj panel do okna'],
     ['Ctrl + kółko myszy', 'Powiększenie'], ['Spacja + przeciąganie', 'Przesuwanie widoku'], ['? lub F1', 'Ta lista skrótów']]],
+  ['Narzędzia (litery)', [
+    ['V', 'Wybierz'], ['A / L / R / K', 'Strzałka / linia / prostokąt / kształty'], ['D / G / J', 'Wymiar / kąt / promień (przyciąganie do punktów figur, Alt = wyłącz)'],
+    ['T / E', 'Tekst / ikona'], ['H / C / N / P / B', 'Zakreślacz / dymek / krok / pióro / ukryj'], ['M / S', 'Zaznaczenie prostokątne / lasso'],
+    ['F / I', 'Wypełnij (kolor aktualny) / selektor kolorów']]],
   ['Edycja', [
     ['Ctrl + Z / Ctrl + Y', 'Cofnij / ponów'], ['Ctrl + C / X / V', 'Kopiuj / wytnij / wklej'], ['Ctrl + D', 'Duplikuj (powtarza przesunięcie)'],
     ['Ctrl + A', 'Zaznacz wszystko'], ['Delete', 'Usuń zaznaczone'], ['Strzałki (Shift = siatka)', 'Przesuń zaznaczone']]],
@@ -20,7 +24,7 @@ function openShortcuts() {
   m.innerHTML = `<div class="max-h-[90vh] w-[620px] max-w-full overflow-y-auto rounded-xl border border-ink-600 bg-ink-900 p-4 shadow-2xl">
     <div class="mb-2 flex items-center justify-between"><h2 class="text-sm font-bold text-ink-50">Skróty klawiszowe</h2><button class="ib" data-sc-close title="Zamknij (Esc)">${ic('x', 'w-4 h-4')}</button></div>
     ${SHORTCUTS.map(([g, rows]) => `<div class="group-title">${g}</div>` + rows.map(([k, d]) => `<div class="flex items-center justify-between gap-3 border-b border-ink-800 py-1.5 text-xs"><span class="text-ink-200">${d}</span><kbd class="shrink-0 rounded border border-ink-600 bg-ink-800 px-1.5 py-0.5 text-[11px] text-ink-100" data-no-i18n>${k}</kbd></div>`).join('')).join('')}
-    <p class="pt-3 text-[11px] text-ink-500">Skróty narzędzi (litery) widać w podpowiedziach przycisków na pasku narzędzi.</p></div>`;
+    <p class="pt-3 text-[11px] text-ink-500">Litery narzędzi widać też w podpowiedziach przycisków.</p></div>`;
   document.body.appendChild(m);
 }
 document.addEventListener('click', e => { const m = $('#sc-modal'); if (m && (e.target === m || (e.target.closest && e.target.closest('[data-sc-close]')))) closeShortcuts(); });

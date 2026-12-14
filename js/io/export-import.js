@@ -447,16 +447,18 @@ function exportPdf(fit) {
   const extra = `<style>@page{size:${paper || panel.width + 'px ' + panel.height + 'px'};margin:0}html,body{margin:0!important;padding:0!important;background:none!important;display:block!important;min-height:0!important;overflow:hidden!important;height:${Math.floor(ph)}px!important}.panel-container{${k !== 1 ? `zoom:${k};` : ''}break-inside:avoid;page-break-inside:avoid;box-shadow:none!important;border-radius:0!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}</style>`;
   printHtml(exportHtml(true).replace('</head>', extra + '</head>'), paper, { w:pw, h:ph });
 }
-/* PDF ze wszystkich kart: każda karta = osobna strona o rozmiarze własnego panelu (nazwane @page), bez pustych stron i marginesów.
+/* PDF ze wszystkich kart: każda karta skalowana na osobną stronę A3 (poziomo lub pionowo wg proporcji karty; nazwane @page), bez pustych stron i marginesów.
    Linki z tekstu formatowanego zostają klikalne (<a href> w druku do PDF). */
-function exportPdfAll() {
+function exportPdfAll(fit) {
+  const F = fit === 'A4' ? [210, 297] : [297, 420], PN = fit === 'A4' ? 'A4' : 'A3';
   stashTab();
   const keep = { panel, elements }; let css = '', body = '', cal = false;
   try {
     tabs.forEach((t, i) => {
       panel = t.panel; elements = t.elements;
       const last = i === tabs.length - 1;
-      css += `@page pg${i}{size:${pdfPaper(panel.width, panel.height) || panel.width + 'px ' + panel.height + 'px'};margin:0}.pp${i}{page:pg${i};width:${panel.width}px;height:${panel.height}px;background:${safeColor(panel.bgColor, '#fff')};${last ? '' : 'break-after:page;page-break-after:always;'}}`;
+      const mm = 96 / 25.4, land = panel.width >= panel.height, pw = (land ? F[1] : F[0]) * mm, ph = (land ? F[0] : F[1]) * mm, k = Math.min(pw / panel.width, ph / panel.height) * .998;   // każda karta skalowana na jedną stronę A3 lub A4 (poziomo/pionowo wg proporcji karty)
+      css += `@page pg${i}{size:${PN} ${land ? 'landscape' : 'portrait'};margin:0}.pp${i}{page:pg${i};zoom:${k};width:${panel.width}px;height:${panel.height}px;background:${safeColor(panel.bgColor, '#fff')};${last ? '' : 'break-after:page;page-break-after:always;'}}`;
       body += panelContainerHtml().replace('class="panel-container"', `class="panel-container pp${i}"`) + '\n';
       if (elements.some(e => e.type === 'calendar' && !isHid(e) && inPanel(e))) cal = true;
     });

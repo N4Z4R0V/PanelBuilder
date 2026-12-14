@@ -2,7 +2,14 @@
 
 ## Niewydane
 
+## 1.3.0 – 2026-12-14
+
 ### Dodano
+- Tryby animacji przepływu: ramki i kształty (biegnący odcinek, kilka odcinków, pulsowanie), linie i strzałki (kropka, kilka kropek, płynące kreski); kierunek do przodu / wstecz / tam i z powrotem; długość odcinka.
+- Pasek narzędzi: grupy „Wymiary” (Wymiar, Kąt, Promień) i „Adnotacje” (Zakreślacz, Dymek, Krok, Pióro, Ukryj) otwierane listą; znaczek ▾ przy „Kształtach”. Wypełnij i Selektor kolorów zdjęte z paska (skróty F i I działają).
+- Menu: „Wczytaj” z listą (Projekt, PDF jako podkład), „Zapisz → PDF” z podlistą („Dopasuj do A3”, „Wszystkie karty”).
+- Skok siatki 1 px; lista narzędzi z ich skrótami w oknie „Skróty klawiszowe”.
+- Podpowiedzi przy narzędziach Wymiar, Kąt i Promień.
 - Narzędzie „Wymiar” (D): linia wymiarowa z liniami pomocniczymi, grotami i liczbą liczoną z długości odcinka; końce przyciągają się do krawędzi i środków elementów oraz do poziomu / pionu. Własny tekst, przedrostek (⌀, R), jednostka, tolerancja, miejsca po przecinku, strona linii pomocniczych.
 - Skala rysunku w ustawieniach panelu (1:1 … 1:100, 2:1 … 10:1): wymiary pokazują rzeczywiste milimetry (1:1 = papier w prawdziwym rozmiarze przy 96 DPI), po zmianie skali przeliczają się same.
 - Wymiary pod kątem: linia wymiarowa jest odsunięta od mierzonego odcinka (prostopadle, jak w CAD), a uchwyty leżą na mierzonych punktach; osobna sekcja „Wymiar” w panelu właściwości.
@@ -46,6 +53,9 @@
 - **Skróty klawiszowe:** Ctrl+S (zapis JSON), Ctrl+Enter (podgląd), Ctrl+0 (dopasuj do okna), `?` lub F1 – lista skrótów.
 - **Testy automatyczne:** `tests/index.html` (przez lokalny serwer) sprawdza ładowanie szablonów, eksport, walidację, honeypot, komponenty, motywy, import i tłumaczenia.
 - **PWA:** manifest i service worker – edytor można zainstalować i używać offline (po HTTP/HTTPS; na localhost tylko z `?pwa`).
+### Poprawiono
+- Animowana ramka kontenera pokrywa się z jego obrysem (była przesunięta o grubość obramowania).
+
 
 ## 1.1.0 – 2026-12-14
 
