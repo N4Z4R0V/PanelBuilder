@@ -55,8 +55,9 @@ document.addEventListener('change', e => {
 function startDraw(e) {
   e.preventDefault();
   const p = toPanel(e);
-  if ((ui.tool === 'dim' || ui.tool === 'dimang' || ui.tool === 'dimrad') && !e.altKey) [p.x, p.y] = dimSnap(p.x, p.y);   // początek wymiaru przyciąga się do krawędzi / środków elementów (Alt = bez)
-  drag = { mode:'draw', tool:ui.tool, sx:e.clientX, sy:e.clientY, ox:p.x, oy:p.y, el:null, pts:[[p.x, p.y]], moved:false };
+  let a0 = null;
+  if (SNAP_TOOLS.includes(ui.tool) && !e.altKey) { const s = snapPt(ui.tool, p.x, p.y); [p.x, p.y] = s.p; a0 = s.a; }   // początek przyciąga się do punktów elementów (Alt = bez); kotwica = ruch elementu przesuwa i to
+  drag = { mode:'draw', tool:ui.tool, sx:e.clientX, sy:e.clientY, ox:p.x, oy:p.y, el:null, pts:[[p.x, p.y]], moved:false, a0, a1:null };
 }
 function fitPen(el, pts) {
   const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
@@ -74,10 +75,11 @@ function drawMove(e) {
   let px = p.x, py = p.y, el = drag.el, fresh = false;
   if (!el) { el = drag.el = PB.i18n.el(mk(t.type, t.make())); elements.push(el); fresh = true; }
   if (isLine(el)) {
+    drag.a1 = null;
     if (e.shiftKey) [px, py] = snap45(px, py, ox, oy);
-    else if ((el.type === 'dim' || el.type === 'dimang' || el.type === 'dimrad') && !e.altKey) {   // wymiar: przyciąganie do krawędzi elementów oraz do poziomu / pionu
-      [px, py] = dimSnap(px, py, el);
-      if (Math.abs(py - oy) < 5 / ui.zoom) py = oy; else if (Math.abs(px - ox) < 5 / ui.zoom) px = ox;
+    else if (SNAP_TOOLS.includes(drag.tool) && !e.altKey) {   // przyciąganie do punktów elementów (kotwica), wymiary także do osi oraz do poziomu / pionu
+      const s = snapPt(drag.tool, px, py, el); [px, py] = s.p; drag.a1 = s.a;
+      if (!s.a && DIM_TOOLS.includes(drag.tool)) { if (Math.abs(py - oy) < 5 / ui.zoom) py = oy; else if (Math.abs(px - ox) < 5 / ui.zoom) px = ox; }
     }
     setLineEnds(el, ox, oy, px, py);
   } else if (el.type === 'pen') {
@@ -85,7 +87,9 @@ function drawMove(e) {
     if (Math.hypot(px - last[0], py - last[1]) > 1.5 / ui.zoom) drag.pts.push([px, py]);
     fitPen(el, drag.pts);
   } else {
+    drag.a1 = null;
     if (e.shiftKey) { const s = Math.max(Math.abs(px - ox), Math.abs(py - oy)); px = ox + (px < ox ? -s : s); py = oy + (py < oy ? -s : s); }
+    else if (SNAP_TOOLS.includes(drag.tool) && !e.altKey) [px, py] = snapPt(drag.tool, px, py, el).p;   // narożnik figury przyciąga się do punktów innych elementów
     el.x = Math.round(Math.min(ox, px)); el.y = Math.round(Math.min(oy, py));
     el.w = Math.max(1, Math.round(Math.abs(px - ox))); el.h = Math.max(1, Math.round(Math.abs(py - oy)));
     if (el.type === 'callout') { el.tx = Math.round(el.w * .3); el.ty = el.h + Math.max(22, Math.round(el.h * .5)); }
@@ -100,7 +104,7 @@ function finishDraw(d) {
   if (!el) {
     if (d.tool === 'pen') { renderBoard(); return; }
     el = addEl(d.tool, d.ox, d.oy);          // zwykłe kliknięcie = domyślny kształt
-  } else { commit(); setSel([el.id]); }
+  } else { afterDrawDim(d, el); commit(); setSel([el.id]); }
   if (!ui.sticky) ui.tool = 'select';
   refresh();
   if (['annText', 'callout'].includes(d.tool) && el.type !== 'html') setTimeout(() => { if (byId(el.id)) editEl(el); }, 0);
@@ -113,10 +117,17 @@ function dragPoint(e, o, d, dx, dy) {
     el.ox = bx; el.oy = by; refreshEl(el); return;
   }
   if (d === 'tail') { el.tx = Math.round(o.tx + dx); el.ty = Math.round(o.ty + dy); refreshEl(el); return; }
+  if (d === 'p3') {   // trzeci punkt kąta
+    const s = snapPt('dimang', el.x + o.q3[0] + dx, el.y + o.q3[1] + dy, el);
+    if (e.altKey) setP3(el, [el.x + o.q3[0] + dx, el.y + o.q3[1] + dy], null); else setP3(el, s.p, s.a);
+    refreshEl(el); return;
+  }
   const [x1, y1, x2, y2] = o.ends, mv = d === 'p1';
-  let px = (mv ? x1 : x2) + dx, py = (mv ? y1 : y2) + dy;
+  let px = (mv ? x1 : x2) + dx, py = (mv ? y1 : y2) + dy, an = null;
   if (e.shiftKey) [px, py] = snap45(px, py, mv ? x2 : x1, mv ? y2 : y1);
+  else if (!e.altKey) { const s = snapPt(el.type, px, py, el); [px, py] = s.p; an = s.a; }   // koniec przyciąga się do punktów elementów i się do nich kotwiczy
   if (mv) { setLineEnds(el, px, py, x2, y2); delete el.fromId; } else { setLineEnds(el, x1, y1, px, py); delete el.toId; }   // przeciągnięty koniec odpina się
+  setAnchor(el, mv ? 0 : 1, an);
   refreshEl(el);
 }
 

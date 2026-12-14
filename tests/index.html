@@ -71,6 +71,20 @@ document.getElementById('app').addEventListener('load', async () => {
     t('wymiar: liczba = długość × skala, własny tekst, przedrostek i tolerancja', dm.raw === '300' && dm.s11 === '79' && dm.s15 === '397' && dm.full === '⌀397 mm ±0.5' && dm.custom === '1890', dm);
     t('wymiar: rysuje się, trafia do eksportu i ma przetłumaczone panele (skala, właściwości)', dm.svg && dm.html && dm.panelUi && dm.dimUi && dm.ang === '45°' && dm.angUi && dm.angHtml, dm);
     t('kąt: ramiona opcjonalne; promień: R/⌀, jeden grot; przyciąganie do końców osi', dm.armsOff === 0 && dm.armsOn === 2 && dm.rad === 'R40' && dm.dia === '⌀79' && dm.radPoly === 1 && dm.radUi && dm.axis[0] === 700 && dm.axis[1] === 100, dm);
+    // kotwice punktowe: wymiar i przyklejona figura podążają za figurą; kąt z trzech punktów
+    const an = ev(`(() => {
+      elements.length = 0; panel.drawScale = '';
+      const r = mk('shape', { shape: 'rect' }); Object.assign(r, { x: 100, y: 100, w: 200, h: 100 }); elements.push(r);
+      const d = mk('dim', {}); setLineEnds(d, 100, 100, 300, 100); d.an = [{ k: 0, id: r.id, u: 0, v: 0 }, { k: 1, id: r.id, u: 1, v: 0 }]; elements.push(d);
+      const g = mk('shape', { shape: 'rect' }); Object.assign(g, { x: 300, y: 300, w: 50, h: 50, an: [{ id: r.id, u: 1, v: 1, bu: 0, bv: 0 }] }); elements.push(g);
+      Object.assign(r, { x: 150, y: 120, w: 300 }); syncLinks(new Set([r.id]));
+      const res = { dim: lineEnds(d).map(Math.round), len: dimText(d), glue: [g.x, g.y] };
+      const a = mk('dimang', {}); setLineEnds(a, 100, 300, 200, 300); setP3(a, [100, 200], null); elements.push(a); res.deg = angText(a);
+      setSel([a.id]); renderInspector(); res.ui = /Enter the angle manually|Wpisz kąt ręcznie/.test(inspector.textContent);
+      const dup = cloneEls([d], 20); res.dupAn = !!dup[0].an;
+      elements.length = 0; refresh(); return res;
+    })()`);
+    t('kotwice: wymiar i przyklejona figura podążają za figurą; kąt z trzech punktów', an.dim.join() === '150,120,450,120' && an.len === '300' && an.glue.join() === '450,220' && an.deg === '90°' && an.ui && !an.dupAn, an);
     // formuły
     ev('useTemplate(PB.examples.find(e => e.id === "contact"))');
     t('format liczb zależy od języka panelu', ev('panelLoc()') === 'en-US' && ev('PBFX.num("1,234.5")') === 1234.5);

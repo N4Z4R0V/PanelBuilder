@@ -10,10 +10,11 @@ function lineEnds(el) {
   return [el.x + (el.fx ? el.w - P : P), el.y + (el.fy ? el.h - P : P), el.x + (el.fx ? P : el.w - P), el.y + (el.fy ? P : el.h - P)];
 }
 function setLineEnds(el, x1, y1, x2, y2) {
-  const P = lp(el);
+  const P = lp(el), q3 = el.q3x !== undefined ? [el.x + el.q3x, el.y + el.q3y] : null;   // trzeci punkt kąta (bezwzględny) zostaje w miejscu przy zmianie końców
   el.x = Math.round(Math.min(x1, x2) - P); el.y = Math.round(Math.min(y1, y2) - P);
   el.w = Math.round(Math.abs(x2 - x1)) + 2 * P; el.h = Math.round(Math.abs(y2 - y1)) + 2 * P;
   el.fx = x1 > x2; el.fy = y1 > y2;
+  if (q3) { el.q3x = q3[0] - el.x; el.q3y = q3[1] - el.y; }
 }
 function setStrokeWidth(el, v) {
   const E = isLine(el) ? lineEnds(el) : null;
@@ -46,10 +47,25 @@ function edgePoint(el, tx, ty) {   // punkt na krawędzi elementu leżący na pr
   const k = el.type === 'shape' && el.shape === 'ellipse' ? Math.hypot(dx / hw, dy / hh) : Math.max(Math.abs(dx) / hw, Math.abs(dy) / hh);
   return k < 1 ? [cx, cy] : [cx + dx / k, cy + dy / k];
 }
+/* Kotwice punktowe (l.an): koniec linii / wymiaru (k = 0 początek, 1 koniec, 2 trzeci punkt kąta) albo narożnik figury przyklejony do punktu innego elementu
+   (u, v = położenie w ramce elementu 0…1; bu, bv = punkt własnej ramki przy przyklejonej figurze). Ruch elementu przesuwa wszystko, co do niego przyczepione. */
+function syncAnchors(l) {
+  if (!l.an || !l.an.length) return false;
+  l.an = l.an.filter(a => byId(a.id)); if (!l.an.length) { delete l.an; return false; }
+  const o = [l.x, l.y, l.w, l.h, l.fx, l.fy, l.q3x, l.q3y].join();
+  if (isLine(l)) {
+    let [x1, y1, x2, y2] = lineEnds(l), p3 = l.q3x !== undefined ? [l.x + l.q3x, l.y + l.q3y] : null;
+    l.an.forEach(a => { const t = byId(a.id), x = t.x + t.w * a.u, y = t.y + t.h * a.v; if (a.k === 0) { x1 = x; y1 = y; } else if (a.k === 1) { x2 = x; y2 = y; } else if (a.k === 2) p3 = [x, y]; });
+    setLineEnds(l, x1, y1, x2, y2);
+    if (p3) { l.q3x = p3[0] - l.x; l.q3y = p3[1] - l.y; }
+  } else l.an.forEach(a => { const t = byId(a.id); l.x = Math.round(t.x + t.w * a.u - l.w * a.bu); l.y = Math.round(t.y + t.h * a.v - l.h * a.bv); });
+  return o !== [l.x, l.y, l.w, l.h, l.fx, l.fy, l.q3x, l.q3y].join();
+}
 function syncLink(l) {
+  const ch = syncAnchors(l);
   if (l.fromId && !byId(l.fromId)) delete l.fromId;
   if (l.toId && !byId(l.toId)) delete l.toId;
-  if (!l.fromId && !l.toId) return false;
+  if (!l.fromId && !l.toId) return ch;
   const a = l.fromId ? byId(l.fromId) : null, b = l.toId ? byId(l.toId) : null;
   let [x1, y1, x2, y2] = lineEnds(l);
   const A = a ? [a.x + a.w / 2, a.y + a.h / 2] : [x1, y1], B = b ? [b.x + b.w / 2, b.y + b.h / 2] : [x2, y2];
@@ -57,15 +73,21 @@ function syncLink(l) {
   if (b) [x2, y2] = edgePoint(b, A[0], A[1]);
   const o = [l.x, l.y, l.w, l.h, l.fx, l.fy].join();
   setLineEnds(l, x1, y1, x2, y2);
-  return o !== [l.x, l.y, l.w, l.h, l.fx, l.fy].join();
+  return ch || o !== [l.x, l.y, l.w, l.h, l.fx, l.fy].join();
 }
 // ids: zbiór przesuwanych / zmienianych elementów (brak = wszystkie połączenia)
 function syncLinks(ids) {
-  elements.forEach(l => {
-    if (!isLine(l) || !(l.fromId || l.toId)) return;
-    if (ids && !ids.has(l.fromId) && !ids.has(l.toId)) return;
-    if (syncLink(l) && ids) refreshEl(l);
-  });
+  const S = ids ? new Set(ids) : null;
+  for (let pass = 0; pass < 3; pass++) {   // kilka przebiegów: figura przyklejona do figury przyklejonej do ruszanej
+    let any = false;
+    elements.forEach(l => {
+      const an = l.an && l.an.length;
+      if (!(isLine(l) && (l.fromId || l.toId)) && !an) return;
+      if (S && !S.has(l.fromId) && !S.has(l.toId) && !(an && l.an.some(a => S.has(a.id)))) return;
+      if (syncLink(l) && S) { if (!isLine(l)) applyPos(l); refreshEl(l); S.add(l.id); any = true; }
+    });
+    if (!any) break;
+  }
 }
 // czas jednego obiegu animacji przepływu (s)
 const FLOW_DUR = { slow:4, normal:2, fast:1 };

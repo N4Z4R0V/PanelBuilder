@@ -80,14 +80,15 @@ function renderInspector() {
     `<button class="btn" data-act="dimflip" title="Linia wymiarowa po drugiej stronie mierzonego odcinka">Zamień stronę</button>` +
     '<p class="text-[10px] leading-snug text-ink-500">Rysuj wymiar jak linię: przeciągnij od jednego mierzonego punktu do drugiego (końce przyciągają się do krawędzi i środków elementów; Shift = kąt 45°; Alt = bez przyciągania). Linia wymiarowa jest odsunięta od mierzonego odcinka, także dla kątów. Liczba wynika z długości odcinka i skali rysunku z ustawień panelu.</p>')
     : all(['dimang']) ? sec('dim', 'Kąt', `<div class="rounded-md border border-ink-700 bg-ink-800 px-2.5 py-2 text-[11px] text-ink-300">Wartość: <b class="text-ink-50" data-no-i18n>${esc(angText(e))}</b></div>` +
-    g2(F.num('Kąt (°)', 'ang', e.ang, { min:-359, max:359 }), F.num('Miejsca', 'dec', e.dec, { min:0, max:4 })) +
+    (e.q3x !== undefined ? '<p class="text-[10px] leading-snug text-ink-500">Kąt liczy się sam z trzech punktów: wierzchołka, końca ramienia i trzeciego punktu (pomarańczowe uchwyty). Przeciągnij uchwyt, aby go zmienić; punkty przyciągają się do figur.</p>' + F.num('Miejsca', 'dec', e.dec, { min:0, max:4 }) + `<button class="btn" data-act="dimmanual" title="Zamienia kąt liczony z punktów na wpisywaną wartość">Wpisz kąt ręcznie</button>`
+      : g2(F.num('Kąt (°)', 'ang', e.ang, { min:-359, max:359 }), F.num('Miejsca', 'dec', e.dec, { min:0, max:4 }))) +
     F.text('Własny tekst (zamiast zmierzonego)', 'text', e.text, { ph: Math.abs(+e.ang || 0) + '°' }) +
     F.text('Tolerancja', 'tol', e.tol, { ph:'±0,5°' }) +
     g2(F.num('Promień', 'ext', e.ext, { min:10, max:3000 }), F.num('Tekst', 'fontSize', e.fontSize, { min:6, max:200 })) +
     F.num('Groty', 'ah', e.ah, { min:4, max:60 }) +
     F.check('Pokaż ramiona kąta', 'arms', e.arms) +
     `<button class="btn" data-act="dimflip" title="Kąt po drugiej stronie ramienia (zmienia znak)">Zamień stronę</button>` +
-    '<p class="text-[10px] leading-snug text-ink-500">Kąt to wierzchołek + dwa ramiona. Przeciągnij od wierzchołka wzdłuż pierwszego ramienia (np. wzdłuż krawędzi detalu), a potem wpisz wartość kąta – drugie ramię obraca się o tyle stopni od pierwszego. Wierzchołek i koniec pierwszego ramienia możesz przesuwać uchwytami.</p>') : '';
+    '<p class="text-[10px] leading-snug text-ink-500">Kąt z trzech punktów: przeciągnij od wierzchołka wzdłuż pierwszego ramienia, potem kliknij trzeci punkt (drugie ramię). Punkty przyciągają się do figur, a wymiar podąża za figurami, do których jest przyczepiony.</p>') : '';
   const radSec = all(['dimrad']) ? sec('dim', 'Promień', `<div class="rounded-md border border-ink-700 bg-ink-800 px-2.5 py-2 text-[11px] text-ink-300">Wartość: <b class="text-ink-50" data-no-i18n>${esc(dimText(e))}</b> <span class="text-ink-500">${panel.drawScale ? 'skala ' + esc(panel.drawScale) : '1 px = 1 jednostka'}</span></div>` +
     F.check('Średnica (×2, ⌀)', 'dia', e.dia) +
     F.text('Własny tekst (zamiast zmierzonego)', 'text', e.text, { ph: dimValue(e) }) +
@@ -320,6 +321,7 @@ function cloneEls(list, off) {
     return c;
   });
   out.forEach(c => ['fromId', 'toId'].forEach(k => { if (c[k]) { if (idMap[c[k]]) c[k] = idMap[c[k]]; else delete c[k]; } }));   // połączenia tylko wewnątrz kopiowanego zestawu
+  out.forEach(c => { if (c.an) { c.an = c.an.filter(a => idMap[a.id]).map(a => ({ ...a, id: idMap[a.id] })); if (!c.an.length) delete c.an; } });   // kotwice punktowe tak samo
   return out;
 }
 /* ---------- Grupowanie ---------- */

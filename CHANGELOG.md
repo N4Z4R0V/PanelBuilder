@@ -9,8 +9,11 @@
 - Narzędzie „Kąt” (G): wymiar kąta – wierzchołek, dwa ramiona, łuk z grotami i wartością w stopniach (kąt wpisujesz w panelu).
 - Wymiar łatwiej zaznaczyć (klik w linię wymiarową, nie tylko w punkty pomiaru); bez uchwytu wyginania; sekcja „Wymiar” w dwóch kolumnach; strzałki ▲▼ w polach liczbowych po najechaniu myszą.
 - Szablony „Rysunek techniczny” A3 i A4, poziomo i pionowo (`examples/drawing.js`, kategoria Arkusze PDF): ramka ze strefami, tabliczka rysunkowa, przykładowa płyta z otworami oraz wymiarami (liniowe, ⌀, R, kąt).
+- Kąt z trzech punktów: wierzchołek, koniec ramienia i trzeci punkt (klik); wartość liczy się sama, opcja „Wpisz kąt ręcznie”.
+- Punkty przyciągania działają też przy rysowaniu linii, strzałek i figur oraz przy przeciąganiu końców linii.
+- Kotwice punktowe: wymiary, linie i strzałki przyciągnięte do punktu figury podążają za nią przy przesuwaniu i zmianie rozmiaru; figura narysowana od punktu innej figury przykleja się do niej.
 - Narzędzie „Promień” (J): wymiar promienia ze strzałką tylko po stronie okręgu i napisem na wyprowadzeniu; opcja „Średnica (×2, ⌀)”.
-- Wymiary przyciągają się też do końców i środka zwykłych linii (osi).
+- Przy narzędziach Wymiar, Kąt i Promień widać punkty przyciągania (narożniki, środki krawędzi, środek prostokąta i koła, końce i środek linii); najbliższy jest podświetlony. Groty rosną razem z grubością linii.
 - Kąt: ramiona są domyślnie niewidoczne (opcja „Pokaż ramiona kąta”).
 - Tłumaczenie podpisu narzędzia „Wymiar (D)”.
 - Testy wymiaru (wartość, skala, tekst własny, eksport, tłumaczenia).

@@ -65,7 +65,7 @@ board.addEventListener('pointerdown', e => {
       if (!carried.has(o.id) && !isHid(o) && !isLock(o) && o !== b && o.x >= b.x && o.y >= b.y && o.x + o.w <= b.x + b.w && o.y + o.h <= b.y + b.h) { carried.add(o.id); moving.push(o); }
     }));
   }
-  const items = moving.map(x => ({ el:x, rot:x.rot || 0, x:x.x, y:x.y, w:x.w, h:x.h, tx:x.tx, ty:x.ty, ox:x.ox, oy:x.oy, ends:isLine(x) ? lineEnds(x) : null }));
+  const items = moving.map(x => ({ el:x, rot:x.rot || 0, x:x.x, y:x.y, w:x.w, h:x.h, tx:x.tx, ty:x.ty, ox:x.ox, oy:x.oy, ends:isLine(x) ? lineEnds(x) : null, q3:x.q3x !== undefined ? [x.q3x, x.q3y] : null }));
   drag = { mode: handle ? 'resize' : 'move', dir: handle?.dataset.h, sx:e.clientX, sy:e.clientY, items, box: bbox(items.map(i => i.el)), moved:false, mv:new Set(items.map(i => i.el.id)) };
 });
 function startMarquee(e) {
@@ -111,13 +111,15 @@ document.addEventListener('pointermove', e => {
       const fx = fit(nx, b.w, xs); if (fx) { nx = Math.round(nx + fx.d); addGuide('v', fx.t); }
       const fy = fit(ny, b.h, ys); if (fy) { ny = Math.round(ny + fy.d); addGuide('h', fy.t); }
     }
+    drag.items.forEach(it => { const l = it.el; if (l.an) { l.an = l.an.filter(a => drag.mv.has(a.id)); if (!l.an.length) delete l.an; } });   // element przesunięty sam odpina się od punktów, do których był przyczepiony
     drag.items.forEach(it => { const l = it.el; if (isLine(l)) { if (l.fromId && !drag.mv.has(l.fromId)) delete l.fromId; if (l.toId && !drag.mv.has(l.toId)) delete l.toId; } });   // linia przesunięta sama – odpina się
     drag.items.forEach(it => { it.el.x = Math.round(it.x + nx - b.x); it.el.y = Math.round(it.y + ny - b.y); applyPos(it.el); });
     syncLinks(drag.mv);
     measure(drag.items.map(i => i.el));
   } else {
     const o = drag.items[0], el = o.el, d = drag.dir, MIN = 8;
-    if (d === 'tail' || d === 'bend' || d === 'p1' || d === 'p2') { drag.ctrl = e.ctrlKey || e.metaKey; dragPoint(e, o, d, dx, dy); syncGeom(); renderStatus(); return; }
+    if (el.an && !isLine(el)) delete el.an;   // zmiana rozmiaru odpina przyklejoną figurę
+    if (d === 'tail' || d === 'bend' || d === 'p1' || d === 'p2' || d === 'p3') { drag.ctrl = e.ctrlKey || e.metaKey; dragPoint(e, o, d, dx, dy); syncGeom(); renderStatus(); return; }
     if (d === 'rot') {
       rotateMove(e, el); syncGeom(); renderStatus();
       const t = el.rot * Math.PI / 180, off = el.h / 2 + 56 / z, L = document.createElement('div');   // etykieta kąta nad uchwytem
