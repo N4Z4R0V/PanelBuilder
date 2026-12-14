@@ -30,6 +30,7 @@ document.getElementById('app').addEventListener('load', async () => {
       for (const b of ['#btn-lang', '#btn-save', '#btn-example']) { try { document.querySelector(b).click(); } catch (e) { errs.push(b + ': ' + e); } }
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
       for (const type of Object.keys(PB.widgets)) { try { elements.length = 0; const e = mk(type, {}); elements.push(e); setSel([e.id]); renderInspector(); if (type === 'button') { e.action = 'post'; renderInspector(); e.action = 'mailto'; renderInspector(); } } catch (e) { errs.push(type + ': ' + e); } }
+      try { elements.length = 0; setSel([]); renderInspector(); panel.drawScale = '1:2'; renderInspector(); panel.drawScale = ''; } catch (e) { errs.push('panel: ' + e); }
       for (const ex of PB.examples) { try { useTemplate(ex); setSel([elements[0].id]); } catch (e) { errs.push(ex.id + ': ' + e); } }
       elements.length = 0; refresh();
       return errs;
@@ -46,6 +47,30 @@ document.getElementById('app').addEventListener('load', async () => {
     const swVer = ((await (await fetch('../sw.js', { cache: 'no-store' })).text()).match(/VERSION = '([^']+)'/) || [])[1];
     ev('openWelcome()'); const shown = ev('document.querySelector("#welcome-modal [data-no-i18n]").textContent'); ev('closeWelcome()');
     t('wersja w przewodniku = VERSION w sw.js', !!swVer && shown === 'v' + swVer, [shown, swVer]);
+    // wymiary: liczba z długości i skali rysunku, tekst własny, przedrostek/tolerancja, eksport, tłumaczenie panelu skali
+    const dm = ev(`(() => {
+      elements.length = 0; panel.drawScale = ''; const d = mk('dim', {}); setLineEnds(d, 100, 100, 400, 100); elements.push(d);
+      const r = { raw: dimText(d) };
+      panel.drawScale = '1:1'; r.s11 = dimText(d);                       // 300 px = 79,4 mm przy 96 DPI
+      panel.drawScale = '1:5'; r.s15 = dimText(d);
+      d.prefix = '⌀'; d.unit = ' mm'; d.tol = '±0.5'; r.full = dimText(d); d.prefix = d.unit = d.tol = '';
+      d.text = '1890'; r.custom = dimText(d); d.text = '';
+      r.svg = /<text[^>]*>400/.test(PB.renderEl(d, { pos: '', exp: false })) || /<text/.test(PB.renderEl(d, { pos: '', exp: false }));
+      commit(); refresh(); r.html = exportHtml().includes('<text');
+      const an = mk('dimang', { ang: 45 }); setLineEnds(an, 50, 200, 200, 200); elements.push(an); r.ang = angText(an); refresh(); setSel([an.id]); renderInspector(); r.angUi = /Angle [(]°[)]|Kąt [(]°[)]/.test(inspector.textContent); r.angHtml = exportHtml().includes('45°'); elements.pop();
+      panel.drawScale = '1:5'; const ang0 = mk('dimang', { ang: 60 }); setLineEnds(ang0, 50, 200, 200, 200); r.armsOff = (PB.renderEl(ang0, { pos: '', exp: true }).match(/<line/g) || []).length;
+      ang0.arms = true; r.armsOn = (PB.renderEl(ang0, { pos: '', exp: true }).match(/<line/g) || []).length;
+      const rd = mk('dimrad', {}); setLineEnds(rd, 100, 100, 130, 100); elements.push(rd);
+      r.rad = dimText(rd); rd.dia = true; r.dia = dimText(rd); rd.dia = false; r.radPoly = (PB.renderEl(rd, { pos: '', exp: true }).match(/<polygon/g) || []).length;
+      setSel([rd.id]); renderInspector(); r.radUi = /Leader|Wyprowadzenie/.test(inspector.textContent); elements.pop();
+      const axis = mk('line', {}); setLineEnds(axis, 500, 100, 700, 100); elements.push(axis); r.axis = dimSnap(702, 103, null).map(Math.round); elements.pop();
+      setSel([]); renderInspector(); r.panelUi =/Drawing scale|Skala rysunku/.test(inspector.textContent);
+      setSel([d.id]); renderInspector(); r.dimUi = /Gap|Odstęp/.test(inspector.textContent);
+      panel.drawScale = ''; elements.length = 0; refresh(); return r;
+    })()`);
+    t('wymiar: liczba = długość × skala, własny tekst, przedrostek i tolerancja', dm.raw === '300' && dm.s11 === '79' && dm.s15 === '397' && dm.full === '⌀397 mm ±0.5' && dm.custom === '1890', dm);
+    t('wymiar: rysuje się, trafia do eksportu i ma przetłumaczone panele (skala, właściwości)', dm.svg && dm.html && dm.panelUi && dm.dimUi && dm.ang === '45°' && dm.angUi && dm.angHtml, dm);
+    t('kąt: ramiona opcjonalne; promień: R/⌀, jeden grot; przyciąganie do końców osi', dm.armsOff === 0 && dm.armsOn === 2 && dm.rad === 'R40' && dm.dia === '⌀79' && dm.radPoly === 1 && dm.radUi && dm.axis[0] === 700 && dm.axis[1] === 100, dm);
     // formuły
     ev('useTemplate(PB.examples.find(e => e.id === "contact"))');
     t('format liczb zależy od języka panelu', ev('panelLoc()') === 'en-US' && ev('PBFX.num("1,234.5")') === 1234.5);

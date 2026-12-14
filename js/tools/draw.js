@@ -40,7 +40,7 @@ function qsColor(c, final) {
 }
 function qsWidth(v) {
   ui.draw.width = v;
-  const els = selected().filter(e => ['arrow', 'line', 'pen', 'shape', 'callout'].includes(e.type));
+  const els = selected().filter(e => ['arrow', 'line', 'dim', 'dimang', 'dimrad', 'pen', 'shape', 'callout'].includes(e.type));
   els.forEach(e => setStrokeWidth(e, v));
   if (els.length) commit();
   refresh();
@@ -55,6 +55,7 @@ document.addEventListener('change', e => {
 function startDraw(e) {
   e.preventDefault();
   const p = toPanel(e);
+  if ((ui.tool === 'dim' || ui.tool === 'dimang' || ui.tool === 'dimrad') && !e.altKey) [p.x, p.y] = dimSnap(p.x, p.y);   // początek wymiaru przyciąga się do krawędzi / środków elementów (Alt = bez)
   drag = { mode:'draw', tool:ui.tool, sx:e.clientX, sy:e.clientY, ox:p.x, oy:p.y, el:null, pts:[[p.x, p.y]], moved:false };
 }
 function fitPen(el, pts) {
@@ -74,6 +75,10 @@ function drawMove(e) {
   if (!el) { el = drag.el = PB.i18n.el(mk(t.type, t.make())); elements.push(el); fresh = true; }
   if (isLine(el)) {
     if (e.shiftKey) [px, py] = snap45(px, py, ox, oy);
+    else if ((el.type === 'dim' || el.type === 'dimang' || el.type === 'dimrad') && !e.altKey) {   // wymiar: przyciąganie do krawędzi elementów oraz do poziomu / pionu
+      [px, py] = dimSnap(px, py, el);
+      if (Math.abs(py - oy) < 5 / ui.zoom) py = oy; else if (Math.abs(px - ox) < 5 / ui.zoom) px = ox;
+    }
     setLineEnds(el, ox, oy, px, py);
   } else if (el.type === 'pen') {
     const last = drag.pts[drag.pts.length - 1];

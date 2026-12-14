@@ -3,6 +3,17 @@
 ## Niewydane
 
 ### Dodano
+- Narzędzie „Wymiar” (D): linia wymiarowa z liniami pomocniczymi, grotami i liczbą liczoną z długości odcinka; końce przyciągają się do krawędzi i środków elementów oraz do poziomu / pionu. Własny tekst, przedrostek (⌀, R), jednostka, tolerancja, miejsca po przecinku, strona linii pomocniczych.
+- Skala rysunku w ustawieniach panelu (1:1 … 1:100, 2:1 … 10:1): wymiary pokazują rzeczywiste milimetry (1:1 = papier w prawdziwym rozmiarze przy 96 DPI), po zmianie skali przeliczają się same.
+- Wymiary pod kątem: linia wymiarowa jest odsunięta od mierzonego odcinka (prostopadle, jak w CAD), a uchwyty leżą na mierzonych punktach; osobna sekcja „Wymiar” w panelu właściwości.
+- Narzędzie „Kąt” (G): wymiar kąta – wierzchołek, dwa ramiona, łuk z grotami i wartością w stopniach (kąt wpisujesz w panelu).
+- Wymiar łatwiej zaznaczyć (klik w linię wymiarową, nie tylko w punkty pomiaru); bez uchwytu wyginania; sekcja „Wymiar” w dwóch kolumnach; strzałki ▲▼ w polach liczbowych po najechaniu myszą.
+- Szablony „Rysunek techniczny” A3 i A4, poziomo i pionowo (`examples/drawing.js`, kategoria Arkusze PDF): ramka ze strefami, tabliczka rysunkowa, przykładowa płyta z otworami oraz wymiarami (liniowe, ⌀, R, kąt).
+- Narzędzie „Promień” (J): wymiar promienia ze strzałką tylko po stronie okręgu i napisem na wyprowadzeniu; opcja „Średnica (×2, ⌀)”.
+- Wymiary przyciągają się też do końców i środka zwykłych linii (osi).
+- Kąt: ramiona są domyślnie niewidoczne (opcja „Pokaż ramiona kąta”).
+- Tłumaczenie podpisu narzędzia „Wymiar (D)”.
+- Testy wymiaru (wartość, skala, tekst własny, eksport, tłumaczenia).
 - Szablony szersze niż 400 px mają domyślnie tryb mobilny „Skalowanie do szerokości ekranu”, więc po eksporcie nie wymagają przewijania w bok na telefonie (test to pilnuje).
 - Test tłumaczeń przechodzi przez okna, menu, panele właściwości każdego elementu i wszystkie szablony w trybie EN i zgłasza polskie napisy bez tłumaczenia. Od razu wyłapał cztery braki (Umiejętności, Języki, opcje dostawy, podpowiedź wykresu) – dopisane.
 - Testy automatyczne: pięć sprawdzeń usuwania (dodanie, Delete, usunięcie z danych, „Wyczyść”, cofnięcie) pilnuje, by plansza zawsze odpowiadała liście elementów.

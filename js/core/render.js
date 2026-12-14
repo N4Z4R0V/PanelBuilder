@@ -49,7 +49,7 @@ function elHtml(el) {
       const P = lp(el), w = el.w, h = el.h, G = lineGeo(el);
       handles = [['p1', el.fx ? w - P : P, el.fy ? h - P : P], ['p2', el.fx ? P : w - P, el.fy ? P : h - P]]
         .map(([n, x, y]) => `<i class="hdl pt" data-h="${n}" style="left:calc(${x}px + var(--o));top:calc(${y}px + var(--o))"></i>`).join('') +
-        `<i class="hdl pt tail" data-h="bend" title="Przeciągnij, aby wygiąć linię (przeciągnij na środek = prosta)" style="left:calc(${G.mx + G.ox}px + var(--o));top:calc(${G.my + G.oy}px + var(--o))"></i>`;
+        (['dim','dimang','dimrad'].includes(el.type) ? '' : `<i class="hdl pt tail" data-h="bend" title="Przeciągnij, aby wygiąć linię (przeciągnij na środek = prosta)" style="left:calc(${G.mx + G.ox}px + var(--o));top:calc(${G.my + G.oy}px + var(--o))"></i>`);
     } else {
       handles = ['nw','n','ne','e','se','s','sw','w'].map(d => `<i class="hdl" data-h="${d}"></i>`).join('') + '<i class="rot-stem"></i><i class="hdl" data-h="rot" title="Obróć (Shift = co 15°)"></i>';
       if (el.type === 'callout') handles += `<i class="hdl pt tail" data-h="tail" title="Przeciągnij, aby wskazać cel dymka" style="left:calc(${+el.tx || 0}px + var(--o));top:calc(${+el.ty || 0}px + var(--o))"></i>`;
@@ -114,7 +114,7 @@ function renderFtb() {
       <div class="sep mx-1"></div>` : '') +
     (els.length === 1 && e.type === 'text' && e.rich ? `<span class="px-1 text-[10px] font-semibold text-ink-400" title="Formatowanie zaznaczonego fragmentu (w trybie edycji – dwuklik)">Fragment</span>${b('rich:b','bold','Pogrubienie fragmentu (Ctrl+B)')}${b('rich:i','italic','Kursywa fragmentu (Ctrl+I)')}${b('rich:u','underline','Podkreślenie fragmentu (Ctrl+U)')}<button class="btn btn-sm" data-act="rich:link" title="Wstaw / usuń link (Ctrl+K)">Link</button><button class="btn btn-sm" data-act="rich:clear" title="Usuń formatowanie fragmentu">Wyczyść</button><div class="sep mx-1"></div>` : '') +
     (els.every(x => ANN.includes(x.type) && x.type !== 'blur') ? `<input type="color" data-qs value="${toHex(mainColor(e))}" title="Kolor" class="clr-r h-7 w-7 cursor-pointer">` +
-      (els.every(x => ['arrow','line','pen','shape','callout'].includes(x.type)) ? `<select data-qsw title="Grubość linii" class="mx-0.5 h-7 rounded-md border-0 bg-ink-800 px-1 text-[11px] text-ink-100 outline-none">${[1,2,3,4,6,8,12,16,24].map(n => `<option value="${n}" ${+e.strokeWidth === n ? 'selected' : ''}>${n} px</option>`).join('')}</select>` : '') +
+      (els.every(x => ['arrow','line','dim','dimang','dimrad','pen','shape','callout'].includes(x.type)) ? `<select data-qsw title="Grubość linii" class="mx-0.5 h-7 rounded-md border-0 bg-ink-800 px-1 text-[11px] text-ink-100 outline-none">${[1,2,3,4,6,8,12,16,24].map(n => `<option value="${n}" ${+e.strokeWidth === n ? 'selected' : ''}>${n} px</option>`).join('')}</select>` : '') +
       '<div class="sep mx-1"></div>' : '') +
     (els.length === 1 && e.type === 'image' ? `<button class="btn btn-sm" data-act="crop" title="Przytnij obraz (2× klik)">${ic('crop', 'w-4 h-4')} Przytnij</button><div class="sep mx-1"></div>` : '') +
     b('dup','copy','Duplikuj (Ctrl+D)') +

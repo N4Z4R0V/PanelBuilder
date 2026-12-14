@@ -70,6 +70,32 @@ function renderInspector() {
   style += F.check('Cień elementu', 'boxShadow', e.boxShadow);
 
   if (all(ANN)) { if (!all(['callout','step'])) content = ''; style = annStyle(els, e); }
+  const g2 = (a, b) => `<div class="grid grid-cols-2 gap-2">${a}${b}</div>`;
+  const dimSec = all(['dim']) ? sec('dim', 'Wymiar', `<div class="rounded-md border border-ink-700 bg-ink-800 px-2.5 py-2 text-[11px] text-ink-300">Wartość: <b class="text-ink-50" data-no-i18n>${esc(dimText(e))}</b> <span class="text-ink-500">${panel.drawScale ? 'skala ' + esc(panel.drawScale) : '1 px = 1 jednostka'}</span></div>` +
+    F.text('Własny tekst (zamiast zmierzonego)', 'text', e.text, { ph: dimValue(e) }) +
+    g2(F.text('Przedrostek', 'prefix', e.prefix, { ph:'⌀ / R' }), F.text('Jednostka', 'unit', e.unit, { ph:' mm' })) +
+    F.text('Tolerancja', 'tol', e.tol, { ph:'±0,5' }) +
+    g2(F.num('Miejsca', 'dec', e.dec, { min:0, max:4 }), F.num('Odstęp', 'ext', e.ext, { min:0, max:2000 })) +
+    g2(F.num('Tekst', 'fontSize', e.fontSize, { min:6, max:200 }), F.num('Groty', 'ah', e.ah, { min:4, max:60 })) +
+    `<button class="btn" data-act="dimflip" title="Linia wymiarowa po drugiej stronie mierzonego odcinka">Zamień stronę</button>` +
+    '<p class="text-[10px] leading-snug text-ink-500">Rysuj wymiar jak linię: przeciągnij od jednego mierzonego punktu do drugiego (końce przyciągają się do krawędzi i środków elementów; Shift = kąt 45°; Alt = bez przyciągania). Linia wymiarowa jest odsunięta od mierzonego odcinka, także dla kątów. Liczba wynika z długości odcinka i skali rysunku z ustawień panelu.</p>')
+    : all(['dimang']) ? sec('dim', 'Kąt', `<div class="rounded-md border border-ink-700 bg-ink-800 px-2.5 py-2 text-[11px] text-ink-300">Wartość: <b class="text-ink-50" data-no-i18n>${esc(angText(e))}</b></div>` +
+    g2(F.num('Kąt (°)', 'ang', e.ang, { min:-359, max:359 }), F.num('Miejsca', 'dec', e.dec, { min:0, max:4 })) +
+    F.text('Własny tekst (zamiast zmierzonego)', 'text', e.text, { ph: Math.abs(+e.ang || 0) + '°' }) +
+    F.text('Tolerancja', 'tol', e.tol, { ph:'±0,5°' }) +
+    g2(F.num('Promień', 'ext', e.ext, { min:10, max:3000 }), F.num('Tekst', 'fontSize', e.fontSize, { min:6, max:200 })) +
+    F.num('Groty', 'ah', e.ah, { min:4, max:60 }) +
+    F.check('Pokaż ramiona kąta', 'arms', e.arms) +
+    `<button class="btn" data-act="dimflip" title="Kąt po drugiej stronie ramienia (zmienia znak)">Zamień stronę</button>` +
+    '<p class="text-[10px] leading-snug text-ink-500">Kąt to wierzchołek + dwa ramiona. Przeciągnij od wierzchołka wzdłuż pierwszego ramienia (np. wzdłuż krawędzi detalu), a potem wpisz wartość kąta – drugie ramię obraca się o tyle stopni od pierwszego. Wierzchołek i koniec pierwszego ramienia możesz przesuwać uchwytami.</p>') : '';
+  const radSec = all(['dimrad']) ? sec('dim', 'Promień', `<div class="rounded-md border border-ink-700 bg-ink-800 px-2.5 py-2 text-[11px] text-ink-300">Wartość: <b class="text-ink-50" data-no-i18n>${esc(dimText(e))}</b> <span class="text-ink-500">${panel.drawScale ? 'skala ' + esc(panel.drawScale) : '1 px = 1 jednostka'}</span></div>` +
+    F.check('Średnica (×2, ⌀)', 'dia', e.dia) +
+    F.text('Własny tekst (zamiast zmierzonego)', 'text', e.text, { ph: dimValue(e) }) +
+    g2(F.text('Przedrostek', 'prefix', e.prefix, { ph:'⌀ / R' }), F.text('Jednostka', 'unit', e.unit, { ph:' mm' })) +
+    F.text('Tolerancja', 'tol', e.tol, { ph:'±0,5' }) +
+    g2(F.num('Miejsca', 'dec', e.dec, { min:0, max:4 }), F.num('Wyprowadzenie', 'ext', e.ext, { min:0, max:2000 })) +
+    g2(F.num('Tekst', 'fontSize', e.fontSize, { min:6, max:200 }), F.num('Groty', 'ah', e.ah, { min:4, max:60 })) +
+    '<p class="text-[10px] leading-snug text-ink-500">Przeciągnij od środka okręgu do punktu na jego obwodzie (końce przyciągają się do środków i krawędzi elementów). Strzałka jest tylko po stronie okręgu, a napis stoi na wyprowadzeniu za nią.</p>') : '';
   const more = [];
   if (multi) more.push(`<button class="btn" data-act="group" title="Ctrl+G – grupa zaznacza się razem (Alt + klik = pojedynczy element)">Grupuj</button>`);
   if (multi) more.push(`<button class="btn" data-act="size:w" title="Szerokość jak pierwszy zaznaczony element">Ta sama szerokość</button><button class="btn" data-act="size:h" title="Wysokość jak pierwszy zaznaczony element">Ta sama wysokość</button>`);
@@ -81,17 +107,17 @@ function renderInspector() {
   if (!multi && isLine(e) && (e.fromId || e.toId)) more.push(`<button class="btn" data-act="unlink" title="Odłącz oba końce od elementów">Odłącz od elementów</button>`);
   const actions = sec('act', 'Akcje', `<div class="act-grid grid grid-cols-2 gap-2"><button class="btn" data-act="dup" title="Ctrl+D">${ic('copy')} Duplikuj</button><button class="btn btn-danger" data-act="del" title="Delete">${ic('trash')} Usuń</button>${more.join('')}</div>`);
   const title = multi ? `Zaznaczono ${els.length} elementy` : TYPES[t].name;
-  inspector.innerHTML = head(title, multi ? '' : esc(e.aiId)) + sec('pos', multi ? 'Wyrównanie' : 'Pozycja i rozmiar', pos) + (content ? sec('content', 'Treść', content) : '') + ai + valid + font + sec('style', 'Wygląd', style) + actions;
+  inspector.innerHTML = head(title, multi ? '' : esc(e.aiId)) + sec('pos', multi ? 'Wyrównanie' : 'Pozycja i rozmiar', pos) + (content ? sec('content', 'Treść', content) : '') + dimSec + radSec + ai + valid + font + sec('style', 'Wygląd', style) + actions;
 }
 
 /* Kolor główny adnotacji (dla „Szybkich stylów” i paska narzędzi) */
 function mainColor(e) {
-  if (['arrow','line','pen'].includes(e.type)) return e.stroke;
+  if (['arrow','line','dim','dimang','dimrad','pen'].includes(e.type)) return e.stroke;
   if (e.type === 'shape') return +e.strokeWidth > 0 ? e.stroke : e.bgColor;
   return e.bgColor;
 }
 function applyMainColor(e, c) {
-  if (['arrow','line','pen'].includes(e.type)) e.stroke = c;
+  if (['arrow','line','dim','dimang','dimrad','pen'].includes(e.type)) e.stroke = c;
   else if (e.type === 'shape') { if (+e.strokeWidth > 0) e.stroke = c; else e.bgColor = c; }
   else if (e.type === 'callout') { e.bgColor = c; e.stroke = c; e.textColor = contrast(c); }
   else if (e.type === 'step') { e.bgColor = c; e.textColor = contrast(c); }
@@ -126,6 +152,8 @@ function annStyle(els, e) {
   if (all(['arrow','line'])) s += F.color('Kolor linii', 'stroke', e.stroke) + F.num('Grubość (px)', 'strokeWidth', e.strokeWidth, { min:1, max:400 }) + dash +
     `<div class="grid grid-cols-2 gap-2">${F.select('Początek', 'headStart', e.headStart, HEADS)}${F.select('Koniec', 'headEnd', e.headEnd, HEADS)}</div><button class="btn" data-act="swapheads">Zamień końce</button>` +
     `<button class="btn" data-act="straighten" ${(+e.ox || +e.oy) ? '' : 'disabled'} title="Usuń krzywiznę (pomarańczowy punkt na środku linii wygina ją)">Wyprostuj linię</button>` + flowFields(e);
+  else if (all(['dim', 'dimang', 'dimrad'])) s += F.color('Kolor linii', 'stroke', e.stroke) + F.num('Grubość', 'strokeWidth', e.strokeWidth, { min:1, max:20, step:.5 }) +
+    F.select('Styl linii', 'dash', e.dash, [['solid','Ciągła'],['dashed','Kreskowana'],['dotted','Kropkowana']]);
   else if (all(['shape'])) s += F.select('Kształt', 'shape', e.shape, SHAPE_LIST) +
     F.color('Wypełnienie', 'bgColor', e.bgColor) + F.color('Obrys', 'stroke', e.stroke) +
     `<div class="grid grid-cols-2 gap-2">${F.num('Grubość obrysu', 'strokeWidth', e.strokeWidth, { min:0, max:400 })}${F.num('Zaokrąglenie', 'radius', e.radius, { min:0, max:2000 })}</div>` + dash + flowFields(e);
@@ -153,6 +181,9 @@ function panelInspector() {
       ${F.color('Kolor tła', 'bgColor', panel.bgColor, { scope:'panel' })}`) +
     sec('p-theme', 'Motywy kolorystyczne', `<div class="grid grid-cols-2 gap-1.5">${THEMES.map(t => `<button class="btn !justify-start !gap-1.5 !px-2" data-act="theme:${t.id}" title="Przemalowuje cały panel na paletę „${esc(t.name)}” (Ctrl+Z cofa)"><span class="inline-flex shrink-0 overflow-hidden rounded border border-ink-600">${[t.bg, t.surface, t.accent, t.text].map(c => `<i style="display:block;width:7px;height:16px;background:${c}"></i>`).join('')}</span><span class="truncate">${t.name}</span></button>`).join('')}</div><label class="chk"><input type="checkbox" data-act="themeann" ${panel.themeAnn ? "checked" : ""}> Zmieniaj też rysunki</label><p class="text-[10px] leading-snug text-ink-500">Kolory elementów są dobierane wg roli (akcent, tło, tekst, obrys). Zmianę cofniesz przez Ctrl+Z.</p>`) +
     sec('p-canvas', 'Marginesy i dopasowanie', `<div class="flex items-end gap-2"><label class="fld w-24 shrink-0"><span class="lbl">Margines (px)</span><input class="field" type="number" id="margin-val" min="1" max="1000" value="${ui.margin || 40}" title="O ile px powiększyć płótno z każdej strony"></label><button class="btn min-w-0 flex-1" data-act="panel:margin" title="Powiększa płótno z każdej strony o podany margines i przesuwa elementy – miejsce na strzałki i numery kroków">${ic('plus')} Dodaj margines</button></div><button class="btn" data-act="panel:fit" title="Ustawia rozmiar panelu dokładnie na obrys wszystkich elementów (bez marginesu)">${ic('fit')} Dopasuj panel do zawartości</button>`) +
+    sec('p-scale', 'Skala rysunku (wymiary)', `
+      <label class="fld"><span class="lbl">Skala</span><select class="field" data-prop="drawScale" data-scope="panel"><option value="" ${!panel.drawScale ? 'selected' : ''}>Brak (1 px = 1 jednostka)</option>${DRAW_SCALES.map(k => `<option value="${k}" ${panel.drawScale === k ? 'selected' : ''}>${k}${k === '1:1' ? ' (papier w rzeczywistym rozmiarze)' : ''}</option>`).join('')}</select></label>
+      <p class="text-[10px] leading-snug text-ink-500">Dotyczy narzędzia „Wymiar” (D). Przy skali 1:1 arkusz A3 poziomo (1587 × 1123 px) odpowiada 420 × 297 mm; wymiar narysowany na rysunku 1:5 pokazuje długość rzeczywistą (pięciokrotnie większą). Po zmianie skali wszystkie wymiary przeliczają się same.</p>`) +
     sec('p-mobile', 'Eksport HTML na telefonie', `
       <label class="fld"><span class="lbl">Tryb mobilny (ekran węższy niż 640 px)</span><select class="field" data-prop="mobileMode" data-scope="panel">${[['fixed', 'Stały rozmiar (jak dotąd)'], ['scale', 'Skalowanie do szerokości ekranu'], ['stack', 'Układ jednokolumnowy (elementy jeden pod drugim)']].map(([k, n]) => `<option value="${k}" ${(panel.mobileMode || 'fixed') === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
       ${panel.mobileMode === 'stack' ? `<label class="chk"><input type="checkbox" data-prop="stackHideDecor" data-scope="panel" ${panel.stackHideDecor === true ? 'checked' : ''}> Ukryj kontenery bez tekstu (tła, karty)</label>` : ''}

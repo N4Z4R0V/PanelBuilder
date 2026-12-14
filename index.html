@@ -73,6 +73,7 @@
     .nf > span { @apply min-w-0 flex-1 truncate text-[11px] text-ink-400; }
     .nf > input { @apply w-12 shrink-0 bg-transparent p-0 text-right text-xs tabular-nums text-ink-100 outline-none; -moz-appearance: textfield; }
     .nf > input::-webkit-inner-spin-button, .nf > input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    .nf:hover > input::-webkit-inner-spin-button, .nf:focus-within > input::-webkit-inner-spin-button { -webkit-appearance: inner-spin-button; opacity: .7; }
     .chk { @apply flex items-center gap-2 text-xs text-ink-300 cursor-pointer; }
     .chk input { @apply h-3.5 w-3.5 accent-blue-500; }
     .seg { @apply flex overflow-hidden rounded-md border border-ink-600 bg-ink-950; }
@@ -123,6 +124,9 @@
 .el { position:absolute; z-index:1; cursor:move; touch-action:none; }
 .el.locked { cursor:default; }
 #board:not(.live) .el:hover { outline: calc(1px * var(--iz)) dashed rgba(59,130,246,.85); }
+#board:not(.live) .el:has(.dimbox):hover { outline:none; }
+#board:not(.live) .el:hover .dimbox { stroke:rgba(59,130,246,.85); stroke-width:calc(1px * var(--iz)); stroke-dasharray:5 3; }
+#board:not(.live) .el.sel .dimbox { stroke:#3b82f6; stroke-width:calc(2px * var(--iz)); stroke-dasharray:none; }
 #board:not(.live) .el.sel { outline: calc(2px * var(--iz)) solid #3b82f6; }
 #board:not(.live) .ctl { pointer-events:none; }
 .tblh { position:absolute; pointer-events:auto; z-index:5; touch-action:none; }
@@ -306,6 +310,7 @@
 <script src="js/widgets/table.js"></script>
 <script src="js/widgets/web.js"></script>
 <script src="js/widgets/annotations.js"></script>
+<script src="js/widgets/dimension.js"></script>
 <script src="js/widgets/formula.js"></script>
 <script src="js/widgets/chart.js"></script>
 <script src="js/widgets/extra.js"></script>
@@ -327,6 +332,7 @@
 <script src="examples/manifest.js"></script>
 <script src="examples/more.js"></script>
 <script src="examples/more2.js"></script>
+<script src="examples/drawing.js"></script>
 <script src="js/io/templates.js"></script>
 <script src="js/app.js"></script>
 <script>

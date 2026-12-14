@@ -23,6 +23,9 @@ const ICON = {
   redo:'<path d="m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3"/>',
   grid:'<path d="M4 4h16v16H4zM4 12h16M12 4v16"/>',
   guides:'<path d="M12 3v18M3 12h18" stroke-dasharray="3 2.5"/>',
+  dim:'<path d="M4 5v14M20 5v14M5 12h14M5 12l3-2.2M5 12l3 2.2M19 12l-3-2.2M19 12l-3 2.2"/>',
+  dimang:'<path d="M4 20 20 20M4 20 17 7M9 20a5 5 0 0 0-1.5-3.5"/>',
+  dimrad:'<circle cx="12" cy="12" r="8"/><path d="M12 12 18 6.5M16 6.5h2v2"/>',
   eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
   eyeoff:'<path d="M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3.2 4M6.5 7.5A17 17 0 0 0 2 12s4 7 10 7a9.7 9.7 0 0 0 4-.9"/>',
   lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
@@ -241,7 +244,7 @@ const shapePreview = id => id === 'rect' ? '<rect x="8" y="22" width="84" height
 const ic = (n, cls = 'w-4 h-4') => `<svg class="${cls} shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[n] || ''}</svg>`;
 
 /* Adnotacje (narzędzia rysowania w stylu Snagit) */
-const isLine = e => e.type === 'arrow' || e.type === 'line';
+const isLine = e => e.type === 'arrow' || e.type === 'line' || e.type === 'dim' || e.type === 'dimang' || e.type === 'dimrad';
 const contrast = c => { const h = toHex(c), r = parseInt(h.slice(1, 3), 16), g = parseInt(h.slice(3, 5), 16), b = parseInt(h.slice(5, 7), 16); return (r * 299 + g * 587 + b * 114) / 1000 > 160 ? '#111827' : '#ffffff'; };
 const nextStep = () => Math.max(0, ...elements.filter(e => e.type === 'step').map(e => parseInt(e.label) || 0)) + 1;
 const dc = () => ui.draw.color, dw = () => ui.draw.width;
@@ -319,6 +322,9 @@ function cleanHtml(src, mode = 'store') {
 const TOOLS = {
   arrow:     { type:'arrow',   name:'Strzałka',   icon:'arrow',     key:'a', make:() => ({ stroke:dc(), strokeWidth:dw() }) },
   line:      { type:'line',    name:'Linia',      icon:'line',      key:'l', make:() => ({ stroke:dc(), strokeWidth:dw() }) },
+  dim:       { type:'dim',     name:'Wymiar',     icon:'dim',       key:'d', make:() => ({}) },
+  dimang:    { type:'dimang',  name:'Kąt',       icon:'dimang',    key:'g', make:() => ({}) },
+  dimrad:    { type:'dimrad',  name:'Promień',    icon:'dimrad',    key:'j', make:() => ({}) },
   rect:      { type:'shape',   name:'Prostokąt',  icon:'shape',     key:'r', make:() => ({ shape:'rect', stroke:dc(), strokeWidth:dw() }) },
   ellipse:   { type:'shape',   name:'Elipsa',     icon:'ellipse',   key:'o', make:() => ({ shape:'ellipse', stroke:dc(), strokeWidth:dw() }) },
   shapes:    { type:'shape',   name:'Kształty',   icon:'shapes',    key:'k', make:() => ({ shape:ui.shapeKind, stroke:dc(), strokeWidth:dw() }) },
