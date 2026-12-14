@@ -13,8 +13,8 @@ function setLive(on) {
 const saveMenu = document.createElement('div');
 saveMenu.id = 'save-menu'; saveMenu.className = 'fixed z-[150] hidden w-56 rounded-lg border border-ink-600 bg-ink-900 p-1 shadow-2xl';
 document.body.appendChild(saveMenu);
-let saveMenuPng = false, saveMenuHtml = false;
-function closeSaveMenu() { saveMenu.classList.add('hidden'); saveMenuPng = false; saveMenuHtml = false; }
+let saveMenuPng = false, saveMenuHtml = false, saveMenuPdf = false;
+function closeSaveMenu() { saveMenu.classList.add('hidden'); saveMenuPng = false; saveMenuHtml = false; saveMenuPdf = false; }
 function renderSaveMenu() {
   const it = (act, label, hint, extra = '') => `<button class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-xs text-ink-100 hover:bg-ink-800 ${extra}" data-act="${act}">${ic('download', 'w-4 h-4')}<span class="flex-1">${label}</span><span class="text-[10px] text-ink-500">${hint}</span></button>`;
   const cur = localStorage.getItem('panelbuilder_pngscale') || '2';
@@ -23,7 +23,9 @@ function renderSaveMenu() {
   const htmlSub = subItem('dlhtml', 'Cała strona (plik .html)', 'Samodzielny plik HTML do otwarcia lub wgrania na serwer') + subItem('fragcopy', 'Fragment – do schowka', 'Blok do wklejenia w istniejącą stronę (style i skrypty ograniczone do panelu)') + subItem('fragdl', 'Fragment – plik', 'Blok do wklejenia w istniejącą stronę, zapisany jako plik') + subItem('ifrcopy', 'Iframe – do schowka', 'Panel w ramce iframe – w pełni odizolowany od stylów strony') + subItem('ifrdl', 'Iframe – plik', 'Panel w ramce iframe, zapisany jako plik');
   saveMenu.innerHTML = `<button class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-xs text-ink-100 hover:bg-ink-800" data-savehtml>${ic('download', 'w-4 h-4')}<span class="flex-1">HTML</span><span class="text-[10px] text-ink-500">.html</span>${ic('chevron', 'w-3.5 h-3.5')}</button>` + (saveMenuHtml ? htmlSub : '') + it('dljson', 'JSON', 'projekt .json') +
     `<button class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-xs text-ink-100 hover:bg-ink-800" data-savepng>${ic('download', 'w-4 h-4')}<span class="flex-1">PNG</span><span class="text-[10px] text-ink-500">${cur}x</span>${ic('chevron', 'w-3.5 h-3.5')}</button>` +
-    (saveMenuPng ? sub : '') + it('svg', 'SVG', 'wektor') + it('pdf', 'PDF', 'ta karta') + it('pdf:A4', 'PDF – dopasuj do A4', '1 strona') + it('pdf:A3', 'PDF – dopasuj do A3', '1 strona') + it('pdfall', 'PDF (wszystkie karty)', `${tabs.length} str.`);
+    (saveMenuPng ? sub : '') + it('svg', 'SVG', 'wektor') +
+    `<button class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-xs text-ink-100 hover:bg-ink-800" data-savepdf>${ic('download', 'w-4 h-4')}<span class="flex-1">PDF</span><span class="text-[10px] text-ink-500">druk</span>${ic('chevron', 'w-3.5 h-3.5')}</button>` +
+    (saveMenuPdf ? subItem('pdf', 'Ta karta (rozmiar panelu)', 'Strona o rozmiarze panelu; arkusze A5–A2 drukują się w prawdziwym formacie papieru') + subItem('pdf:A4', 'Dopasuj do A4', 'Cały panel skalowany na jedną stronę A4') + subItem('pdf:A3', 'Dopasuj do A3', 'Cały panel skalowany na jedną stronę A3') + subItem('pdfall', `Wszystkie karty (${tabs.length} str.)`, 'Każda karta = osobna strona') : '');
 }
 $('#btn-save').addEventListener('click', e => {
   e.stopPropagation();
@@ -34,11 +36,35 @@ $('#btn-save').addEventListener('click', e => {
 });
 saveMenu.addEventListener('click', e => {
   if (e.target.closest('[data-savehtml]')) { e.stopPropagation(); saveMenuHtml = !saveMenuHtml; renderSaveMenu(); return; }
+  if (e.target.closest('[data-savepdf]')) { e.stopPropagation(); saveMenuPdf = !saveMenuPdf; renderSaveMenu(); return; }
   if (e.target.closest('[data-savepng]')) { e.stopPropagation(); saveMenuPng = !saveMenuPng; renderSaveMenu(); return; }
   if (e.target.closest('[data-act]')) closeSaveMenu();
 });
 document.addEventListener('pointerdown', e => { if (!saveMenu.classList.contains('hidden') && !e.target.closest('#save-menu, #btn-save')) closeSaveMenu(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSaveMenu(); });
+/* Rozwijana lista „Wczytaj”: projekt (.html / .json) albo PDF jako podkład */
+const loadMenu = document.createElement('div');
+loadMenu.id = 'load-menu'; loadMenu.className = 'fixed z-[150] hidden w-60 rounded-lg border border-ink-600 bg-ink-900 p-1 shadow-2xl';
+document.body.appendChild(loadMenu);
+const closeLoadMenu = () => loadMenu.classList.add('hidden');
+function renderLoadMenu() {
+  const it = (act, label, hint, tip) => `<button class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-xs text-ink-100 hover:bg-ink-800" data-lact="${act}" title="${tip}">${ic('upload', 'w-4 h-4')}<span class="flex-1">${label}</span><span class="text-[10px] text-ink-500">${hint}</span></button>`;
+  loadMenu.innerHTML = it('file', 'Projekt', '.html / .json', 'Wczytaj plik .html lub .json') + it('pdf', 'PDF jako podkład', 'zablokowany', 'Każda strona PDF = karta z zablokowanym tłem – rysujesz nad nim i zapisujesz nowy PDF');
+}
+$('#btn-load').addEventListener('click', e => {
+  e.stopPropagation();
+  if (!loadMenu.classList.contains('hidden')) { closeLoadMenu(); return; }
+  renderLoadMenu(); loadMenu.classList.remove('hidden');
+  const r = e.currentTarget.getBoundingClientRect();
+  loadMenu.style.left = Math.max(8, Math.min(r.left, innerWidth - 248)) + 'px'; loadMenu.style.top = r.bottom + 4 + 'px';
+});
+loadMenu.addEventListener('click', e => {
+  const b = e.target.closest('[data-lact]'); if (!b) return;
+  closeLoadMenu(); if (ui.live) return;
+  $(b.dataset.lact === 'pdf' ? '#pdf-loader' : '#file-loader').click();
+});
+document.addEventListener('pointerdown', e => { if (!loadMenu.classList.contains('hidden') && !e.target.closest('#load-menu, #btn-load')) closeLoadMenu(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLoadMenu(); });
 // Ikona aplikacji (SVG) – dwa warianty zależne od motywu
 function pbIconSvg(light) {
   const c = light
@@ -116,7 +142,7 @@ function initTop() {
   $('#btn-undo').innerHTML = ic('undo'); $('#btn-redo').innerHTML = ic('redo');
   $('#btn-grid').innerHTML = `${ic('grid')} Siatka`; $('#btn-guides').innerHTML = `${ic('guides')} Linie`;
   $('#zoom-out').innerHTML = ic('minus'); $('#zoom-in').innerHTML = ic('plus'); $('#zoom-fit').innerHTML = ic('fit');
-  $('#btn-save').innerHTML = `${ic('download')} Zapisz ${ic('chevron', 'w-3.5 h-3.5')}`; $('#btn-example').innerHTML = `${ic('sparkles')} Szablony`; $('#btn-clear').innerHTML = `${ic('trash')} Wyczyść`; $('#btn-new').innerHTML = `${ic('file')} Nowy`; $('#btn-load').innerHTML = `${ic('upload')} Wczytaj`; $('#btn-pdf').innerHTML = `${ic('file')} Podkład PDF`;
+  $('#btn-save').innerHTML = `${ic('download')} Zapisz ${ic('chevron', 'w-3.5 h-3.5')}`; $('#btn-example').innerHTML = `${ic('sparkles')} Szablony`; $('#btn-clear').innerHTML = `${ic('trash')} Wyczyść`; $('#btn-new').innerHTML = `${ic('file')} Nowy`; $('#btn-load').innerHTML = `${ic('upload')} Wczytaj ${ic('chevron', 'w-3.5 h-3.5')}`;
   $('#btn-preview').innerHTML = `${ic('play')} Podgląd`;
   applyTheme(localStorage.getItem('panelbuilder_theme') === 'light'); updateLangBtn();
   $('#btn-cb-copy').innerHTML = `${ic('copy')} Kopiuj`; $('#btn-cb-paste').innerHTML = `${ic('paste')} Wstaw`;
@@ -125,7 +151,7 @@ function initTop() {
 $('#btn-undo').addEventListener('click', undo);
 $('#btn-redo').addEventListener('click', redo);
 {
-  const gs = $('#grid-step'), steps = [...new Set([2, 4, 5, 8, 10, 12, 16, 20, 24, 25, 32, 40, 50, GRID])].sort((a, b) => a - b);
+  const gs = $('#grid-step'), steps = [...new Set([1, 2, 4, 5, 8, 10, 12, 16, 20, 24, 25, 32, 40, 50, GRID])].sort((a, b) => a - b);
   gs.innerHTML = steps.map(n => `<option value="${n}">${n} px</option>`).join(''); gs.value = GRID;
   gs.addEventListener('change', () => { GRID = +gs.value; try { localStorage.setItem('panelbuilder_grid', GRID); } catch {} renderBoard(); toast('Skok siatki: ' + GRID + ' px'); });
 }
@@ -138,7 +164,6 @@ $('#zoom-fit').addEventListener('click', fitZoom);
 $('#btn-preview').addEventListener('click', () => setLive(!ui.live));
 $('#btn-clear').addEventListener('click', () => { if (ui.live) return; if (!elements.length) return toast('Panel jest już pusty'); const n = elements.length; elements = []; commit(); setSel([]); refresh(); toast('Wyczyszczono panel: usunięto ' + n + ' el. (Ctrl+Z cofa)'); });
 $('#btn-new').addEventListener('click', () => { if (elements.length || tabs.length > 1) newTab(); else toast('Ta karta jest już pusta'); });
-$('#btn-load').addEventListener('click', () => $('#file-loader').click());
 $('#file-loader').addEventListener('change', e => {
   const f = e.target.files[0]; if (!f) return;
   const r = new FileReader();

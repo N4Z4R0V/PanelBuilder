@@ -2,14 +2,22 @@
 /* =====================================================================
    PASEK NARZĘDZI RYSOWANIA (styl Snagit) + lista kształtów
    ===================================================================== */
+/* grupy narzędzi: jeden przycisk; klik = ostatnio użyte narzędzie z grupy, mała strzałka = lista */
+const TOOL_GROUPS = [
+  { id:'dims', name:'Wymiary', tools:['dim', 'dimang', 'dimrad'], after:'rect' },
+  { id:'anns', name:'Adnotacje', tools:['highlight', 'callout', 'step', 'pen', 'blur'], after:'annText' }
+];
+const groupLast = {};
+const groupOf = id => TOOL_GROUPS.find(g => g.tools.includes(id));
+function groupBtn(g) {
+  const cur = groupLast[g.id] || g.tools[0], t = TOOLS[cur];
+  return `<button class="tool relative" data-grp="${g.id}" title="${t.name} (${t.key.toUpperCase()})">${ic(t.icon, 'w-5 h-5')}<span>${t.name}</span><i data-grpcaret="${g.id}" class="absolute right-0.5 top-0.5 px-0.5 text-[9px] not-italic opacity-70 hover:opacity-100">▾</i></button>`;
+}
 function buildToolbar() {
-  const items = [['select', 'cursor', 'Wybierz', 'V'], ...Object.entries(TOOLS).filter(([id]) => id !== 'ellipse').map(([id, t]) => [id, t.icon, t.name, t.key.toUpperCase()])];
+  const items = [['select', 'cursor', 'Wybierz', 'V'], ...Object.entries(TOOLS).filter(([id]) => id !== 'ellipse' && !groupOf(id)).map(([id, t]) => [id, t.icon, t.name, t.key.toUpperCase()])];
   $('#toolbar').innerHTML =
     `<button class="tool" data-act="insertimg" title="Wstaw zdjęcie lub zrzut ekranu (albo wklej Ctrl+V / przeciągnij plik na płótno)">${ic('camera', 'w-5 h-5')}<span>Zdjęcie</span></button><div class="sep mx-1.5 !h-9"></div>` +
-    items.map(([id, icon, name, key]) => `<button class="tool" data-act="tool:${id}" title="${name} (${key})">${ic(icon, 'w-5 h-5')}<span>${name}</span></button>`).join('') +
-    `<div class="sep mx-1.5 !h-9"></div>` +
-    [['fill', 'Wypełnij', 'F', 'Wypełnij – kliknij element, aby nadać mu aktualny kolor'], ['pick', 'Selektor', 'I', 'Selektor kolorów – pobierz kolor z dowolnego miejsca ekranu']]
-      .map(([id, name, key, tip]) => `<button class="tool" data-act="tool:${id}" title="${tip} (${key})">${ic(id, 'w-5 h-5')}<span>${name}</span></button>`).join('') +
+    items.map(([id, icon, name, key]) => `<button class="tool${id === 'shapes' ? ' relative' : ''}" data-act="tool:${id}" title="${name} (${key})">${ic(icon, 'w-5 h-5')}<span>${name}</span>${id === 'shapes' ? '<i class="absolute right-0.5 top-0.5 px-0.5 text-[9px] not-italic opacity-70">▾</i>' : ''}</button>` + TOOL_GROUPS.filter(g => g.after === id).map(groupBtn).join('')).join('') +
     `<div class="sep mx-1.5 !h-9"></div>` +
     [['rsel', 'Zaznacz', 'M', 'Zaznaczenie prostokątne – zaznacz obszar, aby skopiować lub wyciąć fragment zdjęcia'], ['lasso', 'Lasso', 'S', 'Lasso – zaznacz dowolny kształt, aby skopiować lub wyciąć fragment zdjęcia']]
       .map(([id, name, key, tip]) => `<button class="tool" data-act="tool:${id}" title="${tip} (${key})">${ic(id, 'w-5 h-5')}<span>${name}</span></button>`).join('') +
@@ -24,6 +32,13 @@ function buildToolbar() {
 function syncToolbar() {
   if (!$('#tb-color')) return;
   $$('#toolbar [data-act^="tool:"]').forEach(b => b.classList.toggle('on', b.dataset.act === 'tool:' + ui.tool));
+  TOOL_GROUPS.forEach(g => {
+    if (g.tools.includes(ui.tool)) groupLast[g.id] = ui.tool;
+    const b = $(`#toolbar [data-grp="${g.id}"]`); if (!b) return;
+    b.classList.toggle('on', g.tools.includes(ui.tool));
+    const cur = groupLast[g.id] || g.tools[0], t = TOOLS[cur];
+    if (b.dataset.cur !== cur) { b.dataset.cur = cur; b.outerHTML = groupBtn(g); const nb = $(`#toolbar [data-grp="${g.id}"]`); nb.dataset.cur = cur; nb.classList.toggle('on', g.tools.includes(ui.tool)); }
+  });
   $('#tb-pin').classList.toggle('btn-on', ui.sticky);
   const s = selected(), a = s.length && s.every(x => ANN.includes(x.type) && x.type !== 'blur') ? s[0] : null;
   $('#tb-color').value = toHex(a ? mainColor(a) : ui.draw.color);
@@ -46,7 +61,23 @@ function toggleShapePop(btn) {
   const r = btn.getBoundingClientRect(); shapePop.classList.remove('hidden');
   shapePop.style.left = Math.max(4, Math.min(r.left, innerWidth - shapePop.offsetWidth - 4)) + 'px'; shapePop.style.top = r.bottom + 6 + 'px';
 }
+/* lista narzędzi grupy */
+const grpPop = document.createElement('div');
+grpPop.id = 'grp-pop'; grpPop.className = 'fixed z-[150] hidden w-44 rounded-lg border border-ink-600 bg-ink-900 p-1 shadow-2xl';
+document.body.appendChild(grpPop);
+function toggleGrpPop(btn, g) {
+  if (!grpPop.classList.contains('hidden') && grpPop.dataset.g === g.id) { grpPop.classList.add('hidden'); return; }
+  grpPop.dataset.g = g.id;
+  grpPop.innerHTML = g.tools.map(id => { const t = TOOLS[id]; return `<button class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-xs text-ink-100 hover:bg-ink-800" data-gtool="${id}">${ic(t.icon, 'w-4 h-4')}<span class="flex-1">${t.name}</span><span class="text-[10px] text-ink-500">${t.key.toUpperCase()}</span></button>`; }).join('');
+  const r = btn.getBoundingClientRect(); grpPop.classList.remove('hidden');
+  grpPop.style.left = Math.max(4, Math.min(r.left, innerWidth - 180)) + 'px'; grpPop.style.top = r.bottom + 6 + 'px';
+}
 document.addEventListener('click', e => {
+  const gb = e.target.closest('[data-grp]');
+  if (gb) { const g = TOOL_GROUPS.find(x => x.id === gb.dataset.grp); toggleGrpPop(gb, g); return; }
+  const gt = e.target.closest('[data-gtool]');
+  if (gt) { grpPop.classList.add('hidden'); setTool(gt.dataset.gtool); return; }
+  if (!e.target.closest('#grp-pop')) grpPop.classList.add('hidden');
   const s = e.target.closest('[data-shape]');
   if (s) { ui.shapeKind = s.dataset.shape; shapePop.classList.add('hidden'); setTool('shapes'); toast('Kształt: ' + SHAPE_NAME[ui.shapeKind]); return; }
   if (!e.target.closest('#shape-pop, [data-act="tool:shapes"]')) shapePop.classList.add('hidden');

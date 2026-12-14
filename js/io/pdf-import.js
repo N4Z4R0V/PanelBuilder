@@ -45,4 +45,3 @@ async function importPdfFile(file) {
   } finally { if (doc) doc.destroy(); }
 }
 $('#pdf-loader').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; importPdfFile(f); });
-$('#btn-pdf').addEventListener('click', () => { if (!ui.live) $('#pdf-loader').click(); });
