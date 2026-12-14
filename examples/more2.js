@@ -208,5 +208,6 @@
   out.push({ id:'shop-cart', cat:'Sklep', name:T('Sklep – koszyk', 'Shop – cart'), desc:T('Trzy pozycje z ilością, sposób dostawy (darmowa od 300 zł) i suma do zapłaty liczona na żywo.', 'Three lines with quantities, a delivery method (free over PLN 300) and a live total.'), panel:P(T('Sklep – koszyk', 'Shop – cart'), 800, 500, '#f8fafc', 'Koszyk sklepu z wyceną i dostawą.'), elements:cart });
 
   PB.examples = (PB.examples || []).concat(out);
+  Object.assign(dict, { 'Umiejętności': 'Skills', 'Języki': 'Languages', 'Kurier': 'Courier', 'Paczkomat': 'Parcel locker', 'Odbiór osobisty': 'Pickup', 'Styczeń: 120\nLuty: {input_1} * 2': 'January: 120\nFebruary: {input_1} * 2' });
   if (PB.i18n && PB.i18n.register) PB.i18n.register('en', 'English', { dict });
 })();

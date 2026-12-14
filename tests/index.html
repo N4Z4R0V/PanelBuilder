@@ -22,6 +22,23 @@ document.getElementById('app').addEventListener('load', async () => {
     const ids = ev('PB.examples.map(e => e.id)'); let bad = [];
     for (const id of ids) { try { ev(`useTemplate(PB.examples.find(e => e.id === ${JSON.stringify(id)})); (exportHtml().length > 500) || (() => { throw 1 })()`); } catch (e) { bad.push(id); } }
     t('wszystkie szablony (' + ids.length + ') ładują się i eksportują', !bad.length, bad);
+    // tłumaczenia: przejdź przez wszystkie okna, menu, panele właściwości każdego elementu i każdy szablon w trybie EN
+    // (polskie napisy z diakrytykami lub typowymi polskimi słowami, które nie mają angielskiego odpowiednika, zdradzają brak tłumaczenia)
+    const tr = ev(`(() => {
+      const errs = [];
+      try { openWelcome(); closeWelcome(); openShortcuts(); closeShortcuts(); pbShowUpdateBar(); document.getElementById('update-bar').remove(); } catch (e) { errs.push('okna: ' + e); }
+      for (const b of ['#btn-lang', '#btn-save', '#btn-example']) { try { document.querySelector(b).click(); } catch (e) { errs.push(b + ': ' + e); } }
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      for (const type of Object.keys(PB.widgets)) { try { elements.length = 0; const e = mk(type, {}); elements.push(e); setSel([e.id]); renderInspector(); if (type === 'button') { e.action = 'post'; renderInspector(); e.action = 'mailto'; renderInspector(); } } catch (e) { errs.push(type + ': ' + e); } }
+      for (const ex of PB.examples) { try { useTemplate(ex); setSel([elements[0].id]); } catch (e) { errs.push(ex.id + ': ' + e); } }
+      elements.length = 0; refresh();
+      return errs;
+    })()`);
+    await wait(700);
+    const PL_WORDS = /(^|[\s(„“])(się|dla|lub|nie|jest|przez|oraz|tego|tylko|przy|bez|wszystkie|elementy|kliknij|zaznacz|wybierz|zmień|dodaj|usuń)([\s.,:;)”?!]|$)/i;
+    const trMiss = ev('PB.i18n.missing()').filter(s => (/[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ]/.test(s) || PL_WORDS.test(s)) && !/Poznań|Polska|Warszawa|Przykładowa|\d zł$|Sp\. z o\.o\.|Zieliński|Wójcik/.test(s) && !/^[\d\s.,x×%-]*(px)?$/.test(s) && !/^(PanelBuilder|EN|PL|Lasso|HTML|Link|Checkbox|Radio|Alert|Badge|KPI|Panel|Letter|Mobile|Tablet|Desktop|Full HD)$/.test(s));
+    t('tłumaczenia: okna, menu, panele elementów i szablony przeszły bez błędów', !tr.length, tr);
+    t('tłumaczenia: w trybie EN nie zostało polskich napisów (wszystkie okna, elementy, szablony)', !trMiss.length, trMiss.slice(0, 15));
     // formuły
     ev('useTemplate(PB.examples.find(e => e.id === "contact"))');
     t('format liczb zależy od języka panelu', ev('panelLoc()') === 'en-US' && ev('PBFX.num("1,234.5")') === 1234.5);
