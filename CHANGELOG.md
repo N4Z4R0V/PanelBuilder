@@ -3,6 +3,7 @@
 ## Niewydane
 
 ### Dodano
+- Szablony szersze niż 400 px mają domyślnie tryb mobilny „Skalowanie do szerokości ekranu”, więc po eksporcie nie wymagają przewijania w bok na telefonie (test to pilnuje).
 - Test tłumaczeń przechodzi przez okna, menu, panele właściwości każdego elementu i wszystkie szablony w trybie EN i zgłasza polskie napisy bez tłumaczenia. Od razu wyłapał cztery braki (Umiejętności, Języki, opcje dostawy, podpowiedź wykresu) – dopisane.
 - Testy automatyczne: pięć sprawdzeń usuwania (dodanie, Delete, usunięcie z danych, „Wyczyść”, cofnięcie) pilnuje, by plansza zawsze odpowiadała liście elementów.
 - **Aktualizacje PWA bez ręcznego odświeżania:** service worker pobiera najpierw najnowsze pliki z sieci (pamięć podręczna tylko offline), cache jest wersjonowany (`VERSION` w `sw.js` – podbij przy wydaniu), a otwarta karta sprawdza aktualizacje po powrocie i co godzinę i pokazuje pasek „Dostępna nowa wersja” z przyciskiem Odśwież.
