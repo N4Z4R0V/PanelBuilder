@@ -11,7 +11,7 @@ const groupLast = {};
 const groupOf = id => TOOL_GROUPS.find(g => g.tools.includes(id));
 function groupBtn(g) {
   const cur = groupLast[g.id] || g.tools[0], t = TOOLS[cur];
-  return `<button class="tool relative" data-grp="${g.id}" title="${t.name} (${t.key.toUpperCase()})">${ic(t.icon, 'w-5 h-5')}<span>${t.name}</span><i data-grpcaret="${g.id}" class="absolute right-0.5 top-0.5 px-0.5 text-[9px] not-italic opacity-70 hover:opacity-100">▾</i></button>`;
+  return `<button class="tool relative" data-grp="${g.id}" title="${g.name}">${ic(t.icon, 'w-5 h-5')}<span>${g.name}</span><i data-grpcaret="${g.id}" class="absolute right-0.5 top-0.5 px-0.5 text-[9px] not-italic opacity-70 hover:opacity-100">▾</i></button>`;
 }
 function buildToolbar() {
   const items = [['select', 'cursor', 'Wybierz', 'V'], ...Object.entries(TOOLS).filter(([id]) => id !== 'ellipse' && !groupOf(id)).map(([id, t]) => [id, t.icon, t.name, t.key.toUpperCase()])];
