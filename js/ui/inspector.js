@@ -128,8 +128,14 @@ const quickStyles = cur => `<div class="grid grid-cols-6 gap-1.5">${QS.map(c => 
 const HEADS = [['none','Brak'],['triangle','Trójkąt'],['open','Strzałka otwarta'],['dot','Kropka']];
 
 // animacja przepływu (strzałki, linie, kształty, kontenery) – działa w trybie Podgląd i w eksportowanym HTML
-const flowFields = e => F.select('Animacja przepływu', 'anim', e.anim || 'off', [['off','Wyłączona'],['slow','Wolna'],['normal','Normalna'],['fast','Szybka']]) +
-  (e.anim && e.anim !== 'off' ? F.color('Kolor impulsu / przepływu', 'flowColor', e.flowColor || '#22d3ee') : '');
+const flowFields = e => {
+  const on = e.anim && e.anim !== 'off', line = isLine(e), kind = e.flowKind || (line ? 'dot' : 'run');
+  return F.select('Animacja przepływu', 'anim', e.anim || 'off', [['off','Wyłączona'],['slow','Wolna'],['normal','Normalna'],['fast','Szybka']]) +
+    (on ? F.select('Tryb animacji', 'flowKind', kind, line ? [['dot','Kropka'],['dots','Kilka kropek'],['dash','Płynące kreski']] : [['run','Biegnący odcinek'],['multi','Kilka odcinków'],['pulse','Pulsowanie ramki']]) : '') +
+    (on && kind !== 'pulse' ? F.select('Kierunek animacji', 'flowDir', e.flowDir || 'fwd', [['fwd','Do przodu'],['rev','Wstecz'],['pp','Tam i z powrotem']]) : '') +
+    (on && !line && kind !== 'pulse' ? F.select('Długość odcinka', 'flowLen', e.flowLen || 'mid', [['short','Krótki'],['mid','Średni'],['long','Długi'],['half','Bardzo długi']]) : '') +
+    (on ? F.color('Kolor impulsu / przepływu', 'flowColor', e.flowColor || '#22d3ee') : '');
+};
 function colorToolInspector() {
   const fill = ui.tool === 'fill';
   return head(fill ? 'Wypełnij' : 'Selektor kolorów', fill ? 'F' : 'I') +

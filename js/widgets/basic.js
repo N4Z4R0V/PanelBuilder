@@ -279,7 +279,7 @@ PB.register('box', {
   render(el, c) { const { attrs, common, T, frame, lab, o } = c;
     {
       const fl = frameFlow(el, el.w, el.h, +el.borderWidth || 0, o);
-      return `<div${attrs} style="${common}${T}${frame}display:flex;align-items:${el.vMid ? 'center' : 'flex-start'};padding:8px;white-space:pre-wrap;">${lab}${fl ? `<svg width="${el.w}" height="${el.h}" viewBox="0 0 ${el.w} ${el.h}" style="position:absolute;left:0;top:0;overflow:visible;pointer-events:none" aria-hidden="true">${fl}</svg>` : ''}</div>`;
+      return `<div${attrs} style="${common}${T}${frame}display:flex;align-items:${el.vMid ? 'center' : 'flex-start'};padding:8px;white-space:pre-wrap;">${lab}${fl ? `<svg width="${el.w}" height="${el.h}" viewBox="0 0 ${el.w} ${el.h}" style="position:absolute;left:-${+el.borderWidth || 0}px;top:-${+el.borderWidth || 0}px;overflow:visible;pointer-events:none" aria-hidden="true">${fl}</svg>` : ''}</div>`;
     }
   },
   inspector: (e, F) => F.area('Tekst', 'label', e.label, { rows:2 }) + F.check('Przesuwaj elementy wewnątrz razem z kontenerem', 'carry', e.carry),
