@@ -10,6 +10,7 @@
 - Menu: „Wczytaj” z listą (Projekt, PDF jako podkład), „Zapisz → PDF” z podlistą („Dopasuj do A3”, „Wszystkie karty”).
 - Skok siatki 1 px; lista narzędzi z ich skrótami w oknie „Skróty klawiszowe”.
 - Podpowiedzi przy narzędziach Wymiar, Kąt i Promień.
+- Zapisz → „Projekt – wszystkie karty”: wszystkie otwarte karty w jednym pliku .json (Ctrl+S zapisuje wszystkie, gdy jest ich więcej niż jedna). Wczytaj → Projekt otwiera je wszystkie – zastępując obecne albo dodając do otwartych.
 - Narzędzie „Wymiar” (D): linia wymiarowa z liniami pomocniczymi, grotami i liczbą liczoną z długości odcinka; końce przyciągają się do krawędzi i środków elementów oraz do poziomu / pionu. Własny tekst, przedrostek (⌀, R), jednostka, tolerancja, miejsca po przecinku, strona linii pomocniczych.
 - Skala rysunku w ustawieniach panelu (1:1 … 1:100, 2:1 … 10:1): wymiary pokazują rzeczywiste milimetry (1:1 = papier w prawdziwym rozmiarze przy 96 DPI), po zmianie skali przeliczają się same.
 - Wymiary pod kątem: linia wymiarowa jest odsunięta od mierzonego odcinka (prostopadle, jak w CAD), a uchwyty leżą na mierzonych punktach; osobna sekcja „Wymiar” w panelu właściwości.

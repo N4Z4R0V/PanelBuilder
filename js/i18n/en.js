@@ -635,6 +635,7 @@ PB.i18n.register('en', 'English', {
     /* --- komunikaty --- */
     'Obraz jest za duży na autozapis – użyj Eksport → JSON, aby zapisać projekt': 'The image is too large for autosave – use Export → JSON to save the project',
     'Wczytano projekt JSON': 'JSON project loaded',
+    'projekt': 'project', 'Wszystkie otwarte karty w jednym pliku .json – do dalszej edycji': 'All open tabs in one .json file – for further editing', 'Tylko bieżąca karta jako plik .json': 'Only the current tab as a .json file', 'Ta karta': 'This tab',
     'Wczytano zapisany projekt HTML': 'Saved HTML project loaded',
     'To nie jest plik obrazu': 'This is not an image file',
     'Nie udało się wczytać obrazu': 'Could not load the image',
@@ -839,6 +840,10 @@ PB.i18n.register('en', 'English', {
     ['^Wstaw komponent: (.+)$', 'Insert component: {1}'],
     ['^Wszystkie karty \\((\\d+) str\\.\\)$', 'All tabs ({1} pg.)'],
     ['^Wszystkie karty – (A\\d) \\((\\d+) str\\.\\)$', 'All tabs – {1} ({2} pg.)'],
+    ['^Plik zawiera (\\d+) kart\\. OK – zastąp obecne karty, Anuluj – dodaj je do otwartych\\.$', 'The file contains {1} tabs. OK – replace the current tabs, Cancel – add them to the open ones.'],
+    ['^Zapisano projekt: (\\d+) kart\\.$', 'Project saved: {1} tabs'],
+    ['^Wczytano projekt: (\\d+) kart\\.$', 'Project loaded: {1} tabs'],
+    ['^Wszystkie karty \\((\\d+) kart\\.\\)$', 'All tabs ({1})'],
     ['^Zaimportowano szablony: (\\d+)$', 'Imported templates: {1}'],
     ['^Zastosowano motyw: (.+?) \\(przemalowano (\\d+) kolorów\\)$', 'Theme applied: {t1} ({2} colors repainted)'],
     ['^Przemalowuje cały panel na paletę „(.+)” \\(Ctrl\\+Z cofa\\)$', 'Repaints the whole panel with the “{t1}” palette (Ctrl+Z undoes)'],

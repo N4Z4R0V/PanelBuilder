@@ -13,15 +13,15 @@ function setLive(on) {
 const saveMenu = document.createElement('div');
 saveMenu.id = 'save-menu'; saveMenu.className = 'fixed z-[150] hidden w-56 rounded-lg border border-ink-600 bg-ink-900 p-1 shadow-2xl';
 document.body.appendChild(saveMenu);
-let saveMenuPng = false, saveMenuHtml = false, saveMenuPdf = false;
-function closeSaveMenu() { saveMenu.classList.add('hidden'); saveMenuPng = false; saveMenuHtml = false; saveMenuPdf = false; }
+let saveMenuPng = false, saveMenuHtml = false, saveMenuPdf = false, saveMenuJson = false;
+function closeSaveMenu() { saveMenu.classList.add('hidden'); saveMenuPng = false; saveMenuHtml = false; saveMenuPdf = false; saveMenuJson = false; }
 function renderSaveMenu() {
   const it = (act, label, hint, extra = '') => `<button class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-xs text-ink-100 hover:bg-ink-800 ${extra}" data-act="${act}">${ic('download', 'w-4 h-4')}<span class="flex-1">${label}</span><span class="text-[10px] text-ink-500">${hint}</span></button>`;
   const cur = localStorage.getItem('panelbuilder_pngscale') || '2';
   const sub = Object.entries(PNG_SCALES).map(([k, n]) => `<button class="flex w-full items-center gap-2 rounded-md py-1.5 pl-9 pr-2.5 text-left text-xs hover:bg-ink-800 ${k === cur ? 'text-ink-50' : 'text-ink-300'}" data-act="png:${k}"><span class="w-3">${k === cur ? '✓' : ''}</span>${n}</button>`).join('');
   const subItem = (act, label, tip) => `<button class="flex w-full items-center gap-2 rounded-md py-1.5 pl-9 pr-2.5 text-left text-xs text-ink-300 hover:bg-ink-800" data-act="${act}" title="${tip}">${label}</button>`;
   const htmlSub = subItem('dlhtml', 'Cała strona (plik .html)', 'Samodzielny plik HTML do otwarcia lub wgrania na serwer') + subItem('fragcopy', 'Fragment – do schowka', 'Blok do wklejenia w istniejącą stronę (style i skrypty ograniczone do panelu)') + subItem('fragdl', 'Fragment – plik', 'Blok do wklejenia w istniejącą stronę, zapisany jako plik') + subItem('ifrcopy', 'Iframe – do schowka', 'Panel w ramce iframe – w pełni odizolowany od stylów strony') + subItem('ifrdl', 'Iframe – plik', 'Panel w ramce iframe, zapisany jako plik');
-  saveMenu.innerHTML = `<button class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-xs text-ink-100 hover:bg-ink-800" data-savehtml>${ic('download', 'w-4 h-4')}<span class="flex-1">HTML</span><span class="text-[10px] text-ink-500">.html</span>${ic('chevron', 'w-3.5 h-3.5')}</button>` + (saveMenuHtml ? htmlSub : '') + it('dljson', 'JSON', 'projekt .json') +
+  saveMenu.innerHTML = `<button class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-xs text-ink-100 hover:bg-ink-800" data-savehtml>${ic('download', 'w-4 h-4')}<span class="flex-1">HTML</span><span class="text-[10px] text-ink-500">.html</span>${ic('chevron', 'w-3.5 h-3.5')}</button>` + (saveMenuHtml ? htmlSub : '') + `<button class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-xs text-ink-100 hover:bg-ink-800" data-savejson>${ic('download', 'w-4 h-4')}<span class="flex-1">JSON</span><span class="text-[10px] text-ink-500">projekt</span>${ic('chevron', 'w-3.5 h-3.5')}</button>` + (saveMenuJson ? subItem('dljsonall', `Wszystkie karty (${tabs.length} kart.)`, 'Wszystkie otwarte karty w jednym pliku .json – do dalszej edycji') + subItem('dljson', 'Ta karta', 'Tylko bieżąca karta jako plik .json') : '') +
     `<button class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-xs text-ink-100 hover:bg-ink-800" data-savepng>${ic('download', 'w-4 h-4')}<span class="flex-1">PNG</span><span class="text-[10px] text-ink-500">${cur}x</span>${ic('chevron', 'w-3.5 h-3.5')}</button>` +
     (saveMenuPng ? sub : '') + it('svg', 'SVG', 'wektor') +
     `<button class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-xs text-ink-100 hover:bg-ink-800" data-savepdf>${ic('download', 'w-4 h-4')}<span class="flex-1">PDF</span><span class="text-[10px] text-ink-500">druk</span>${ic('chevron', 'w-3.5 h-3.5')}</button>` +
@@ -36,6 +36,7 @@ $('#btn-save').addEventListener('click', e => {
 });
 saveMenu.addEventListener('click', e => {
   if (e.target.closest('[data-savehtml]')) { e.stopPropagation(); saveMenuHtml = !saveMenuHtml; renderSaveMenu(); return; }
+  if (e.target.closest('[data-savejson]')) { e.stopPropagation(); saveMenuJson = !saveMenuJson; renderSaveMenu(); return; }
   if (e.target.closest('[data-savepdf]')) { e.stopPropagation(); saveMenuPdf = !saveMenuPdf; renderSaveMenu(); return; }
   if (e.target.closest('[data-savepng]')) { e.stopPropagation(); saveMenuPng = !saveMenuPng; renderSaveMenu(); return; }
   if (e.target.closest('[data-act]')) closeSaveMenu();

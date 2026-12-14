@@ -32,7 +32,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && $('#sc-modal')) { closeShortcuts(); e.stopPropagation(); return; }
   if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) || document.activeElement.isContentEditable) return;
   const ctrl = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
-  if (ctrl && k === 's') { e.preventDefault(); saveBlob(new Blob([projectJson()], { type:'application/json' }), fileBase() + '.json').then(ok => ok && toast('Zapisano plik JSON')); return; }
+  if (ctrl && k === 's') { e.preventDefault(); if (tabs.length > 1) saveAllJson(); else saveBlob(new Blob([projectJson()], { type:'application/json' }), fileBase() + '.json').then(ok => ok && toast('Zapisano plik JSON')); return; }
   if (ctrl && e.key === 'Enter') { e.preventDefault(); setLive(!ui.live); return; }
   if (ctrl && k === '0') { e.preventDefault(); fitZoom(); return; }
   if (!ctrl && !e.altKey && (e.key === '?' || e.key === 'F1')) { e.preventDefault(); openShortcuts(); }

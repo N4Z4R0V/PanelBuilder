@@ -52,6 +52,7 @@ document.addEventListener('click', e => {
     case 'pin': ui.sticky = !ui.sticky; syncToolbar(); return;
     case 'png': if (p) localStorage.setItem('panelbuilder_pngscale', p); closeSaveMenu(); exportPng(); return;
     case 'svg': exportSvg(); return;
+    case 'dljsonall': saveAllJson(); return;
     case 'dljson': saveBlob(new Blob([projectJson()], { type:'application/json' }), fileBase() + '.json').then(ok => ok && toast('Zapisano plik JSON')); return;
     case 'dlhtml': saveBlob(new Blob([exportHtml()], { type:'text/html' }), fileBase() + '.html').then(ok => ok && toast('Zapisano plik HTML')); return;
     case 'fragcopy': copyText(exportFragment()).then(ok => toast(ok ? 'Skopiowano fragment HTML – wklej go w kod swojej strony' : 'Nie udało się skopiować – użyj „Fragment HTML” (plik)')); return;

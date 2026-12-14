@@ -22,6 +22,7 @@ Wizualny kreator paneli HTML działający w całości w przeglądarce. Układasz
 - **Warstwy** – kolejność warstw i elementów zmieniasz strzałkami.
 - **Układ** – wyrównanie, równe odstępy, grupowanie, ta sama szerokość / wysokość i powielanie w siatce.
 - **Linijki i prowadnice**, siatka, przyciąganie.
+- **Projekt ze wszystkimi kartami** – „Zapisz → JSON → Wszystkie karty” zapisuje wszystkie zakładki w jednym pliku .json do dalszej edycji.
 - **Zakładki** i wiele paneli w jednym projekcie, galeria szablonów i presety.
 - **Wymiary panelu** od 1 do 3840 px (4K).
 - **Motyw** jasny i ciemny.

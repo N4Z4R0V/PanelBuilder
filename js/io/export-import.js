@@ -232,10 +232,38 @@ function rgbToHex(c) {
   const m = c.match(/[\d.]+/g); if (!m || m.length < 3) return '#ffffff';
   return '#' + [0, 1, 2].map(i => Math.round(+m[i]).toString(16).padStart(2, '0')).join('');
 }
+/* Projekt ze wszystkimi kartami w jednym pliku .json (do dalszej edycji): {v:3, active, tabs:[{id,panel,elements,nextId}], images} */
+function projectAllJson() {
+  stashTab();
+  return JSON.stringify({ v:3, active:activeTab, tabs:tabs.map(t => ({ id:t.id, panel:t.panel, elements:t.elements, nextId:t.nextId })), images:usedImgs(tabs.flatMap(t => t.elements)) }, null, 2);
+}
+function saveAllJson() {
+  const n = tabs.length;
+  saveBlob(new Blob([projectAllJson()], { type:'application/json' }), fileBase() + '-karty.json').then(ok => ok && toast(`Zapisano projekt: ${n} kart.`));
+}
+/* wczytanie projektu z wieloma kartami: zastępuje obecne karty albo dodaje je do otwartych */
+function loadTabsProject(d) {
+  const list = d.tabs.filter(td => td && td.panel && Array.isArray(td.elements));
+  if (!list.length) throw new Error('To nie jest projekt PanelBuilder');
+  const hasWork = tabs.some(t => (t.id === activeTab ? elements : t.elements).length);
+  const replace = !hasWork || confirm(`Plik zawiera ${list.length} kart. OK – zastąp obecne karty, Anuluj – dodaj je do otwartych.`);
+  stashTab();
+  if (replace) tabs.length = 0;
+  Object.entries(d.images || {}).forEach(([k, v]) => { if (!imgs[k]) regImg(k, v); });
+  const added = [];
+  list.forEach(td => {
+    loadProject(td); const t = newTabRec();
+    if (td.id && !tabs.some(x => x.id === String(td.id))) t.id = String(td.id);
+    Object.assign(t, { panel, elements, nextId }); tabs.push(t); added.push(t);
+  });
+  activate(added.find(t => t.id === d.active) || added[0]);
+  toast(`Wczytano projekt: ${list.length} kart.`);
+}
 function importText(raw) {
   const text = raw.trim(); if (!text) throw new Error('Pusta zawartość');
   if (text.startsWith('{')) {
-    const d = JSON.parse(text); if (!d.panel || !Array.isArray(d.elements)) throw new Error('To nie jest projekt PanelBuilder');
+    const d = JSON.parse(text); if (Array.isArray(d.tabs) && !d.panel) return loadTabsProject(d);
+    if (!d.panel || !Array.isArray(d.elements)) throw new Error('To nie jest projekt PanelBuilder');
     loadProject(d); commit(); refresh(); return toast('Wczytano projekt JSON');
   }
   const doc = new DOMParser().parseFromString(raw, 'text/html');

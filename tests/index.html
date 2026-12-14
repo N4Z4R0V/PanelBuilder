@@ -97,6 +97,16 @@ document.getElementById('app').addEventListener('load', async () => {
       const e = elements[0]; return { n: elements.length, type: e && e.type, locked: e && e.locked, w: panel.width, h: panel.height, tabs: tabs.length };
     })()`);
     t('import PDF: strona staje się zablokowanym podkładem o rozmiarze papieru (A4 ≈ 794 × 1123)', pdfRes.n === 1 && pdfRes.type === 'image' && pdfRes.locked === true && Math.abs(pdfRes.w - 794) <= 1 && pdfRes.h === 1123, pdfRes);
+    // projekt ze wszystkimi kartami: zapis do jednego pliku i ponowne wczytanie (zastąpienie / dodanie)
+    const allRes = ev(`(() => {
+      const oc = window.confirm, mk = (title, w, h, n) => { const t = newTabRec(); t.panel.title = title; t.panel.width = w; t.panel.height = h; t.elements = Array.from({ length:n }, (_, i) => Object.assign({}, BASE, { id:'el_' + (i + 1), type:'box', aiId:'box_' + (i + 1), x:10 + i * 20, y:10, w:50, h:30 })); t.nextId = n + 1; return t; };
+      tabs.length = 0; const A = mk('A', 1123, 794, 2), B = mk('B', 794, 1123, 3); tabs.push(A, B); activeTab = B.id; applyTab(B);
+      const json = projectAllJson(); tabs.length = 0; window.confirm = () => true; importText(json);
+      const rep = tabs.map(t => t.panel.title + ':' + (t.id === activeTab ? elements.length : t.elements.length)).join(','), act = panel.title;
+      window.confirm = () => false; importText(json); const n = tabs.length, uniq = new Set(tabs.map(t => t.id)).size === n; window.confirm = oc;
+      return { rep, act, n, uniq };
+    })()`);
+    t('projekt ze wszystkimi kartami: zapis i wczytanie (zastąp / dodaj)', allRes.rep === 'A:2,B:3' && allRes.act === 'B' && allRes.n === 4 && allRes.uniq, allRes);
     // formuły
     ev('useTemplate(PB.examples.find(e => e.id === "contact"))');
     t('format liczb zależy od języka panelu', ev('panelLoc()') === 'en-US' && ev('PBFX.num("1,234.5")') === 1234.5);
