@@ -145,6 +145,7 @@ function renderTabs() {
       `${ic('file', 'w-3.5 h-3.5')}<span class="truncate">${esc(title || 'Bez nazwy')}</span>` +
       `<button class="ib !h-5 !w-5 ${on ? '' : 'opacity-0 group-hover:opacity-100'}" data-tabclose="${t.id}" title="Zamknij kartę">${ic('x', 'w-3 h-3')}</button></div>`;
   }).join('') + `<button class="ib mb-0.5 ml-1 shrink-0" data-tabnew title="Nowa karta (pusty panel)">${ic('plus', 'w-4 h-4')}</button>`;
+  const cur = bar.querySelector('[data-tab="' + activeTab + '"]'); if (cur) { const r = cur.getBoundingClientRect(), b = bar.getBoundingClientRect(); if (r.left < b.left + 4) bar.scrollLeft -= b.left + 4 - r.left; else if (r.right > b.right - 36) bar.scrollLeft += r.right - b.right + 36; }   // aktywna karta zawsze widoczna
 }
 $('#tabbar').addEventListener('click', e => {
   const c = e.target.closest('[data-tabclose]'); if (c) { closeTab(c.dataset.tabclose); return; }
@@ -175,3 +176,5 @@ function toast(msg) {
   toastT = setTimeout(() => t.classList.add('opacity-0', 'translate-y-2'), 2000);
 }
 
+/* wiele kart: kółko myszy przewija pasek kart w poziomie (pasek przewijania jest ukryty, żeby nie podnosił kart) */
+$('#tabbar').addEventListener('wheel', e => { const bar = e.currentTarget; if (bar.scrollWidth > bar.clientWidth && Math.abs(e.deltaY) > Math.abs(e.deltaX)) { e.preventDefault(); bar.scrollLeft += e.deltaY; } }, { passive: false });

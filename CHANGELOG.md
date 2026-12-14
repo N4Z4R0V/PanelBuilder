@@ -2,6 +2,14 @@
 
 ## Niewydane
 
+## 1.3.2 – 2026-12-14
+
+### Dodano
+- Przycisk „Zresetuj program” w oknie powitalnym: po potwierdzeniu usuwa dane i ustawienia z przeglądarki (karty, własne szablony i komponenty) oraz pamięć podręczną aplikacji (service worker, cache) i ładuje program od nowa.
+
+### Poprawiono
+- Pasek kart przy wielu kartach: ukryty pasek przewijania nie podnosi już kart, kółko myszy przewija pasek w poziomie, a aktywna karta zawsze jest widoczna.
+
 ## 1.3.1 – 2026-12-14
 
 ### Dodano
