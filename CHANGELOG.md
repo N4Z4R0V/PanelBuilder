@@ -3,6 +3,7 @@
 ## Niewydane
 
 ### Dodano
+- Testy automatyczne: pięć sprawdzeń usuwania (dodanie, Delete, usunięcie z danych, „Wyczyść”, cofnięcie) pilnuje, by plansza zawsze odpowiadała liście elementów.
 - **Aktualizacje PWA bez ręcznego odświeżania:** service worker pobiera najpierw najnowsze pliki z sieci (pamięć podręczna tylko offline), cache jest wersjonowany (`VERSION` w `sw.js` – podbij przy wydaniu), a otwarta karta sprawdza aktualizacje po powrocie i co godzinę i pokazuje pasek „Dostępna nowa wersja” z przyciskiem Odśwież.
 - **Przewodnik pierwszego uruchomienia** (5 kroków, pokazywany raz; później przycisk „?” u góry) oraz rozwijana pomoc „Jak to uruchomić – krok po kroku” przy przycisku wysyłającym formularz.
 - Szybsze zaznaczanie: odświeża tylko zmienione elementy i podświetlenie na liście warstw zamiast całej planszy (przy 1000 elementów ok. 13 ms zamiast ok. 98 ms).

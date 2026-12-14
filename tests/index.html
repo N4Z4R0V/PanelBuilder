@@ -43,6 +43,18 @@ document.getElementById('app').addEventListener('load', async () => {
     t('komponent: zapis i wstawienie', ev('elements.length') === n0 + 2, ev('elements.length') - n0); ev('localStorage.removeItem("panelbuilder_components")');
     // motyw
     ev('applyPanelTheme("dark")'); t('motyw ciemny zmienia tło panelu', ev('panel.bgColor') === '#0f172a');
+    // usuwanie: plansza musi zawsze odpowiadać liście elementów (błąd „kontener, którego nie da się usunąć”)
+    const sync = () => ev('elements.length') === ev('board.querySelectorAll(":scope > .el").length');
+    ev('elements.length = 0; refresh(); addEl("box", 100, 100); addEl("text", 40, 40);');
+    t('usuwanie: po dodaniu plansza zgadza się z listą', sync() && ev('elements.length') === 2, ev('elements.length') + '/' + ev('board.querySelectorAll(":scope > .el").length'));
+    ev('setSel([elements[0].id])'); ev('document.dispatchEvent(new KeyboardEvent("keydown", { key: "Delete", bubbles: true }))'); await wait(100);
+    t('usuwanie klawiszem Delete: element znika z planszy', sync() && ev('elements.length') === 1, ev('elements.length') + '/' + ev('board.querySelectorAll(":scope > .el").length'));
+    ev('setSel([elements[0].id]); elements = elements.filter(e => e.id !== elements[0].id); setSel([])');
+    t('usunięcie elementu z danych + zmiana zaznaczenia: bez „ducha”', sync() && ev('elements.length') === 0, ev('board.querySelectorAll(":scope > .el").length'));
+    ev('addEl("box", 10, 10); addEl("text", 40, 40); document.querySelector("#btn-clear").click()'); await wait(100);
+    t('„Wyczyść” usuwa wszystko z planszy', sync() && ev('elements.length') === 0);
+    ev('undo()'); await wait(100); ev('setSel([elements[0].id])');
+    t('cofnięcie „Wyczyść” przywraca elementy na planszy', sync() && ev('elements.length') === 2, ev('elements.length') + '/' + ev('board.querySelectorAll(":scope > .el").length'));
     // import szablonów
     t('import szablonów: paczka 2 szt., śmieć 0', ev('tplImportJson(JSON.stringify({templates:[{name:"A",panel:{width:9,height:9},elements:[]},{name:"B",panel:{width:9,height:9},elements:[]}]}),"x.json")') === 2 && ev('tplImportJson("{}","y.json")') === 0);
     ev('localStorage.removeItem("panelbuilder_templates")');
