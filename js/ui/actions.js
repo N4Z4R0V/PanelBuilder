@@ -9,7 +9,7 @@ document.addEventListener('click', e => {
   const wr = PB.dispatchAction(els, k, p, v);   // akcje widgetĂłw (tbl:*, tc:*, calnav:*, iconset:* â€¦)
   if (wr !== null) { if (wr) { commit(); refresh(); } return; }  switch (k) {
     case 'ltab': ui.ltab = p; renderLeftTabs(); return;
-    case 'tool': setTool(p); if (p === 'shapes') toggleShapePop(a); return;
+    case 'tool': setTool(p); if (p === 'shapes') toggleShapePop(a); else { shapePop.classList.add('hidden'); grpPop.classList.add('hidden'); } return;
     case 'rich': richCmd(p); return;
     case 'variant': els.forEach(x => { if (x.type === 'text' || x.type === 'heading') applyVariant(x, p); }); break;
     case 'case': {

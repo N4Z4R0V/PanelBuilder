@@ -54,12 +54,18 @@ function setTool(id) {
 }
 /* lista kształtów (rozwijana pod przyciskiem „Kształty”) */
 const shapePop = document.createElement('div');
-shapePop.id = 'shape-pop'; shapePop.className = 'fixed z-[150] hidden rounded-lg border border-ink-600 bg-ink-900 p-2 shadow-2xl';
-shapePop.innerHTML = `<div class="grid grid-cols-7 gap-1">${SHAPE_LIST.map(([id, n]) => `<button class="ib !h-9 !w-9" data-shape="${id}" title="${n}"><svg viewBox="-6 -6 112 112" class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="7" stroke-linejoin="round">${shapePreview(id)}</svg></button>`).join('')}</div>`;
+shapePop.id = 'shape-pop';
+shapePop.className = 'fixed z-[150] hidden max-h-[72vh] w-56 overflow-y-auto rounded-lg border border-ink-600 bg-ink-900 p-1 shadow-2xl';
+{
+  const row = 'flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-xs text-ink-100 hover:bg-ink-800';
+  const lt = (id, hint) => { const t = TOOLS[id]; return `<button class="${row}" data-shtool="${id}" title="${hint}">${ic(t.icon, 'w-4 h-4')}<span class="flex-1">${t.name}</span><span class="text-[10px] text-ink-500">${t.key.toUpperCase()}</span></button>`; };
+  shapePop.innerHTML = lt('arrow', 'Strzałka – przeciągnij od początku do końca') + lt('line', 'Linia prosta – przeciągnij od początku do końca') + '<div class="my-1 border-t border-ink-700"></div>' +
+    SHAPE_LIST.map(([id, n]) => `<button class="${row}" data-shape="${id}"><svg viewBox="-6 -6 112 112" class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="7" stroke-linejoin="round">${shapePreview(id)}</svg><span class="flex-1">${n}</span></button>`).join('');
+}
 document.body.appendChild(shapePop);
 function toggleShapePop(btn) {
   if (!shapePop.classList.contains('hidden')) { shapePop.classList.add('hidden'); return; }
-  const r = btn.getBoundingClientRect(); shapePop.classList.remove('hidden');
+  grpPop.classList.add('hidden'); const r = btn.getBoundingClientRect(); shapePop.classList.remove('hidden');
   shapePop.style.left = Math.max(4, Math.min(r.left, innerWidth - shapePop.offsetWidth - 4)) + 'px'; shapePop.style.top = r.bottom + 6 + 'px';
 }
 /* lista narzędzi grupy */
@@ -70,16 +76,27 @@ function toggleGrpPop(btn, g) {
   if (!grpPop.classList.contains('hidden') && grpPop.dataset.g === g.id) { grpPop.classList.add('hidden'); return; }
   grpPop.dataset.g = g.id;
   grpPop.innerHTML = g.tools.map(id => { const t = TOOLS[id]; return `<button class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-xs text-ink-100 hover:bg-ink-800" data-gtool="${id}"${TOOL_HINT[id] ? ` title="${TOOL_HINT[id]}"` : ''}>${ic(t.icon, 'w-4 h-4')}<span class="flex-1">${t.name}</span><span class="text-[10px] text-ink-500">${t.key.toUpperCase()}</span></button>`; }).join('');
-  const r = btn.getBoundingClientRect(); grpPop.classList.remove('hidden');
+  shapePop.classList.add('hidden'); const r = btn.getBoundingClientRect(); grpPop.classList.remove('hidden');
   grpPop.style.left = Math.max(4, Math.min(r.left, innerWidth - 180)) + 'px'; grpPop.style.top = r.bottom + 6 + 'px';
 }
 document.addEventListener('click', e => {
   const gb = e.target.closest('[data-grp]');
-  if (gb) { const g = TOOL_GROUPS.find(x => x.id === gb.dataset.grp); toggleGrpPop(gb, g); return; }
+  if (gb) {   // klik: włącza ostatnio użyte narzędzie grupy (przycisk podświetla się na niebiesko) i otwiera / zamyka listę
+    const g = TOOL_GROUPS.find(x => x.id === gb.dataset.grp);
+    if (!g.tools.includes(ui.tool)) setTool(groupLast[g.id] || g.tools[0]);
+    toggleGrpPop($(`#toolbar [data-grp="${g.id}"]`) || gb, g); return;
+  }
   const gt = e.target.closest('[data-gtool]');
   if (gt) { grpPop.classList.add('hidden'); setTool(gt.dataset.gtool); return; }
   if (!e.target.closest('#grp-pop')) grpPop.classList.add('hidden');
   const s = e.target.closest('[data-shape]');
+  const sl = e.target.closest('[data-shtool]'); if (sl) { shapePop.classList.add('hidden'); setTool(sl.dataset.shtool); return; }
   if (s) { ui.shapeKind = s.dataset.shape; shapePop.classList.add('hidden'); setTool('shapes'); toast('Kształt: ' + SHAPE_NAME[ui.shapeKind]); return; }
   if (!e.target.closest('#shape-pop, [data-act="tool:shapes"]')) shapePop.classList.add('hidden');
 });
+/* kliknięcie gdziekolwiek poza listą (także w menu „Zapisz”/„Wczytaj”, które zatrzymują zdarzenie) zamyka listy kształtów i grup */
+document.addEventListener('pointerdown', e => {
+  if (!e.target.closest) return;
+  if (!e.target.closest('#shape-pop, [data-act="tool:shapes"]')) shapePop.classList.add('hidden');
+  if (!e.target.closest('#grp-pop, [data-grp]')) grpPop.classList.add('hidden');
+}, true);

@@ -7,7 +7,7 @@ const inPanel = e => e.x < panel.width && e.y < panel.height && e.x + e.w > 0 &&
 /* nowy (pusty) panel dostaje język i format zgodny z językiem interfejsu; wczytane projekty bez pola locale zostają polskie */
 const NEW_PANEL = () => ({ ...DEFAULT_PANEL(), locale: PB.i18n.panelLocale() });
 let panel = NEW_PANEL(), elements = [], nextId = 1, selIds = [];
-const ui = { shapeKind:'triangle', grid:true, guides:true, live:false, zoom:1, ltab:'add', tool:'select', sticky:false, draw:{ color:'#ef4444', width:4 }, open:new Set(['pos','content','font','style','act','t-qs','t-props']) };
+const ui = { shapeKind:'triangle', grid:true, guides:true, live:false, zoom:1, ltab:'add', tool:'select', sticky:false, draw:{ color:'#ef4444', width:4 }, open:new Set(['pos','content','font','style','act','t-qs','t-props','dim']) };
 const imgs = {}, blobs = {};   // obrazy osadzone w projekcie: klucz → data URL / blob URL
 function regImg(key, dataUrl) {
   imgs[key] = dataUrl;

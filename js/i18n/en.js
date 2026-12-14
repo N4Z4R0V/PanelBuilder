@@ -503,6 +503,8 @@ PB.i18n.register('en', 'English', {
     'Kilka kropek': 'Several dots',
     'Tryb animacji': 'Animation mode',
     'Wymiary': 'Dimensions',
+    'PanelBuilder – Wizualny kreator paneli web': 'PanelBuilder – Visual web panel builder',
+    'Strzałka – przeciągnij od początku do końca': 'Arrow – drag from start to end', 'Linia prosta – przeciągnij od początku do końca': 'Straight line – drag from start to end',
     'Zresetuj program': 'Reset the program', 'Usuwa wszystkie dane programu z tej przeglądarki (karty, własne szablony i komponenty, ustawienia) oraz pamięć podręczną aplikacji': 'Deletes all program data from this browser (tabs, your templates and components, settings) and the app cache',
     'Zresetować program? Zostaną usunięte wszystkie karty, własne szablony i komponenty, ustawienia oraz pamięć podręczna aplikacji z tej przeglądarki. Tego nie da się cofnąć – zapisz wcześniej projekt (Zapisz → JSON).': 'Reset the program? All tabs, your templates and components, settings and the app cache will be deleted from this browser. This cannot be undone – save your project first (Save → JSON).',
     'Kliknij dwa punkty (przyciągają się do figur), przeciągnij, by odsunąć linię wymiarową. Alt wyłącza przyciąganie.': 'Click two points (they snap to shapes), drag to offset the dimension line. Alt turns snapping off.',

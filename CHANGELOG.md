@@ -2,6 +2,17 @@
 
 ## Niewydane
 
+## 1.3.3 – 2026-12-14
+
+### Zmieniono
+- „Kształty” to teraz pionowa lista z nazwami (Strzałka i Linia na górze, potem kształty), jak „Wymiary” i „Adnotacje”.
+- Sekcja „Wymiar” w panelu właściwości jest domyślnie rozwinięta.
+
+### Poprawiono
+- Przyciski grup „Wymiary” i „Adnotacje” podświetlają się na niebiesko po kliknięciu (włączają ostatnio użyte narzędzie grupy).
+- Listy narzędzi zamykają się po otwarciu innej listy, kliknięciu zwykłego przycisku, menu Zapisz/Wczytaj lub kliknięciu poza nimi.
+- Tytuł karty przeglądarki jest tłumaczony po przełączeniu na angielski.
+
 ## 1.3.2 – 2026-12-14
 
 ### Dodano
