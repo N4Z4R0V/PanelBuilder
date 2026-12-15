@@ -125,6 +125,33 @@ function lineGeo(el) {
   const ox = +el.ox || 0, oy = +el.oy || 0, curved = Math.abs(ox) + Math.abs(oy) > .5, mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
   return { x1, y1, x2, y2, mx, my, ox, oy, curved, cx: mx + 2 * ox, cy: my + 2 * oy };
 }
+// animacja przepływu wzdłuż dowolnej ścieżki d (linie, łączniki, linia łamana) – zwraca znaczniki SVG
+function pathFlow(el, d, sw, snap) {
+  let flow = '';
+  const dur = flowDur(el);
+  if (dur && !snap) {   // animacja przepływu wzdłuż ścieżki (SMIL – działa bez JS, także w trybie Podgląd i w eksporcie)
+    const fc = safeColor(el.flowColor, '#22d3ee'), dir = el.flowDir || 'fwd', kind = el.flowKind || 'dot', rep = flowRep(el);
+    const fw = flowW(el, Math.max(2, sw)), r = flowW(el, Math.max(3.5, sw * 1.25)), n = clamp(Math.round(+el.flowCount || 3), 1, 8);
+    const mot = (off, extra = '') => {
+      const kp = dir === 'rev' ? '1;0' : dir === 'pp' ? '0;1;0' : '0;1', kt = dir === 'pp' ? '0;.5;1' : '0;1', dd = dir === 'pp' ? dur * 2 : dur;
+      const sp = el.flowEase === 'ease' ? ` calcMode="spline" keySplines="${Array(kt.split(';').length - 1).fill('.45 0 .55 1').join(';')}"` : ' calcMode="linear"';
+      return `<animateMotion dur="${dd}s" ${flowBegin(el, off)} ${rep} path="${d}"${sp} keyPoints="${kp}" keyTimes="${kt}"${extra}/>`;
+    };
+    const dotAt = (off, rad = r, op = 1) => `<circle r="${rad.toFixed(1)}" fill="${fc}" stroke="${safeColor(el.flowStroke, "#ffffff")}" stroke-width="1.5" opacity="${op}">${mot(off)}</circle>`;
+    const fx = flowFx(el, d, fw, dur, kind);
+    if (fx !== null) flow = fx;
+    else if (kind === 'dots') flow = Array.from({ length:n }, (_, i) => dotAt(-(dur * i / n))).join('');
+    else if (kind === 'comet') flow = Array.from({ length:6 }, (_, i) => dotAt(i * dur * .018, r * (1 - i * .13), 1 - i * .16)).reverse().join('');
+    else if (kind === 'arrows') {
+      const s = Math.max(5, sw * 1.6);
+      flow = Array.from({ length:n }, (_, i) => `<path d="M${-s} ${-s * .8}L${s * .6} 0L${-s} ${s * .8}" fill="none" stroke="${fc}" stroke-width="${Math.max(2, sw * .7).toFixed(1)}" stroke-linecap="round" stroke-linejoin="round">${mot(-(dur * i / n), dir === 'rev' ? ' rotate="auto-reverse"' : ' rotate="auto"')}</path>`).join('');
+    } else if (kind === 'dash') {
+      const a = Math.max(6, sw * 2), g = Math.max(6, sw * 2.5), v = flowVals(dir, 0, -(a + g));
+      flow = `<path d="${d}" fill="none" stroke="${fc}" stroke-width="${fw}" stroke-linecap="round" stroke-dasharray="${a} ${g}"><animate attributeName="stroke-dashoffset" values="${v.join(';')}" dur="${(dir === 'pp' ? dur / 3 : dur / 6).toFixed(2)}s" ${flowBegin(el)} ${rep}/></path>`;
+    } else flow = dotAt(0);
+  }
+  return flow;
+}
 function lineSvg(el, dash, o = {}) {
   const sw = Math.max(1, +el.strokeWidth || 1), col = safeColor(el.stroke, '#ef4444');
   const { x1, y1, x2, y2, curved, cx, cy } = lineGeo(el);
@@ -146,29 +173,7 @@ function lineSvg(el, dash, o = {}) {
   const d = route === 'elbow' ? (horiz ? `M${sx} ${sy}L${mx2} ${sy}L${mx2} ${ey}L${ex} ${ey}` : `M${sx} ${sy}L${sx} ${my2}L${ex} ${my2}L${ex} ${ey}`)
     : route === 'scurve' ? (horiz ? `M${sx} ${sy}C${mx2} ${sy} ${mx2} ${ey} ${ex} ${ey}` : `M${sx} ${sy}C${sx} ${my2} ${ex} ${my2} ${ex} ${ey}`)
     : curved ? `M${sx} ${sy}Q${cx} ${cy} ${ex} ${ey}` : `M${sx} ${sy}L${ex} ${ey}`;
-  let flow = '';
-  const dur = flowDur(el);
-  if (dur && !o.snap) {   // animacja przepływu wzdłuż ścieżki (SMIL – działa bez JS, także w trybie Podgląd i w eksporcie)
-    const fc = safeColor(el.flowColor, '#22d3ee'), dir = el.flowDir || 'fwd', kind = el.flowKind || 'dot', rep = flowRep(el);
-    const fw = flowW(el, Math.max(2, sw)), r = flowW(el, Math.max(3.5, sw * 1.25)), n = clamp(Math.round(+el.flowCount || 3), 1, 8);
-    const mot = (off, extra = '') => {
-      const kp = dir === 'rev' ? '1;0' : dir === 'pp' ? '0;1;0' : '0;1', kt = dir === 'pp' ? '0;.5;1' : '0;1', dd = dir === 'pp' ? dur * 2 : dur;
-      const sp = el.flowEase === 'ease' ? ` calcMode="spline" keySplines="${Array(kt.split(';').length - 1).fill('.45 0 .55 1').join(';')}"` : ' calcMode="linear"';
-      return `<animateMotion dur="${dd}s" ${flowBegin(el, off)} ${rep} path="${d}"${sp} keyPoints="${kp}" keyTimes="${kt}"${extra}/>`;
-    };
-    const dotAt = (off, rad = r, op = 1) => `<circle r="${rad.toFixed(1)}" fill="${fc}" stroke="#fff" stroke-width="1.5" opacity="${op}">${mot(off)}</circle>`;
-    const fx = flowFx(el, d, fw, dur, kind);
-    if (fx !== null) flow = fx;
-    else if (kind === 'dots') flow = Array.from({ length:n }, (_, i) => dotAt(-(dur * i / n))).join('');
-    else if (kind === 'comet') flow = Array.from({ length:6 }, (_, i) => dotAt(i * dur * .018, r * (1 - i * .13), 1 - i * .16)).reverse().join('');
-    else if (kind === 'arrows') {
-      const s = Math.max(5, sw * 1.6);
-      flow = Array.from({ length:n }, (_, i) => `<path d="M${-s} ${-s * .8}L${s * .6} 0L${-s} ${s * .8}" fill="none" stroke="${fc}" stroke-width="${Math.max(2, sw * .7).toFixed(1)}" stroke-linecap="round" stroke-linejoin="round">${mot(-(dur * i / n), dir === 'rev' ? ' rotate="auto-reverse"' : ' rotate="auto"')}</path>`).join('');
-    } else if (kind === 'dash') {
-      const a = Math.max(6, sw * 2), g = Math.max(6, sw * 2.5), v = flowVals(dir, 0, -(a + g));
-      flow = `<path d="${d}" fill="none" stroke="${fc}" stroke-width="${fw}" stroke-linecap="round" stroke-dasharray="${a} ${g}"><animate attributeName="stroke-dashoffset" values="${v.join(';')}" dur="${(dir === 'pp' ? dur / 3 : dur / 6).toFixed(2)}s" ${flowBegin(el)} ${rep}/></path>`;
-    } else flow = dotAt(0);
-  }
+  const flow = pathFlow(el, d, sw, o.snap);
   return `<path d="${d}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linecap="round"${dash}/>` +
     head(x2, y2, a2, el.headEnd) + head(x1, y1, a1, el.headStart) + flow;
 }
@@ -302,7 +307,7 @@ PB.register('pen', {
   name:'Pióro', pl:'Rysunek odręczny (adnotacja)', icon:'pen',
   caps:{ ann:1, editable:false },
   defaults: { w:80, h:30, pts:[[0,.5],[.25,0],[.5,.5],[.75,1],[1,.5]], stroke:'#ef4444', strokeWidth:4, dash:'solid' },
-  render(el, c) { const { wrap, svg, w, h, sw, col, dash } = c;
+  render(el, c) { const { wrap, svg, w, h, sw, col, dash, o } = c;
     {
       const P = (el.pts || []).map(([a, b]) => [+(a * w).toFixed(1), +(b * h).toFixed(1)]);
       let d = '';
@@ -313,7 +318,7 @@ PB.register('pen', {
         for (let i = 1; i < P.length - 1; i++) d += `Q${P[i][0]} ${P[i][1]} ${(P[i][0] + P[i + 1][0]) / 2} ${(P[i][1] + P[i + 1][1]) / 2}`;
         d += `L${P[P.length - 1][0]} ${P[P.length - 1][1]}`;
       }
-      return wrap(svg(`<path d="${d}" fill="none" stroke="${col}" stroke-width="${sw || 1}" stroke-linecap="round" stroke-linejoin="round"${dash}/>`));
+      return wrap(svg(`<path d="${d}" fill="none" stroke="${col}" stroke-width="${sw || 1}" stroke-linecap="round" stroke-linejoin="round"${dash}/>` + (d ? pathFlow(el, d, +sw || 1, o && o.snap) : "")));
     }
   }
 });

@@ -507,6 +507,7 @@ PB.i18n.register('en', 'English', {
     'Tylko raz (bez powtarzania)': 'Only once (no repeat)',
     'Opóźnienie startu (s)': 'Start delay (s)',
     'Kolor 2': 'Colour 2',
+    'Kolor obwódki kropki': 'Dot outline colour',
     'Kolor 1': 'Colour 1',
     'Łagodny start i koniec': 'Ease in and out',
     'Równomierny': 'Even',

@@ -106,7 +106,7 @@ function renderInspector() {
   if (els.length === 2 && els.every(linkable)) more.push(`<button class="btn" data-act="connect" title="Ctrl+L – strzałka podąża za elementami">Połącz strzałką</button>`);
   if (!multi && linkable(e)) more.push(`<button class="btn" data-act="addchild" title="Tab – nowy blok potomny połączony strzałką (Mind Map)">${ic('plus')} Potomek</button>`);
   if (!multi && isLine(e) && (e.fromId || e.toId)) more.push(`<button class="btn" data-act="unlink" title="Odłącz oba końce od elementów">Odłącz od elementów</button>`);
-  const animSec = !multi && (all(['arrow', 'line', 'shape', 'box'])) ? sec('anim', 'Animacja', flowFields(e)) : '';
+  const animSec = !multi && (all(['arrow', 'line', 'pen', 'shape', 'box'])) ? sec('anim', 'Animacja', flowFields(e)) : '';
   const actions = sec('act', 'Akcje', `<div class="act-grid grid grid-cols-2 gap-2"><button class="btn" data-act="dup" title="Ctrl+D">${ic('copy')} Duplikuj</button><button class="btn btn-danger" data-act="del" title="Delete">${ic('trash')} Usuń</button>${more.join('')}</div>`);
   const title = multi ? `Zaznaczono ${els.length} elementy` : TYPES[t].name;
   inspector.innerHTML = head(title, multi ? '' : esc(e.aiId)) + sec('pos', multi ? 'Wyrównanie' : 'Pozycja i rozmiar', pos) + (content ? sec('content', 'Treść', content) : '') + dimSec + radSec + ai + valid + font + sec('style', 'Wygląd', style) + animSec + actions;
@@ -130,7 +130,7 @@ const HEADS = [['none','Brak'],['triangle','Trójkąt'],['open','Strzałka otwar
 
 // animacja przepływu (strzałki, linie, kształty, kontenery) – działa w trybie Podgląd i w eksportowanym HTML
 const flowFields = e => {
-  const on = e.anim && e.anim !== 'off', line = isLine(e), kind = e.flowKind || (line ? 'dot' : 'run');
+  const on = e.anim && e.anim !== 'off', line = isLine(e) || e.type === 'pen', kind = e.flowKind || (line ? 'dot' : 'run');
   const kinds = line
     ? [['dot','Kropka'],['dots','Kilka kropek'],['comet','Kometa (kropka z ogonem)'],['arrows','Płynące strzałki'],['dash','Płynące kreski'],['draw','Rysowanie linii'],['pulse','Pulsowanie'],['blink','Migotanie'],['glow','Poświata'],['color','Zmiana koloru'],['rainbow','Tęcza'],['breathe','Oddychanie (grubość)']]
     : [['run','Biegnący odcinek'],['multi','Kilka odcinków'],['double','Dwa odcinki naprzeciw'],['ants','Marsz mrówek (kreski)'],['draw','Rysowanie obrysu'],['pulse','Pulsowanie ramki'],['blink','Migotanie'],['glow','Poświata'],['color','Zmiana koloru'],['rainbow','Tęcza'],['breathe','Oddychanie (grubość)']];
@@ -143,6 +143,7 @@ const flowFields = e => {
     (on && counted ? F.num('Liczba elementów', 'flowCount', e.flowCount || 3, { min:1, max:8 }) : '') +
     (on ? `<div class="grid grid-cols-2 gap-2">${F.select('Grubość efektu', 'flowWidth', e.flowWidth || 'auto', [['thin','Cienka'],['auto','Normalna'],['thick','Gruba'],['xthick','Bardzo gruba']])}${ease ? F.select('Ruch', 'flowEase', e.flowEase || 'linear', [['linear','Równomierny'],['ease','Łagodny start i koniec']]) : ''}</div>` : '') +
     (on ? F.color(kind === 'color' ? 'Kolor 1' : 'Kolor impulsu / przepływu', 'flowColor', e.flowColor || '#22d3ee') : '') +
+    (on && ['dot','dots','comet'].includes(kind) ? F.color('Kolor obwódki kropki', 'flowStroke', e.flowStroke || '#ffffff') : '') +
     (on && kind === 'color' ? F.color('Kolor 2', 'flowColor2', e.flowColor2 || '#a855f7') : '') +
     (on ? F.num('Opóźnienie startu (s)', 'flowDelay', e.flowDelay || 0, { min:0, max:30, step:.5 }) + F.check('Tylko raz (bez powtarzania)', 'flowOnce', e.flowOnce) : '');
 };

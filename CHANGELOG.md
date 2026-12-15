@@ -2,6 +2,11 @@
 
 ## Niewydane
 
+## 1.5.1 – 2026-12-15
+
+- Linia łamana i Bazgroły mają teraz sekcję „Animacja” z tymi samymi trybami co linie.
+- Nowe pole „Kolor obwódki kropki” dla trybów kropka, kilka kropek i kometa.
+
 ## 1.5.0 – 2026-12-15
 
 ### Dodano
