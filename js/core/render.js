@@ -8,7 +8,7 @@ function textCss(el) {
   return `font-family:'${ff}',system-ui,sans-serif;font-size:${+el.fontSize || 14}px;font-weight:${el.fontWeight};font-style:${el.italic ? 'italic' : 'normal'};` +
     `text-decoration:${[el.underline && 'underline', el.strike && 'line-through'].filter(Boolean).join(' ') || 'none'};text-transform:${el.uppercase ? 'uppercase' : 'none'};text-align:${el.textAlign};justify-content:${j};` +
     `line-height:${+el.lineHeight || 120}%;letter-spacing:${+el.letterSpacing || 0}px;color:${safeColor(el.textColor, '#111')};` +
-    (el.textShadow ? 'text-shadow:1px 2px 4px rgba(0,0,0,.35);' : '');
+    'overflow-wrap:anywhere;' + (el.textShadow ? 'text-shadow:1px 2px 4px rgba(0,0,0,.35);' : '');
 }
 
 /* Render elementu deleguje do rejestru widgetĂłw (PB.register w js/widgets/*.js).

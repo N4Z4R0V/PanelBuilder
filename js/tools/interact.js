@@ -197,7 +197,7 @@ board.addEventListener('dblclick', e => {
 function editRich(el, node) {
   const ed = document.createElement('div');
   ed.className = 'inline-edit select-text'; ed.contentEditable = 'true'; ed.style.overflow = 'auto';
-  ed.style.fontFamily = `'${String(el.fontFamily).replace(/[^\w\s-]/g, '')}',sans-serif`; ed.style.fontSize = (+el.fontSize || 14) + 'px';
+  ed.style.cssText += textCss(el); node.classList.add('editing');
   ed.innerHTML = cleanHtml(el.label, 'store');
   node.appendChild(ed); ed.focus();
   const rg = document.createRange(); rg.selectNodeContents(ed); const sl = getSelection(); sl.removeAllRanges(); sl.addRange(rg);
@@ -230,16 +230,42 @@ function richCmd(p) {
   } else if (p === 'clear') { document.execCommand('removeFormat'); document.execCommand('unlink'); }
   else document.execCommand({ b:'bold', i:'italic', u:'underline' }[p] || 'bold');
 }
+/* edycja listy w miejscu: prawdziwa lista (kropki / numery), Enter = nowa pozycja */
+function editList(el, node) {
+  const tg = el.tag, ed = document.createElement(tg);
+  const ls = tg === 'ol' ? 'decimal' : el.marker === 'check' ? '"✔  "' : 'disc';
+  ed.className = 'inline-edit select-text'; ed.contentEditable = 'true';
+  ed.style.cssText += textCss(el) + `display:block;list-style:${ls};padding:2px 6px 2px 1.7em;`;
+  const items = String(el.label).split('\n').filter(s => s.trim());
+  ed.innerHTML = (items.length ? items : ['']).map(s => `<li>${esc(s)}</li>`).join('');
+  node.classList.add('editing'); node.appendChild(ed); ed.focus();
+  const rg = document.createRange(); rg.selectNodeContents(ed); rg.collapse(false); const sl = getSelection(); sl.removeAllRanges(); sl.addRange(rg);
+  let done = false;
+  const finish = ok => {
+    if (done) return; done = true;
+    if (ok) {
+      const li = [...ed.querySelectorAll('li')].map(x => x.innerText.replace(/\s*\n\s*/g, ' ').trim()).filter(Boolean);
+      const v = (li.length ? li : ed.innerText.split('\n').map(s => s.trim()).filter(Boolean)).join('\n');
+      if (v !== el.label) { el.label = v; commit(); }
+    }
+    refresh();
+  };
+  ed.addEventListener('blur', () => finish(true));
+  ed.addEventListener('pointerdown', ev => ev.stopPropagation());
+  ed.addEventListener('paste', ev => { ev.stopPropagation(); ev.preventDefault(); document.execCommand('insertText', false, (ev.clipboardData || window.clipboardData).getData('text/plain')); });
+  ed.addEventListener('keydown', ev => { ev.stopPropagation(); if (ev.key === 'Escape') finish(false); else if (ev.key === 'Enter' && ev.ctrlKey) { ev.preventDefault(); finish(true); } });
+}
 function editEl(el) {
   if (!el || isLock(el) || NO_EDIT.includes(el.type)) return;
   const node = board.querySelector(`.el[data-id="${el.id}"]`); if (!node) return;
   if (el.type === 'image' && String(el.src).startsWith('pbimg:')) { pickImage(el.id); return; }
   if (el.type === 'text' && el.rich) return editRich(el, node);
+  if (el.type === 'text' && (el.tag === 'ul' || el.tag === 'ol')) return editList(el, node);
   const prop = el.type === 'image' ? 'src' : 'label';
   const multi = ['textarea', 'box', 'text', 'callout'].includes(el.type);
   const inp = document.createElement(multi ? 'textarea' : 'input');
   inp.className = 'inline-edit select-text'; inp.value = el[prop] || '';
-  inp.style.fontFamily = `'${String(el.fontFamily).replace(/[^\w\s-]/g, '')}',sans-serif`; inp.style.fontSize = (+el.fontSize || 14) + 'px';
+  inp.style.cssText += textCss(el); node.classList.add('editing'); if (['heading', 'text', 'textarea'].includes(el.type) === false && el.type !== 'callout' && el.type !== 'box') inp.style.whiteSpace = 'nowrap';
   if (el.type === 'image') inp.placeholder = 'Adres URL obrazka…';
   node.appendChild(inp); inp.focus(); inp.select();
   let done = false;

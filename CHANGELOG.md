@@ -2,6 +2,13 @@
 
 ## Niewydane
 
+## 1.4.1 – 2026-12-15
+
+### Poprawiono
+- Edycja tekstu w miejscu wygląda jak gotowy element (czcionka, kolor, wyrównanie, interlinia; przezroczyste tło, cienki niebieski obrys) zamiast żółtego pola z pomarańczową ramką.
+- Listy punktowane i numerowane edytuje się jako prawdziwe listy (Enter = nowa pozycja).
+- Długie słowa zawijają się w obrębie pola zamiast być ucinane.
+
 ## 1.4.0 – 2026-12-15
 
 ### Dodano
