@@ -2,6 +2,11 @@
 
 ## Niewydane
 
+## 1.4.2 – 2026-12-15
+
+### Poprawiono
+- Import PDF: podkład rastruje się w 4-krotnej rozdzielczości (384 DPI zamiast 192), więc po ponownym zapisie PDF linie rysunków (np. z SolidWorks) są wyraźnie ostrzejsze. Podkład zawsze jako PNG bez strat (JPEG tylko dla ogromnych stron).
+
 ## 1.4.1 – 2026-12-15
 
 ### Poprawiono

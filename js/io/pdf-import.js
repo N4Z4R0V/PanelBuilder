@@ -4,7 +4,7 @@
    nad którym rysujesz narzędziami z paska; zapis PDF / PNG zachowuje podkład razem z dodatkami.
    PDF.js (lib/pdfjs, Apache 2.0) ładuje się dopiero przy pierwszym imporcie; działa też z file:// (worker w głównym wątku).
    ===================================================================== */
-const PDFJS_DIR = 'lib/pdfjs/', PDF_MAX_PAGES = 20, PDF_MAX_PX = 3840, PDF_QUALITY = 2;   // 2 = podkład w podwójnej rozdzielczości (ostrzejsze linie)
+const PDFJS_DIR = 'lib/pdfjs/', PDF_MAX_PAGES = 20, PDF_MAX_PX = 3840, PDF_QUALITY = 4;   // 4 = podkład w poczwórnej rozdzielczości (384 DPI; A3 ≈ 6350 × 4490 px) – linie rysunku zostają ostre także po zapisie PDF
 let pdfLibPromise = null;
 function loadScriptOnce(src) {
   return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('Nie wczytano ' + src)); document.head.appendChild(s); });
@@ -33,7 +33,7 @@ async function importPdfFile(file) {
       c.width = Math.round(vp.width); c.height = Math.round(vp.height);
       const ctx = c.getContext('2d'); ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, c.width, c.height);
       await page.render({ canvasContext: ctx, viewport: vp }).promise;
-      let url = c.toDataURL('image/png'); if (url.length > 8e6) url = c.toDataURL('image/jpeg', .92);
+      let url = c.toDataURL('image/png'); if (url.length > 40e6) url = c.toDataURL('image/jpeg', .97);   // PNG bez strat; JPEG tylko dla ogromnych, fotograficznych stron
       if (i > 1 || elements.length) newTab();   // każda strona = osobna karta; pierwsza trafia do pustej bieżącej karty
       panel.title = n > 1 ? `${base} (${i}/${n})` : base; panel.bgColor = '#ffffff';
       placeImage(url, c.width, c.height, base, null, null, { w:W, h:H });
