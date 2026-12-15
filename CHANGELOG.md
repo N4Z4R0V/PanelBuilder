@@ -2,6 +2,10 @@
 
 ## Niewydane
 
+## 1.5.3 – 2026-12-15
+
+- Grubość efektu animacji jako liczba w pikselach, niezależna od grubości linii (dawne ustawienia zachowują wygląd).
+
 ## 1.5.2 – 2026-12-15
 
 - Prędkość animacji jako liczba 1–100 zamiast nazw; dawne nazwy są przeliczane na liczby.

@@ -99,7 +99,9 @@ const pathLen = (d, fb) => { try { const p = document.createElementNS("http://ww
 const flowDur = (el, len, moving) => { if (!flowOn(el)) return 0; const v = flowSpeed(el); return moving && len ? clamp(len / (v * 8), .2, 600) : clamp(100 / v, .5, 60); };
 const FLOW_LEN = { short:8, mid:16, long:40, half:60 };
 const FLOW_WIDTH = { thin:.55, auto:1, thick:1.7, xthick:2.6 };
-const flowW = (el, base) => Math.max(1.2, base * (FLOW_WIDTH[el.flowWidth] || 1));
+const flowW = (el, base) => +el.flowThick > 0 ? Math.max(1, +el.flowThick) : Math.max(1.2, base * (FLOW_WIDTH[el.flowWidth] || 1));
+// domyślna grubość efektu (px) pokazywana w panelu, gdy użytkownik jej nie ustawił; kropki i strzałki: średnica
+const flowThickDefault = (el, kind, sw) => { sw = Math.max(1, +sw || 1); const m = FLOW_WIDTH[el.flowWidth] || 1; return Math.round(["dot", "dots", "comet", "arrows"].includes(kind) ? Math.max(3.5, sw * 1.25) * 2 * m : Math.max(2, sw) * m); };
 const flowRep = el => el.flowOnce ? 'repeatCount="1" fill="freeze"' : 'repeatCount="indefinite"';
 const flowBegin = (el, off = 0) => `begin="${(+off + (+el.flowDelay || 0)).toFixed(2)}s"`;
 const flowSpl = (el, n) => el.flowEase === 'ease' ? ` calcMode="spline" keyTimes="${Array.from({ length:n }, (_, i) => +(i / (n - 1)).toFixed(3)).join(';')}" keySplines="${Array(n - 1).fill('.45 0 .55 1').join(';')}"` : '';
@@ -136,7 +138,7 @@ function pathFlow(el, d, sw, snap) {
   const dur = flowOn(el) ? flowDur(el, pathLen(d, 300), FLOW_MOVING.includes(el.flowKind || "dot")) : 0;
   if (dur && !snap) {   // animacja przepływu wzdłuż ścieżki (SMIL – działa bez JS, także w trybie Podgląd i w eksporcie)
     const fc = safeColor(el.flowColor, '#22d3ee'), dir = el.flowDir || 'fwd', kind = el.flowKind || 'dot', rep = flowRep(el);
-    const fw = flowW(el, Math.max(2, sw)), r = flowW(el, Math.max(3.5, sw * 1.25)), n = clamp(Math.round(+el.flowCount || 3), 1, 8);
+    const fw = flowW(el, Math.max(2, sw)), r = +el.flowThick > 0 ? Math.max(.5, +el.flowThick / 2) : flowW(el, Math.max(3.5, sw * 1.25)), n = clamp(Math.round(+el.flowCount || 3), 1, 8);
     const mot = (off, extra = '') => {
       const kp = dir === 'rev' ? '1;0' : dir === 'pp' ? '0;1;0' : '0;1', kt = dir === 'pp' ? '0;.5;1' : '0;1', dd = dir === 'pp' ? dur * 2 : dur;
       const sp = el.flowEase === 'ease' ? ` calcMode="spline" keySplines="${Array(kt.split(';').length - 1).fill('.45 0 .55 1').join(';')}"` : ' calcMode="linear"';
@@ -148,8 +150,8 @@ function pathFlow(el, d, sw, snap) {
     else if (kind === 'dots') flow = Array.from({ length:n }, (_, i) => dotAt(-(dur * i / n))).join('');
     else if (kind === 'comet') flow = Array.from({ length:6 }, (_, i) => dotAt(i * dur * .018, r * (1 - i * .13), 1 - i * .16)).reverse().join('');
     else if (kind === 'arrows') {
-      const s = Math.max(5, sw * 1.6);
-      flow = Array.from({ length:n }, (_, i) => `<path d="M${-s} ${-s * .8}L${s * .6} 0L${-s} ${s * .8}" fill="none" stroke="${fc}" stroke-width="${Math.max(2, sw * .7).toFixed(1)}" stroke-linecap="round" stroke-linejoin="round">${mot(-(dur * i / n), dir === 'rev' ? ' rotate="auto-reverse"' : ' rotate="auto"')}</path>`).join('');
+      const s = +el.flowThick > 0 ? Math.max(3, +el.flowThick * .9) : Math.max(5, sw * 1.6), asw = +el.flowThick > 0 ? Math.max(1.5, +el.flowThick * .3) : Math.max(2, sw * .7);
+      flow = Array.from({ length:n }, (_, i) => `<path d="M${-s} ${-s * .8}L${s * .6} 0L${-s} ${s * .8}" fill="none" stroke="${fc}" stroke-width="${asw.toFixed(1)}" stroke-linecap="round" stroke-linejoin="round">${mot(-(dur * i / n), dir === 'rev' ? ' rotate="auto-reverse"' : ' rotate="auto"')}</path>`).join('');
     } else if (kind === 'dash') {
       const a = Math.max(6, sw * 2), g = Math.max(6, sw * 2.5), v = flowVals(dir, 0, -(a + g));
       flow = `<path d="${d}" fill="none" stroke="${fc}" stroke-width="${fw}" stroke-linecap="round" stroke-dasharray="${a} ${g}"><animate attributeName="stroke-dashoffset" values="${v.join(';')}" dur="${(dir === 'pp' ? dur / 3 : dur / 6).toFixed(2)}s" ${flowBegin(el)} ${rep}/></path>`;

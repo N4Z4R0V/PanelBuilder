@@ -517,6 +517,7 @@ PB.i18n.register('en', 'English', {
     'Gruba': 'Thick',
     'Cienka': 'Thin',
     'Grubość efektu': 'Effect thickness',
+    'Grubość efektu (px)': 'Effect thickness (px)',
     'Liczba elementów': 'Number of elements',
     'Rysowanie obrysu': 'Draw the outline',
     'Marsz mrówek (kreski)': 'Marching ants (dashes)',

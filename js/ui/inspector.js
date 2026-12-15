@@ -142,7 +142,8 @@ const flowFields = e => {
     (on && moving ? F.select('Kierunek animacji', 'flowDir', e.flowDir || 'fwd', [['fwd','Do przodu'],['rev','Wstecz'],['pp','Tam i z powrotem']]) : '') +
     (on && !line && ['run','multi','double'].includes(kind) ? F.select('Długość odcinka', 'flowLen', e.flowLen || 'mid', [['short','Krótki'],['mid','Średni'],['long','Długi'],['half','Bardzo długi']]) : '') +
     (on && counted ? F.num('Liczba elementów', 'flowCount', e.flowCount || 3, { min:1, max:8 }) : '') +
-    (on ? `<div class="grid grid-cols-2 gap-2">${F.select('Grubość efektu', 'flowWidth', e.flowWidth || 'auto', [['thin','Cienka'],['auto','Normalna'],['thick','Gruba'],['xthick','Bardzo gruba']])}${ease ? F.select('Ruch', 'flowEase', e.flowEase || 'linear', [['linear','Równomierny'],['ease','Łagodny start i koniec']]) : ''}</div>` : '') +
+    (on ? F.num('Grubość efektu (px)', 'flowThick', e.flowThick || flowThickDefault(e, kind, e.strokeWidth), { min:1, max:200, step:1 }) : '') +
+    (on && ease ? F.select('Ruch', 'flowEase', e.flowEase || 'linear', [['linear','Równomierny'],['ease','Łagodny start i koniec']]) : '') +
     (on ? F.color(kind === 'color' ? 'Kolor 1' : 'Kolor impulsu / przepływu', 'flowColor', e.flowColor || '#22d3ee') : '') +
     (on && ['dot','dots','comet'].includes(kind) ? F.color('Kolor obwódki kropki', 'flowStroke', e.flowStroke || '#ffffff') : '') +
     (on && kind === 'color' ? F.color('Kolor 2', 'flowColor2', e.flowColor2 || '#a855f7') : '') +
