@@ -5,6 +5,8 @@
 const KEY = 'panelbuilder_tw_v2', OLD_KEY = 'panelbuilder_pro_autosave_v1';
 let GRID = 8;
 try { const g = +localStorage.getItem('panelbuilder_grid'); if (g >= 1 && g <= 100) GRID = g; } catch {}
+// zgłasza nieoczekiwany błąd w konsoli zamiast go połykać (puste catch zostają tylko tam, gdzie błąd jest normalny: zablokowany localStorage, schowek)
+const pbWarn = (where, e) => console.warn('[PanelBuilder] ' + where, e);
 const $  = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');

@@ -129,7 +129,7 @@
     I.lang = code;
     try { localStorage.setItem(LKEY, code); } catch (e) {}
     applyAll();
-    I.listeners.forEach(f => { try { f(code); } catch (e) {} });
+    I.listeners.forEach(f => { try { f(code); } catch (e) { console.warn('[PanelBuilder] nasłuch zmiany języka', e); } });
   };
   /* teksty widziane w interfejsie, które nie mają tłumaczenia w bieżącym języku (pomoc przy tworzeniu pakietu) */
   /* język i format panelu odpowiadający językowi interfejsu (nowe panele, wczytane szablony) */

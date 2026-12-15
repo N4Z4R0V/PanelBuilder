@@ -138,7 +138,7 @@ langMenu.addEventListener('click', e => {
 });
 document.addEventListener('pointerdown', e => { if (!langMenu.classList.contains('hidden') && !e.target.closest('#lang-menu, #btn-lang')) closeLangMenu(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLangMenu(); });
-PB.i18n.listeners.push(() => { updateLangBtn(); if (typeof renderInspector === 'function') { try { refresh(); } catch (e) {} } });
+PB.i18n.listeners.push(() => { updateLangBtn(); if (typeof renderInspector === 'function') { try { refresh(); } catch (e) { pbWarn('odświeżenie po zmianie języka', e); } } });
 function initTop() {
   $('#btn-undo').innerHTML = ic('undo'); $('#btn-redo').innerHTML = ic('redo');
   $('#btn-grid').innerHTML = `${ic('grid')} Siatka`; $('#btn-guides').innerHTML = `${ic('guides')} Linie`;

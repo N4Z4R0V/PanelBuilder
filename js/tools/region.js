@@ -154,7 +154,7 @@ async function doCopy(cut, whole) {
     if (sel.length) {
       clipboard = JSON.parse(JSON.stringify(sel)); pasteN = 0; ui.lastKind = 'els'; ui.lastSize = -1;
       const b = bbox(sel), x1 = Math.max(0, b.x), y1 = Math.max(0, b.y), x2 = Math.min(panel.width, b.x + b.w), y2 = Math.min(panel.height, b.y + b.h);
-      if (x2 - x1 > 1 && y2 - y1 > 1) { try { const res = await raster([[x1, y1], [x2, y1], [x2, y2], [x1, y2]], 'rsel', sel.filter(e => !isHid(e)), false); ui.lastSize = res.blob.size; await sysWrite(res.blob); } catch {} }
+      if (x2 - x1 > 1 && y2 - y1 > 1) { try { const res = await raster([[x1, y1], [x2, y1], [x2, y2], [x1, y2]], 'rsel', sel.filter(e => !isHid(e)), false); ui.lastSize = res.blob.size; await sysWrite(res.blob); } catch (e) { pbWarn('auto-kopiowanie zaznaczenia', e); } }
       if (cut) deleteSel();
       toast(cut ? 'Wycięto elementy' : 'Skopiowano elementy'); return;
     }

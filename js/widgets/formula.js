@@ -189,7 +189,7 @@ function pbFxLib() {
       var res = L.calcTable(grid, val);
       res.forEach(function (row, r) { row.forEach(function (txt, c) { if (txt !== null) cells[r][c].textContent = txt; }); });
     });
-    L.hooks.forEach(function (h) { try { h(L, val); } catch (e) {} });
+    L.hooks.forEach(function (h) { try { h(L, val); } catch (e) { if (window.console) console.warn('[PanelBuilder] hak formuły', e); } });
   };
   L.start = function () { document.addEventListener('input', L.run); document.addEventListener('change', L.run); L.run(); };
   return L;

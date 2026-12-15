@@ -2,6 +2,14 @@
 
 ## Niewydane
 
+## 1.6.0 – 2026-12-15
+
+### Refaktoryzacja (bez zmian w działaniu)
+- Silnik animacji wydzielony z `annotations.js` do `js/widgets/flow.js`.
+- Pola sekcji „Animacja” (`inspector-flow.js`) i regulacja liczb myszą (`numscrub.js`) wydzielone z `inspector.js`.
+- Menu kontekstowe wydzielone z `actions.js` do `contextmenu.js`.
+- Nieoczekiwane błędy w odświeżaniu po zmianie języka, hakach formuł i automatycznym kopiowaniu zaznaczenia trafiają do konsoli zamiast być połykane (`pbWarn`).
+
 ## 1.5.3 – 2026-12-15
 
 - Grubość efektu animacji jako liczba w pikselach, niezależna od grubości linii (dawne ustawienia zachowują wygląd).
