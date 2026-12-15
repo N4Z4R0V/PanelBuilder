@@ -284,7 +284,7 @@ PB.register('box', {
   },
   inspector: (e, F) => F.area('Tekst', 'label', e.label, { rows:2 }) + F.check('Przesuwaj elementy wewnątrz razem z kontenerem', 'carry', e.carry),
   style: (e, F) => F.select('Styl ramki', 'borderStyle', e.borderStyle || 'solid', [['solid', 'Ciągła'], ['dashed', 'Przerywana'], ['dotted', 'Kropkowana']]) +
-    F.check('Przekreślenie tekstu', 'strike', e.strike) + F.check('Przekreślenie X przez cały blok', 'cross', e.cross) + flowFields(e)
+    F.check('Przekreślenie tekstu', 'strike', e.strike) + F.check('Przekreślenie X przez cały blok', 'cross', e.cross)
 });
 PB.register('divider', {
   name:'Separator', pl:'Linia / separator', group:'Układ i okna',

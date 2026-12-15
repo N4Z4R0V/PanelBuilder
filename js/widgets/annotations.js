@@ -89,12 +89,35 @@ function syncLinks(ids) {
     if (!any) break;
   }
 }
-// czas jednego obiegu animacji przepływu (s) + tryby (rodzaj, kierunek, długość odcinka)
-const FLOW_DUR = { slow:4, normal:2, fast:1 };
+// czas jednego obiegu animacji przepływu (s) + tryby (rodzaj, kierunek, długość odcinka, liczba, grubość, wygładzanie, opóźnienie, jednokrotnie)
+const FLOW_DUR = { vslow:8, slow:4, normal:2, fast:1, vfast:.5 };
 const flowDur = el => FLOW_DUR[el.anim] || 0;
 const FLOW_LEN = { short:8, mid:16, long:40, half:60 };
+const FLOW_WIDTH = { thin:.55, auto:1, thick:1.7, xthick:2.6 };
+const flowW = (el, base) => Math.max(1.2, base * (FLOW_WIDTH[el.flowWidth] || 1));
+const flowRep = el => el.flowOnce ? 'repeatCount="1" fill="freeze"' : 'repeatCount="indefinite"';
+const flowBegin = (el, off = 0) => `begin="${(+off + (+el.flowDelay || 0)).toFixed(2)}s"`;
+const flowSpl = (el, n) => el.flowEase === 'ease' ? ` calcMode="spline" keyTimes="${Array.from({ length:n }, (_, i) => +(i / (n - 1)).toFixed(3)).join(';')}" keySplines="${Array(n - 1).fill('.45 0 .55 1').join(';')}"` : '';
+const FLOW_RAINBOW = '#ef4444;#f59e0b;#22c55e;#22d3ee;#3b82f6;#a855f7;#ef4444';
 // wartości animacji SMIL dla kierunku: fwd = do przodu, rev = wstecz, pp = tam i z powrotem
 function flowVals(dir, from, to) { return dir === 'rev' ? [to, from] : dir === 'pp' ? [from, to, from] : [from, to]; }
+// efekty wspólne dla linii i ramek (całe obrysy / ścieżki): zwraca null, gdy tryb nie jest efektem
+function flowFx(el, d, fw, dur, kind) {
+  const fc = safeColor(el.flowColor, '#22d3ee'), fc2 = safeColor(el.flowColor2, '#a855f7'), rep = flowRep(el), bg = flowBegin(el), dir = el.flowDir || 'fwd';
+  const id = 'gf' + String(el.id || 'x').replace(/\W/g, '');
+  const P = (extra = '', w = fw, c = fc) => `<path d="${d}" pathLength="100" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"${extra}`;
+  const A = (attr, vals, dd = dur, extra = '') => `<animate attributeName="${attr}" values="${vals}" dur="${dd}s" ${bg} ${rep}${extra}/>`;
+  if (kind === 'pulse') return P(' opacity="0"') + '>' + A('opacity', '0;1;0') + '</path>';
+  if (kind === 'blink') return P(' opacity="0"') + '>' + A('opacity', '1;0', dur, ' calcMode="discrete" keyTimes="0;.5"') + '</path>';
+  if (kind === 'glow') return `<defs><filter id="${id}" filterUnits="userSpaceOnUse" x="-2000" y="-2000" width="6000" height="6000"><feGaussianBlur stdDeviation="${Math.max(2, fw * 1.2).toFixed(1)}"/></filter></defs>` +
+    P(` filter="url(#${id})" opacity=".2"`, fw * 2.4) + '>' + A('opacity', '.2;1;.2') + '</path>' + P(' opacity=".35"') + '>' + A('opacity', '.35;1;.35') + '</path>';
+  if (kind === 'color') return P() + '>' + A('stroke', `${fc};${fc2};${fc}`) + '</path>';
+  if (kind === 'rainbow') return P() + '>' + A('stroke', FLOW_RAINBOW) + '</path>';
+  if (kind === 'breathe') return P() + '>' + A('stroke-width', `${(fw * .5).toFixed(1)};${(fw * 1.8).toFixed(1)};${(fw * .5).toFixed(1)}`) + '</path>';
+  if (kind === 'draw') return P(' stroke-dasharray="100 100"') + '>' + A('stroke-dashoffset', (dir === 'rev' ? ['-100', '0'] : dir === 'pp' ? ['100', '0', '100'] : ['100', '0']).join(';'), dir === 'pp' ? dur * 2 : dur, flowSpl(el, dir === 'pp' ? 3 : 2)) + '</path>';
+  if (kind === 'ants') return P(' stroke-dasharray="2 2"') + '>' + A('stroke-dashoffset', dir === 'rev' ? '0;4' : '0;-4', Math.max(.25, dur / 4)) + '</path>';
+  return null;
+}
 // geometria linii/strzałki: punkty końcowe w układzie elementu + punkt kontrolny krzywej Béziera (ox, oy = wychylenie środka krzywej od środka cięciwy)
 function lineGeo(el) {
   const P = lp(el), w = el.w, h = el.h;
@@ -125,16 +148,25 @@ function lineSvg(el, dash, o = {}) {
     : curved ? `M${sx} ${sy}Q${cx} ${cy} ${ex} ${ey}` : `M${sx} ${sy}L${ex} ${ey}`;
   let flow = '';
   const dur = flowDur(el);
-  if (dur && !o.snap) {   // płynący impuls wzdłuż ścieżki (SMIL – działa bez JS, także w trybie Podgląd i w eksporcie)
-    const fc = safeColor(el.flowColor, '#22d3ee'), r = Math.max(3.5, sw * 1.25), dir = el.flowDir || 'fwd', kind = el.flowKind || 'dot';
-    const dotAt = off => {
+  if (dur && !o.snap) {   // animacja przepływu wzdłuż ścieżki (SMIL – działa bez JS, także w trybie Podgląd i w eksporcie)
+    const fc = safeColor(el.flowColor, '#22d3ee'), dir = el.flowDir || 'fwd', kind = el.flowKind || 'dot', rep = flowRep(el);
+    const fw = flowW(el, Math.max(2, sw)), r = flowW(el, Math.max(3.5, sw * 1.25)), n = clamp(Math.round(+el.flowCount || 3), 1, 8);
+    const mot = (off, extra = '') => {
       const kp = dir === 'rev' ? '1;0' : dir === 'pp' ? '0;1;0' : '0;1', kt = dir === 'pp' ? '0;.5;1' : '0;1', dd = dir === 'pp' ? dur * 2 : dur;
-      return `<circle r="${r}" fill="${fc}" stroke="#fff" stroke-width="1.5"><animateMotion dur="${dd}s" begin="${off}s" repeatCount="indefinite" path="${d}" calcMode="linear" keyPoints="${kp}" keyTimes="${kt}"/></circle>`;
+      const sp = el.flowEase === 'ease' ? ` calcMode="spline" keySplines="${Array(kt.split(';').length - 1).fill('.45 0 .55 1').join(';')}"` : ' calcMode="linear"';
+      return `<animateMotion dur="${dd}s" ${flowBegin(el, off)} ${rep} path="${d}"${sp} keyPoints="${kp}" keyTimes="${kt}"${extra}/>`;
     };
-    if (kind === 'dots') flow = [0, 1, 2].map(i => dotAt(-(dur * i / 3).toFixed(2))).join('');
-    else if (kind === 'dash') {
+    const dotAt = (off, rad = r, op = 1) => `<circle r="${rad.toFixed(1)}" fill="${fc}" stroke="#fff" stroke-width="1.5" opacity="${op}">${mot(off)}</circle>`;
+    const fx = flowFx(el, d, fw, dur, kind);
+    if (fx !== null) flow = fx;
+    else if (kind === 'dots') flow = Array.from({ length:n }, (_, i) => dotAt(-(dur * i / n))).join('');
+    else if (kind === 'comet') flow = Array.from({ length:6 }, (_, i) => dotAt(i * dur * .018, r * (1 - i * .13), 1 - i * .16)).reverse().join('');
+    else if (kind === 'arrows') {
+      const s = Math.max(5, sw * 1.6);
+      flow = Array.from({ length:n }, (_, i) => `<path d="M${-s} ${-s * .8}L${s * .6} 0L${-s} ${s * .8}" fill="none" stroke="${fc}" stroke-width="${Math.max(2, sw * .7).toFixed(1)}" stroke-linecap="round" stroke-linejoin="round">${mot(-(dur * i / n), dir === 'rev' ? ' rotate="auto-reverse"' : ' rotate="auto"')}</path>`).join('');
+    } else if (kind === 'dash') {
       const a = Math.max(6, sw * 2), g = Math.max(6, sw * 2.5), v = flowVals(dir, 0, -(a + g));
-      flow = `<path d="${d}" fill="none" stroke="${fc}" stroke-width="${Math.max(2, sw)}" stroke-linecap="round" stroke-dasharray="${a} ${g}"><animate attributeName="stroke-dashoffset" values="${v.join(';')}" dur="${(dir === 'pp' ? dur / 3 : dur / 6).toFixed(2)}s" repeatCount="indefinite"/></path>`;
+      flow = `<path d="${d}" fill="none" stroke="${fc}" stroke-width="${fw}" stroke-linecap="round" stroke-dasharray="${a} ${g}"><animate attributeName="stroke-dashoffset" values="${v.join(';')}" dur="${(dir === 'pp' ? dur / 3 : dur / 6).toFixed(2)}s" ${flowBegin(el)} ${rep}/></path>`;
     } else flow = dotAt(0);
   }
   return `<path d="${d}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linecap="round"${dash}/>` +
@@ -188,12 +220,14 @@ function translatePath(d, i) {
 function frameFlow(el, w, h, sw, o = {}) {
   const dur = flowDur(el); if (!dur || o.snap) return '';
   const i = sw / 2, d = outlinePath(el, w, h, i); if (!d) return '';
-  const fc = safeColor(el.flowColor, '#22d3ee'), fw = Math.max(2, sw || 2), kind = el.flowKind || 'run', dir = el.flowDir || 'fwd';
+  const fc = safeColor(el.flowColor, '#22d3ee'), fw = flowW(el, Math.max(2, sw || 2)), kind = el.flowKind || 'run', dir = el.flowDir || 'fwd', rep = flowRep(el);
+  const fx = flowFx(el, d, fw, dur, kind); if (fx !== null) return fx;
   const base = `<path d="${d}" pathLength="100" fill="none" stroke="${fc}" stroke-width="${fw}" stroke-linecap="round" stroke-linejoin="round"`;
-  if (kind === 'pulse') return `${base} opacity="0"><animate attributeName="opacity" values="0;1;0" dur="${dur}s" repeatCount="indefinite"/></path>`;
-  const L = FLOW_LEN[el.flowLen] || 16, n = kind === 'multi' ? 3 : 1, P = 100 / n, dash = Math.min(L, 90) / n;
+  const L = FLOW_LEN[el.flowLen] || 16, n = kind === 'multi' ? clamp(Math.round(+el.flowCount || 3), 1, 8) : 1, P = 100 / n, dash = Math.min(L, 90) / n;
   const vals = dir === 'rev' ? ['0', String(P)] : dir === 'pp' ? [P, 0, P] : [P, 0];
-  return `${base} stroke-dasharray="${dash.toFixed(2)} ${(P - dash).toFixed(2)}"><animate attributeName="stroke-dashoffset" values="${vals.join(';')}" dur="${dir === 'pp' ? dur * 2 : dur}s" repeatCount="indefinite"/></path>`;
+  const seg = (v, extra = '') => `${base} stroke-dasharray="${dash.toFixed(2)} ${(P - dash).toFixed(2)}"${extra}><animate attributeName="stroke-dashoffset" values="${v.join(';')}" dur="${dir === 'pp' ? dur * 2 : dur}s" ${flowBegin(el)} ${rep}${flowSpl(el, v.length)}/></path>`;
+  if (kind === 'double') { const half = Math.min(L, 48) / 2, v = dir === 'rev' ? ['0', '50'] : dir === 'pp' ? ['50', '0', '50'] : ['50', '0']; return `${base} stroke-dasharray="${half.toFixed(2)} ${(50 - half).toFixed(2)}"><animate attributeName="stroke-dashoffset" values="${v.join(';')}" dur="${dir === 'pp' ? dur * 2 : dur}s" ${flowBegin(el)} ${rep}${flowSpl(el, v.length)}/></path>`; }
+  return seg(vals);
 }
 /* Tryby cenzurowania (narzędzie „Ukryj”) */
 const BLUR_MODES = [

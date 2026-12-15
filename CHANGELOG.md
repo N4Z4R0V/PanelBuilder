@@ -2,6 +2,14 @@
 
 ## Niewydane
 
+## 1.5.0 – 2026-12-15
+
+### Dodano
+- Osobna sekcja „Animacja” w panelu właściwości (linie, strzałki, kształty, kontenery).
+- Nowe tryby linii: kometa, płynące strzałki, rysowanie linii, pulsowanie, migotanie, poświata, zmiana koloru, tęcza, oddychanie.
+- Nowe tryby ramek: dwa odcinki naprzeciw, marsz mrówek, rysowanie obrysu, migotanie, poświata, zmiana koloru, tęcza, oddychanie.
+- Opcje: bardzo wolna / bardzo szybka prędkość, liczba elementów (1–8), grubość efektu, ruch łagodny, drugi kolor, opóźnienie startu, „Tylko raz”.
+
 ## 1.4.2 – 2026-12-15
 
 ### Poprawiono

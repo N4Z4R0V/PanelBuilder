@@ -106,9 +106,10 @@ function renderInspector() {
   if (els.length === 2 && els.every(linkable)) more.push(`<button class="btn" data-act="connect" title="Ctrl+L – strzałka podąża za elementami">Połącz strzałką</button>`);
   if (!multi && linkable(e)) more.push(`<button class="btn" data-act="addchild" title="Tab – nowy blok potomny połączony strzałką (Mind Map)">${ic('plus')} Potomek</button>`);
   if (!multi && isLine(e) && (e.fromId || e.toId)) more.push(`<button class="btn" data-act="unlink" title="Odłącz oba końce od elementów">Odłącz od elementów</button>`);
+  const animSec = !multi && (all(['arrow', 'line', 'shape', 'box'])) ? sec('anim', 'Animacja', flowFields(e)) : '';
   const actions = sec('act', 'Akcje', `<div class="act-grid grid grid-cols-2 gap-2"><button class="btn" data-act="dup" title="Ctrl+D">${ic('copy')} Duplikuj</button><button class="btn btn-danger" data-act="del" title="Delete">${ic('trash')} Usuń</button>${more.join('')}</div>`);
   const title = multi ? `Zaznaczono ${els.length} elementy` : TYPES[t].name;
-  inspector.innerHTML = head(title, multi ? '' : esc(e.aiId)) + sec('pos', multi ? 'Wyrównanie' : 'Pozycja i rozmiar', pos) + (content ? sec('content', 'Treść', content) : '') + dimSec + radSec + ai + valid + font + sec('style', 'Wygląd', style) + actions;
+  inspector.innerHTML = head(title, multi ? '' : esc(e.aiId)) + sec('pos', multi ? 'Wyrównanie' : 'Pozycja i rozmiar', pos) + (content ? sec('content', 'Treść', content) : '') + dimSec + radSec + ai + valid + font + sec('style', 'Wygląd', style) + animSec + actions;
 }
 
 /* Kolor główny adnotacji (dla „Szybkich stylów” i paska narzędzi) */
@@ -130,11 +131,20 @@ const HEADS = [['none','Brak'],['triangle','Trójkąt'],['open','Strzałka otwar
 // animacja przepływu (strzałki, linie, kształty, kontenery) – działa w trybie Podgląd i w eksportowanym HTML
 const flowFields = e => {
   const on = e.anim && e.anim !== 'off', line = isLine(e), kind = e.flowKind || (line ? 'dot' : 'run');
-  return F.select('Animacja przepływu', 'anim', e.anim || 'off', [['off','Wyłączona'],['slow','Wolna'],['normal','Normalna'],['fast','Szybka']]) +
-    (on ? F.select('Tryb animacji', 'flowKind', kind, line ? [['dot','Kropka'],['dots','Kilka kropek'],['dash','Płynące kreski']] : [['run','Biegnący odcinek'],['multi','Kilka odcinków'],['pulse','Pulsowanie ramki']]) : '') +
-    (on && kind !== 'pulse' ? F.select('Kierunek animacji', 'flowDir', e.flowDir || 'fwd', [['fwd','Do przodu'],['rev','Wstecz'],['pp','Tam i z powrotem']]) : '') +
-    (on && !line && kind !== 'pulse' ? F.select('Długość odcinka', 'flowLen', e.flowLen || 'mid', [['short','Krótki'],['mid','Średni'],['long','Długi'],['half','Bardzo długi']]) : '') +
-    (on ? F.color('Kolor impulsu / przepływu', 'flowColor', e.flowColor || '#22d3ee') : '');
+  const kinds = line
+    ? [['dot','Kropka'],['dots','Kilka kropek'],['comet','Kometa (kropka z ogonem)'],['arrows','Płynące strzałki'],['dash','Płynące kreski'],['draw','Rysowanie linii'],['pulse','Pulsowanie'],['blink','Migotanie'],['glow','Poświata'],['color','Zmiana koloru'],['rainbow','Tęcza'],['breathe','Oddychanie (grubość)']]
+    : [['run','Biegnący odcinek'],['multi','Kilka odcinków'],['double','Dwa odcinki naprzeciw'],['ants','Marsz mrówek (kreski)'],['draw','Rysowanie obrysu'],['pulse','Pulsowanie ramki'],['blink','Migotanie'],['glow','Poświata'],['color','Zmiana koloru'],['rainbow','Tęcza'],['breathe','Oddychanie (grubość)']];
+  const moving = ['run','multi','double','ants','draw','dot','dots','comet','arrows','dash'].includes(kind), counted = ['multi','dots','arrows'].includes(kind);
+  const ease = ['run','multi','double','draw','dot','dots','comet','arrows'].includes(kind);
+  return F.select('Animacja', 'anim', e.anim || 'off', [['off','Wyłączona'],['vslow','Bardzo wolna'],['slow','Wolna'],['normal','Normalna'],['fast','Szybka'],['vfast','Bardzo szybka']]) +
+    (on ? F.select('Tryb animacji', 'flowKind', kind, kinds) : '') +
+    (on && moving ? F.select('Kierunek animacji', 'flowDir', e.flowDir || 'fwd', [['fwd','Do przodu'],['rev','Wstecz'],['pp','Tam i z powrotem']]) : '') +
+    (on && !line && ['run','multi','double'].includes(kind) ? F.select('Długość odcinka', 'flowLen', e.flowLen || 'mid', [['short','Krótki'],['mid','Średni'],['long','Długi'],['half','Bardzo długi']]) : '') +
+    (on && counted ? F.num('Liczba elementów', 'flowCount', e.flowCount || 3, { min:1, max:8 }) : '') +
+    (on ? `<div class="grid grid-cols-2 gap-2">${F.select('Grubość efektu', 'flowWidth', e.flowWidth || 'auto', [['thin','Cienka'],['auto','Normalna'],['thick','Gruba'],['xthick','Bardzo gruba']])}${ease ? F.select('Ruch', 'flowEase', e.flowEase || 'linear', [['linear','Równomierny'],['ease','Łagodny start i koniec']]) : ''}</div>` : '') +
+    (on ? F.color(kind === 'color' ? 'Kolor 1' : 'Kolor impulsu / przepływu', 'flowColor', e.flowColor || '#22d3ee') : '') +
+    (on && kind === 'color' ? F.color('Kolor 2', 'flowColor2', e.flowColor2 || '#a855f7') : '') +
+    (on ? F.num('Opóźnienie startu (s)', 'flowDelay', e.flowDelay || 0, { min:0, max:30, step:.5 }) + F.check('Tylko raz (bez powtarzania)', 'flowOnce', e.flowOnce) : '');
 };
 function colorToolInspector() {
   const fill = ui.tool === 'fill';
@@ -158,12 +168,12 @@ function annStyle(els, e) {
   let s = all(['blur']) ? '' : quickStyles(mainColor(e));
   if (all(['arrow','line'])) s += F.color('Kolor linii', 'stroke', e.stroke) + F.num('Grubość (px)', 'strokeWidth', e.strokeWidth, { min:1, max:400 }) + dash +
     `<div class="grid grid-cols-2 gap-2">${F.select('Początek', 'headStart', e.headStart, HEADS)}${F.select('Koniec', 'headEnd', e.headEnd, HEADS)}</div><button class="btn" data-act="swapheads">Zamień końce</button>` +
-    `<button class="btn" data-act="straighten" ${(+e.ox || +e.oy) ? '' : 'disabled'} title="Usuń krzywiznę (pomarańczowy punkt na środku linii wygina ją)">Wyprostuj linię</button>` + flowFields(e);
+    `<button class="btn" data-act="straighten" ${(+e.ox || +e.oy) ? '' : 'disabled'} title="Usuń krzywiznę (pomarańczowy punkt na środku linii wygina ją)">Wyprostuj linię</button>`;
   else if (all(['dim', 'dimang', 'dimrad'])) s += F.color('Kolor linii', 'stroke', e.stroke) + F.num('Grubość', 'strokeWidth', e.strokeWidth, { min:1, max:20, step:.5 }) +
     F.select('Styl linii', 'dash', e.dash, [['solid','Ciągła'],['dashed','Kreskowana'],['dotted','Kropkowana']]);
   else if (all(['shape'])) s += F.select('Kształt', 'shape', e.shape, SHAPE_LIST) +
     F.color('Wypełnienie', 'bgColor', e.bgColor) + F.color('Obrys', 'stroke', e.stroke) +
-    `<div class="grid grid-cols-2 gap-2">${F.num('Grubość obrysu', 'strokeWidth', e.strokeWidth, { min:0, max:400 })}${F.num('Zaokrąglenie', 'radius', e.radius, { min:0, max:2000 })}</div>` + dash + flowFields(e);
+    `<div class="grid grid-cols-2 gap-2">${F.num('Grubość obrysu', 'strokeWidth', e.strokeWidth, { min:0, max:400 })}${F.num('Zaokrąglenie', 'radius', e.radius, { min:0, max:2000 })}</div>` + dash;
   else if (all(['callout'])) s += F.color('Wypełnienie', 'bgColor', e.bgColor) + F.color('Obrys', 'stroke', e.stroke) +
     `<div class="grid grid-cols-2 gap-2">${F.num('Grubość obrysu', 'strokeWidth', e.strokeWidth, { min:0, max:200 })}${F.num('Zaokrąglenie', 'radius', e.radius, { min:0, max:2000 })}</div>` +
     `<p class="text-[11px] leading-snug text-ink-500">Pomarańczowy punkt na płótnie ustawia, gdzie wskazuje dymek.</p>`;
