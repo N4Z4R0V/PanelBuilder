@@ -15,10 +15,11 @@ Wizualny kreator paneli HTML działający w całości w przeglądarce. Układasz
 - **Wysyłka formularza** – przycisk może wysłać wartości pól panelu pod wskazany adres (np. Formspree, Getform, Netlify lub własny serwer; POST jako formularz albo JSON) lub otworzyć gotową wiadomość e-mail. Działa w wyeksportowanym HTML, fragmencie i iframe. Przed wysyłką sprawdza **wymagane pola i format** (e-mail, adres www, telefon, liczba z zakresem), a po udanej wysyłce może wyczyścić pola lub przejść na stronę „Dziękujemy”.
 - **Ochrona przed spamem** (honeypot), **komponenty** wielokrotnego użytku, **motywy kolorystyczne**, import/eksport szablonów (.json), skróty klawiszowe (`?` / F1), instalacja jako aplikacja (PWA, praca offline) oraz testy automatyczne (`tests/index.html` przez lokalny serwer).
 - **Język i format panelu** – nazwy miesięcy i dni w kalendarzu, zapis liczb w formułach, język strony i komunikaty wbudowane w pola (10 języków, w tym polski, angielski, niemiecki, francuski).
-- **Narzędzia rysunkowe** – adnotacje, strzałki, pióro, zakreślacz, dymki, kroki, zaznaczanie obszaru, lasso, rozmycie („Ukryj”), stemple; narzędzia pogrupowane w listy (Wymiary, Adnotacje).
+- **Narzędzia rysunkowe** – pasek narzędzi z grupami: **Linia** (linia, strzałka, łącznik łamany i zakrzywiony jak w Prezentacjach Google, krzywa, linia łamana, bazgroły), **Kształty** (ponad 30 gotowych figur z listą i skrótami `K` + litera), **Wymiary**, **Adnotacje** (zakreślacz, dymek, kroki, rozmycie „Ukryj”), zaznaczanie obszaru i lasso, stemple. Ikona grupy pokazuje ostatnio użyte narzędzie.
 - **Rysunek techniczny** – narzędzia Wymiar, Kąt (z trzech punktów) i Promień/średnica w stylu CAD, skala rysunku (1:1 … 1:100, 2:1 … 10:1), punkty przyciągania i kotwice (wymiar i figury podążają za figurą), szablony arkuszy A3/A4 poziomo i pionowo z ramką, strefami i tabliczką.
-- **PDF** – „Wczytaj → PDF jako podkład” wstawia strony PDF jako zablokowane tło kart (PDF.js lokalnie, bez internetu); rysujesz nad nim i zapisujesz nowy PDF. „Zapisz → PDF” drukuje arkusze A5–A2 w dokładnym formacie papieru, „Dopasuj do A3” skaluje panel na jedną stronę, „Wszystkie karty” drukuje każdą kartę osobno.
-- **Animacje przepływu** – impuls biegnący po ramce, linii lub strzałce: kilka trybów, kierunków i długości odcinka (działają też w eksporcie HTML).
+- **PDF** – „Wczytaj → PDF jako podkład” wstawia strony PDF jako zablokowane tło kart (PDF.js lokalnie, bez internetu, w wysokiej jakości 384 DPI); rysujesz nad nim i zapisujesz nowy PDF. „Zapisz → PDF” drukuje arkusze A5–A2 w dokładnym formacie papieru, „Dopasuj do A3” skaluje panel na jedną stronę, „Wszystkie karty” drukuje każdą kartę osobno.
+- **Animacje** – osobna sekcja „Animacja” dla linii, strzałek, linii łamanej, kształtów i kontenerów (działają też w eksporcie HTML i w Podglądzie). Tryby linii: kropka, kilka kropek, kometa, płynące strzałki i kreski, rysowanie, pulsowanie, migotanie, poświata, zmiana koloru, tęcza, oddychanie; tryby ramek: biegnący odcinek, kilka odcinków, dwa naprzeciw, marsz mrówek i inne. Prędkość (1–100, stała w px/s – duży i mały element animują się tak samo szybko), grubość efektu w px, kierunek (też tam i z powrotem), łagodny ruch, drugi kolor, kolor obwódki kropki, opóźnienie i „Tylko raz”.
+- **Wygoda pracy** – menu kontekstowe (prawy przycisk myszy: duplikuj, kopiuj/wklej, kolejność, grupuj, zablokuj, powiel w siatce, zapisz jako komponent), edycja tekstu w miejscu wyglądająca jak gotowy element, regulacja pól liczbowych myszą (przeciągnij po nazwie pola; Shift ×10, Ctrl ×0,1) oraz przycisk „Zresetuj program” w oknie powitalnym.
 - **Warstwy** – kolejność warstw i elementów zmieniasz strzałkami.
 - **Układ** – wyrównanie, równe odstępy, grupowanie, ta sama szerokość / wysokość i powielanie w siatce.
 - **Linijki i prowadnice**, siatka, przyciąganie.
@@ -62,8 +63,8 @@ Własne szablony możesz dodać na dwa sposoby:
 index.html          punkt wejścia, style i kolejność skryptów
 tailwind.js         lokalna kopia Tailwind (działa offline)
 js/core/            rejestr elementów, stan, renderowanie, narzędzia, ikony
-js/widgets/         definicje elementów (basic, extra, formula, chart, table, ...)
-js/ui/              inspektor, warstwy, pasek górny, pasek narzędzi, akcje
+js/widgets/         definicje elementów (basic, extra, formula, chart, table, annotations, ...) i silnik animacji (flow.js)
+js/ui/              inspektor (+ sekcja Animacja, regulacja liczb), warstwy, pasek górny, pasek narzędzi, akcje, menu kontekstowe
 js/i18n/            wielojęzyczność: rdzeń (i18n.js) i pakiety językowe (en.js, en-examples.js)
 js/tools/           interakcje, rysowanie, nawigacja po płótnie, zaznaczanie obszaru
 js/io/              eksport, import, szablony
