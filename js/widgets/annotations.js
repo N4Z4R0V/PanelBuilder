@@ -106,7 +106,9 @@ function lineSvg(el, dash, o = {}) {
   const sw = Math.max(1, +el.strokeWidth || 1), col = safeColor(el.stroke, '#ef4444');
   const { x1, y1, x2, y2, curved, cx, cy } = lineGeo(el);
   const ang = Math.atan2(y2 - y1, x2 - x1), len = Math.hypot(x2 - x1, y2 - y1), size = Math.max(12, sw * 3.2);
-  const a2 = curved ? Math.atan2(y2 - cy, x2 - cx) : ang, a1 = curved ? Math.atan2(y1 - cy, x1 - cx) : ang + Math.PI;   // kierunki „na zewnątrz” w obu końcach
+  const route = el.route === 'elbow' || el.route === 'scurve' ? el.route : '', horiz = Math.abs(x2 - x1) >= Math.abs(y2 - y1);   // łączniki: łamany / zakrzywiony (poziomo-pionowo-poziomo albo odwrotnie)
+  let a2 = curved ? Math.atan2(y2 - cy, x2 - cx) : ang, a1 = curved ? Math.atan2(y1 - cy, x1 - cx) : ang + Math.PI;   // kierunki „na zewnątrz” w obu końcach
+  if (route) { a2 = horiz ? (x2 >= x1 ? 0 : Math.PI) : (y2 >= y1 ? Math.PI / 2 : -Math.PI / 2); a1 = a2 + Math.PI; }
   const head = (tx, ty, a, kind) => {
     const ux = Math.cos(a), uy = Math.sin(a), nx = -uy, ny = ux, L = size, W = size * .55;
     if (kind === 'triangle') return `<polygon points="${tx},${ty} ${tx - ux * L + nx * W},${ty - uy * L + ny * W} ${tx - ux * L - nx * W},${ty - uy * L - ny * W}" fill="${col}" stroke="${col}" stroke-width="1" stroke-linejoin="round"/>`;
@@ -117,7 +119,10 @@ function lineSvg(el, dash, o = {}) {
   const cut = k => (k === 'triangle' && len > size * 1.6) ? size * .8 : 0;
   const cs = cut(el.headStart), ce = cut(el.headEnd);
   const sx = x1 - Math.cos(a1) * cs, sy = y1 - Math.sin(a1) * cs, ex = x2 - Math.cos(a2) * ce, ey = y2 - Math.sin(a2) * ce;
-  const d = curved ? `M${sx} ${sy}Q${cx} ${cy} ${ex} ${ey}` : `M${sx} ${sy}L${ex} ${ey}`;
+  const mx2 = (sx + ex) / 2, my2 = (sy + ey) / 2;
+  const d = route === 'elbow' ? (horiz ? `M${sx} ${sy}L${mx2} ${sy}L${mx2} ${ey}L${ex} ${ey}` : `M${sx} ${sy}L${sx} ${my2}L${ex} ${my2}L${ex} ${ey}`)
+    : route === 'scurve' ? (horiz ? `M${sx} ${sy}C${mx2} ${sy} ${mx2} ${ey} ${ex} ${ey}` : `M${sx} ${sy}C${sx} ${my2} ${ex} ${my2} ${ex} ${ey}`)
+    : curved ? `M${sx} ${sy}Q${cx} ${cy} ${ex} ${ey}` : `M${sx} ${sy}L${ex} ${ey}`;
   let flow = '';
   const dur = flowDur(el);
   if (dur && !o.snap) {   // płynący impuls wzdłuż ścieżki (SMIL – działa bez JS, także w trybie Podgląd i w eksporcie)
@@ -268,6 +273,7 @@ PB.register('pen', {
       const P = (el.pts || []).map(([a, b]) => [+(a * w).toFixed(1), +(b * h).toFixed(1)]);
       let d = '';
       if (P.length === 1) d = `M${P[0][0]} ${P[0][1]}h.01`;
+      else if (el.poly && P.length > 1) d = 'M' + P.map(p => p.join(' ')).join('L');   // linia łamana: proste odcinki
       else if (P.length > 1) {
         d = `M${P[0][0]} ${P[0][1]}`;
         for (let i = 1; i < P.length - 1; i++) d += `Q${P[i][0]} ${P[i][1]} ${(P[i][0] + P[i + 1][0]) / 2} ${(P[i][1] + P[i + 1][1]) / 2}`;

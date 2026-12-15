@@ -54,6 +54,7 @@ document.addEventListener('change', e => {
 /* --- rysowanie myszą --- */
 function startDraw(e) {
   e.preventDefault();
+  if (ui.tool === 'poly') { polyClick(e); return; }
   const p = toPanel(e);
   let a0 = null;
   if (SNAP_TOOLS.includes(ui.tool) && !e.altKey) { const s = snapPt(ui.tool, p.x, p.y); [p.x, p.y] = s.p; a0 = s.a; }   // początek przyciąga się do punktów elementów (Alt = bez); kotwica = ruch elementu przesuwa i to
@@ -82,6 +83,7 @@ function drawMove(e) {
       if (!s.a && DIM_TOOLS.includes(drag.tool)) { if (Math.abs(py - oy) < 5 / ui.zoom) py = oy; else if (Math.abs(px - ox) < 5 / ui.zoom) px = ox; }
     }
     setLineEnds(el, ox, oy, px, py);
+    if (drag.tool === 'curve') { const L = Math.hypot(px - ox, py - oy) || 1; el.ox = Math.round(-(py - oy) / L * L * .22); el.oy = Math.round((px - ox) / L * L * .22); }   // krzywa: łuk do wygięcia uchwytem
   } else if (el.type === 'pen') {
     const last = drag.pts[drag.pts.length - 1];
     if (Math.hypot(px - last[0], py - last[1]) > 1.5 / ui.zoom) drag.pts.push([px, py]);
@@ -131,3 +133,38 @@ function dragPoint(e, o, d, dx, dy) {
   refreshEl(el);
 }
 
+
+/* --- linia łamana: kolejne kliknięcia dodają wierzchołki, podwójne kliknięcie / Enter kończy, Esc = zostaje to, co narysowano --- */
+function polyUpdate(cur) {
+  const P = ui.poly; if (!P) return;
+  fitPen(P.el, cur ? [...P.pts, cur] : P.pts);
+  if (P.fresh) { P.fresh = false; renderBoard(); } else refreshEl(P.el);
+}
+function polyClick(e) {
+  e.preventDefault();
+  let p = toPanel(e), pt = [p.x, p.y];
+  const P = ui.poly;
+  if (P && e.shiftKey) pt = snap45(pt[0], pt[1], ...P.pts[P.pts.length - 1]);
+  if (!P) {
+    const t = TOOLS.poly, el = PB.i18n.el(mk(t.type, t.make()));
+    elements.push(el); ui.poly = { el, pts:[pt], fresh:true }; polyUpdate(pt);
+    toast('Klikaj kolejne punkty; podwójne kliknięcie lub Enter kończy');
+    return;
+  }
+  const last = P.pts[P.pts.length - 1];
+  if (Math.hypot(pt[0] - last[0], pt[1] - last[1]) > 2 / ui.zoom) P.pts.push(pt);
+  if (e.detail >= 2) polyFinish(); else polyUpdate(pt);
+}
+function polyFinish() {
+  const P = ui.poly; if (!P) return; ui.poly = null;
+  if (P.pts.length < 2) { elements.splice(elements.indexOf(P.el), 1); renderBoard(); return; }
+  fitPen(P.el, P.pts); commit();
+  if (!ui.sticky) ui.tool = 'select';
+  setSel([P.el.id]); refresh();
+}
+document.addEventListener('pointermove', e => {
+  if (!ui.poly) return;
+  const p = toPanel(e), last = ui.poly.pts[ui.poly.pts.length - 1];
+  polyUpdate(e.shiftKey ? snap45(p.x, p.y, ...last) : [p.x, p.y]);
+});
+document.addEventListener('keydown', e => { if (ui.poly && e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); polyFinish(); } }, true);

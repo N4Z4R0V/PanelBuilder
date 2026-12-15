@@ -49,7 +49,7 @@ function elHtml(el) {
       const P = lp(el), w = el.w, h = el.h, G = lineGeo(el);
       handles = [['p1', el.fx ? w - P : P, el.fy ? h - P : P], ['p2', el.fx ? P : w - P, el.fy ? P : h - P], ...(el.type === 'dimang' && el.q3x !== undefined ? [['p3', el.q3x, el.q3y]] : [])]
         .map(([n, x, y]) => `<i class="hdl pt" data-h="${n}" style="left:calc(${x}px + var(--o));top:calc(${y}px + var(--o))"></i>`).join('') +
-        (['dim','dimang','dimrad'].includes(el.type) ? '' : `<i class="hdl pt tail" data-h="bend" title="Przeciągnij, aby wygiąć linię (przeciągnij na środek = prosta)" style="left:calc(${G.mx + G.ox}px + var(--o));top:calc(${G.my + G.oy}px + var(--o))"></i>`);
+        (['dim','dimang','dimrad'].includes(el.type) || el.route ? '' : `<i class="hdl pt tail" data-h="bend" title="Przeciągnij, aby wygiąć linię (przeciągnij na środek = prosta)" style="left:calc(${G.mx + G.ox}px + var(--o));top:calc(${G.my + G.oy}px + var(--o))"></i>`);
     } else {
       handles = ['nw','n','ne','e','se','s','sw','w'].map(d => `<i class="hdl" data-h="${d}"></i>`).join('') + '<i class="rot-stem"></i><i class="hdl" data-h="rot" title="Obróć (Shift = co 15°)"></i>';
       if (el.type === 'callout') handles += `<i class="hdl pt tail" data-h="tail" title="Przeciągnij, aby wskazać cel dymka" style="left:calc(${+el.tx || 0}px + var(--o));top:calc(${+el.ty || 0}px + var(--o))"></i>`;

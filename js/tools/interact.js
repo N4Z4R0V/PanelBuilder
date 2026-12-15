@@ -288,6 +288,8 @@ document.addEventListener('keydown', e => {
     if (e.key.length === 1 && !e.altKey) { e.preventDefault(); openCellEditor(tcx, rg.r1, rg.c1, e.key); return; }
   }
   if (e.key === 'Tab' && !ctrl && !e.altKey && !ui.live && selIds.length === 1 && linkable(byId(selIds[0]))) { e.preventDefault(); addChild(); return; }   // Mind Map: nowy połączony blok potomny
+  if (!ctrl && !e.altKey && (ui.shapeChord > Date.now() || ui.tool === 'shapes' || !shapePop.classList.contains('hidden')) && SHAPE_BY_KEY[k]) { ui.shapeChord = 0; ui.shapeKind = SHAPE_BY_KEY[k]; setTool('shapes'); toast('Kształt: ' + SHAPE_NAME[ui.shapeKind]); return; }
+  if (!ctrl && !e.altKey && k === 'k') ui.shapeChord = Date.now() + 2500;
   if (!ctrl && !e.altKey && e.key.length === 1 && TOOL_KEYS[k]) { setTool(TOOL_KEYS[k]); return; }
   if (e.key === 'Escape') { if (ui.tool !== 'select') setTool('select'); else setSel([]); return; }
   if ((e.key === 'Delete' || e.key === 'Backspace') && selIds.length) { e.preventDefault(); deleteSel(); return; }

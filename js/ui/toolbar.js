@@ -2,10 +2,18 @@
 /* =====================================================================
    PASEK NARZĘDZI RYSOWANIA (styl Snagit) + lista kształtów
    ===================================================================== */
+/* kształty: ikona przycisku pokazuje wybrany kształt; po klawiszu K litera / cyfra wybiera kształt */
+const SHAPE_KEYS = { rect:'R', ellipse:'E', triangle:'T', rtriangle:'Y', diamond:'D', parallelogram:'P', trapezoid:'Z', pentagon:'5', hexagon:'6', octagon:'8', star4:'4', star5:'S', star6:'7', cross:'X', arrowr:'A', arrowl:'L', arrowu:'U', arrowd:'J', chevron:'V', pentarrow:'N', heart:'H', bolt:'B', cloud:'C', moon:'M', donut:'O', bubble:'G', bubbleo:'I', banner:'F', cylinder:'Q' };
+const SHAPE_BY_KEY = Object.fromEntries(Object.entries(SHAPE_KEYS).map(([id, k]) => [k.toLowerCase(), id]));
+const shapeIconSvg = () => `<svg viewBox="-6 -6 112 112" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="7" stroke-linejoin="round" data-shicon="${ui.shapeKind}">${shapePreview(ui.shapeKind)}</svg>`;
+function syncShapeIcon() {
+  const s = $('#toolbar [data-act="tool:shapes"] svg'); if (s && s.dataset.shicon !== ui.shapeKind) s.outerHTML = shapeIconSvg();
+}
 /* grupy narzędzi: jeden przycisk; klik = ostatnio użyte narzędzie z grupy, mała strzałka = lista */
 const TOOL_GROUPS = [
-  { id:'dims', name:'Wymiary', tools:['dim', 'dimang', 'dimrad'], after:'rect' },
-  { id:'anns', name:'Adnotacje', tools:['highlight', 'callout', 'step', 'pen', 'blur'], after:'annText' }
+  { id:'lines', name:'Linia', tools:['line', 'arrow', 'elbow', 'scurve', 'curve', 'poly', 'pen'], after:'select' },
+  { id:'dims', name:'Wymiary', tools:['dim', 'dimang', 'dimrad'], after:'shapes' },
+  { id:'anns', name:'Adnotacje', tools:['highlight', 'callout', 'step', 'blur'], after:'annText' }
 ];
 const groupLast = {};
 const TOOL_HINT = { dim:'Kliknij dwa punkty (przyciągają się do figur), przeciągnij, by odsunąć linię wymiarową. Alt wyłącza przyciąganie.', dimang:'Kliknij wierzchołek, koniec ramienia i trzeci punkt – kąt liczy się sam.', dimrad:'Kliknij środek koła i punkt na okręgu; w panelu przełączysz R / ⌀.' };
@@ -15,10 +23,10 @@ function groupBtn(g) {
   return `<button class="tool relative" data-grp="${g.id}" title="${g.name}">${ic(t.icon, 'w-5 h-5')}<span>${g.name}</span><i data-grpcaret="${g.id}" class="absolute right-0.5 top-0.5 px-0.5 text-[9px] not-italic opacity-70 hover:opacity-100">▾</i></button>`;
 }
 function buildToolbar() {
-  const items = [['select', 'cursor', 'Wybierz', 'V'], ...Object.entries(TOOLS).filter(([id]) => id !== 'ellipse' && !groupOf(id)).map(([id, t]) => [id, t.icon, t.name, t.key.toUpperCase()])];
+  const items = [['select', 'cursor', 'Wybierz', 'V'], ...Object.entries(TOOLS).filter(([id]) => id !== 'ellipse' && id !== 'rect' && !groupOf(id)).map(([id, t]) => [id, t.icon, t.name, t.key.toUpperCase()])];
   $('#toolbar').innerHTML =
     `<button class="tool" data-act="insertimg" title="Wstaw zdjęcie lub zrzut ekranu (albo wklej Ctrl+V / przeciągnij plik na płótno)">${ic('camera', 'w-5 h-5')}<span>Zdjęcie</span></button><div class="sep mx-1.5 !h-9"></div>` +
-    items.map(([id, icon, name, key]) => `<button class="tool${id === 'shapes' ? ' relative' : ''}" data-act="tool:${id}" title="${name} (${key})">${ic(icon, 'w-5 h-5')}<span>${name}</span>${id === 'shapes' ? '<i class="absolute right-0.5 top-0.5 px-0.5 text-[9px] not-italic opacity-70">▾</i>' : ''}</button>` + TOOL_GROUPS.filter(g => g.after === id).map(groupBtn).join('')).join('') +
+    items.map(([id, icon, name, key]) => `<button class="tool${id === 'shapes' ? ' relative' : ''}" data-act="tool:${id}" title="${name} (${key})">${id === 'shapes' ? shapeIconSvg() : ic(icon, 'w-5 h-5')}<span>${name}</span>${id === 'shapes' ? '<i class="absolute right-0.5 top-0.5 px-0.5 text-[9px] not-italic opacity-70">▾</i>' : ''}</button>` + TOOL_GROUPS.filter(g => g.after === id).map(groupBtn).join('')).join('') +
     `<div class="sep mx-1.5 !h-9"></div>` +
     [['rsel', 'Zaznacz', 'M', 'Zaznaczenie prostokątne – zaznacz obszar, aby skopiować lub wyciąć fragment zdjęcia'], ['lasso', 'Lasso', 'S', 'Lasso – zaznacz dowolny kształt, aby skopiować lub wyciąć fragment zdjęcia']]
       .map(([id, name, key, tip]) => `<button class="tool" data-act="tool:${id}" title="${tip} (${key})">${ic(id, 'w-5 h-5')}<span>${name}</span></button>`).join('') +
@@ -31,6 +39,7 @@ function buildToolbar() {
     </div>`;
 }
 function syncToolbar() {
+  syncShapeIcon();
   if (!$('#tb-color')) return;
   $$('#toolbar [data-act^="tool:"]').forEach(b => b.classList.toggle('on', b.dataset.act === 'tool:' + ui.tool));
   TOOL_GROUPS.forEach(g => {
@@ -48,6 +57,7 @@ function syncToolbar() {
   sel.value = wd;
 }
 function setTool(id) {
+  if (ui.poly && id !== 'poly') polyFinish();
   if (id === 'pick' && ui.tool !== 'pick') ui.prevTool = ui.tool;
   ui.tool = id; if (id !== 'select') selIds = []; if (!REGION_TOOLS.includes(id)) ui.region = null; refresh();
   if (id === 'pick') pickScreenColor();
@@ -58,9 +68,8 @@ shapePop.id = 'shape-pop';
 shapePop.className = 'fixed z-[150] hidden max-h-[72vh] w-56 overflow-y-auto rounded-lg border border-ink-600 bg-ink-900 p-1 shadow-2xl';
 {
   const row = 'flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-xs text-ink-100 hover:bg-ink-800';
-  const lt = (id, hint) => { const t = TOOLS[id]; return `<button class="${row}" data-shtool="${id}" title="${hint}">${ic(t.icon, 'w-4 h-4')}<span class="flex-1">${t.name}</span><span class="text-[10px] text-ink-500">${t.key.toUpperCase()}</span></button>`; };
-  shapePop.innerHTML = lt('arrow', 'Strzałka – przeciągnij od początku do końca') + lt('line', 'Linia prosta – przeciągnij od początku do końca') + '<div class="my-1 border-t border-ink-700"></div>' +
-    SHAPE_LIST.map(([id, n]) => `<button class="${row}" data-shape="${id}"><svg viewBox="-6 -6 112 112" class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="7" stroke-linejoin="round">${shapePreview(id)}</svg><span class="flex-1">${n}</span></button>`).join('');
+  shapePop.innerHTML =
+    SHAPE_LIST.map(([id, n]) => `<button class="${row}" data-shape="${id}"><svg viewBox="-6 -6 112 112" class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="7" stroke-linejoin="round">${shapePreview(id)}</svg><span class="flex-1">${n}</span><span class="text-[10px] text-ink-500">${SHAPE_KEYS[id] ? 'K · ' + SHAPE_KEYS[id] : ''}</span></button>`).join('');
 }
 document.body.appendChild(shapePop);
 function toggleShapePop(btn) {

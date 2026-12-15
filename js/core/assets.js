@@ -82,6 +82,10 @@ const ICON = {
   callout:'<path d="M4 5h16v10h-8l-4 4v-4H4z"/>',
   step:'<circle cx="12" cy="12" r="9"/><path d="M10 9.5l2-1.5v8"/>',
   pen:'<path d="M3 17c3-8 5-8 6-3s3 4 5-1 4-4 7-2"/>',
+  elbow:'<path d="M4 18h8V6h8"/>',
+  scurve:'<path d="M4 18c8 0 8-12 16-12"/>',
+  curve:'<path d="M4 18Q8 4 20 8"/>',
+  poly:'<path d="M4 18 9 7l6 9 5-10"/>',
   blur:'<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9h16M4 14h16M9 4v16M14 4v16" stroke-dasharray="1.5 2"/>',
   camera:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
   pin:'<path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7"/>',
@@ -322,6 +326,10 @@ function cleanHtml(src, mode = 'store') {
 const TOOLS = {
   arrow:     { type:'arrow',   name:'Strzałka',   icon:'arrow',     key:'a', make:() => ({ stroke:dc(), strokeWidth:dw() }) },
   line:      { type:'line',    name:'Linia',      icon:'line',      key:'l', make:() => ({ stroke:dc(), strokeWidth:dw() }) },
+  elbow:     { type:'line',    name:'Łącznik łamany',      icon:'elbow',  key:'z', make:() => ({ route:'elbow',  stroke:dc(), strokeWidth:dw() }) },
+  scurve:    { type:'line',    name:'Łącznik zakrzywiony', icon:'scurve', key:'q', make:() => ({ route:'scurve', stroke:dc(), strokeWidth:dw() }) },
+  curve:     { type:'line',    name:'Krzywa',              icon:'curve',  key:'u', make:() => ({ stroke:dc(), strokeWidth:dw() }) },
+  poly:      { type:'pen',     name:'Linia łamana',        icon:'poly',   key:'y', make:() => ({ poly:true, stroke:dc(), strokeWidth:dw() }) },
   dim:       { type:'dim',     name:'Wymiar',     icon:'dim',       key:'d', make:() => ({}) },
   dimang:    { type:'dimang',  name:'Kąt',       icon:'dimang',    key:'g', make:() => ({}) },
   dimrad:    { type:'dimrad',  name:'Promień',    icon:'dimrad',    key:'j', make:() => ({}) },
@@ -333,7 +341,7 @@ const TOOLS = {
   annText:   { type:'text',    name:'Tekst',      icon:'text',      key:'t', make:() => ({ label:'Tekst', w:120, h:34, fontSize:22, fontWeight:'700', textColor:dc() }) },
   callout:   { type:'callout', name:'Dymek',      icon:'callout',   key:'c', make:() => ({ bgColor:dc(), stroke:dc(), textColor:contrast(dc()) }) },
   step:      { type:'step',    name:'Krok',       icon:'step',      key:'n', make:() => ({ bgColor:dc(), textColor:contrast(dc()), label:String(nextStep()) }) },
-  pen:       { type:'pen',     name:'Pióro',      icon:'pen',       key:'p', make:() => ({ stroke:dc(), strokeWidth:dw() }) },
+  pen:       { type:'pen',     name:'Bazgroły',   icon:'pen',       key:'p', make:() => ({ stroke:dc(), strokeWidth:dw() }) },
   blur:      { type:'blur',    name:'Ukryj',      icon:'blur',      key:'b', make:() => ({}) }
 };
 const REGION_TOOLS = ['rsel', 'lasso'], COLOR_TOOLS = ['fill', 'pick'];

@@ -2,6 +2,18 @@
 
 ## Niewydane
 
+## 1.4.0 – 2026-12-15
+
+### Dodano
+- Grupa „Linia” na pasku: linia, strzałka, łącznik łamany, łącznik zakrzywiony, krzywa, linia łamana (klikane punkty, Enter / podwójne kliknięcie kończy) i bazgroły (dawne Pióro).
+- Menu kontekstowe (prawy przycisk myszy) z akcjami elementu i płótna.
+- Pola liczbowe w panelu właściwości zmienia się przeciągnięciem myszy po nazwie pola (Shift ×10, Ctrl drobno).
+- Skróty kształtów: K, potem litera (przy aktywnych Kształtach wystarczy litera); litery widać na liście.
+
+### Zmieniono
+- Ikona przycisku „Kształty” pokazuje wybrany kształt; kolejność: Linia, Kształty, Wymiary.
+- Prostokąt zniknął z paska (jest w Kształtach), Strzałka i Linia przeniesione z Kształtów do grupy Linia, Pióro z Adnotacji.
+
 ## 1.3.3 – 2026-12-14
 
 ### Zmieniono
