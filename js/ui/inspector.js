@@ -136,7 +136,8 @@ const flowFields = e => {
     : [['run','Biegnący odcinek'],['multi','Kilka odcinków'],['double','Dwa odcinki naprzeciw'],['ants','Marsz mrówek (kreski)'],['draw','Rysowanie obrysu'],['pulse','Pulsowanie ramki'],['blink','Migotanie'],['glow','Poświata'],['color','Zmiana koloru'],['rainbow','Tęcza'],['breathe','Oddychanie (grubość)']];
   const moving = ['run','multi','double','ants','draw','dot','dots','comet','arrows','dash'].includes(kind), counted = ['multi','dots','arrows'].includes(kind);
   const ease = ['run','multi','double','draw','dot','dots','comet','arrows'].includes(kind);
-  return F.select('Animacja', 'anim', e.anim || 'off', [['off','Wyłączona'],['vslow','Bardzo wolna'],['slow','Wolna'],['normal','Normalna'],['fast','Szybka'],['vfast','Bardzo szybka']]) +
+  return F.select('Animacja', 'anim', on ? 'on' : 'off', [['off','Wyłączona'],['on','Włączona']]) +
+    (on ? F.num('Prędkość animacji (1–100)', 'flowSpeed', flowSpeed(e), { min:1, max:100, step:1 }) : '') +
     (on ? F.select('Tryb animacji', 'flowKind', kind, kinds) : '') +
     (on && moving ? F.select('Kierunek animacji', 'flowDir', e.flowDir || 'fwd', [['fwd','Do przodu'],['rev','Wstecz'],['pp','Tam i z powrotem']]) : '') +
     (on && !line && ['run','multi','double'].includes(kind) ? F.select('Długość odcinka', 'flowLen', e.flowLen || 'mid', [['short','Krótki'],['mid','Średni'],['long','Długi'],['half','Bardzo długi']]) : '') +

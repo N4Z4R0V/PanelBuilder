@@ -2,6 +2,11 @@
 
 ## Niewydane
 
+## 1.5.2 – 2026-12-15
+
+- Prędkość animacji jako liczba 1–100 zamiast nazw; dawne nazwy są przeliczane na liczby.
+- Tryby biegnące mają stałą prędkość w px/s, więc duży i mały element animują się tak samo szybko.
+
 ## 1.5.1 – 2026-12-15
 
 - Linia łamana i Bazgroły mają teraz sekcję „Animacja” z tymi samymi trybami co linie.
