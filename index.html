@@ -117,6 +117,9 @@
 /* Płótno */
 #area { background-color:var(--area-bg); background-image: radial-gradient(var(--area-dot) 1px, transparent 1px); background-size: 20px 20px; }
 #board { position:relative; transform-origin:0 0; background:#fff; color-scheme:light; box-shadow:var(--board-shadow); }
+.grid > .fx-sl { grid-column:1 / -1; }
+.fx-sl { display:flex; align-items:center; gap:8px; } .fx-sl .lbl { flex:0 0 44%; min-width:0; font-size:12px; color:#9ca3af; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.fx-sl input[type=range] { flex:1; min-width:0; height:4px; accent-color:#3b82f6; cursor:ew-resize; } .fx-sl input[type=number] { flex:0 0 52px; width:52px; padding:3px 4px; text-align:right; }
 #board.grid::before { content:""; position:absolute; inset:0; pointer-events:none; z-index:0;
   background-image: linear-gradient(to right, rgba(59,130,246,.09) 1px, transparent 1px), linear-gradient(to bottom, rgba(59,130,246,.09) 1px, transparent 1px);
   background-size: var(--gs, 8px) var(--gs, 8px); }
@@ -307,6 +310,7 @@
 <!-- kolejne języki: dodaj tu plik js/i18n/xx.js (PB.i18n.register) PRZED poniższym wywołaniem -->
 <script>PB.i18n.boot();</script>
 <script src="js/core/utils.js"></script>
+<script src="js/core/effects.js"></script>
 <script src="js/core/assets.js"></script>
 <script src="js/core/state.js"></script>
 <script src="js/core/render.js"></script>
@@ -322,6 +326,7 @@
 <script src="js/widgets/extra.js"></script>
 <script src="js/ui/inspector.js"></script>
 <script src="js/ui/inspector-flow.js"></script>
+<script src="js/ui/inspector-fx.js"></script>
 <script src="js/ui/numscrub.js"></script>
 <script src="js/ui/layers.js"></script>
 <script src="js/ui/components.js"></script>

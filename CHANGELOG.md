@@ -2,6 +2,16 @@
 
 ## Niewydane
 
+## 1.7.0 – 2026-12-16
+
+### Dodano
+- Sekcja „Efekty” w inspektorze: tryby mieszania, dwa cienie rzucane (z rozmiarem dla elementów HTML), cień wewnętrzny / poświata wewnętrzna, rozmycie warstwy, rozmycie tła (szkło) oraz gradient obrysu (liniowy i radialny) dla linii, strzałek, linii łamanej i kształtów.
+- Suwaki ze strzałkami przy wszystkich polach liczbowych z zakresem (położenie i rozmiar zostały zwykłymi polami); przeciąganie po etykiecie działa także na suwakach.
+
+### Zmieniono
+- Płynniejsza regulacja: odświeżanie planszy najwyżej raz na klatkę, a dla efektów tylko zaznaczone elementy.
+- Identyfikatory filtrów i gradientów są unikalne w całej stronie (kilka kart w jednym eksporcie).
+
 ## 1.6.0 – 2026-12-15
 
 ### Refaktoryzacja (bez zmian w działaniu)

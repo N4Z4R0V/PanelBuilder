@@ -119,6 +119,14 @@ document.addEventListener('click', e => {
   if (k === 'preset' || (k === 'img' && p === 'fitpanel')) fitZoom();
 });
 
+// szybka ścieżka dla efektów wyglądu: przy przeciąganiu suwaka / zmianie liczby odświeża tylko zaznaczone elementy, najwyżej raz na klatkę
+// (zamiast przebudowy całej planszy przy każdym zdarzeniu „input” – płynna regulacja także przy ciężkich efektach: rozmycie, cień, szkło)
+const FAST_PROP = /^(sh[12][A-Z]|ish[A-Z]|fxBlur|bgBlur|blend|sg[A-Z]\w*|opacity)$/;
+let fastPending = false, fullRaf = 0;
+function fastRefresh() {
+  if (fastPending) return; fastPending = true;
+  requestAnimationFrame(() => { fastPending = false; selected().forEach(refreshEl); positionFtb(); });
+}
 // Edycja pól (inspektor + pasek nad elementem)
 function applyField(t, final) {
   const prop = t.dataset.prop; if (!prop) return;
@@ -146,8 +154,10 @@ function applyField(t, final) {
     if (o.type === 'color') { if (/^#[0-9a-f]{3,6}$/i.test(String(v))) o.value = toHex(v); }
     else if (o.type === 'checkbox') o.checked = !!v; else o.value = v;
   });
-  renderBoard(); renderLayers(); renderStatus();
-  if (!isPanel) positionFtb(); else if (prop === 'width' || prop === 'height') positionFtb();
+  if (!final && !isPanel && !t.dataset.scope && FAST_PROP.test(prop)) return fastRefresh();
+  const full = () => { renderBoard(); renderLayers(); renderStatus(); if (!isPanel || prop === 'width' || prop === 'height') positionFtb(); };
+  if (final) { cancelAnimationFrame(fullRaf); fullRaf = 0; return full(); }
+  if (!fullRaf) fullRaf = requestAnimationFrame(() => { fullRaf = 0; full(); });   // przeciąganie suwaka / strzałki: pełne odświeżenie najwyżej raz na klatkę
 }
 document.addEventListener('input', e => { if (e.target.closest('#inspector, #ftb')) applyField(e.target, false); });
 document.addEventListener('change', e => {

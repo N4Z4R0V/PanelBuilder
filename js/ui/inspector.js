@@ -3,7 +3,19 @@
    INSPEKTOR
    ===================================================================== */
 const F = {
-  num: (label, prop, v, o = {}) => `<label class="nf" title="${esc(label)}"><span>${String(label).replace(/ \(px\)$/, "")}</span><input type="number" data-prop="${prop}" data-num ${o.scope ? `data-scope="${o.scope}"` : ''} value="${esc(v)}" ${o.min != null ? `min="${o.min}"` : ''} ${o.max != null ? `max="${o.max}"` : ''} ${o.step ? `step="${o.step}"` : ''}></label>`,
+  // pole liczbowe: z min i max (poza wymiarami i położeniem) jako suwak + pole liczbowe ze strzałkami, w pozostałych przypadkach samo pole
+  num: (label, prop, v, o = {}) => {
+    const big = /^(x|y|w|h|width|height)$/.test(prop) || o.slider === false;
+    if (o.min != null && o.max != null && !big) {
+      const span = o.max - o.min, smax = span > 100 ? Math.min(o.max, +o.min + 100) : o.max;   // przy dużych zakresach suwak obejmuje pierwsze 100 jednostek, pole pozwala wpisać więcej
+      return F.slider(label, prop, v, o.min, o.max, o.step || 1, smax, o.scope);
+    }
+    return `<label class="nf" title="${esc(label)}"><span>${String(label).replace(/ \(px\)$/, "")}</span><input type="number" data-prop="${prop}" data-num ${o.scope ? `data-scope="${o.scope}"` : ''} value="${esc(v)}" ${o.min != null ? `min="${o.min}"` : ''} ${o.max != null ? `max="${o.max}"` : ''} ${o.step ? `step="${o.step}"` : ''}></label>`;
+  },
+  slider: (label, prop, v, min, max, step = 1, smax = max, scope) => {
+    const sc = scope ? ` data-scope="${scope}"` : '', lab = String(label).replace(/ \(px\)$/, '');
+    return `<div class="fx-sl" title="${esc(label)}"><span class="lbl">${lab}</span><input type="range" data-prop="${prop}" data-num${sc} min="${min}" max="${smax}" step="${step}" value="${esc(v)}"><input type="number" class="field" data-prop="${prop}" data-num${sc} min="${min}" max="${max}" step="${step}" value="${esc(v)}"></div>`;
+  },
   text: (label, prop, v, o = {}) => `<label class="fld"><span class="lbl">${label}</span><input class="field" type="text" data-prop="${prop}" ${o.scope ? `data-scope="${o.scope}"` : ''} value="${esc(v)}" placeholder="${esc(o.ph || '')}"></label>`,
   area: (label, prop, v, o = {}) => `<label class="fld"><span class="lbl">${label}</span><textarea class="field select-text" rows="${o.rows || 2}" data-prop="${prop}" ${o.scope ? `data-scope="${o.scope}"` : ''} placeholder="${esc(o.ph || '')}">${esc(v)}</textarea></label>`,
   color: (label, prop, v, o = {}) => `<div class="fld fld-row"><span class="lbl">${label}</span><div class="flex shrink-0 items-center gap-1.5">${o.before || ''}<input class="clr" type="color" data-prop="${prop}" ${o.scope ? `data-scope="${o.scope}"` : ''} value="${toHex(v)}"><input class="field" type="text" spellcheck="false" data-prop="${prop}" ${o.scope ? `data-scope="${o.scope}"` : ''} value="${esc(v)}">${o.extra || ''}</div></div>`,
@@ -106,10 +118,11 @@ function renderInspector() {
   if (els.length === 2 && els.every(linkable)) more.push(`<button class="btn" data-act="connect" title="Ctrl+L – strzałka podąża za elementami">Połącz strzałką</button>`);
   if (!multi && linkable(e)) more.push(`<button class="btn" data-act="addchild" title="Tab – nowy blok potomny połączony strzałką (Mind Map)">${ic('plus')} Potomek</button>`);
   if (!multi && isLine(e) && (e.fromId || e.toId)) more.push(`<button class="btn" data-act="unlink" title="Odłącz oba końce od elementów">Odłącz od elementów</button>`);
+  const fxSec = els.some(x => FX_NO.includes(x.type)) ? '' : sec('fx', 'Efekty', fxFields(els, e));
   const animSec = !multi && (all(['arrow', 'line', 'pen', 'shape', 'box'])) ? sec('anim', 'Animacja', flowFields(e)) : '';
   const actions = sec('act', 'Akcje', `<div class="act-grid grid grid-cols-2 gap-2"><button class="btn" data-act="dup" title="Ctrl+D">${ic('copy')} Duplikuj</button><button class="btn btn-danger" data-act="del" title="Delete">${ic('trash')} Usuń</button>${more.join('')}</div>`);
   const title = multi ? `Zaznaczono ${els.length} elementy` : TYPES[t].name;
-  inspector.innerHTML = head(title, multi ? '' : esc(e.aiId)) + sec('pos', multi ? 'Wyrównanie' : 'Pozycja i rozmiar', pos) + (content ? sec('content', 'Treść', content) : '') + dimSec + radSec + ai + valid + font + sec('style', 'Wygląd', style) + animSec + actions;
+  inspector.innerHTML = head(title, multi ? '' : esc(e.aiId)) + sec('pos', multi ? 'Wyrównanie' : 'Pozycja i rozmiar', pos) + (content ? sec('content', 'Treść', content) : '') + dimSec + radSec + ai + valid + font + sec('style', 'Wygląd', style) + fxSec + animSec + actions;
 }
 
 /* Kolor główny adnotacji (dla „Szybkich stylów” i paska narzędzi) */

@@ -51,7 +51,9 @@ PB.ctx = function (el, o) {
   const dsc = el.type === 'calendar' ? Math.min(el.w / 260, el.h / 268) : el.type === 'date' ? Math.min(el.h / 34, el.w / 150) : 1;
   const sc = el.autoScale === false ? 1 : clamp(dsc, .5, 8);   // tekst kalendarza / daty rośnie razem z rozmiarem elementu
   const T = textCss(sc === 1 ? el : { ...el, fontSize: (+el.fontSize || 14) * sc });
-  const common = `${pos}box-sizing:border-box;margin:0;opacity:${(el.opacity ?? 100) / 100};${el.boxShadow ? 'box-shadow:0 4px 14px rgba(0,0,0,.18);' : ''}`;
+  const isAnn = el.stroke !== undefined || !!(PB.widgets[el.type] && PB.widgets[el.type].caps && PB.widgets[el.type].caps.ann);
+  const fx = FX_NO.includes(el.type) ? { css: el.blend === 'multiply' ? 'mix-blend-mode:multiply;' : '', defs: '' } : PB.fx(el, isAnn);   // efekty wyglądu (js/core/effects.js)
+  const common = `${pos}box-sizing:border-box;margin:0;opacity:${(el.opacity ?? 100) / 100};${isAnn ? '' : fx.css}`;
   const bst = ['dashed', 'dotted'].includes(el.borderStyle) ? el.borderStyle : 'solid';
   const grad = isGradient(bg);   // gradient jako tło elementu HTML: background-image (background-color nie przyjmuje gradientu)
   const crossL = el.cross ? `linear-gradient(to top right,transparent calc(50% - 1.5px),${bc} calc(50% - 1.5px),${bc} calc(50% + 1.5px),transparent calc(50% + 1.5px)),linear-gradient(to bottom right,transparent calc(50% - 1.5px),${bc} calc(50% - 1.5px),${bc} calc(50% + 1.5px),transparent calc(50% + 1.5px))` : '';
@@ -59,15 +61,14 @@ PB.ctx = function (el, o) {
   const crossBg = imgL ? `background-image:${imgL};` : '';
   const frame = `background-color:${grad ? 'transparent' : bg};${crossBg}border:${el.borderWidth}px ${bst} ${bc};border-radius:${el.radius}px;`;
   const c = { o, pos, live, exp, bg, bc, ac, attrs, sc, T, common, frame, flex: 'display:flex;align-items:center;', ti: live ? '' : ' tabindex="-1"', lab: esc(el.label) };
-  if (el.stroke !== undefined || (PB.widgets[el.type] && PB.widgets[el.type].caps && PB.widgets[el.type].caps.ann)) {   // dodatki dla adnotacji (SVG)
+  if (isAnn) {   // dodatki dla adnotacji (SVG)
     c.col = safeColor(el.stroke, '#ef4444'); c.fill = bg === 'transparent' ? 'none' : bg; c.defs = '';
     const sg = grad ? svgGradient(bg, 'gr-' + (PB._gid = (PB._gid || 0) + 1)) : null; if (sg) { c.fill = sg.fill; c.defs = sg.defs; }
     c.sw = Math.max(0, +el.strokeWidth || 0); c.w = Math.max(1, +el.w || 1); c.h = Math.max(1, +el.h || 1);
     c.dash = el.dash === 'dashed' ? ` stroke-dasharray="${c.sw * 3} ${c.sw * 2}"` : el.dash === 'dotted' ? ` stroke-dasharray="0 ${c.sw * 2}"` : '';
-    const shadow = el.boxShadow && el.type !== 'blur' ? 'filter:drop-shadow(2px 3px 3px rgba(0,0,0,.45));' : '';
-    c.base = `${pos}box-sizing:border-box;margin:0;opacity:${(el.opacity ?? 100) / 100};${shadow}${el.blend === 'multiply' ? 'mix-blend-mode:multiply;' : ''}`;
+    c.base = `${pos}box-sizing:border-box;margin:0;opacity:${(el.opacity ?? 100) / 100};${fx.css}`;
     c.svg = inner => `<svg width="${c.w}" height="${c.h}" viewBox="0 0 ${c.w} ${c.h}" style="position:absolute;left:0;top:0;overflow:visible;display:block" aria-hidden="true">${inner}</svg>`;
-    c.wrap = inner => `<div${attrs} style="${c.base}">${inner}</div>`;
+    c.wrap = inner => `<div${attrs} style="${c.base}">${fx.defs}${inner}</div>`;
   }
   return c;
 };

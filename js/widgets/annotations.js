@@ -117,7 +117,8 @@ function lineSvg(el, dash, o = {}) {
     : route === 'scurve' ? (horiz ? `M${sx} ${sy}C${mx2} ${sy} ${mx2} ${ey} ${ex} ${ey}` : `M${sx} ${sy}C${sx} ${my2} ${ex} ${my2} ${ex} ${ey}`)
     : curved ? `M${sx} ${sy}Q${cx} ${cy} ${ex} ${ey}` : `M${sx} ${sy}L${ex} ${ey}`;
   const flow = pathFlow(el, d, sw, o.snap);
-  return `<path d="${d}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linecap="round"${dash}/>` +
+  const sp = strokePaint(el, el.w, el.h, false);
+  return sp.defs + `<path d="${d}" fill="none" stroke="${sp.paint}" stroke-width="${sw}" stroke-linecap="round"${dash}/>` +
     head(x2, y2, a2, el.headEnd) + head(x1, y1, a1, el.headStart) + flow;
 }
 /* Tryby cenzurowania (narzędzie „Ukryj”) */
@@ -154,14 +155,14 @@ PB.register('shape', {
   defaults: { w:140, h:90, shape:'rect', bgColor:'transparent', stroke:'#ef4444', strokeWidth:4, dash:'solid', radius:6, blend:'normal' },
   render(el, c) { const { wrap, svg, w, h, sw, col, fill, dash, o } = c;
     {
-      const i = sw / 2, k = `fill="${fill}" stroke="${sw ? col : 'none'}" stroke-width="${sw}"${dash} stroke-linejoin="round" stroke-linecap="round"`;
+      const sp = strokePaint(el, w, h, true), i = sw / 2, k = `fill="${fill}" stroke="${sw ? sp.paint : 'none'}" stroke-width="${sw}"${dash} stroke-linejoin="round" stroke-linecap="round"`;
       let s;
       if (el.shape === 'ellipse') s = `<ellipse cx="${w / 2}" cy="${h / 2}" rx="${Math.max(0, w / 2 - i)}" ry="${Math.max(0, h / 2 - i)}" ${k}/>`;
       else if (el.shape === 'triangle') s = `<polygon points="${w / 2},${i} ${w - i},${h - i} ${i},${h - i}" ${k}/>`;
       else if (el.shape === 'diamond') s = `<polygon points="${w / 2},${i} ${w - i},${h / 2} ${w / 2},${h - i} ${i},${h / 2}" ${k}/>`;
       else if (SHAPES[el.shape]) s = `<svg x="${i}" y="${i}" width="${Math.max(1, w - sw)}" height="${Math.max(1, h - sw)}" viewBox="0 0 100 100" preserveAspectRatio="none" overflow="visible"><path d="${SHAPES[el.shape].d}"${SHAPES[el.shape].eo ? ' fill-rule="evenodd"' : ''} ${k} vector-effect="non-scaling-stroke"/></svg>`;
       else s = `<rect x="${i}" y="${i}" width="${Math.max(0, w - sw)}" height="${Math.max(0, h - sw)}" rx="${Math.min(+el.radius || 0, w / 2, h / 2)}" ${k}/>`;
-      return wrap(svg(c.defs + s + frameFlow(el, w, h, sw, o)));
+      return wrap(svg(c.defs + sp.defs + s + frameFlow(el, w, h, sw, o)));
     }
   }
 });
@@ -204,7 +205,7 @@ PB.register('pen', {
         for (let i = 1; i < P.length - 1; i++) d += `Q${P[i][0]} ${P[i][1]} ${(P[i][0] + P[i + 1][0]) / 2} ${(P[i][1] + P[i + 1][1]) / 2}`;
         d += `L${P[P.length - 1][0]} ${P[P.length - 1][1]}`;
       }
-      return wrap(svg(`<path d="${d}" fill="none" stroke="${col}" stroke-width="${sw || 1}" stroke-linecap="round" stroke-linejoin="round"${dash}/>` + (d ? pathFlow(el, d, +sw || 1, o && o.snap) : "")));
+      const sp = strokePaint(el, w, h, false); return wrap(svg(sp.defs + `<path d="${d}" fill="none" stroke="${sp.paint}" stroke-width="${sw || 1}" stroke-linecap="round" stroke-linejoin="round"${dash}/>` + (d ? pathFlow(el, d, +sw || 1, o && o.snap) : "")));
     }
   }
 });

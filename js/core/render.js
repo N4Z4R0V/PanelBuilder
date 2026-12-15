@@ -55,7 +55,7 @@ function elHtml(el) {
       if (el.type === 'callout') handles += `<i class="hdl pt tail" data-h="tail" title="Przeciągnij, aby wskazać cel dymka" style="left:calc(${+el.tx || 0}px + var(--o));top:calc(${+el.ty || 0}px + var(--o))"></i>`;
     }
   }
-  const posCss = `left:${el.x}px;top:${el.y}px;width:${el.w}px;height:${el.h}px;${el.blend === 'multiply' ? 'mix-blend-mode:multiply;' : ''}${el.rot ? `transform:rotate(${el.rot}deg);` : ''}`;
+  const posCss = `left:${el.x}px;top:${el.y}px;width:${el.w}px;height:${el.h}px;${fxBlendCss(el)}${el.rot ? `transform:rotate(${el.rot}deg);` : ''}`;
   return `<div class="el${sel ? ' sel' : ''}${isLock(el) ? ' locked' : ''}${isLine(el) ? ' is-line' : ''}${!ui.live && !inPanel(el) ? ' outside' : ''}" data-id="${el.id}" style="${posCss}">${controlHtml(el, { pos:'width:100%;height:100%;', live:ui.live })}${handles}</div>`;
 }
 function refreshEl(el) {
