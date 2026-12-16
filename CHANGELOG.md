@@ -2,6 +2,19 @@
 
 ## Niewydane
 
+## 1.7.2 – 2026-12-16
+
+### Poprawiono
+- Przyciski dzielone w pasku narzędzi: szersza strzałka (na ekranach dotykowych jeszcze szersza), podświetlenie aktywnej grupy działa też w przeglądarkach bez `:has()`.
+- Listy narzędzi i kształtów jako menu dostępne z klawiatury: Enter na strzałce przenosi fokus na listę, strzałki / Home / End poruszają się po niej, Esc zamyka listę i wraca na strzałkę (bez przełączania narzędzia), Tab zamyka listę.
+- Strzałki mają własne opisy dla czytników ekranu (`aria-label`, `aria-haspopup`, `aria-expanded`); bieżące narzędzie / kształt jest oznaczone na liście.
+- Zmiana narzędzia (także skrótem klawiszowym) zamyka otwartą listę.
+- Przy zmianie narzędzia w grupie podmienia się tylko ikona – przycisk nie traci fokusu ani podświetlenia; podpowiedź przycisku grupy pokazuje bieżące narzędzie ze skrótem.
+- Nagłówek panelu narzędzia jest tłumaczony dla wszystkich narzędzi (wcześniej np. „Narzędzie: Kąt” zostawało po polsku).
+
+### Testy
+- Nowy test przycisków dzielonych: ikona, lista, klawiatura, Esc, kliknięcie poza listą, domyślny prostokąt.
+
 ## 1.7.1 – 2026-12-16
 
 ### Zmieniono

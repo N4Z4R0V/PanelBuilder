@@ -143,6 +143,26 @@ document.getElementById('app').addEventListener('load', async () => {
     // import szablonów
     t('import szablonów: paczka 2 szt., śmieć 0', ev('tplImportJson(JSON.stringify({templates:[{name:"A",panel:{width:9,height:9},elements:[]},{name:"B",panel:{width:9,height:9},elements:[]}]}),"x.json")') === 2 && ev('tplImportJson("{}","y.json")') === 0);
     ev('localStorage.removeItem("panelbuilder_templates")');
+    // pasek narzędzi: przyciski dzielone (ikona = narzędzie, strzałka = lista z obsługą klawiatury)
+    const sp = ev(`(() => {
+      const d = document, q = s => d.querySelector(s), hid = p => q(p).classList.contains('hidden'), r = {};
+      const key = (k, el) => (el || d.activeElement || d.body).dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
+      r.shape = ui.shapeKind; const splits = [...d.querySelectorAll('#toolbar .tsplit')]; r.n = splits.length;
+      const carets = splits.map(s => s.querySelector('.tcaret'));
+      r.aria = carets.every(c => c.getAttribute('aria-haspopup') === 'menu' && c.getAttribute('aria-expanded') === 'false') && new Set(carets.map(c => c.getAttribute('aria-label'))).size === carets.length;
+      const dims = q('[data-grp="dims"]'), dc = q('[data-grpcaret="dims"]');
+      dims.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 })); r.icon = ui.tool === 'dim' && hid('#grp-pop') && dims.closest('.tsplit').classList.contains('on');
+      dc.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 })); r.open = !hid('#grp-pop') && dc.getAttribute('aria-expanded') === 'true';
+      dc.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 })); r.toggle = hid('#grp-pop') && dc.getAttribute('aria-expanded') === 'false';
+      dc.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 })); q('[data-gtool="dimang"]').dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+      r.pick = ui.tool === 'dimang' && hid('#grp-pop') && q('[data-grp="dims"]') === dims && dims.querySelector('[data-grpicon]').dataset.cur === 'dimang';
+      dc.click(); const f0 = d.activeElement; key('ArrowDown'); r.kb = f0.dataset.gtool === 'dimang' && d.activeElement.dataset.gtool === 'dimrad';
+      key('Escape'); r.esc = hid('#grp-pop') && ui.tool === 'dimang' && d.activeElement === dc;
+      q('[data-shcaret]').click(); r.shapeOpen = !hid('#shape-pop') && d.activeElement.dataset.shape === 'rect';
+      d.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); r.outside = hid('#shape-pop');
+      setTool('select'); return r;
+    })()`);
+    t('pasek narzędzi: przyciski dzielone – ikona, lista, klawiatura, Esc, domyślny prostokąt', sp.shape === 'rect' && sp.n === 4 && sp.aria && sp.icon && sp.open && sp.toggle && sp.pick && sp.kb && sp.esc && sp.shapeOpen && sp.outside, sp);
     // eksport: fragment nie wycieka globalnych
     t('eksport zawiera ochronę (CSP-niezależny) i lang', /<html lang="en"/.test(ev('exportHtml()')));
   } catch (e) { t('wyjątek w testach: ' + e, false); }

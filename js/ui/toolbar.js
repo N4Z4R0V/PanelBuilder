@@ -9,24 +9,27 @@ const shapeIconSvg = () => `<svg viewBox="-6 -6 112 112" class="w-5 h-5" fill="n
 function syncShapeIcon() {
   const s = $('#toolbar [data-act="tool:shapes"] svg'); if (s && s.dataset.shicon !== ui.shapeKind) s.outerHTML = shapeIconSvg();
 }
-/* grupy narzędzi: jeden przycisk; klik = ostatnio użyte narzędzie z grupy, mała strzałka = lista */
+/* grupy narzędzi: przycisk dzielony – ikona = ostatnio użyte narzędzie z grupy, wąska strzałka = lista */
 const TOOL_GROUPS = [
-  { id:'lines', name:'Linia', tools:['line', 'arrow', 'elbow', 'scurve', 'curve', 'poly', 'pen'], after:'select' },
-  { id:'dims', name:'Wymiary', tools:['dim', 'dimang', 'dimrad'], after:'shapes' },
-  { id:'anns', name:'Adnotacje', tools:['highlight', 'callout', 'step', 'blur'], after:'annText' }
+  { id:'lines', name:'Linia', list:'Lista narzędzi: Linia', tools:['line', 'arrow', 'elbow', 'scurve', 'curve', 'poly', 'pen'], after:'select' },
+  { id:'dims', name:'Wymiary', list:'Lista narzędzi: Wymiary', tools:['dim', 'dimang', 'dimrad'], after:'shapes' },
+  { id:'anns', name:'Adnotacje', list:'Lista narzędzi: Adnotacje', tools:['highlight', 'callout', 'step', 'blur'], after:'annText' }
 ];
 const groupLast = {};
 const TOOL_HINT = { dim:'Kliknij dwa punkty (przyciągają się do figur), przeciągnij, by odsunąć linię wymiarową. Alt wyłącza przyciąganie.', dimang:'Kliknij wierzchołek, koniec ramienia i trzeci punkt – kąt liczy się sam.', dimrad:'Kliknij środek koła i punkt na okręgu; w panelu przełączysz R / ⌀.' };
 const groupOf = id => TOOL_GROUPS.find(g => g.tools.includes(id));
+const groupCurId = g => groupLast[g.id] || g.tools[0], groupCur = g => TOOLS[groupCurId(g)];
+const groupTitle = t => `${t.name} (${t.key.toUpperCase()})`;
+const caretBtn = (attr, label) => `<button type="button" class="tcaret" ${attr} title="${label}" aria-label="${label}" aria-haspopup="menu" aria-expanded="false">▾</button>`;
 function groupBtn(g) {
-  const cur = groupLast[g.id] || g.tools[0], t = TOOLS[cur];
-  return `<div class="tsplit"><button class="tool" data-grp="${g.id}" title="${g.name}">${ic(t.icon, 'w-5 h-5')}<span>${g.name}</span></button><button class="tcaret" data-grpcaret="${g.id}" title="Pokaż listę narzędzi">▾</button></div>`;
+  const t = groupCur(g);
+  return `<div class="tsplit"><button class="tool" data-grp="${g.id}" title="${groupTitle(t)}"><span class="contents" data-grpicon data-cur="${groupCurId(g)}">${ic(t.icon, 'w-5 h-5')}</span><span>${g.name}</span></button>${caretBtn(`data-grpcaret="${g.id}"`, g.list)}</div>`;
 }
 function buildToolbar() {
   const items = [['select', 'cursor', 'Wybierz', 'V'], ...Object.entries(TOOLS).filter(([id]) => id !== 'ellipse' && id !== 'rect' && !groupOf(id)).map(([id, t]) => [id, t.icon, t.name, t.key.toUpperCase()])];
   $('#toolbar').innerHTML =
     `<button class="tool" data-act="insertimg" title="Wstaw zdjęcie lub zrzut ekranu (albo wklej Ctrl+V / przeciągnij plik na płótno)">${ic('camera', 'w-5 h-5')}<span>Zdjęcie</span></button><div class="sep mx-1.5 !h-9"></div>` +
-    items.map(([id, icon, name, key]) => (id === 'shapes' ? '<div class="tsplit">' : '') + `<button class="tool" data-act="tool:${id}" title="${name} (${key})">${id === 'shapes' ? shapeIconSvg() : ic(icon, 'w-5 h-5')}<span>${name}</span></button>` + (id === 'shapes' ? '<button class="tcaret" data-shcaret title="Pokaż listę kształtów">▾</button></div>' : '') + TOOL_GROUPS.filter(g => g.after === id).map(groupBtn).join('')).join('') +
+    items.map(([id, icon, name, key]) => (id === 'shapes' ? '<div class="tsplit">' : '') + `<button class="tool" data-act="tool:${id}" title="${name} (${key})">${id === 'shapes' ? shapeIconSvg() : ic(icon, 'w-5 h-5')}<span>${name}</span></button>` + (id === 'shapes' ? caretBtn('data-shcaret', 'Lista kształtów') + '</div>' : '') + TOOL_GROUPS.filter(g => g.after === id).map(groupBtn).join('')).join('') +
     `<div class="sep mx-1.5 !h-9"></div>` +
     [['rsel', 'Zaznacz', 'M', 'Zaznaczenie prostokątne – zaznacz obszar, aby skopiować lub wyciąć fragment zdjęcia'], ['lasso', 'Lasso', 'S', 'Lasso – zaznacz dowolny kształt, aby skopiować lub wyciąć fragment zdjęcia']]
       .map(([id, name, key, tip]) => `<button class="tool" data-act="tool:${id}" title="${tip} (${key})">${ic(id, 'w-5 h-5')}<span>${name}</span></button>`).join('') +
@@ -43,12 +46,13 @@ function syncToolbar() {
   if (!$('#tb-color')) return;
   $$('#toolbar [data-act^="tool:"]').forEach(b => b.classList.toggle('on', b.dataset.act === 'tool:' + ui.tool));
   TOOL_GROUPS.forEach(g => {
-    if (g.tools.includes(ui.tool)) groupLast[g.id] = ui.tool;
+    const active = g.tools.includes(ui.tool); if (active) groupLast[g.id] = ui.tool;
     const b = $(`#toolbar [data-grp="${g.id}"]`); if (!b) return;
-    b.classList.toggle('on', g.tools.includes(ui.tool));
-    const cur = groupLast[g.id] || g.tools[0], t = TOOLS[cur];
-    if (b.dataset.cur !== cur) { b.dataset.cur = cur; b.closest('.tsplit').outerHTML = groupBtn(g); const nb = $(`#toolbar [data-grp="${g.id}"]`); nb.dataset.cur = cur; nb.classList.toggle('on', g.tools.includes(ui.tool)); }
+    b.classList.toggle('on', active);
+    const t = groupCur(g), icon = b.querySelector('[data-grpicon]');   // podmiana samej ikony – przycisk (fokus, najechanie) zostaje
+    if (icon.dataset.cur !== groupCurId(g)) { icon.dataset.cur = groupCurId(g); icon.innerHTML = ic(t.icon, 'w-5 h-5'); b.title = groupTitle(t); }
   });
+  $$('#toolbar .tsplit').forEach(s => s.classList.toggle('on', !!s.querySelector('.tool.on')));   // podświetlenie całego przycisku dzielonego (bez :has())
   $('#tb-pin').classList.toggle('btn-on', ui.sticky);
   const s = selected(), a = s.length && s.every(x => ANN.includes(x.type) && x.type !== 'blur') ? s[0] : null;
   $('#tb-color').value = toHex(a ? mainColor(a) : ui.draw.color);
@@ -59,56 +63,60 @@ function syncToolbar() {
 function setTool(id) {
   if (ui.poly && id !== 'poly') polyFinish();
   if (id === 'pick' && ui.tool !== 'pick') ui.prevTool = ui.tool;
+  closePops();
   ui.tool = id; if (id !== 'select') selIds = []; if (!REGION_TOOLS.includes(id)) ui.region = null; refresh();
   if (id === 'pick') pickScreenColor();
 }
-/* lista kształtów (rozwijana pod przyciskiem „Kształty”) */
-const shapePop = document.createElement('div');
-shapePop.id = 'shape-pop';
-shapePop.className = 'fixed z-[150] hidden max-h-[72vh] w-56 overflow-y-auto rounded-lg border border-ink-600 bg-ink-900 p-1 shadow-2xl';
-{
-  const row = 'flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-xs text-ink-100 hover:bg-ink-800';
-  shapePop.innerHTML =
-    SHAPE_LIST.map(([id, n]) => `<button class="${row}" data-shape="${id}"><svg viewBox="-6 -6 112 112" class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="7" stroke-linejoin="round">${shapePreview(id)}</svg><span class="flex-1">${n}</span><span class="text-[10px] text-ink-500">${SHAPE_KEYS[id] ? 'K · ' + SHAPE_KEYS[id] : ''}</span></button>`).join('');
+/* listy rozwijane przycisków dzielonych: kształty i grupy narzędzi (menu z obsługą klawiatury) */
+const POP_ROW = 'flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-xs text-ink-100 hover:bg-ink-800 focus:bg-ink-800 focus:outline-none aria-[current=true]:text-blue-400';
+const makePop = (id, cls) => { const p = document.createElement('div'); p.id = id; p.setAttribute('role', 'menu'); p.className = 'fixed z-[150] hidden rounded-lg border border-ink-600 bg-ink-900 p-1 shadow-2xl ' + cls; document.body.appendChild(p); return p; };
+const shapePop = makePop('shape-pop', 'max-h-[72vh] w-56 overflow-y-auto');
+shapePop.innerHTML = SHAPE_LIST.map(([id, n]) => `<button type="button" role="menuitem" class="${POP_ROW}" data-shape="${id}"><svg viewBox="-6 -6 112 112" class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="7" stroke-linejoin="round">${shapePreview(id)}</svg><span class="flex-1">${n}</span><span class="text-[10px] text-ink-500">${SHAPE_KEYS[id] ? 'K · ' + SHAPE_KEYS[id] : ''}</span></button>`).join('');
+const grpPop = makePop('grp-pop', 'w-44');
+let popCaret = null;   // strzałka, która otworzyła listę
+function closePops(focusBack) {
+  const c = popCaret; popCaret = null;
+  shapePop.classList.add('hidden'); grpPop.classList.add('hidden');
+  if (c) { c.setAttribute('aria-expanded', 'false'); if (focusBack && c.isConnected) c.focus(); }
 }
-document.body.appendChild(shapePop);
-function toggleShapePop(btn) {
-  if (!shapePop.classList.contains('hidden')) { shapePop.classList.add('hidden'); return; }
-  grpPop.classList.add('hidden'); const r = btn.getBoundingClientRect(); shapePop.classList.remove('hidden');
-  shapePop.style.left = Math.max(4, Math.min(r.left, innerWidth - shapePop.offsetWidth - 4)) + 'px'; shapePop.style.top = r.bottom + 6 + 'px';
+function openPop(pop, caret, kb) {
+  if (popCaret === caret) { closePops(kb); return; }   // ta sama strzałka drugi raz = zamknij
+  closePops(); popCaret = caret; caret.setAttribute('aria-expanded', 'true');
+  pop.querySelectorAll('[role=menuitem]').forEach(b => b.setAttribute('aria-current', b.dataset.shape ? b.dataset.shape === ui.shapeKind : b.dataset.gtool === ui.tool));
+  pop.classList.remove('hidden');
+  const r = (caret.closest('.tsplit') || caret).getBoundingClientRect();
+  pop.style.left = Math.max(4, Math.min(r.left, innerWidth - pop.offsetWidth - 4)) + 'px'; pop.style.top = r.bottom + 6 + 'px';
+  if (kb) (pop.querySelector('[aria-current="true"]') || pop.querySelector('[role=menuitem]')).focus();   // z klawiatury: fokus na liście
 }
-/* lista narzędzi grupy */
-const grpPop = document.createElement('div');
-grpPop.id = 'grp-pop'; grpPop.className = 'fixed z-[150] hidden w-44 rounded-lg border border-ink-600 bg-ink-900 p-1 shadow-2xl';
-document.body.appendChild(grpPop);
-function toggleGrpPop(btn, g) {
-  if (!grpPop.classList.contains('hidden') && grpPop.dataset.g === g.id) { grpPop.classList.add('hidden'); return; }
-  grpPop.dataset.g = g.id;
-  grpPop.innerHTML = g.tools.map(id => { const t = TOOLS[id]; return `<button class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-xs text-ink-100 hover:bg-ink-800" data-gtool="${id}"${TOOL_HINT[id] ? ` title="${TOOL_HINT[id]}"` : ''}>${ic(t.icon, 'w-4 h-4')}<span class="flex-1">${t.name}</span><span class="text-[10px] text-ink-500">${t.key.toUpperCase()}</span></button>`; }).join('');
-  shapePop.classList.add('hidden'); const r = btn.getBoundingClientRect(); grpPop.classList.remove('hidden');
-  grpPop.style.left = Math.max(4, Math.min(r.left, innerWidth - 180)) + 'px'; grpPop.style.top = r.bottom + 6 + 'px';
+function grpPopFill(g) {
+  grpPop.innerHTML = g.tools.map(id => { const t = TOOLS[id]; return `<button type="button" role="menuitem" class="${POP_ROW}" data-gtool="${id}"${TOOL_HINT[id] ? ` title="${TOOL_HINT[id]}"` : ''}>${ic(t.icon, 'w-4 h-4')}<span class="flex-1">${t.name}</span><span class="text-[10px] text-ink-500">${t.key.toUpperCase()}</span></button>`; }).join('');
 }
 document.addEventListener('click', e => {
+  const kb = e.detail === 0;   // Enter / spacja na przycisku
   const gc = e.target.closest('[data-grpcaret]');
-  if (gc) { toggleGrpPop(gc.closest('.tsplit'), TOOL_GROUPS.find(x => x.id === gc.dataset.grpcaret)); return; }   // strzałka: lista narzędzi grupy
-  if (e.target.closest('[data-shcaret]')) { toggleShapePop(e.target.closest('.tsplit')); return; }   // strzałka: lista kształtów
+  if (gc) { if (popCaret !== gc) grpPopFill(TOOL_GROUPS.find(x => x.id === gc.dataset.grpcaret)); openPop(grpPop, gc, kb); return; }
+  const sc = e.target.closest('[data-shcaret]');
+  if (sc) { openPop(shapePop, sc, kb); return; }
   const gb = e.target.closest('[data-grp]');
-  if (gb) {   // ikona: włącza ostatnio użyte narzędzie grupy
-    const g = TOOL_GROUPS.find(x => x.id === gb.dataset.grp);
-    grpPop.classList.add('hidden'); shapePop.classList.add('hidden');
-    setTool(groupLast[g.id] || g.tools[0]); return;
-  }
+  if (gb) { setTool(groupCurId(TOOL_GROUPS.find(x => x.id === gb.dataset.grp))); return; }   // ikona: ostatnio użyte narzędzie grupy
   const gt = e.target.closest('[data-gtool]');
-  if (gt) { grpPop.classList.add('hidden'); setTool(gt.dataset.gtool); return; }
-  if (!e.target.closest('#grp-pop')) grpPop.classList.add('hidden');
+  if (gt) { const c = popCaret; setTool(gt.dataset.gtool); if (kb && c) c.focus(); return; }
   const s = e.target.closest('[data-shape]');
-  const sl = e.target.closest('[data-shtool]'); if (sl) { shapePop.classList.add('hidden'); setTool(sl.dataset.shtool); return; }
-  if (s) { ui.shapeKind = s.dataset.shape; shapePop.classList.add('hidden'); setTool('shapes'); toast('Kształt: ' + SHAPE_NAME[ui.shapeKind]); return; }
-  if (!e.target.closest('#shape-pop, [data-shcaret]')) shapePop.classList.add('hidden');
+  if (s) { const c = popCaret; ui.shapeKind = s.dataset.shape; setTool('shapes'); toast('Kształt: ' + SHAPE_NAME[ui.shapeKind]); if (kb && c) c.focus(); }
 });
-/* kliknięcie gdziekolwiek poza listą (także w menu „Zapisz”/„Wczytaj”, które zatrzymują zdarzenie) zamyka listy kształtów i grup */
+/* kliknięcie gdziekolwiek poza listą i jej strzałką (także w menu, które zatrzymują zdarzenie) zamyka listę */
 document.addEventListener('pointerdown', e => {
-  if (!e.target.closest) return;
-  if (!e.target.closest('#shape-pop, [data-shcaret]')) shapePop.classList.add('hidden');
-  if (!e.target.closest('#grp-pop, [data-grpcaret]')) grpPop.classList.add('hidden');
+  if (popCaret && e.target.closest && !e.target.closest('#shape-pop, #grp-pop, .tcaret')) closePops();
+}, true);
+/* klawiatura: Esc zamyka listę (i nie przełącza narzędzia), strzałki / Home / End poruszają się po liście, Tab ją zamyka */
+document.addEventListener('keydown', e => {
+  if (!popCaret) return;
+  if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closePops(true); return; }
+  const pop = shapePop.classList.contains('hidden') ? grpPop : shapePop;
+  if (!pop.contains(document.activeElement)) return;
+  if (e.key === 'Tab') { e.preventDefault(); closePops(true); return; }
+  const items = [...pop.querySelectorAll('[role=menuitem]')], i = items.indexOf(document.activeElement);
+  const to = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: items.length - 1 }[e.key];
+  if (to === undefined) return;
+  e.preventDefault(); e.stopPropagation(); items[(to + items.length) % items.length].focus();
 }, true);

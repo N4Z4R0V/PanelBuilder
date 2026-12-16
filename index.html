@@ -111,13 +111,15 @@
     .tsplit { display:flex; flex-shrink:0; align-items:stretch; border-radius:6px; border-bottom:2px solid transparent; transition:background-color .15s; }
     .tsplit:hover { background:rgb(var(--ink-800)); }
     .tsplit > .tool { border-bottom:0; background:transparent !important; border-top-right-radius:0; border-bottom-right-radius:0; min-width:46px; }
-    .tsplit > .tcaret { width:15px; display:flex; align-items:center; justify-content:center; font-size:9px; color:inherit; opacity:.65; cursor:pointer; border-radius:0 6px 6px 0; position:relative; }
+    .tsplit > .tcaret { width:20px; display:flex; align-items:center; justify-content:center; font-size:9px; color:inherit; opacity:.65; cursor:pointer; border-radius:0 6px 6px 0; position:relative; }
     .tsplit > .tcaret::before { content:''; position:absolute; left:0; top:22%; bottom:22%; width:1px; background:currentColor; opacity:.3; }
     .tsplit > .tcaret:hover { opacity:1; background:rgba(148,163,184,.22); }
-    .tsplit:has(.tool.on) { border-color:#3b82f6; background:rgba(59,130,246,.15); color:#93c5fd; }
+    .tsplit.on { border-color:#3b82f6; background:rgba(59,130,246,.15); color:#93c5fd; }
     html.theme-light .tsplit:hover { background:#e5e7eb; }
-    html.theme-light .tsplit:has(.tool.on) { background:#dbeafe; border-color:#2563eb; color:#1d4ed8; }
-    .tsplit:has(.tool.on) > .tool { color:inherit; }
+    html.theme-light .tsplit.on { background:#dbeafe; border-color:#2563eb; color:#1d4ed8; }
+    .tsplit.on > .tool { color:inherit; }
+    .tsplit > .tool:focus-visible, .tsplit > .tcaret:focus-visible { outline:2px solid #3b82f6; outline-offset:-2px; }
+    @media (pointer:coarse) { .tsplit > .tcaret { width:28px; font-size:11px; } }   /* dotyk: większe pole strzałki */
     html.theme-light .ib.on, html.theme-light .seg > button.on { background:#2563eb; color:#fff; }
 
   }

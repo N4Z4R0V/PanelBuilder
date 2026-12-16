@@ -886,7 +886,7 @@ PB.i18n.register('en', 'English', {
     'Panel w ramce iframe, zapisany jako plik': 'The panel in an iframe, saved as a file',
     'Skopiowano kod iframe – wklej go w kod swojej strony': 'Iframe code copied – paste it into your page code',
     'Zapisano kod iframe': 'Iframe code saved',
-    'Linia': 'Line', 'Pokaż listę narzędzi': 'Show tool list', 'Pokaż listę kształtów': 'Show shape list', 'Wyśrodkuj': 'Center', 'Telefon': 'Phone', 'Wyślij': 'Send', 'Karta płatnicza': 'Payment card', 'Suwaki': 'Sliders',
+    'Linia': 'Line', 'Lista narzędzi: Linia': 'Line tools list', 'Lista narzędzi: Wymiary': 'Dimension tools list', 'Lista narzędzi: Adnotacje': 'Annotation tools list', 'Lista kształtów': 'Shape list', 'Wyśrodkuj': 'Center', 'Telefon': 'Phone', 'Wyślij': 'Send', 'Karta płatnicza': 'Payment card', 'Suwaki': 'Sliders',
     'Nazwa': 'Name', 'Nowe': 'New', 'Tylko kolor akcentu': 'Accent color only', 'Przychód': 'Revenue', 'Wyszukiwarka': 'Search engine',
     'Płatność': 'Payment', 'Potwierdzenie': 'Confirmation', 'Dane, Płatność, Potwierdzenie': 'Details, Payment, Confirmation',
     'Produkt A': 'Product A', 'Produkt B': 'Product B', 'Produkt C': 'Product C',
@@ -902,6 +902,7 @@ PB.i18n.register('en', 'English', {
     ['^Zaznaczono (\\d+) element\\S*$', '{1} elements selected'],
     ['^· (\\d+ × \\d+ px)$', '· {1}'],
     /* komunikaty z liczbami i nazwami */
+    ['^Narzędzie: (.+)$', 'Tool: {t1}'],   // nagłówek panelu narzędzia dla każdego narzędzia (Kąt, Wymiar, Ołówek …)
     ['^Załadowano szablon: (.+)$', 'Template loaded: {t1}'],
     ['^Załadowano przykład: (.+)$', 'Example loaded: {t1}'],
     ['^(.+) – dwuklik: zmień nazwę, środkowy przycisk: zamknij$', '{1} – double click: rename, middle button: close'],
