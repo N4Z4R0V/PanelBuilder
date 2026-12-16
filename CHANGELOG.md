@@ -2,6 +2,12 @@
 
 ## Niewydane
 
+## 1.7.1 – 2026-12-16
+
+### Zmieniono
+- Przyciski Linia, Kształty, Wymiary i Adnotacje to teraz przyciski dzielone: ikona włącza narzędzie (ostatnio użyte z grupy), wąska strzałka po prawej otwiera listę. Wyglądają jak jeden przycisk.
+- Domyślnym kształtem jest prostokąt (wcześniej trójkąt).
+
 ## 1.7.0 – 2026-12-16
 
 ### Dodano

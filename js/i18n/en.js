@@ -886,7 +886,7 @@ PB.i18n.register('en', 'English', {
     'Panel w ramce iframe, zapisany jako plik': 'The panel in an iframe, saved as a file',
     'Skopiowano kod iframe – wklej go w kod swojej strony': 'Iframe code copied – paste it into your page code',
     'Zapisano kod iframe': 'Iframe code saved',
-    'Linia': 'Line', 'Wyśrodkuj': 'Center', 'Telefon': 'Phone', 'Wyślij': 'Send', 'Karta płatnicza': 'Payment card', 'Suwaki': 'Sliders',
+    'Linia': 'Line', 'Pokaż listę narzędzi': 'Show tool list', 'Pokaż listę kształtów': 'Show shape list', 'Wyśrodkuj': 'Center', 'Telefon': 'Phone', 'Wyślij': 'Send', 'Karta płatnicza': 'Payment card', 'Suwaki': 'Sliders',
     'Nazwa': 'Name', 'Nowe': 'New', 'Tylko kolor akcentu': 'Accent color only', 'Przychód': 'Revenue', 'Wyszukiwarka': 'Search engine',
     'Płatność': 'Payment', 'Potwierdzenie': 'Confirmation', 'Dane, Płatność, Potwierdzenie': 'Details, Payment, Confirmation',
     'Produkt A': 'Product A', 'Produkt B': 'Product B', 'Produkt C': 'Product C',

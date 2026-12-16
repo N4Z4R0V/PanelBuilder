@@ -20,13 +20,13 @@ const TOOL_HINT = { dim:'Kliknij dwa punkty (przyciągają się do figur), przec
 const groupOf = id => TOOL_GROUPS.find(g => g.tools.includes(id));
 function groupBtn(g) {
   const cur = groupLast[g.id] || g.tools[0], t = TOOLS[cur];
-  return `<button class="tool relative" data-grp="${g.id}" title="${g.name}">${ic(t.icon, 'w-5 h-5')}<span>${g.name}</span><i data-grpcaret="${g.id}" class="absolute right-0.5 top-0.5 px-0.5 text-[9px] not-italic opacity-70 hover:opacity-100">▾</i></button>`;
+  return `<div class="tsplit"><button class="tool" data-grp="${g.id}" title="${g.name}">${ic(t.icon, 'w-5 h-5')}<span>${g.name}</span></button><button class="tcaret" data-grpcaret="${g.id}" title="Pokaż listę narzędzi">▾</button></div>`;
 }
 function buildToolbar() {
   const items = [['select', 'cursor', 'Wybierz', 'V'], ...Object.entries(TOOLS).filter(([id]) => id !== 'ellipse' && id !== 'rect' && !groupOf(id)).map(([id, t]) => [id, t.icon, t.name, t.key.toUpperCase()])];
   $('#toolbar').innerHTML =
     `<button class="tool" data-act="insertimg" title="Wstaw zdjęcie lub zrzut ekranu (albo wklej Ctrl+V / przeciągnij plik na płótno)">${ic('camera', 'w-5 h-5')}<span>Zdjęcie</span></button><div class="sep mx-1.5 !h-9"></div>` +
-    items.map(([id, icon, name, key]) => `<button class="tool${id === 'shapes' ? ' relative' : ''}" data-act="tool:${id}" title="${name} (${key})">${id === 'shapes' ? shapeIconSvg() : ic(icon, 'w-5 h-5')}<span>${name}</span>${id === 'shapes' ? '<i class="absolute right-0.5 top-0.5 px-0.5 text-[9px] not-italic opacity-70">▾</i>' : ''}</button>` + TOOL_GROUPS.filter(g => g.after === id).map(groupBtn).join('')).join('') +
+    items.map(([id, icon, name, key]) => (id === 'shapes' ? '<div class="tsplit">' : '') + `<button class="tool" data-act="tool:${id}" title="${name} (${key})">${id === 'shapes' ? shapeIconSvg() : ic(icon, 'w-5 h-5')}<span>${name}</span></button>` + (id === 'shapes' ? '<button class="tcaret" data-shcaret title="Pokaż listę kształtów">▾</button></div>' : '') + TOOL_GROUPS.filter(g => g.after === id).map(groupBtn).join('')).join('') +
     `<div class="sep mx-1.5 !h-9"></div>` +
     [['rsel', 'Zaznacz', 'M', 'Zaznaczenie prostokątne – zaznacz obszar, aby skopiować lub wyciąć fragment zdjęcia'], ['lasso', 'Lasso', 'S', 'Lasso – zaznacz dowolny kształt, aby skopiować lub wyciąć fragment zdjęcia']]
       .map(([id, name, key, tip]) => `<button class="tool" data-act="tool:${id}" title="${tip} (${key})">${ic(id, 'w-5 h-5')}<span>${name}</span></button>`).join('') +
@@ -47,7 +47,7 @@ function syncToolbar() {
     const b = $(`#toolbar [data-grp="${g.id}"]`); if (!b) return;
     b.classList.toggle('on', g.tools.includes(ui.tool));
     const cur = groupLast[g.id] || g.tools[0], t = TOOLS[cur];
-    if (b.dataset.cur !== cur) { b.dataset.cur = cur; b.outerHTML = groupBtn(g); const nb = $(`#toolbar [data-grp="${g.id}"]`); nb.dataset.cur = cur; nb.classList.toggle('on', g.tools.includes(ui.tool)); }
+    if (b.dataset.cur !== cur) { b.dataset.cur = cur; b.closest('.tsplit').outerHTML = groupBtn(g); const nb = $(`#toolbar [data-grp="${g.id}"]`); nb.dataset.cur = cur; nb.classList.toggle('on', g.tools.includes(ui.tool)); }
   });
   $('#tb-pin').classList.toggle('btn-on', ui.sticky);
   const s = selected(), a = s.length && s.every(x => ANN.includes(x.type) && x.type !== 'blur') ? s[0] : null;
@@ -89,11 +89,14 @@ function toggleGrpPop(btn, g) {
   grpPop.style.left = Math.max(4, Math.min(r.left, innerWidth - 180)) + 'px'; grpPop.style.top = r.bottom + 6 + 'px';
 }
 document.addEventListener('click', e => {
+  const gc = e.target.closest('[data-grpcaret]');
+  if (gc) { toggleGrpPop(gc.closest('.tsplit'), TOOL_GROUPS.find(x => x.id === gc.dataset.grpcaret)); return; }   // strzałka: lista narzędzi grupy
+  if (e.target.closest('[data-shcaret]')) { toggleShapePop(e.target.closest('.tsplit')); return; }   // strzałka: lista kształtów
   const gb = e.target.closest('[data-grp]');
-  if (gb) {   // klik: włącza ostatnio użyte narzędzie grupy (przycisk podświetla się na niebiesko) i otwiera / zamyka listę
+  if (gb) {   // ikona: włącza ostatnio użyte narzędzie grupy
     const g = TOOL_GROUPS.find(x => x.id === gb.dataset.grp);
-    if (!g.tools.includes(ui.tool)) setTool(groupLast[g.id] || g.tools[0]);
-    toggleGrpPop($(`#toolbar [data-grp="${g.id}"]`) || gb, g); return;
+    grpPop.classList.add('hidden'); shapePop.classList.add('hidden');
+    setTool(groupLast[g.id] || g.tools[0]); return;
   }
   const gt = e.target.closest('[data-gtool]');
   if (gt) { grpPop.classList.add('hidden'); setTool(gt.dataset.gtool); return; }
@@ -101,11 +104,11 @@ document.addEventListener('click', e => {
   const s = e.target.closest('[data-shape]');
   const sl = e.target.closest('[data-shtool]'); if (sl) { shapePop.classList.add('hidden'); setTool(sl.dataset.shtool); return; }
   if (s) { ui.shapeKind = s.dataset.shape; shapePop.classList.add('hidden'); setTool('shapes'); toast('Kształt: ' + SHAPE_NAME[ui.shapeKind]); return; }
-  if (!e.target.closest('#shape-pop, [data-act="tool:shapes"]')) shapePop.classList.add('hidden');
+  if (!e.target.closest('#shape-pop, [data-shcaret]')) shapePop.classList.add('hidden');
 });
 /* kliknięcie gdziekolwiek poza listą (także w menu „Zapisz”/„Wczytaj”, które zatrzymują zdarzenie) zamyka listy kształtów i grup */
 document.addEventListener('pointerdown', e => {
   if (!e.target.closest) return;
-  if (!e.target.closest('#shape-pop, [data-act="tool:shapes"]')) shapePop.classList.add('hidden');
-  if (!e.target.closest('#grp-pop, [data-grp]')) grpPop.classList.add('hidden');
+  if (!e.target.closest('#shape-pop, [data-shcaret]')) shapePop.classList.add('hidden');
+  if (!e.target.closest('#grp-pop, [data-grpcaret]')) grpPop.classList.add('hidden');
 }, true);
