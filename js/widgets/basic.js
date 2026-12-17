@@ -279,7 +279,8 @@ PB.register('box', {
   render(el, c) { const { attrs, common, T, frame, lab, o } = c;
     {
       const fl = frameFlow(el, el.w, el.h, +el.borderWidth || 0, o);
-      return `<div${attrs} style="${common}${T}${frame}display:flex;align-items:${el.vMid ? 'center' : 'flex-start'};padding:8px;white-space:pre-wrap;">${lab}${fl ? `<svg width="${el.w}" height="${el.h}" viewBox="0 0 ${el.w} ${el.h}" style="position:absolute;left:-${+el.borderWidth || 0}px;top:-${+el.borderWidth || 0}px;overflow:visible;pointer-events:none" aria-hidden="true">${fl}</svg>` : ''}</div>`;
+      const rel = fl && !/position:/.test(common) ? 'position:relative;' : '';   // w edytorze kontener nie jest pozycjonowany – nakładka animacji liczy się wtedy od niego, nie od opakowania
+      return `<div${attrs} style="${common}${rel}${T}${frame}display:flex;align-items:${el.vMid ? 'center' : 'flex-start'};padding:8px;white-space:pre-wrap;">${lab}${fl ? `<svg width="${el.w}" height="${el.h}" viewBox="0 0 ${el.w} ${el.h}" style="position:absolute;left:-${+el.borderWidth || 0}px;top:-${+el.borderWidth || 0}px;overflow:visible;pointer-events:none" aria-hidden="true">${fl}</svg>` : ''}</div>`;
     }
   },
   inspector: (e, F) => F.area('Tekst', 'label', e.label, { rows:2 }) + F.check('Przesuwaj elementy wewnątrz razem z kontenerem', 'carry', e.carry),
@@ -295,7 +296,7 @@ PB.register('divider', {
       return `<div${attrs} role="separator" style="${common}${flex}"><div style="width:100%;height:${+el.thickness || 2}px;background:${bg};border-radius:${el.radius}px;"></div></div>`;
 }
   },
-  inspector: (e, F) => F.num('Grubość linii (px)', 'thickness', e.thickness, { min:1, max:400 })
+  inspector: (e, F) => F.num('Grubość linii (px)', 'thickness', e.thickness, { min:1, max:400, fit:'h' })
 });
 
 /* Stemple – gotowe adnotacje do oznaczania zmian na zrzutach ekranu (zwykły „box”, tekst edytujesz po wstawieniu) */

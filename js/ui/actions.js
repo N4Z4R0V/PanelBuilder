@@ -154,6 +154,7 @@ function applyField(t, final) {
     if (o.type === 'color') { if (/^#[0-9a-f]{3,6}$/i.test(String(v))) o.value = toHex(v); }
     else if (o.type === 'checkbox') o.checked = !!v; else o.value = v;
   });
+  if (!t.dataset.scope && /^(w|h|thickness|shape|strokeWidth|borderWidth)$/.test(prop)) fitSliders();   // rozmiar elementu zmienia koniec suwaków obrysu / zaokrąglenia
   if (!final && !isPanel && !t.dataset.scope && FAST_PROP.test(prop)) return fastRefresh();
   const full = () => { renderBoard(); renderLayers(); renderStatus(); if (!isPanel || prop === 'width' || prop === 'height') positionFtb(); };
   if (final) { cancelAnimationFrame(fullRaf); fullRaf = 0; return full(); }

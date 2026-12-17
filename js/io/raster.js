@@ -8,7 +8,7 @@ const IMG_FORMATS = {
   png:   { ext:'png',  label:'PNG',                   hint:'bez strat' },
   jpeg:  { ext:'jpg',  label:'JPEG',                  hint:'jakość 92%' },
   webp:  { ext:'webp', label:'WebP',                  hint:'jakość 92%' },
-  gif:   { ext:'gif',  label:'GIF',                   hint:'256 kolorów' },
+  gif:   { ext:'gif',  label:'GIF',                   hint:'256 kolorów, animacja' },
   bmp24: { ext:'bmp',  label:'BMP 24-bitowa',         hint:'16,7 mln kolorów', bits:24 },
   bmp8:  { ext:'bmp',  label:'BMP 256-kolorowa',      hint:'8 bitów', bits:8 },
   bmp4:  { ext:'bmp',  label:'BMP 16-kolorowa',       hint:'4 bity', bits:4 },
@@ -60,9 +60,10 @@ function medianCut(img, n) {
 }
 
 /* Indeksy palety dla każdego piksela. dither = Floyd–Steinberg (dla 16 kolorów i 1 bitu: oddaje szarości i przejścia).
-   Najbliższy kolor jest zapamiętywany dla każdego z 16,7 mln kolorów (tablica 32 MB tworzona raz na zapis). */
-function paletteIndex(img, pal, dither) {
-  const w = img.width, h = img.height, d = img.data, out = new Uint8Array(w * h), memo = new Int16Array(1 << 24).fill(-1), np = pal.length;
+   Najbliższy kolor jest zapamiętywany dla każdego z 16,7 mln kolorów (tablica 32 MB tworzona raz na zapis; klatki animacji dzielą jedną – memo). */
+const paletteMemo = () => new Int16Array(1 << 24).fill(-1);
+function paletteIndex(img, pal, dither, memo = paletteMemo()) {
+  const w = img.width, h = img.height, d = img.data, out = new Uint8Array(w * h), np = pal.length;
   const near = (r, g, b) => {
     const k = r << 16 | g << 8 | b; let i = memo[k];
     if (i < 0) {
@@ -110,22 +111,15 @@ function encodeBmp(img, bits, pal, idx, dpi) {
   return new Blob([buf], { type:'image/bmp' });
 }
 
-/* GIF89a: jedna klatka, globalna paleta 256 kolorów, kompresja LZW (kody 9–12 bitów, jak w omggif) */
-function encodeGif(img, pal, idx) {
-  const w = img.width, h = img.height;
-  let buf = new Uint8Array(Math.max(1024, (w * h) >> 1)), len = 0;
-  const put = b => { if (len === buf.length) { const n = new Uint8Array(buf.length * 2); n.set(buf); buf = n; } buf[len++] = b; };
-  const put16 = n => { put(n & 255); put(n >> 8 & 255); };
-  'GIF89a'.split('').forEach(c => put(c.charCodeAt(0)));
-  put16(w); put16(h); put(0xF7); put(0); put(0);                         // globalna paleta 2^8, rozdzielczość 8 bitów
-  for (let i = 0; i < 256; i++) { const p = pal[i] || [0, 0, 0]; put(p[0]); put(p[1]); put(p[2]); }
-  put(0x2C); put16(0); put16(0); put16(w); put16(h); put(0);              // opis obrazu, bez lokalnej palety i przeplotu
-  put(8);                                                                  // minimalny rozmiar kodu LZW
-  // strumień LZW zbierany osobno, potem dzielony na podbloki po 255 bajtów
-  let lz = new Uint8Array(Math.max(1024, (w * h) >> 2)), ll = 0, acc = 0, nb = 0;
+/* GIF89a: globalna paleta 256 kolorów, kompresja LZW (kody 9–12 bitów, jak w omggif).
+   Strumień LZW indeksów palety (bez podziału na podbloki); tablice słownika wspólne dla wszystkich klatek (numer pokolenia zamiast czyszczenia). */
+let lzwCode = null, lzwGen = null, lzwG = 0;
+function gifLzw(idx) {
+  let lz = new Uint8Array(Math.max(1024, idx.length >> 2)), ll = 0, acc = 0, nb = 0;
   const emitByte = b => { if (ll === lz.length) { const n = new Uint8Array(lz.length * 2); n.set(lz); lz = n; } lz[ll++] = b; };
-  const CLEAR = 256, EOI = 257, code = new Int16Array(4096 * 256), gen = new Int32Array(4096 * 256);
-  let size = 9, next = 258, g = 1;
+  if (!lzwCode) { lzwCode = new Int16Array(4096 * 256); lzwGen = new Int32Array(4096 * 256); }
+  const CLEAR = 256, EOI = 257, code = lzwCode, gen = lzwGen;
+  let size = 9, next = 258, g = ++lzwG;
   const emit = c => { acc |= c << nb; nb += size; while (nb >= 8) { emitByte(acc & 255); acc >>>= 8; nb -= 8; } };
   emit(CLEAR);
   let pre = idx[0];
@@ -133,15 +127,33 @@ function encodeGif(img, pal, idx) {
     const k = idx[i], key = pre << 8 | k;
     if (gen[key] === g) { pre = code[key]; continue; }
     emit(pre);
-    if (next === 4096) { emit(CLEAR); g++; size = 9; next = 258; }
+    if (next === 4096) { emit(CLEAR); g = ++lzwG; size = 9; next = 258; }
     else { if (next >= 1 << size) size++; code[key] = next++; gen[key] = g; }
     pre = k;
   }
   emit(pre); emit(EOI); if (nb > 0) emitByte(acc & 255);
-  for (let i = 0; i < ll; i += 255) { const n = Math.min(255, ll - i); put(n); for (let j = 0; j < n; j++) put(lz[i + j]); }
-  put(0); put(0x3B);
+  return lz.subarray(0, ll);
+}
+// zapis pliku GIF: nagłówek + paleta, opcjonalnie pętla (NETSCAPE2.0), klatki { x, y, w, h, lz, delay (setne sekundy) }
+function gifFile(w, h, pal, frames, loop) {
+  let buf = new Uint8Array(1024 + frames.reduce((a, f) => a + f.lz.length + Math.ceil(f.lz.length / 255) + 32, 0)), len = 0;
+  const put = b => { buf[len++] = b; }, put16 = n => { put(n & 255); put(n >> 8 & 255); };
+  'GIF89a'.split('').forEach(c => put(c.charCodeAt(0)));
+  put16(w); put16(h); put(0xF7); put(0); put(0);                         // globalna paleta 2^8, rozdzielczość 8 bitów
+  for (let i = 0; i < 256; i++) { const p = pal[i] || [0, 0, 0]; put(p[0]); put(p[1]); put(p[2]); }
+  if (loop) { put(0x21); put(0xFF); put(11); 'NETSCAPE2.0'.split('').forEach(c => put(c.charCodeAt(0))); put(3); put(1); put16(0); put(0); }   // pętla bez końca
+  for (const f of frames) {
+    if (f.delay != null) { put(0x21); put(0xF9); put(4); put(1 << 2); put16(f.delay); put(0); put(0); }   // klatka zostaje pod następną (tylko zmieniony fragment)
+    put(0x2C); put16(f.x); put16(f.y); put16(f.w); put16(f.h); put(0);    // opis obrazu, bez lokalnej palety i przeplotu
+    put(8);                                                                // minimalny rozmiar kodu LZW
+    for (let i = 0; i < f.lz.length; i += 255) { const n = Math.min(255, f.lz.length - i); put(n); buf.set(f.lz.subarray(i, i + n), len); len += n; }
+    put(0);
+  }
+  put(0x3B);
   return new Blob([buf.subarray(0, len)], { type:'image/gif' });
 }
+// GIF z jedną klatką
+function encodeGif(img, pal, idx) { return gifFile(img.width, img.height, pal, [{ x:0, y:0, w:img.width, h:img.height, lz:gifLzw(idx) }], false); }
 
 // koduje płótno w wybranym formacie; zwraca Blob albo null (np. przeglądarka bez kodera WebP)
 async function encodeImage(c, fmt, dpi) {
@@ -157,10 +169,50 @@ async function encodeImage(c, fmt, dpi) {
   return encodeBmp(img, F.bits, pal, paletteIndex(img, pal, F.bits < 8), dpi);
 }
 
+/* Animowany GIF z animacji przepływu (biegnące odcinki, kropki, pulsowanie…): pętla smilCycle, klatka co 5/100 s (20 klatek/s), najwyżej 240 klatek
+   (dłuższa pętla – rzadsze klatki); klatka najwyżej ok. 1,5 mln pikseli (wybrana skala, w razie potrzeby mniejsza – rozmiar pliku i czas zapisu).
+   Paleta wspólna z czterech klatek; każda następna klatka zapisuje tylko prostokąt, który się zmienił (klatka bez zmian wydłuża poprzednią). null = brak animacji. */
+async function encodeGifAnim(list, sc) {
+  const W = panel.width, H = panel.height, probe = document.createElement('div');
+  probe.innerHTML = list.map(e => controlHtml(e, { exp:true, snap:true, animT:0, pos:'' })).join('');
+  const T = smilCycle(probe); if (!(T > 0)) return null;
+  const s = Math.min(sc, Math.sqrt(1.5e6 / (W * H)));
+  let delay = 5, n = Math.round(T * 100 / delay); if (n > 240) { delay = Math.ceil(T * 100 / 240); n = Math.max(1, Math.round(T * 100 / delay)); }
+  const grab = async t => { const { c } = await panelCanvas(list, true, s, { t, T }), f = flatCanvas(c, '#ffffff'); return f.getContext('2d').getImageData(0, 0, f.width, f.height); };
+  const smp = []; for (let k = 0; k < 4; k++) smp.push(await grab(T * k / 4));
+  const all = new Uint8ClampedArray(smp.reduce((a, m) => a + m.data.length, 0)); let o = 0; smp.forEach(m => { all.set(m.data, o); o += m.data.length; });
+  const pal = medianCut({ data:all }, 256), memo = paletteMemo(), w = smp[0].width, h = smp[0].height, frames = [];
+  let prev = null;
+  for (let i = 0; i < n; i++) {
+    const idx = paletteIndex(i ? await grab(T * i / n) : smp[0], pal, false, memo);
+    if (!prev) frames.push({ x:0, y:0, w, h, lz:gifLzw(idx), delay });
+    else {
+      let x0 = w, y0 = h, x1 = -1, y1 = -1;
+      for (let y = 0; y < h; y++) { const r = y * w; for (let x = 0; x < w; x++) if (idx[r + x] !== prev[r + x]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; y1 = y; } }
+      if (x1 < 0) frames[frames.length - 1].delay += delay;
+      else {
+        const fw = x1 - x0 + 1, fh = y1 - y0 + 1, sub = new Uint8Array(fw * fh);
+        for (let y = 0; y < fh; y++) sub.set(idx.subarray((y0 + y) * w + x0, (y0 + y) * w + x0 + fw), y * fw);
+        frames.push({ x:x0, y:y0, w:fw, h:fh, lz:gifLzw(sub), delay });
+      }
+    }
+    prev = idx;
+    if (i % 8 === 7) await new Promise(r => setTimeout(r, 0));   // nie blokuje okna przy długim zapisie
+  }
+  return gifFile(w, h, pal, frames, true);
+}
+
 async function exportImage(fmt) {
   const F = IMG_FORMATS[fmt] || IMG_FORMATS.png; fmt = IMG_FORMATS[fmt] ? fmt : 'png';
   try {
-    const sc = +imgScale(), { c, s } = await panelCanvas(visibleEls(), true, sc);
+    const sc = +imgScale(), list = visibleEls();
+    if (fmt === 'gif' && list.some(flowOn)) {   // animacje na panelu → animowany GIF
+      toast('Przygotowuję animowany GIF…');
+      await new Promise(r => setTimeout(r, 30));
+      const blob = await encodeGifAnim(list, sc);
+      if (blob) { if (await saveBlob(blob, fileBase() + '.gif')) toast('Zapisano animowany GIF'); return; }
+    }
+    const { c, s } = await panelCanvas(list, true, sc);
     if (fmt !== 'png' && c.width * c.height > 4e6) toast('Przygotowuję obraz ' + F.label + '…');
     await new Promise(r => setTimeout(r, 30));   // pozwala wyświetlić komunikat przed dłuższym kodowaniem
     const blob = await encodeImage(c, fmt, Math.round(96 * s));

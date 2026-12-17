@@ -14,14 +14,14 @@ function fxRgba(hex, alpha) {
   let h = m[1]; if (h.length === 3) h = h.split('').map(x => x + x).join('');
   return `rgba(${parseInt(h.slice(0, 2), 16)},${parseInt(h.slice(2, 4), 16)},${parseInt(h.slice(4, 6), 16)},${a})`;
 }
-const fxShadow = (el, n) => el['sh' + n] ? { x: fxNum(el['sh' + n + 'X'], -400, 400, n === 1 ? 2 : 0), y: fxNum(el['sh' + n + 'Y'], -400, 400, n === 1 ? 4 : 8), b: fxNum(el['sh' + n + 'B'], 0, 400, n === 1 ? 8 : 24), s: fxNum(el['sh' + n + 'S'], -200, 400, 0), c: fxRgba(el['sh' + n + 'C'] || '#000000', el['sh' + n + 'A'] ?? (n === 1 ? 35 : 20)) } : null;
-const fxInset = el => el.ish ? { x: fxNum(el.ishX, -200, 200, 0), y: fxNum(el.ishY, -200, 200, 2), b: fxNum(el.ishB, 0, 200, 8), c: fxRgba(el.ishC || '#000000', el.ishA ?? 45) } : null;
+const fxShadow = (el, n) => el['sh' + n] ? { x: fxNum(el['sh' + n + 'X'], -400, 400, n === 1 ? 2 : 0), y: fxNum(el['sh' + n + 'Y'], -400, 400, n === 1 ? 4 : 8), b: fxNum(el['sh' + n + 'B'], 0, 250, n === 1 ? 8 : 24), s: fxNum(el['sh' + n + 'S'], -200, 200, 0), c: fxRgba(el['sh' + n + 'C'] || '#000000', el['sh' + n + 'A'] ?? (n === 1 ? 35 : 20)) } : null;
+const fxInset = el => el.ish ? { x: fxNum(el.ishX, -400, 400, 0), y: fxNum(el.ishY, -400, 400, 2), b: fxNum(el.ishB, 0, 250, 8), c: fxRgba(el.ishC || '#000000', el.ishA ?? 45) } : null;
 const fxBlendCss = el => el.blend && el.blend !== 'normal' && FX_BLEND.some(b => b[0] === el.blend) ? `mix-blend-mode:${el.blend};` : '';
 const fxId = el => 'fx' + (PB._fxn = (PB._fxn || 0) + 1) + String(el.id || 'x').replace(/\W/g, '');   // unikalne w całej stronie (kilka paneli / kart w jednym HTML)
 /* Zwraca { css, defs }: css – style dopisywane do głównego elementu, defs – znaczniki SVG (filtr cienia wewnętrznego) do wstawienia w element.
    svgType = true dla adnotacji rysowanych w SVG (cień przez drop-shadow, bez „rozmiaru” cienia), false dla elementów HTML (box-shadow). */
 PB.fx = function (el, svgType) {
-  const s1 = fxShadow(el, 1), s2 = fxShadow(el, 2), ins = fxInset(el), blur = fxNum(el.fxBlur, 0, 100, 0), glass = fxNum(el.bgBlur, 0, 80, 0);
+  const s1 = fxShadow(el, 1), s2 = fxShadow(el, 2), ins = fxInset(el), blur = fxNum(el.fxBlur, 0, 100, 0), glass = fxNum(el.bgBlur, 0, 100, 0);
   const filters = [], boxes = []; let defs = '';
   if (svgType) {
     if (el.boxShadow && el.type !== 'blur') filters.push('drop-shadow(2px 3px 3px rgba(0,0,0,.45))');

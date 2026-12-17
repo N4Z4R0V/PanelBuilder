@@ -2,6 +2,30 @@
 
 ## Niewydane
 
+## 1.7.4 – 2026-12-17
+
+### Dodano
+- Animowany GIF: gdy na panelu jest animacja, zapis GIF tworzy plik z klatkami (20 klatek/s, pętla bez końca). Długość pętli dobrana tak, by każda animacja kończyła pełny obieg (płynne przejście ostatniej klatki w pierwszą); klatki zapisują tylko zmieniony fragment. Klatka najwyżej ok. 1,5 mln pikseli.
+- Animacja: wybór „Końcówki odcinka” – Zaokrąglone albo Proste.
+- Animacja: wybór „Położenie efektu” – na środku obrysu, do wewnątrz albo na zewnątrz (w którą stronę rośnie efekt grubszy od obrysu; odcinek zawsze widoczny w całości).
+
+### Poprawiono
+- Zaokrąglenie 0 dawało zaokrąglone narożniki grubego obrysu (także w dymku).
+- Gruby obrys przy zmniejszaniu kształtu psuł rysunek; trójkąt wychodził poza swoją ramkę zaznaczenia.
+- Suwak obrotu działał w zakresie −360…−260; suwaki obejmowały tylko pierwsze 100 jednostek.
+- Animacja kształtu biegła po starym obrysie zamiast po środku obrysu; na ostrych narożnikach zostawała niewypełniona przestrzeń.
+- Animacja ramki kontenera była w edytorze przesunięta o grubość ramki.
+
+### Zmieniono
+- Suwaki od 0 do największej sensownej wartości dla elementu (np. obrys do wypełnienia całego kształtu), liczby nadal w px; zakres przelicza się po zmianie rozmiaru, obrysu albo kształtu.
+- Obrys kształtu leży w całości wewnątrz kształtu; obrys grubszy niż kształt wypełnia cały kształt.
+- Zaokrąglenie kształtu to zewnętrzny promień narożnika (jak w CSS / Figmie) – także dla trójkąta i rombu; elipsa nie ma zaokrąglenia, kształty z listy mają wybór Ostre / Zaokrąglone. Zaokrąglone prostokąty z obrysem mają narożniki mniejsze o połowę grubości obrysu niż dotąd.
+- Efekty: wspólne granice cienia rzucanego i wewnętrznego (suwak X/Y ±100, pole ±400; rozmycie 0–100, pole 250; rozmiar −50…100, pole ±200), rozmycie warstwy i tła 0–50 (pole 100); granice pól zgodne z rysowaniem.
+- Grubość efektu animacji: suwak do dwukrotności obrysu.
+
+### Testy
+- Nowe testy: ostre narożniki, obrys w ramce i wypełnienie kształtu grubym obrysem, zaokrąglenie trójkąta, animacja po środku obrysu, narożniki, końcówki i położenie animacji, zakresy suwaków i efektów, animowany GIF (zatrzymanie animacji w chwili t, długość pętli, klatki i pętla).
+
 ## 1.7.3 – 2026-12-17
 
 ### Dodano

@@ -13,8 +13,10 @@ const flowFields = e => {
     (on ? F.select('Tryb animacji', 'flowKind', kind, kinds) : '') +
     (on && moving ? F.select('Kierunek animacji', 'flowDir', e.flowDir || 'fwd', [['fwd','Do przodu'],['rev','Wstecz'],['pp','Tam i z powrotem']]) : '') +
     (on && !line && ['run','multi','double'].includes(kind) ? F.select('Długość odcinka', 'flowLen', e.flowLen || 'mid', [['short','Krótki'],['mid','Średni'],['long','Długi'],['half','Bardzo długi']]) : '') +
+    (on && (line ? ['dash','draw'] : ['run','multi','double','ants','draw']).includes(kind) ? F.select('Końcówki odcinka', 'flowCap', e.flowCap === 'butt' ? 'butt' : 'round', [['round','Zaokrąglone'],['butt','Proste']]) : '') +
     (on && counted ? F.num('Liczba elementów', 'flowCount', e.flowCount || 3, { min:1, max:8 }) : '') +
-    (on ? F.num('Grubość efektu (px)', 'flowThick', e.flowThick || flowThickDefault(e, kind, e.strokeWidth), { min:1, max:200, step:1 }) : '') +
+    (on ? F.num('Grubość efektu (px)', 'flowThick', e.flowThick || flowThickDefault(e, kind, flowBaseStroke(e)), { min:1, max:200, step:1, fit:'flow' }) : '') +
+    (on && !line && kind !== 'glow' ? F.select('Położenie efektu', 'flowAlign', ['inside','outside'].includes(e.flowAlign) ? e.flowAlign : 'center', [['center','Na środku obrysu'],['inside','Do wewnątrz'],['outside','Na zewnątrz']]) : '') +
     (on && ease ? F.select('Ruch', 'flowEase', e.flowEase || 'linear', [['linear','Równomierny'],['ease','Łagodny start i koniec']]) : '') +
     (on ? F.color(kind === 'color' ? 'Kolor 1' : 'Kolor impulsu / przepływu', 'flowColor', e.flowColor || '#22d3ee') : '') +
     (on && ['dot','dots','comet'].includes(kind) ? F.color('Kolor obwódki kropki', 'flowStroke', e.flowStroke || '#ffffff') : '') +

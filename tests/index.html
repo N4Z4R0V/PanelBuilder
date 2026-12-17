@@ -191,6 +191,86 @@ document.getElementById('app').addEventListener('load', async () => {
       closeSaveMenu(); return r;
     })()`);
     t('zapis obrazu: BMP 24/8/4/1 bit i GIF bez strat dla prostych kolorów, duży GIF (LZW), JPEG, WebP, menu i rozdzielczość', im.bmp24 && im.bmp8 && im.bmp4 && im.bmp1 && im.gif && im.bigGif && im.gifErr < 12 && im.hdr && im.jpeg && im.webp && im.panel && im.items === 8 && im.scale, im);
+    // animowany GIF: zatrzymanie animacji SMIL w chwili t (liczby, kolory, ruch po ścieżce), długość pętli, plik z wieloma klatkami i pętlą
+    const ag = await ev(`(async () => {
+      const r = {}, keep = { panel, elements }, d = document.createElement('div');
+      d.innerHTML = '<svg><rect><animate attributeName="x" values="0;100" dur="2s" begin="0s" repeatCount="indefinite"/></rect><rect><animate attributeName="fill" values="#000000;#ffffff" dur="2s" begin="0s" repeatCount="1" fill="freeze"/></rect><circle><animateMotion dur="2s" begin="0s" repeatCount="indefinite" path="M0 0L100 0" calcMode="linear" keyPoints="0;1" keyTimes="0;1"/></circle></svg>';
+      smilFreeze(d, 2.5); const [a, b] = d.querySelectorAll('rect');
+      r.freeze = a.getAttribute('x') === '25' && b.getAttribute('fill') === '#ffffff' && d.querySelector('circle').getAttribute('transform') === 'translate(25 0)' && !smilNodes(d).length;
+      d.innerHTML = '<svg><path><animate dur="2s" repeatCount="indefinite"/></path><path><animate dur="3s" repeatCount="indefinite"/></path></svg>'; r.cycle = Math.abs(smilCycle(d) - 6) < .01;
+      try {
+        panel = { ...panel, width:200, height:150, bgColor:'#ffffff' };
+        elements = [mk('shape', { x:20, y:20, w:140, h:100, strokeWidth:12, stroke:'#ef4444', bgColor:'transparent', radius:0, anim:'on', flowKind:'run', flowSpeed:100 })];
+        const blob = await encodeGifAnim(visibleEls(), 1), u = new Uint8Array(await blob.arrayBuffer());
+        let gce = 0; for (let i = 0; i < u.length - 2; i++) if (u[i] === 0x21 && u[i + 1] === 0xF9 && u[i + 2] === 4) gce++;
+        const bm = await createImageBitmap(blob);
+        r.anim = blob.type === 'image/gif' && gce > 5 && new TextDecoder().decode(u.subarray(781, 800)).includes('NETSCAPE2.0') && bm.width === 200 && bm.height === 150;
+        r.noAnim = (await encodeGifAnim([mk('shape', {})], 1)) === null;
+      } finally { panel = keep.panel; elements = keep.elements; }
+      return r;
+    })()`);
+    t('animowany GIF: zatrzymanie animacji w chwili t, długość pętli, wiele klatek z pętlą', ag.freeze && ag.cycle && ag.anim && ag.noAnim, ag);
+    // kształt z grubym obrysem: zaokrąglenie 0 = ostry narożnik zewnętrzny (piksel w samym rogu ma kolor obrysu), > 0 = zaokrąglony
+    const cr = await ev(`(async () => {
+      const keep = { panel, elements }; const r = {};
+      try {
+        panel = { ...panel, width:140, height:140, bgColor:'#ffffff' };
+        const corner = async rad => { elements = [mk('shape', { x:10, y:10, w:100, h:100, shape:'rect', stroke:'#ff0000', strokeWidth:40, radius:rad, bgColor:'transparent' })];
+          const { c } = await panelCanvas(visibleEls(), true, 1), p = c.getContext('2d').getImageData(12, 12, 1, 1).data; return p[0] > 200 && p[1] < 60 && p[2] < 60; };
+        r.sharp = await corner(0); r.round = !(await corner(30));
+        elements = [mk('callout', { radius:0 })]; r.callout = /stroke-linejoin="miter"/.test(controlHtml(elements[0], { snap:true }));
+        // trójkąt z ostrym narożnikiem nie wychodzi poza ramkę; zbyt gruby obrys (po zmniejszeniu) = cały kształt w kolorze obrysu
+        const px = async (els, pts) => { elements = els; const { c } = await panelCanvas(visibleEls(), true, 1), x = c.getContext('2d'); return pts.map(([a, b]) => { const p = x.getImageData(a, b, 1, 1).data; return p[0] > 200 && p[1] < 80 ? 'R' : p[0] > 240 && p[1] > 240 ? 'W' : '?'; }).join(''); };
+        const sh = o => mk('shape', { stroke:'#ff0000', bgColor:'transparent', radius:0, ...o });
+        r.triBox = await px([sh({ shape:'triangle', x:20, y:20, w:100, h:100, strokeWidth:15 })], [[70, 16], [70, 24], [122, 118], [117, 116], [70, 85]]);   // nad szczytem biało, przy szczycie czerwono, poza rogiem podstawy biało, w rogu czerwono, w środku biało
+        r.rectThick = await px([sh({ x:20, y:20, w:100, h:60, strokeWidth:80 })], [[70, 50], [22, 22], [118, 78]]);
+        r.triThick = await px([sh({ shape:'triangle', x:20, y:20, w:100, h:100, strokeWidth:200 })], [[70, 90], [22, 22], [118, 22]]);
+        r.diaThick = await px([sh({ shape:'diamond', x:20, y:20, w:100, h:100, strokeWidth:300 })], [[70, 70], [22, 22]]);
+        r.ellThick = await px([sh({ shape:'ellipse', x:20, y:20, w:100, h:60, strokeWidth:150 })], [[70, 50], [21, 21]]);
+        r.roundThick = await px([sh({ x:20, y:20, w:100, h:60, strokeWidth:90, radius:10 })], [[70, 50], [20, 20]]);
+        // zaokrąglenie trójkąta = prawdziwy promień narożnika (szczyt ścięty łukiem), 0 = ostry szczyt
+        r.triRound = await px([sh({ shape:'triangle', x:20, y:20, w:100, h:100, strokeWidth:10, radius:20 })], [[70, 30]]) + await px([sh({ shape:'triangle', x:20, y:20, w:100, h:100, strokeWidth:10, radius:0 })], [[70, 30]]);
+        // animacja ramki biegnie po linii środkowej obrysu (wewnątrz kształtu), nie po starym obrysie
+        const ta = sh({ shape:'triangle', x:0, y:0, w:200, h:160, strokeWidth:40, anim:'on', flowKind:'run' }), th = controlHtml(ta, { live:true });
+        r.flowPath = th.includes('d="' + polyShapeGeom(ta, 200, 160, 40).mid + '"');
+        // ostre narożniki: odcinek wypełnia róg (miter bez limitu – dokładna linia środkowa wielokąta); końcówki do wyboru; kontener z ostrymi rogami bez łuków o zerowym promieniu
+        r.flowJoin = /stroke-linecap="round" stroke-linejoin="miter" stroke-miterlimit="1000"/.test(th) && /stroke-linecap="butt"/.test(controlHtml({ ...ta, flowCap:'butt' }, { live:true }));
+        // położenie efektu grubszego od obrysu (90 px na obrysie 40 px): ścieżka przesunięta tak, by odcinek był cały widoczny – środek: na linii środkowej (20 px od krawędzi),
+        // do wewnątrz: 45 px od krawędzi + maska wnętrza kształtu; na zewnątrz: 5 px poza krawędzią, bez maski; poświata zawsze na środku; kontener na zewnątrz – ścieżka poza ramką
+        const al = a => controlHtml({ ...ta, flowThick:90, flowAlign:a }, { live:true }), has = (a, t) => al(a).includes('d="' + polyPathAt(ta, 200, 160, t) + '"');
+        r.align = has('center', 20) && !/<mask/.test(al('center')) && has('inside', 45) && /<mask/.test(al('inside')) && has('outside', -5) && !/<mask/.test(al('outside'))
+          && controlHtml({ ...ta, flowThick:90, flowKind:'glow', flowAlign:'outside' }, { live:true }).includes('d="' + polyPathAt(ta, 200, 160, 20) + '"')
+          && controlHtml(mk('box', { borderWidth:6, radius:0, anim:'on', flowKind:'pulse', flowThick:20, flowAlign:'outside' }), { live:true }).includes('d="M-4 -4H');
+        r.boxSharp = !/A/.test(outlinePath({ type:'box', radius:0 }, 100, 60, 2)) && /miter/.test(controlHtml(mk('box', { radius:0, borderWidth:4, anim:'on', flowKind:'run' }), { live:true }));
+      } finally { panel = keep.panel; elements = keep.elements; }
+      return r;
+    })()`);
+    t('kształt: zaokrąglenie 0 daje ostre narożniki grubego obrysu (także dymek)', cr.sharp && cr.round && cr.callout, cr);
+    t('kształt: obrys trójkąta w ramce, zbyt gruby obrys wypełnia kształt (prostokąt, trójkąt, romb, elipsa, zaokrąglony)', cr.triBox === 'WRWRW' && cr.rectThick === 'RRR' && cr.triThick === 'RWW' && cr.diaThick === 'RW' && cr.ellThick === 'RW' && cr.roundThick === 'RW', cr);
+    t('kształt: zaokrąglenie trójkąta jako promień narożnika, animacja po linii środkowej obrysu', cr.triRound === 'WR' && cr.flowPath, cr);
+    t('animacja: ostre narożniki wypełnione (miter), wybór końcówek odcinka, położenie efektu (środek / do wewnątrz / na zewnątrz)', cr.flowJoin && cr.boxSharp && cr.align, cr);
+    // suwaki: koniec zakresu = największa sensowna wartość dla elementu (obrys / zaokrąglenie = połowa krótszego boku), pole liczbowe w px bez zmian
+    const sl = ev(`(() => {
+      const keep = elements, r = {}, rng = p => document.querySelector('#inspector input[type=range][data-prop="' + p + '"]'), num = p => document.querySelector('#inspector input[type=number][data-prop="' + p + '"]');
+      try {
+        elements = [mk('shape', { x:0, y:0, w:490, h:300, strokeWidth:120, radius:0 })]; setSel([elements[0].id]); renderInspector();
+        r.stroke = rng('strokeWidth').max === '150' && num('strokeWidth').max === '400' && rng('strokeWidth').value === '120';
+        r.radius = rng('radius').max === '150' && rng('radius').min === '0';
+        r.rot = rng('rot').min === '-360' && rng('rot').max === '360' && rng('rot').value === '0';
+        const w = document.querySelector('#inspector input[data-prop="w"]'); w.value = 100; applyField(w, true);
+        r.resize = rng('strokeWidth').max === '50' && rng('radius').max === '50' && rng('strokeWidth').value === '50' && num('strokeWidth').value === '120';
+        elements = [mk('heading', { w:300, h:200 })]; setSel([elements[0].id]); renderInspector(); r.font = rng('fontSize').max === '200';
+        elements = [mk('box', { w:80, h:40 })]; setSel([elements[0].id]); renderInspector(); r.box = rng('radius').max === '20' && rng('borderWidth').max === '20';
+        elements = [mk('shape', { shape:'triangle', w:200, h:100 })]; setSel([elements[0].id]); renderInspector(); r.tri = rng('strokeWidth').max === '42' && rng('radius').max === '42';   // promień okręgu wpisanego ≈ 41,4
+        elements = [mk('shape', { shape:'ellipse', w:200, h:100 })]; setSel([elements[0].id]); renderInspector(); r.ell = !document.querySelector('#inspector [data-prop="radius"]');
+        elements = [mk('shape', { shape:Object.keys(SHAPES)[0], w:200, h:100 })]; setSel([elements[0].id]); renderInspector(); r.custom = document.querySelector('#inspector select[data-prop="radius"]')?.options.length === 2;
+        elements = [mk('shape', { w:200, h:100, strokeWidth:30, anim:'on', ish:true, sh1:true })]; setSel([elements[0].id]); ui.open.add('fx'); ui.open.add('anim'); renderInspector();
+        r.flow = rng('flowThick')?.max === '60';
+        r.fx = rng('ishX').min === '-100' && num('ishX').min === '-400' && rng('sh1B').max === '100' && num('sh1B').max === '250';
+      } finally { elements = keep; setSel([]); renderInspector(); }
+      return r;
+    })()`);
+    t('suwaki: zakres od 0 do maksimum elementu, liczba w px, przeliczenie po zmianie rozmiaru, obrót −360…360', sl.stroke && sl.radius && sl.rot && sl.resize && sl.font && sl.box && sl.tri && sl.ell && sl.custom && sl.flow && sl.fx, sl);
     // eksport: fragment nie wycieka globalnych
     t('eksport zawiera ochronę (CSP-niezależny) i lang', /<html lang="en"/.test(ev('exportHtml()')));
   } catch (e) { t('wyjątek w testach: ' + e, false); }

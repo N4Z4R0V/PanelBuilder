@@ -21,6 +21,63 @@ function setStrokeWidth(el, v) {
   el.strokeWidth = v;
   if (E) setLineEnds(el, ...E);
 }
+/* ---------- Kształty wielokątne: obrys zawsze wewnątrz ramki elementu ---------- */
+// wielokąt kształtu dotykający krawędzi ramki w × h
+function shapePoly(kind, w, h) {
+  if (kind === 'triangle') return [[w / 2, 0], [w, h], [0, h]];
+  if (kind === 'diamond') return [[w / 2, 0], [w, h / 2], [w / 2, h], [0, h / 2]];
+  return [[0, 0], [w, 0], [w, h], [0, h]];
+}
+const polyArea = P => P.reduce((a, p, i) => { const q = P[(i + 1) % P.length]; return a + p[0] * q[1] - q[0] * p[1]; }, 0) / 2;
+/* wielokąt wypukły z krawędziami przesuniętymi równolegle do środka o d (ostre narożniki zostają ostre i nie wychodzą poza kształt);
+   null, gdy kształt „zapada się” (d ≥ promień okręgu wpisanego) */
+function insetPoly(P, d) {
+  const n = P.length, s = Math.sign(polyArea(P)); if (!s) return null;
+  const L = P.map((p, i) => { const q = P[(i + 1) % n], dx = q[0] - p[0], dy = q[1] - p[1], l = Math.hypot(dx, dy) || 1; return { p:[p[0] - s * dy / l * d, p[1] + s * dx / l * d], v:[dx, dy] }; });
+  const Q = L.map((b, i) => {
+    const a = L[(i + n - 1) % n], cr = a.v[0] * b.v[1] - a.v[1] * b.v[0]; if (Math.abs(cr) < 1e-9) return b.p;
+    const t = ((b.p[0] - a.p[0]) * b.v[1] - (b.p[1] - a.p[1]) * b.v[0]) / cr; return [a.p[0] + a.v[0] * t, a.p[1] + a.v[1] * t];
+  });
+  const ok = Q.every((q, i) => { const r = Q[(i + 1) % n], e = L[i].v; return (r[0] - q[0]) * e[0] + (r[1] - q[1]) * e[1] > 1e-6; });
+  return ok && Math.sign(polyArea(Q)) === s ? Q : null;
+}
+const polyD = P => 'M' + P.map(p => p[0].toFixed(2) + ' ' + p[1].toFixed(2)).join('L') + 'Z';
+/* wielokąt wypukły z narożnikami zaokrąglonymi łukiem o promieniu r (jak promień narożnika w CSS / Figmie);
+   r nie może przekroczyć promienia okręgu wpisanego (wtedy łuki stykają się na krawędziach) */
+function roundPolyD(P, r) {
+  if (!(r > .01)) return polyD(P);
+  const n = P.length, f = v => v.toFixed(2), sweep = polyArea(P) > 0 ? 1 : 0; let d = '';
+  P.forEach((V, i) => {
+    const A = P[(i + n - 1) % n], B = P[(i + 1) % n], la = Math.hypot(A[0] - V[0], A[1] - V[1]) || 1, lb = Math.hypot(B[0] - V[0], B[1] - V[1]) || 1;
+    const ua = [(A[0] - V[0]) / la, (A[1] - V[1]) / la], ub = [(B[0] - V[0]) / lb, (B[1] - V[1]) / lb];
+    const th = Math.acos(clamp(ua[0] * ub[0] + ua[1] * ub[1], -1, 1)), t = Math.min(r / Math.tan(th / 2), la / 2 + .001, lb / 2 + .001), rr = t * Math.tan(th / 2);
+    d += `${i ? 'L' : 'M'}${f(V[0] + ua[0] * t)} ${f(V[1] + ua[1] * t)}A${f(rr)} ${f(rr)} 0 0 ${sweep} ${f(V[0] + ub[0] * t)} ${f(V[1] + ub[1] * t)}`;
+  });
+  return d + 'Z';
+}
+/* geometria kształtu wielokątnego (prostokąt, trójkąt, romb) przy obrysie sw i zaokrągleniu r (zewnętrzny promień narożnika):
+   outer – obrys zewnętrzny, inner – krawędź wewnętrzna obrysu (null = obrys wypełnia cały kształt), mid – linia środkowa obrysu (dla kresek i animacji) */
+function polyShapeGeom(el, w, h, sw) {
+  const P = shapePoly(el.shape, w, h), M = shapeMaxStroke({ ...el, w, h }), R = Math.min(Math.max(0, +el.radius || 0), M), s = Math.min(Math.max(0, sw), M);
+  const I = s > 0 && s < M ? insetPoly(P, s) : s > 0 ? null : P;
+  return { R, s, outer:roundPolyD(P, R), inner:I ? roundPolyD(I, Math.max(0, R - s)) : null, mid:polyPathAt(el, w, h, s / 2) };
+}
+/* obrys kształtu wielokątnego przesunięty równolegle o t od krawędzi zewnętrznej (t > 0 do środka, t < 0 na zewnątrz) – dokładna linia dla animacji;
+   ostre narożniki zostają ostre, zaokrąglone mają promień zmieniony o t (jak przesunięcie ścieżki w programach graficznych) */
+function polyPathAt(el, w, h, t) {
+  const P = shapePoly(el.shape, w, h), M = shapeMaxStroke({ ...el, w, h }), R = Math.min(Math.max(0, +el.radius || 0), M);
+  const C = t ? insetPoly(P, t) || (t > 0 ? insetPoly(P, M / 2 * .999) : null) || P : P;
+  return roundPolyD(C, R > 0 ? Math.max(0, R - t) : 0);
+}
+// największa sensowna grubość obrysu kształtu: przy niej cały kształt jest wypełniony kolorem obrysu
+function shapeMaxStroke(el) {
+  const w = +el.w || 0, h = +el.h || 0;
+  if (el.shape === 'triangle' || el.shape === 'diamond') {   // wielokąty opisane na okręgu: promień wpisany = 2·pole / obwód
+    const P = shapePoly(el.shape, w, h), per = P.reduce((a, p, i) => { const q = P[(i + 1) % P.length]; return a + Math.hypot(q[0] - p[0], q[1] - p[1]); }, 0);
+    return per ? 2 * Math.abs(polyArea(P)) / per : 0;
+  }
+  return Math.min(w, h) / 2;
+}
 function bubblePath(w, h, r, tx, ty, tw) {
   r = Math.max(0, Math.min(r, w / 2, h / 2));
   const inside = tx >= 0 && tx <= w && ty >= 0 && ty <= h;
@@ -116,7 +173,7 @@ function lineSvg(el, dash, o = {}) {
   const d = route === 'elbow' ? (horiz ? `M${sx} ${sy}L${mx2} ${sy}L${mx2} ${ey}L${ex} ${ey}` : `M${sx} ${sy}L${sx} ${my2}L${ex} ${my2}L${ex} ${ey}`)
     : route === 'scurve' ? (horiz ? `M${sx} ${sy}C${mx2} ${sy} ${mx2} ${ey} ${ex} ${ey}` : `M${sx} ${sy}C${sx} ${my2} ${ex} ${my2} ${ex} ${ey}`)
     : curved ? `M${sx} ${sy}Q${cx} ${cy} ${ex} ${ey}` : `M${sx} ${sy}L${ex} ${ey}`;
-  const flow = pathFlow(el, d, sw, o.snap);
+  const flow = pathFlow(el, d, sw, flowStill(o));
   const sp = strokePaint(el, el.w, el.h, false);
   return sp.defs + `<path d="${d}" fill="none" stroke="${sp.paint}" stroke-width="${sw}" stroke-linecap="round"${dash}/>` +
     head(x2, y2, a2, el.headEnd) + head(x1, y1, a1, el.headStart) + flow;
@@ -155,14 +212,24 @@ PB.register('shape', {
   defaults: { w:140, h:90, shape:'rect', bgColor:'transparent', stroke:'#ef4444', strokeWidth:4, dash:'solid', radius:6, blend:'normal' },
   render(el, c) { const { wrap, svg, w, h, sw, col, fill, dash, o } = c;
     {
-      const sp = strokePaint(el, w, h, true), i = sw / 2, k = `fill="${fill}" stroke="${sw ? sp.paint : 'none'}" stroke-width="${sw}"${dash} stroke-linejoin="round" stroke-linecap="round"`;
-      let s;
-      if (el.shape === 'ellipse') s = `<ellipse cx="${w / 2}" cy="${h / 2}" rx="${Math.max(0, w / 2 - i)}" ry="${Math.max(0, h / 2 - i)}" ${k}/>`;
-      else if (el.shape === 'triangle') s = `<polygon points="${w / 2},${i} ${w - i},${h - i} ${i},${h - i}" ${k}/>`;
-      else if (el.shape === 'diamond') s = `<polygon points="${w / 2},${i} ${w - i},${h / 2} ${w / 2},${h - i} ${i},${h / 2}" ${k}/>`;
-      else if (SHAPES[el.shape]) s = `<svg x="${i}" y="${i}" width="${Math.max(1, w - sw)}" height="${Math.max(1, h - sw)}" viewBox="0 0 100 100" preserveAspectRatio="none" overflow="visible"><path d="${SHAPES[el.shape].d}"${SHAPES[el.shape].eo ? ' fill-rule="evenodd"' : ''} ${k} vector-effect="non-scaling-stroke"/></svg>`;
-      else s = `<rect x="${i}" y="${i}" width="${Math.max(0, w - sw)}" height="${Math.max(0, h - sw)}" rx="${Math.min(+el.radius || 0, w / 2, h / 2)}" ${k}/>`;
-      return wrap(svg(c.defs + sp.defs + s + frameFlow(el, w, h, sw, o)));
+      /* Obrys leży w całości wewnątrz ramki elementu (jak „obrys wewnętrzny” w programach graficznych); grubszy niż kształt = cały kształt w kolorze obrysu.
+         Zaokrąglenie = zewnętrzny promień narożnika (jak border-radius w CSS); krawędź wewnętrzna obrysu ma promień o grubość mniejszy. */
+      const r = Math.max(0, +el.radius || 0), sp = strokePaint(el, w, h, true), dashed = el.dash === 'dashed' || el.dash === 'dotted';
+      const k = (x, join) => `fill="none" stroke="${x ? sp.paint : 'none'}" stroke-width="${x}"${dash} stroke-linejoin="${join}" stroke-miterlimit="1000" stroke-linecap="round"`;
+      let s, fs = sw, flowD = null;
+      if (el.shape === 'ellipse') {
+        const m = Math.min(w, h) / 2, x = Math.min(sw, m); fs = x;
+        s = x >= m && x ? `<ellipse cx="${w / 2}" cy="${h / 2}" rx="${w / 2}" ry="${h / 2}" fill="${sp.paint}"/>`
+          : `<ellipse cx="${w / 2}" cy="${h / 2}" rx="${w / 2 - x / 2}" ry="${h / 2 - x / 2}" fill="${fill}"${x ? ' ' + k(x, 'round').replace('fill="none" ', '') : ''}/>`;
+      } else if (SHAPES[el.shape]) { const x = Math.min(sw, Math.min(w, h) / 2), j = x / 2; fs = x;   // własne kształty: obrys najwyżej do połowy krótszego boku
+        s = `<svg x="${j}" y="${j}" width="${Math.max(1, w - x)}" height="${Math.max(1, h - x)}" viewBox="0 0 100 100" preserveAspectRatio="none" overflow="visible"><path d="${SHAPES[el.shape].d}"${SHAPES[el.shape].eo ? ' fill-rule="evenodd"' : ''} ${k(x, r > 0 ? 'round' : 'miter').replace('fill="none"', `fill="${fill}"`).replace(' stroke-miterlimit="1000"', '')} vector-effect="non-scaling-stroke"/></svg>`; }
+      else {   // prostokąt, trójkąt, romb – dokładna geometria (polyShapeGeom)
+        const G = polyShapeGeom(el, w, h, sw); fs = G.s; flowD = t => polyPathAt(el, w, h, t);
+        s = `<path d="${G.outer}" fill="${fill}"/>`;
+        if (G.s && dashed) s += `<path d="${G.mid}" ${k(G.s, G.R > 0 ? 'round' : 'miter')}/>`;   // kreski / kropki: obrys wzdłuż linii środkowej
+        else if (G.s) s += `<path d="${G.outer}${G.inner || ''}" fill-rule="evenodd" fill="${sp.paint}"/>`;   // obrys ciągły: pierścień między krawędzią zewnętrzną a wewnętrzną
+      }
+      return wrap(svg(c.defs + sp.defs + s + frameFlow(el, w, h, fs, o, flowD)));
     }
   }
 });
@@ -173,7 +240,7 @@ PB.register('callout', {
   render(el, c) { const { wrap, svg, w, h, sw, col, fill } = c;
     {
       const d = bubblePath(w, h, +el.radius || 0, +el.tx || 0, +el.ty || 0, clamp(h * .25, 8, 14));
-      return wrap(svg(c.defs + `<path d="${d}" fill="${fill}" stroke="${sw ? col : 'none'}" stroke-width="${sw}" stroke-linejoin="round"/>`) +
+      return wrap(svg(c.defs + `<path d="${d}" fill="${fill}" stroke="${sw ? col : 'none'}" stroke-width="${sw}" stroke-linejoin="${+el.radius > 0 ? 'round' : 'miter'}"/>`) +
         `<div style="position:absolute;inset:0;box-sizing:border-box;display:flex;align-items:center;${textCss(el)}padding:4px 12px;white-space:pre-wrap;overflow:hidden;">${esc(el.label)}</div>`);
     }
   },
@@ -205,7 +272,7 @@ PB.register('pen', {
         for (let i = 1; i < P.length - 1; i++) d += `Q${P[i][0]} ${P[i][1]} ${(P[i][0] + P[i + 1][0]) / 2} ${(P[i][1] + P[i + 1][1]) / 2}`;
         d += `L${P[P.length - 1][0]} ${P[P.length - 1][1]}`;
       }
-      const sp = strokePaint(el, w, h, false); return wrap(svg(sp.defs + `<path d="${d}" fill="none" stroke="${sp.paint}" stroke-width="${sw || 1}" stroke-linecap="round" stroke-linejoin="round"${dash}/>` + (d ? pathFlow(el, d, +sw || 1, o && o.snap) : "")));
+      const sp = strokePaint(el, w, h, false); return wrap(svg(sp.defs + `<path d="${d}" fill="none" stroke="${sp.paint}" stroke-width="${sw || 1}" stroke-linecap="round" stroke-linejoin="round"${dash}/>` + (d ? pathFlow(el, d, +sw || 1, flowStill(o)) : "")));
     }
   }
 });

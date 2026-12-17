@@ -8,6 +8,8 @@
 const FLOW_LEGACY = { vslow:12, slow:25, normal:50, fast:75, vfast:100 };
 const FLOW_MOVING = ["run", "multi", "double", "draw", "dot", "dots", "comet", "arrows", "dash"];
 const flowOn = el => !!el.anim && el.anim !== "off";
+// zrzut bez animacji (PNG, SVG, schowek); o.animT = zrzut klatki animacji (animowany GIF) – wtedy animacja jest generowana i zatrzymywana w chwili animT (smilFreeze)
+const flowStill = o => !!(o && o.snap && o.animT == null);
 const flowSpeed = el => clamp(+el.flowSpeed || FLOW_LEGACY[el.anim] || 50, 1, 100);
 const pathLen = (d, fb) => { try { const p = document.createElementNS("http://www.w3.org/2000/svg", "path"); p.setAttribute("d", d); const l = p.getTotalLength(); return l > 1 ? l : fb; } catch (e) { return fb; } };
 const flowDur = (el, len, moving) => { if (!flowOn(el)) return 0; const v = flowSpeed(el); return moving && len ? clamp(len / (v * 8), .2, 600) : clamp(100 / v, .5, 60); };
@@ -23,10 +25,14 @@ const FLOW_RAINBOW = '#ef4444;#f59e0b;#22c55e;#22d3ee;#3b82f6;#a855f7;#ef4444';
 // wartości animacji SMIL dla kierunku: fwd = do przodu, rev = wstecz, pp = tam i z powrotem
 function flowVals(dir, from, to) { return dir === 'rev' ? [to, from] : dir === 'pp' ? [from, to, from] : [from, to]; }
 // efekty wspólne dla linii i ramek (całe obrysy / ścieżki): zwraca null, gdy tryb nie jest efektem
-function flowFx(el, d, fw, dur, kind) {
+// końcówki odcinka animacji: zaokrąglone (domyślnie) albo proste (ucięte prostopadle, jak „butt” w programach graficznych)
+const flowCap = el => el.flowCap === 'butt' ? 'butt' : 'round';
+// join – łączenie na narożnikach: 'round' (linie, zaokrąglone kształty), 'miter' (ostre narożniki, zwykły limit szpica), 'exact' (miter bez limitu – dokładna linia środkowa wielokąta)
+const flowJoin = j => j === 'exact' ? 'miter" stroke-miterlimit="1000' : j === 'miter' ? 'miter' : 'round';
+function flowFx(el, d, fw, dur, kind, join = 'round') {
   const fc = safeColor(el.flowColor, '#22d3ee'), fc2 = safeColor(el.flowColor2, '#a855f7'), rep = flowRep(el), bg = flowBegin(el), dir = el.flowDir || 'fwd';
-  const id = 'gf' + String(el.id || 'x').replace(/\W/g, '');
-  const P = (extra = '', w = fw, c = fc) => `<path d="${d}" pathLength="100" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"${extra}`;
+  const id = 'gf' + String(el.id || 'x').replace(/\W/g, ''), jn = flowJoin(join);
+  const P = (extra = '', w = fw, c = fc) => `<path d="${d}" pathLength="100" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="${flowCap(el)}" stroke-linejoin="${jn}"${extra}`;
   const A = (attr, vals, dd = dur, extra = '') => `<animate attributeName="${attr}" values="${vals}" dur="${dd}s" ${bg} ${rep}${extra}/>`;
   if (kind === 'pulse') return P(' opacity="0"') + '>' + A('opacity', '0;1;0') + '</path>';
   if (kind === 'blink') return P(' opacity="0"') + '>' + A('opacity', '1;0', dur, ' calcMode="discrete" keyTimes="0;.5"') + '</path>';
@@ -61,7 +67,7 @@ function pathFlow(el, d, sw, snap) {
       flow = Array.from({ length:n }, (_, i) => `<path d="M${-s} ${-s * .8}L${s * .6} 0L${-s} ${s * .8}" fill="none" stroke="${fc}" stroke-width="${asw.toFixed(1)}" stroke-linecap="round" stroke-linejoin="round">${mot(-(dur * i / n), dir === 'rev' ? ' rotate="auto-reverse"' : ' rotate="auto"')}</path>`).join('');
     } else if (kind === 'dash') {
       const a = Math.max(6, sw * 2), g = Math.max(6, sw * 2.5), v = flowVals(dir, 0, -(a + g));
-      flow = `<path d="${d}" fill="none" stroke="${fc}" stroke-width="${fw}" stroke-linecap="round" stroke-dasharray="${a} ${g}"><animate attributeName="stroke-dashoffset" values="${v.join(';')}" dur="${(dir === 'pp' ? dur / 3 : dur / 6).toFixed(2)}s" ${flowBegin(el)} ${rep}/></path>`;
+      flow = `<path d="${d}" fill="none" stroke="${fc}" stroke-width="${fw}" stroke-linecap="${flowCap(el)}" stroke-dasharray="${a} ${g}"><animate attributeName="stroke-dashoffset" values="${v.join(';')}" dur="${(dir === 'pp' ? dur / 3 : dur / 6).toFixed(2)}s" ${flowBegin(el)} ${rep}/></path>`;
     } else flow = dotAt(0);
   }
   return flow;
@@ -86,7 +92,8 @@ function scalePath(d, sx, sy) {
 function outlinePath(el, w, h, i) {
   const iw = Math.max(1, w - 2 * i), ih = Math.max(1, h - 2 * i), k = n => +n.toFixed(2);
   if (el.type === 'box' || !el.shape || el.shape === 'rect') {
-    const r = Math.min(+el.radius || 0, iw / 2, ih / 2);
+    const r = +el.radius > 0 ? Math.min(Math.max(0, +el.radius - i), iw / 2, ih / 2) : 0;   // zaokrąglenie = promień zewnętrzny (CSS) → linia środkowa ramki ma promień o pół grubości mniejszy; ostre rogi zostają ostre także przy i < 0 (na zewnątrz)
+    if (r < .01) return `M${k(i)} ${k(i)}H${k(i + iw)}V${k(i + ih)}H${k(i)}Z`;   // ostre narożniki: bez łuków o zerowym promieniu (inaczej łączenie na rogu nie działa)
     return `M${k(i + r)} ${k(i)}H${k(i + iw - r)}A${k(r)} ${k(r)} 0 0 1 ${k(i + iw)} ${k(i + r)}V${k(i + ih - r)}A${k(r)} ${k(r)} 0 0 1 ${k(i + iw - r)} ${k(i + ih)}H${k(i + r)}A${k(r)} ${k(r)} 0 0 1 ${k(i)} ${k(i + ih - r)}V${k(i + r)}A${k(r)} ${k(r)} 0 0 1 ${k(i + r)} ${k(i)}Z`;
   }
   if (el.shape === 'ellipse') { const rx = iw / 2, ry = ih / 2, cx = w / 2, cy = h / 2; return `M${k(cx - rx)} ${k(cy)}A${k(rx)} ${k(ry)} 0 1 1 ${k(cx + rx)} ${k(cy)}A${k(rx)} ${k(ry)} 0 1 1 ${k(cx - rx)} ${k(cy)}Z`; }
@@ -111,16 +118,96 @@ function translatePath(d, i) {
   flush(); return out.join('');
 }
 // nakładka animowanej ramki (kolorowy odcinek biegnący wzdłuż obrysu, jak w FlowyBoard); null = brak animacji
-function frameFlow(el, w, h, sw, o = {}) {
-  if (!flowOn(el) || o.snap) return "";
-  const i = sw / 2, d = outlinePath(el, w, h, i); if (!d) return "";
-  const dur = flowDur(el, pathLen(d, 2 * (w + h)), FLOW_MOVING.includes(el.flowKind || "run"));
+// sw – grubość obrysu (już ograniczona do kształtu); pathAt(t) – dokładny obrys przesunięty o t od krawędzi zewnętrznej (kształty wielokątne), inaczej outlinePath.
+// Ostre narożniki: łączenie „miter” – odcinek przechodzący przez róg wypełnia go aż do samego narożnika. Kształty wielokątne mają dokładne ścieżki
+// równoległe do krawędzi, więc szpic trafia dokładnie w róg (bez limitu); kontener i własne kształty – miter ze zwykłym limitem, tak jak rysowany jest sam obrys.
+/* Położenie efektu (flowAlign, jak wyrównanie obrysu w programach graficznych) – gdy efekt jest grubszy od obrysu, cała ścieżka animacji przesuwa się tak, by odcinek był w całości widoczny:
+   center (domyślnie) – środek efektu na środku obrysu, rośnie w obie strony; inside – zewnętrzna krawędź efektu na krawędzi kształtu, rośnie do środka;
+   outside – wewnętrzna krawędź efektu na wewnętrznej krawędzi obrysu, rośnie na zewnątrz (nie zasłania wnętrza kształtu).
+   Efekt nie grubszy od obrysu leży na środku obrysu we wszystkich trzech. „Poświata” – zawsze na środku. */
+const flowInset = (a, s, fw) => fw <= s ? s / 2 : a === 'inside' ? fw / 2 : a === 'outside' ? s - fw / 2 : s / 2;
+function frameFlow(el, w, h, sw, o = {}, pathAt = null) {
+  if (!flowOn(el) || flowStill(o)) return "";
+  sw = Math.min(Math.max(0, sw), Math.min(w, h) / 2);
   const fc = safeColor(el.flowColor, '#22d3ee'), fw = flowW(el, Math.max(2, sw || 2)), kind = el.flowKind || 'run', dir = el.flowDir || 'fwd', rep = flowRep(el);
-  const fx = flowFx(el, d, fw, dur, kind); if (fx !== null) return fx;
-  const base = `<path d="${d}" pathLength="100" fill="none" stroke="${fc}" stroke-width="${fw}" stroke-linecap="round" stroke-linejoin="round"`;
+  const a = kind === 'glow' ? 'center' : el.flowAlign, at = t => pathAt ? pathAt(t) : outlinePath(el, w, h, t);
+  const d = at(flowInset(a, sw, fw)); if (!d) return "";
+  const dur = flowDur(el, pathLen(d, 2 * (w + h)), FLOW_MOVING.includes(kind));
+  const join = pathAt ? 'exact' : +el.radius > 0 ? 'round' : 'miter';
+  const wrap = body => a === 'inside' && fw > sw ? flowInsideMask(el, body, at(sw / 2), sw, join) : body;
+  const fx = flowFx(el, d, fw, dur, kind, join); if (fx !== null) return wrap(fx);
+  const base = `<path d="${d}" pathLength="100" fill="none" stroke="${fc}" stroke-width="${fw}" stroke-linecap="${flowCap(el)}" stroke-linejoin="${flowJoin(join)}"`;
   const L = FLOW_LEN[el.flowLen] || 16, n = kind === 'multi' ? clamp(Math.round(+el.flowCount || 3), 1, 8) : 1, P = 100 / n, dash = Math.min(L, 90) / n;
   const vals = dir === 'rev' ? ['0', String(P)] : dir === 'pp' ? [P, 0, P] : [P, 0];
   const seg = (v, extra = '') => `${base} stroke-dasharray="${dash.toFixed(2)} ${(P - dash).toFixed(2)}"${extra}><animate attributeName="stroke-dashoffset" values="${v.join(';')}" dur="${dir === 'pp' ? dur * 2 : dur}s" ${flowBegin(el)} ${rep}${flowSpl(el, v.length)}/></path>`;
-  if (kind === 'double') { const half = Math.min(L, 48) / 2, v = dir === 'rev' ? ['0', '50'] : dir === 'pp' ? ['50', '0', '50'] : ['50', '0']; return `${base} stroke-dasharray="${half.toFixed(2)} ${(50 - half).toFixed(2)}"><animate attributeName="stroke-dashoffset" values="${v.join(';')}" dur="${dir === 'pp' ? dur * 2 : dur}s" ${flowBegin(el)} ${rep}${flowSpl(el, v.length)}/></path>`; }
-  return seg(vals);
+  if (kind === 'double') { const half = Math.min(L, 48) / 2, v = dir === 'rev' ? ['0', '50'] : dir === 'pp' ? ['50', '0', '50'] : ['50', '0']; return wrap(`${base} stroke-dasharray="${half.toFixed(2)} ${(50 - half).toFixed(2)}"><animate attributeName="stroke-dashoffset" values="${v.join(';')}" dur="${dir === 'pp' ? dur * 2 : dur}s" ${flowBegin(el)} ${rep}${flowSpl(el, v.length)}/></path>`); }
+  return wrap(seg(vals));
+}
+/* „Do wewnątrz”: efekt grubszy niż sam kształt (np. 200 px w małym trójkącie) nie może wyjść poza kształt – maska = wnętrze kształtu (linia środkowa obrysu dm wypełniona
+   + pas obrysu sw wokół niej); działa dla każdego kształtu (wielokąty, elipsa, kontener, własne kształty) */
+function flowInsideMask(el, body, dm, sw, join) {
+  const id = 'fm' + String(el.id || 'x').replace(/\W/g, ''), eo = el.type !== 'box' && SHAPES[el.shape] && SHAPES[el.shape].eo ? ' fill-rule="evenodd"' : '', B = 'x="-10000" y="-10000" width="20000" height="20000"';
+  return `<defs><mask id="${id}" maskUnits="userSpaceOnUse" ${B}><path d="${dm}" fill="#fff"${eo}/><path d="${dm}" fill="none" stroke="#fff" stroke-width="${sw}" stroke-linejoin="${flowJoin(join)}"/></mask></defs><g mask="url(#${id})">${body}</g>`;
+}
+
+/* =====================================================================
+   Klatki animacji (animowany GIF): stan animacji SMIL w chwili t zapisany na stałe w atrybutach.
+   Obraz SVG wczytany do <img> / canvas pokazuje tylko stan początkowy, więc każdą klatkę „zamrażamy” sami.
+   ===================================================================== */
+const smilSec = s => { s = String(s || '0').trim(); return s.endsWith('ms') ? (parseFloat(s) || 0) / 1000 : parseFloat(s) || 0; };
+// wszystkie <animate> i <animateMotion> w drzewie (localName – elementy SVG w dokumencie HTML)
+const smilNodes = root => [...root.getElementsByTagName('*')].filter(n => n.localName === 'animate' || n.localName === 'animateMotion');
+// krzywa łagodna (keySplines): y dla x na krzywej Béziera (0,0)–(x1,y1)–(x2,y2)–(1,1)
+function smilBez(x1, y1, x2, y2, x) {
+  const B = (a, b, s) => 3 * a * s * (1 - s) * (1 - s) + 3 * b * s * s * (1 - s) + s * s * s;
+  let lo = 0, hi = 1, s = x; for (let i = 0; i < 24; i++) { s = (lo + hi) / 2; if (B(x1, x2, s) < x) lo = s; else hi = s; }
+  return B(y1, y2, s);
+}
+// wartość pośrednia: liczby, kolory #rgb / #rrggbb; inne – skokowo
+function smilLerp(a, b, u) {
+  const hx = s => { s = s.replace('#', ''); if (s.length === 3) s = s.split('').map(c => c + c).join(''); return [0, 2, 4].map(i => parseInt(s.slice(i, i + 2), 16)); };
+  if (/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(a) && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(b)) { const A = hx(a), C = hx(b); return '#' + A.map((v, i) => Math.round(v + (C[i] - v) * u).toString(16).padStart(2, '0')).join(''); }
+  const x = parseFloat(a), y = parseFloat(b); return isFinite(x) && isFinite(y) ? String(+(x + (y - x) * u).toFixed(4)) : u < .5 ? a : b;
+}
+// wartość animacji w chwili p (0–1 obiegu) wg values / keyTimes / calcMode / keySplines
+function smilAt(vals, p, mode, kt, ks) {
+  const n = vals.length; if (n < 2) return vals[0];
+  const K = kt ? kt.split(';').map(Number) : vals.map((_, i) => mode === 'discrete' ? i / n : i / (n - 1));
+  if (mode === 'discrete') { let i = 0; for (let j = 0; j < n; j++) if (K[j] <= p) i = j; return vals[i]; }
+  let i = 0; while (i < n - 2 && p >= K[i + 1]) i++;
+  let u = K[i + 1] > K[i] ? clamp((p - K[i]) / (K[i + 1] - K[i]), 0, 1) : 1;
+  if (mode === 'spline' && ks) { const s = (ks.split(';')[i] || '').trim().split(/[\s,]+/).map(Number); if (s.length === 4) u = smilBez(s[0], s[1], s[2], s[3], u); }
+  return smilLerp(vals[i], vals[i + 1], u);
+}
+/* Zatrzymuje animacje w drzewie root w chwili t (s). T > 0 = długość pętli GIF-a: czas obiegu każdej powtarzanej animacji jest lekko dopasowany
+   (T / liczba całych obiegów), żeby ostatnia klatka płynnie przechodziła w pierwszą. */
+function smilFreeze(root, t, T) {
+  for (const a of smilNodes(root)) {
+    const par = a.parentNode, motion = a.localName === 'animateMotion', once = a.getAttribute('repeatCount') !== 'indefinite';
+    let dur = smilSec(a.getAttribute('dur')), begin = smilSec(a.getAttribute('begin'));
+    if (T > 0 && !once && dur > 0) { const d2 = T / Math.max(1, Math.round(T / dur)); begin *= d2 / dur; dur = d2; }
+    const lt = t - begin, p = lt < 0 || !(dur > 0) ? null : once && lt >= dur ? (a.getAttribute('fill') === 'freeze' ? 1 : null) : (lt % dur) / dur;
+    a.remove();
+    if (p === null || !par) continue;
+    const vals = (motion ? a.getAttribute('keyPoints') || '0;1' : a.getAttribute('values') || '').split(';').map(s => s.trim());
+    const v = smilAt(vals, p, a.getAttribute('calcMode'), a.getAttribute('keyTimes'), a.getAttribute('keySplines'));
+    if (!motion) { par.setAttribute(a.getAttribute('attributeName'), v); continue; }
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path'); path.setAttribute('d', a.getAttribute('path') || '');
+    const L = path.getTotalLength(), l = clamp(+v || 0, 0, 1) * L, q = path.getPointAtLength(l), rot = a.getAttribute('rotate');
+    let ang = 0;
+    if (rot === 'auto' || rot === 'auto-reverse') { const q1 = path.getPointAtLength(Math.max(0, l - .5)), q2 = path.getPointAtLength(Math.min(L, l + .5)); ang = Math.atan2(q2.y - q1.y, q2.x - q1.x) * 180 / Math.PI + (rot === 'auto-reverse' ? 180 : 0); }
+    par.setAttribute('transform', `translate(${+q.x.toFixed(2)} ${+q.y.toFixed(2)})${ang ? ` rotate(${+ang.toFixed(2)})` : ''}`);
+  }
+}
+/* Długość pętli animowanego GIF-a (s) dla animacji w drzewie root: krótka pętla, w której każda powtarzana animacja wykonuje całe obiegi
+   (najwyżej ok. 3% zmiany prędkości), najwyżej 10 s; animacje jednokrotne – do końca. 0 = brak animacji. */
+function smilCycle(root) {
+  const rep = [], ends = [];
+  smilNodes(root).forEach(a => { const d = smilSec(a.getAttribute('dur')); if (!(d > 0)) return; if (a.getAttribute('repeatCount') === 'indefinite') rep.push(+d.toFixed(3)); else ends.push(smilSec(a.getAttribute('begin')) + d); });
+  const ds = [...new Set(rep)]; let best = null;
+  ds.forEach(d => { for (let k = 1; k === 1 || k * d <= 10; k++) {
+    const T = k * d, err = Math.max(...ds.map(x => Math.abs(Math.max(1, Math.round(T / x)) * x / T - 1)));
+    const score = err + T / 100; if (!best || score < best.score) best = { T, score };
+  } });
+  return Math.min(20, Math.max(best ? best.T : 0, ends.length ? Math.max(...ends) + .5 : 0));
 }

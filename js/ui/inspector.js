@@ -2,19 +2,40 @@
 /* =====================================================================
    INSPEKTOR
    ===================================================================== */
+/* Zakres suwaka dopasowany do elementu: lewy koniec = 0 / minimum, prawy = największa sensowna wartość dla jego rozmiaru
+   (np. grubość obrysu i zaokrąglenie = połowa krótszego boku). Pole liczbowe obok zostaje w px i pozwala wpisać więcej. */
+const SLIDER_FIT = {
+  half:  e => Math.min(+e.w || 0, +e.h || 0) / 2,          // obrys, ramka, zaokrąglenie
+  stroke: e => e.type === 'shape' ? shapeMaxStroke(e) : Math.min(+e.w || 0, +e.h || 0) / 2,   // obrys kształtu: przy maksimum cały kształt ma kolor obrysu (trójkąt, romb – promień okręgu wpisanego)
+  h:     e => +e.h || 0,                                     // grubość linii podziału
+  thalf: e => (+e.thickness || 2) / 2,                       // zaokrąglenie linii podziału
+  font:  e => Math.max(100, +e.h || 0),                      // rozmiar tekstu: co najmniej 100, a w wysokim polu – do jego wysokości
+  flow:  e => Math.max(20, 2 * flowBaseStroke(e)),           // grubość efektu animacji: do dwukrotności obrysu, po którym biegnie (co najmniej 20 px)
+};
+// grubość obrysu, po którym biegnie animacja (kształt: ograniczona do kształtu; kontener: obramowanie; linie: grubość linii)
+const flowBaseStroke = e => e.type === 'shape' ? Math.min(+e.strokeWidth || 0, shapeMaxStroke(e)) : e.type === 'box' ? Math.min(+e.borderWidth || 0, Math.min(+e.w || 0, +e.h || 0) / 2) : +e.strokeWidth || 0;
+const fitMax = (fit, e, min, max) => clamp(Math.ceil(SLIDER_FIT[fit](e)), +min + 1, +max);
+// po zmianie rozmiaru elementu (pola Szerokość / Wysokość, grubość linii) przelicza zakresy suwaków bez przebudowy inspektora
+function fitSliders() {
+  const e = selected()[0]; if (!e) return;
+  $$('#inspector input[type=range][data-fit]').forEach(r => { r.max = fitMax(r.dataset.fit, e, r.min, r.dataset.fmax); const n = r.nextElementSibling; if (n && n.value !== '') r.value = n.value; });
+}
 const F = {
   // pole liczbowe: z min i max (poza wymiarami i położeniem) jako suwak + pole liczbowe ze strzałkami, w pozostałych przypadkach samo pole
+  // o.smax – stały koniec suwaka; o.fit – koniec suwaka liczony z rozmiaru zaznaczonego elementu (SLIDER_FIT)
   num: (label, prop, v, o = {}) => {
     const big = /^(x|y|w|h|width|height)$/.test(prop) || o.slider === false;
     if (o.min != null && o.max != null && !big) {
-      const span = o.max - o.min, smax = span > 100 ? Math.min(o.max, +o.min + 100) : o.max;   // przy dużych zakresach suwak obejmuje pierwsze 100 jednostek, pole pozwala wpisać więcej
-      return F.slider(label, prop, v, o.min, o.max, o.step || 1, smax, o.scope);
+      const span = o.max - o.min, e0 = o.fit && !o.scope ? selected()[0] : null;
+      const smax = e0 ? fitMax(o.fit, e0, o.min, o.max) : o.smax != null ? o.smax : span > 100 ? Math.min(o.max, +o.min + 100) : o.max;   // bez dopasowania: przy dużych zakresach suwak obejmuje pierwsze 100 jednostek
+      return F.slider(label, prop, v, o.min, o.max, o.step || 1, smax, o.scope, e0 ? o.fit : '');
     }
     return `<label class="nf" title="${esc(label)}"><span>${String(label).replace(/ \(px\)$/, "")}</span><input type="number" data-prop="${prop}" data-num ${o.scope ? `data-scope="${o.scope}"` : ''} value="${esc(v)}" ${o.min != null ? `min="${o.min}"` : ''} ${o.max != null ? `max="${o.max}"` : ''} ${o.step ? `step="${o.step}"` : ''}></label>`;
   },
-  slider: (label, prop, v, min, max, step = 1, smax = max, scope) => {
-    const sc = scope ? ` data-scope="${scope}"` : '', lab = String(label).replace(/ \(px\)$/, '');
-    return `<div class="fx-sl" title="${esc(label)}"><span class="lbl">${lab}</span><input type="range" data-prop="${prop}" data-num${sc} min="${min}" max="${smax}" step="${step}" value="${esc(v)}"><input type="number" class="field" data-prop="${prop}" data-num${sc} min="${min}" max="${max}" step="${step}" value="${esc(v)}"></div>`;
+  // min / max – granice pola liczbowego; smin / smax – zakres suwaka (typowe wartości), gdy węższy niż pole
+  slider: (label, prop, v, min, max, step = 1, smax = max, scope, fit, smin = min) => {
+    const sc = scope ? ` data-scope="${scope}"` : '', lab = String(label).replace(/ \(px\)$/, ''), ft = fit ? ` data-fit="${fit}" data-fmax="${max}"` : '';
+    return `<div class="fx-sl" title="${esc(label)}"><span class="lbl">${lab}</span><input type="range" data-prop="${prop}" data-num${sc}${ft} min="${smin}" max="${smax}" step="${step}" value="${esc(v)}"><input type="number" class="field" data-prop="${prop}" data-num${sc} min="${min}" max="${max}" step="${step}" value="${esc(v)}"></div>`;
   },
   text: (label, prop, v, o = {}) => `<label class="fld"><span class="lbl">${label}</span><input class="field" type="text" data-prop="${prop}" ${o.scope ? `data-scope="${o.scope}"` : ''} value="${esc(v)}" placeholder="${esc(o.ph || '')}"></label>`,
   area: (label, prop, v, o = {}) => `<label class="fld"><span class="lbl">${label}</span><textarea class="field select-text" rows="${o.rows || 2}" data-prop="${prop}" ${o.scope ? `data-scope="${o.scope}"` : ''} placeholder="${esc(o.ph || '')}">${esc(v)}</textarea></label>`,
@@ -38,7 +59,7 @@ function renderInspector() {
   let pos = `<div class="grid grid-cols-2 gap-2">${alignSeg}</div>`;
   if (multi) pos += `<div class="grid grid-cols-2 gap-2">${F.seg([['dist:h','dH','Rozłóż równo w poziomie']])}${F.seg([['dist:v','dV','Rozłóż równo w pionie']])}</div>`;
   else pos += `<div class="grid grid-cols-2 gap-2">${F.num('Szerokość', 'w', e.w, { min:8 })}${F.num('Wysokość', 'h', e.h, { min:4 })}${F.num('X (px)', 'x', e.x)}${F.num('Y (px)', 'y', e.y)}</div>`;
-  if (!multi && !isLine(e)) pos += `<div class="grid grid-cols-2 gap-2">${F.num('Obrót (°)', 'rot', e.rot || 0, { min:-360, max:360 })}<button class="btn self-end" data-act="resetrot" title="Przywróć obrót 0°">Resetuj obrót</button></div>`;
+  if (!multi && !isLine(e)) pos += `<div class="grid grid-cols-2 gap-2">${F.num('Obrót (°)', 'rot', e.rot || 0, { min:-360, max:360, smax:360 })}<button class="btn self-end" data-act="resetrot" title="Przywróć obrót 0°">Resetuj obrót</button></div>`;
   pos += F.select('Warstwa', 'layer', e.layer, (panel.layers || []).map(l => [l.id, l.name])).replace('<select', '<select title="Przenieś zaznaczone elementy do tej warstwy"');
   pos += `<div class="grid grid-cols-3 gap-2">${F.seg([['z:front','front','Na wierzch']])}${F.seg([['z:back','back','Pod spód']])}${F.seg([['lock','lock', e.locked ? 'Odblokuj' : 'Zablokuj', e.locked]])}</div>`;
 
@@ -60,11 +81,11 @@ function renderInspector() {
     ${F.select('Krój', 'fontFamily', e.fontFamily, FONTS.map(f => [f, f]))}
     <div class="grid grid-cols-2 items-end gap-2">
       ${F.select('Grubość', 'fontWeight', e.fontWeight, [['300','Lekka 300'],['400','Normalna 400'],['600','Półgruba 600'],['700','Gruba 700']])}
-      ${F.num('Rozmiar (px)', 'fontSize', e.fontSize, { min:1, max:1920 })}
+      ${F.num('Rozmiar (px)', 'fontSize', e.fontSize, { min:1, max:1920, fit:'font' })}
     </div>
     ${F.seg([['toggle:bold','bold','Pogrubienie', e.fontWeight === '700'],['toggle:italic','italic','Kursywa', e.italic],['toggle:underline','underline','Podkreślenie', e.underline],['toggle:uppercase','upper','Wielkie litery', e.uppercase]])}
     ${F.seg([['set:textAlign:left','taL','Do lewej', e.textAlign === 'left'],['set:textAlign:center','taC','Wyśrodkuj', e.textAlign === 'center'],['set:textAlign:right','taR','Do prawej', e.textAlign === 'right']])}
-    <div class="grid grid-cols-2 gap-2">${F.num('Interlinia (%)', 'lineHeight', e.lineHeight, { min:20, max:1000 })}${F.num('Odstęp liter (px)', 'letterSpacing', e.letterSpacing, { min:-50, max:500 })}</div>
+    <div class="grid grid-cols-2 gap-2">${F.num('Interlinia (%)', 'lineHeight', e.lineHeight, { min:20, max:1000, smax:300 })}${F.num('Odstęp liter (px)', 'letterSpacing', e.letterSpacing, { min:-50, max:500 })}</div>
     ${F.color('Kolor tekstu', 'textColor', e.textColor)}
     ${F.check('Cień tekstu', 'textShadow', e.textShadow)}`) : '';
 
@@ -75,8 +96,8 @@ function renderInspector() {
     style += F.color(all(['divider']) ? 'Kolor linii' : 'Kolor tła', 'bgColor', e.bgColor, { before: `<button data-act="set:bgColor:transparent" title="Przezroczyste" class="ib ib-sm shrink-0 ${e.bgColor === 'transparent' ? 'on' : ''}" style="background-image:repeating-conic-gradient(#888 0 25%,#444 0 50%);background-size:8px 8px;border-radius:6px;width:28px;height:28px;border:1px solid #475569"></button>` });
   }
   if (any(HAS_ACCENT)) style += (WS && WS.accentFields ? WS.accentFields(e, F) : F.color('Kolor akcentu', 'accent', e.accent));
-  if (any(HAS_FRAME)) style += `<div class="grid grid-cols-2 gap-2">${F.num('Zaokrąglenie (px)', 'radius', e.radius, { min:0, max:2000 })}${F.num('Obramowanie (px)', 'borderWidth', e.borderWidth, { min:0, max:200 })}</div>${F.color('Kolor ramki', 'borderColor', e.borderColor)}`;
-  else if (any(['divider'])) style += F.num('Zaokrąglenie (px)', 'radius', e.radius, { min:0, max:200 });
+  if (any(HAS_FRAME)) style += `<div class="grid grid-cols-2 gap-2">${F.num('Zaokrąglenie (px)', 'radius', e.radius, { min:0, max:2000, fit:'half' })}${F.num('Obramowanie (px)', 'borderWidth', e.borderWidth, { min:0, max:200, fit:'half' })}</div>${F.color('Kolor ramki', 'borderColor', e.borderColor)}`;
+  else if (any(['divider'])) style += F.num('Zaokrąglenie (px)', 'radius', e.radius, { min:0, max:200, fit:'thalf' });
   if (WS && WS.style) style += WS.style(e, F);
   style += F.num('Krycie (%)', 'opacity', e.opacity, { min:0, max:100 });
   style += F.check('Cień elementu', 'boxShadow', e.boxShadow);
@@ -93,7 +114,7 @@ function renderInspector() {
     '<p class="text-[10px] leading-snug text-ink-500">Rysuj wymiar jak linię: przeciągnij od jednego mierzonego punktu do drugiego (końce przyciągają się do krawędzi i środków elementów; Shift = kąt 45°; Alt = bez przyciągania). Linia wymiarowa jest odsunięta od mierzonego odcinka, także dla kątów. Liczba wynika z długości odcinka i skali rysunku z ustawień panelu.</p>')
     : all(['dimang']) ? sec('dim', 'Kąt', `<div class="rounded-md border border-ink-700 bg-ink-800 px-2.5 py-2 text-[11px] text-ink-300">Wartość: <b class="text-ink-50" data-no-i18n>${esc(angText(e))}</b></div>` +
     (e.q3x !== undefined ? '<p class="text-[10px] leading-snug text-ink-500">Kąt liczy się sam z trzech punktów: wierzchołka, końca ramienia i trzeciego punktu (pomarańczowe uchwyty). Przeciągnij uchwyt, aby go zmienić; punkty przyciągają się do figur.</p>' + F.num('Miejsca', 'dec', e.dec, { min:0, max:4 }) + `<button class="btn" data-act="dimmanual" title="Zamienia kąt liczony z punktów na wpisywaną wartość">Wpisz kąt ręcznie</button>`
-      : g2(F.num('Kąt (°)', 'ang', e.ang, { min:-359, max:359 }), F.num('Miejsca', 'dec', e.dec, { min:0, max:4 }))) +
+      : g2(F.num('Kąt (°)', 'ang', e.ang, { min:-359, max:359, smax:359 }), F.num('Miejsca', 'dec', e.dec, { min:0, max:4 }))) +
     F.text('Własny tekst (zamiast zmierzonego)', 'text', e.text, { ph: Math.abs(+e.ang || 0) + '°' }) +
     F.text('Tolerancja', 'tol', e.tol, { ph:'±0,5°' }) +
     g2(F.num('Promień', 'ext', e.ext, { min:10, max:3000 }), F.num('Tekst', 'fontSize', e.fontSize, { min:6, max:200 })) +
@@ -168,15 +189,18 @@ function annStyle(els, e) {
     F.select('Styl linii', 'dash', e.dash, [['solid','Ciągła'],['dashed','Kreskowana'],['dotted','Kropkowana']]);
   else if (all(['shape'])) s += F.select('Kształt', 'shape', e.shape, SHAPE_LIST) +
     F.color('Wypełnienie', 'bgColor', e.bgColor) + F.color('Obrys', 'stroke', e.stroke) +
-    `<div class="grid grid-cols-2 gap-2">${F.num('Grubość obrysu', 'strokeWidth', e.strokeWidth, { min:0, max:400 })}${F.num('Zaokrąglenie', 'radius', e.radius, { min:0, max:2000 })}</div>` + dash;
+    // zaokrąglenie: prostokąt / trójkąt / romb – promień narożnika do pełnego zaokrąglenia; elipsa – brak narożników; kształty z listy – narożniki ostre lub zaokrąglone
+    `<div class="grid grid-cols-2 gap-2">${F.num('Grubość obrysu', 'strokeWidth', e.strokeWidth, { min:0, max:400, fit:'stroke' })}${
+      e.shape === 'ellipse' ? '' : SHAPES[e.shape] ? F.select('Narożniki', 'radius', +e.radius > 0 ? String(e.radius) : '0', [['0', 'Ostre'], [String(+e.radius > 0 ? e.radius : 6), 'Zaokrąglone']])
+        : F.num('Zaokrąglenie', 'radius', e.radius, { min:0, max:2000, fit:'stroke' })}</div>` + dash;
   else if (all(['callout'])) s += F.color('Wypełnienie', 'bgColor', e.bgColor) + F.color('Obrys', 'stroke', e.stroke) +
-    `<div class="grid grid-cols-2 gap-2">${F.num('Grubość obrysu', 'strokeWidth', e.strokeWidth, { min:0, max:200 })}${F.num('Zaokrąglenie', 'radius', e.radius, { min:0, max:2000 })}</div>` +
+    `<div class="grid grid-cols-2 gap-2">${F.num('Grubość obrysu', 'strokeWidth', e.strokeWidth, { min:0, max:200, fit:'half' })}${F.num('Zaokrąglenie', 'radius', e.radius, { min:0, max:2000, fit:'half' })}</div>` +
     `<p class="text-[11px] leading-snug text-ink-500">Pomarańczowy punkt na płótnie ustawia, gdzie wskazuje dymek.</p>`;
-  else if (all(['step'])) s += F.color('Wypełnienie', 'bgColor', e.bgColor) + F.color('Obrys', 'stroke', e.stroke) + F.num('Grubość obrysu', 'strokeWidth', e.strokeWidth, { min:0, max:200 });
+  else if (all(['step'])) s += F.color('Wypełnienie', 'bgColor', e.bgColor) + F.color('Obrys', 'stroke', e.stroke) + F.num('Grubość obrysu', 'strokeWidth', e.strokeWidth, { min:0, max:200, fit:'half' });
   else if (all(['pen'])) s += F.color('Kolor linii', 'stroke', e.stroke) + F.num('Grubość (px)', 'strokeWidth', e.strokeWidth, { min:1, max:400 }) + dash;
   else if (all(['blur'])) s += F.select('Tryb ukrywania', 'mode', e.mode || 'gauss', BLUR_MODES.map(m => [m[0], m[1]])) +
     ((e.mode || 'gauss') === 'solid' ? F.color('Kolor zamazania', 'maskColor', e.maskColor || '#000000') : F.num('Siła efektu (%) – skaluje się z wysokością', 'power', e.power ?? 100, { min:1, max:1000 })) +
-    F.num('Zaokrąglenie', 'radius', e.radius, { min:0, max:2000 }) + `<p class="text-[10px] text-ink-500">Obszar jest automatycznie powiększany o ${BLUR_PAD} px z każdej strony.</p>`;
+    F.num('Zaokrąglenie', 'radius', e.radius, { min:0, max:2000, fit:'half' }) + `<p class="text-[10px] text-ink-500">Obszar jest automatycznie powiększany o ${BLUR_PAD} px z każdej strony.</p>`;
   s += F.num('Krycie (%)', 'opacity', e.opacity, { min:0, max:100 });
   if (!all(['blur'])) s += F.check('Cień', 'boxShadow', e.boxShadow);
   return s;

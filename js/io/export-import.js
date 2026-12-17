@@ -404,10 +404,12 @@ document.addEventListener('drop', e => {
 const loadImg = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
 const visibleEls = () => elements.filter(e => !isHid(e) && inPanel(e));
 // rysuje wskazane elementy panelu na canvasie (SVG foreignObject); zwraca canvas i skalę
-function panelSvg(list, bgOn) {
+// anim = { t, T } – klatka animacji w chwili t (s) pętli o długości T (animowany GIF); bez anim – obraz bez animacji
+function panelSvg(list, bgOn, anim) {
   const W = panel.width, H = panel.height, wrap = document.createElement('div');
   wrap.style.cssText = `position:relative;width:${W}px;height:${H}px;overflow:hidden;${bgOn ? `background:${safeColor(panel.bgColor, '#fff')};` : ''}font-family:'Segoe UI',Arial,sans-serif;`;
-  wrap.innerHTML = list.map(e => controlHtml(e, { exp:true, snap:true, pos:`position:absolute;left:${e.x}px;top:${e.y}px;width:${e.w}px;height:${e.h}px;${e.rot ? `transform:rotate(${e.rot}deg);` : ''}` })).join('');
+  wrap.innerHTML = list.map(e => controlHtml(e, { exp:true, snap:true, animT:anim ? anim.t : null, pos:`position:absolute;left:${e.x}px;top:${e.y}px;width:${e.w}px;height:${e.h}px;${e.rot ? `transform:rotate(${e.rot}deg);` : ''}` })).join('');
+  if (anim) smilFreeze(wrap, anim.t, anim.T);
   const xml = new XMLSerializer().serializeToString(wrap);
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><foreignObject x="0" y="0" width="${W}" height="${H}">${xml}</foreignObject></svg>`;
 }
@@ -530,7 +532,7 @@ function canvasBlur(ctx, c, e, s) {
   }
   ctx.restore();
 }
-async function panelCanvas(list, bgOn, maxS) {
+async function panelCanvas(list, bgOn, maxS, anim) {
   const W = panel.width, H = panel.height;
   const s = Math.min(maxS, 8000 / Math.max(W, H)), c = document.createElement('canvas');
   c.width = Math.round(W * s); c.height = Math.round(H * s);
@@ -538,7 +540,7 @@ async function panelCanvas(list, bgOn, maxS) {
   let seg = [], first = true;
   const flush = async () => {
     if (!seg.length && !first) return;
-    const img = await loadImg('data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(panelSvg(seg, first && bgOn)))));
+    const img = await loadImg('data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(panelSvg(seg, first && bgOn, anim)))));
     ctx.save(); ctx.scale(s, s); ctx.drawImage(img, 0, 0, W, H); ctx.restore(); first = false; seg = [];
   };
   for (const e of list) { if (e.type === 'blur') { await flush(); canvasBlur(ctx, c, e, s); } else seg.push(e); }
