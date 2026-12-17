@@ -286,7 +286,7 @@ let nudged = false;
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && ui.live) { setLive(false); return; }
   if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) return;
-  if (ui.crop) { if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); endCrop(true); } return; }
+  if (ui.crop) { if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); endCrop(e.key === 'Enter'); } return; }   // Enter – zatwierdź, Esc – anuluj
   const ctrl = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
   if (ctrl && k === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
   if (ctrl && k === 'y') { e.preventDefault(); redo(); return; }

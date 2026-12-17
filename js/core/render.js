@@ -90,7 +90,8 @@ function caseMenuHtml(on) {
 }
 function renderFtb() {
   const els = selected();
-  if (!els.length || ui.live || ui.crop || (drag && drag.moved)) { ftb.classList.add('hidden'); ftb.classList.remove('flex'); return; }
+  if (ui.crop && !ui.live) { cropBar(); return; }   // przycinanie obrazu: pasek Zatwierdź / Cały obraz / Anuluj
+  if (!els.length || ui.live || (drag && drag.moved)) { ftb.classList.add('hidden'); ftb.classList.remove('flex'); return; }
   const e = els[0];
   const WF = els.length === 1 ? PB.widgets[e.type] : null, wbar = WF && WF.ftb && !isLock(e) ? WF.ftb(e, caseMenuHtml(true)) : null;
   if (wbar) { ftb.innerHTML = wbar; ftb.classList.remove('hidden'); ftb.classList.add('flex'); positionFtb(); return; }  const textual = els.some(x => HAS_TEXT.includes(x.type));

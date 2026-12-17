@@ -2,6 +2,23 @@
 
 ## Niewydane
 
+## 1.8.0 – 2026-12-17
+
+### Dodano
+- Zrzut ekranu: przycisk „Zdjęcie” jest przyciskiem dzielonym z listą – Z pliku, Zrzut ekranu, Zrzut za 3 s, Wklej ze schowka, Kopiuj panel jako obraz. Zrzut: przeglądarka pyta o ekran, okno lub kartę (okno wyboru otwiera się od razu na „Cały ekran”, bez karty edytora na liście), program bierze jedną klatkę i od razu kończy przechwytywanie, potem w nakładce zaznaczasz fragment myszką (Enter / „Wstaw zaznaczenie”, „Wstaw całość”, Esc – anuluj). Zrzut trafia na panel jako obrazek w rozmiarze, w jakim był na ekranie. Na telefonach (brak tej funkcji w przeglądarce) pozycje zrzutu są wyłączone z podpowiedzią Win+Shift+S i Ctrl+V.
+- „Kopiuj panel jako obraz” – cały panel jako PNG do schowka, niezależnie od zaznaczenia.
+- Przycinanie obrazu: pasek pod ramką z przyciskami Zatwierdź, Cały obraz i Anuluj oraz bieżącym wymiarem.
+
+### Zmieniono
+- „Wklej ze schowka” (lista „Zdjęcie” i przycisk „Wklej”): gdy przeglądarka nie ma jeszcze zgody na odczyt schowka, zamiast jej okna pojawia się okienko programu z podpowiedzią Ctrl+V (wklejanie skrótem nie wymaga zgody), przyciskiem „Wklejaj jednym kliknięciem” (świadome, jednorazowe pytanie przeglądarki) i „Wklej skopiowane w edytorze”. Ze zgodą wkleja od razu.
+- Przycinanie obrazu: Esc anuluje zmiany (dotąd zatwierdzał jak Enter).
+
+### Poprawiono
+- Brak angielskich tłumaczeń: „Osadzony obraz (… px) – zapisany w projekcie.” i „Skopiowano cały panel jako obraz”.
+
+### Testy
+- Nowe testy: zrzut ekranu z podstawionego strumienia (lista, ustawienia okna wyboru, zaznaczenie i wstawienie fragmentu, anulowanie, Esc), wklejanie przyciskiem we wszystkich stanach zgody i przez Ctrl+V, pasek przycinania.
+
 ## 1.7.5 – 2026-12-17
 
 ### Dodano

@@ -28,7 +28,7 @@ function groupBtn(g) {
 function buildToolbar() {
   const items = [['select', 'cursor', 'Wybierz', 'V'], ...Object.entries(TOOLS).filter(([id]) => id !== 'ellipse' && id !== 'rect' && !groupOf(id)).map(([id, t]) => [id, t.icon, t.name, t.key.toUpperCase()])];
   $('#toolbar').innerHTML =
-    `<button class="tool" data-act="insertimg" title="Wstaw zdjęcie lub zrzut ekranu (albo wklej Ctrl+V / przeciągnij plik na płótno)">${ic('camera', 'w-5 h-5')}<span>Zdjęcie</span></button><div class="sep mx-1.5 !h-9"></div>` +
+    `<div class="tsplit"><button class="tool" data-act="insertimg" title="Wstaw zdjęcie lub zrzut ekranu (albo wklej Ctrl+V / przeciągnij plik na płótno)">${ic('camera', 'w-5 h-5')}<span>Zdjęcie</span></button>${caretBtn('data-imgcaret', 'Zdjęcie i zrzut ekranu')}</div><div class="sep mx-1.5 !h-9"></div>` +
     items.map(([id, icon, name, key]) => (id === 'shapes' ? '<div class="tsplit">' : '') + `<button class="tool" data-act="tool:${id}" title="${name} (${key})">${id === 'shapes' ? shapeIconSvg() : ic(icon, 'w-5 h-5')}<span>${name}</span></button>` + (id === 'shapes' ? caretBtn('data-shcaret', 'Lista kształtów') + '</div>' : '') + TOOL_GROUPS.filter(g => g.after === id).map(groupBtn).join('')).join('') +
     `<div class="sep mx-1.5 !h-9"></div>` +
     [['rsel', 'Zaznacz', 'M', 'Zaznaczenie prostokątne – zaznacz obszar, aby skopiować lub wyciąć fragment zdjęcia'], ['lasso', 'Lasso', 'S', 'Lasso – zaznacz dowolny kształt, aby skopiować lub wyciąć fragment zdjęcia']]
@@ -86,15 +86,29 @@ function openPop(pop, caret, kb) {
   pop.classList.remove('hidden');
   const r = (caret.closest('.tsplit') || caret).getBoundingClientRect();
   pop.style.left = Math.max(4, Math.min(r.left, innerWidth - pop.offsetWidth - 4)) + 'px'; pop.style.top = r.bottom + 6 + 'px';
-  if (kb) (pop.querySelector('[aria-current="true"]') || pop.querySelector('[role=menuitem]')).focus();   // z klawiatury: fokus na liście
+  if (kb) (pop.querySelector('[aria-current="true"]') || pop.querySelector('[role=menuitem]:not(:disabled)')).focus();   // z klawiatury: fokus na liście
 }
 function grpPopFill(g) {
   grpPop.innerHTML = g.tools.map(id => { const t = TOOLS[id]; return `<button type="button" role="menuitem" class="${POP_ROW}" data-gtool="${id}"${TOOL_HINT[id] ? ` title="${TOOL_HINT[id]}"` : ''}>${ic(t.icon, 'w-4 h-4')}<span class="flex-1">${t.name}</span><span class="text-[10px] text-ink-500">${t.key.toUpperCase()}</span></button>`; }).join('');
 }
+/* lista przycisku „Zdjęcie”: plik, zrzut ekranu (od razu / za 3 s), schowek, kopia panelu jako obrazu (pozycje to zwykłe akcje data-act) */
+function imgPopFill() {
+  const no = shotSupported() ? '' : ' disabled title="Ta przeglądarka nie obsługuje zrzutów ekranu – zrób zrzut systemowy (Win+Shift+S) i wklej go Ctrl+V"';
+  const row = (act, icon, name, hint, extra = '') => `<button type="button" role="menuitem" class="${POP_ROW} disabled:opacity-40 disabled:hover:bg-transparent" data-act="${act}"${extra}>${ic(icon, 'w-4 h-4')}<span class="flex-1">${name}</span><span class="text-[10px] text-ink-500">${hint}</span></button>`;
+  grpPop.innerHTML = row('insertimg', 'upload', 'Z pliku…', '') +
+    row('shot:0', 'screen', 'Zrzut ekranu…', '', no || ' title="Wybierz ekran, okno lub kartę, potem zaznacz fragment"') +
+    row('shot:3', 'timer', 'Zrzut za 3 s', '', no || ' title="Masz 3 sekundy, by otworzyć menu lub przełączyć okno"') +
+    row('cbpaste', 'paste', 'Wklej ze schowka', 'Ctrl+V', ' title="Np. zrzut zrobiony skrótem Win+Shift+S"') +
+    '<div class="my-1 h-px bg-ink-700"></div>' +
+    row('panelcopy', 'copy', 'Kopiuj panel jako obraz', '', ' title="Cały panel jako obraz PNG do schowka – wklej go w mailu, komunikatorze lub dokumencie"');
+}
 document.addEventListener('click', e => {
   const kb = e.detail === 0;   // Enter / spacja na przycisku
+  const icr = e.target.closest('[data-imgcaret]');
+  if (icr) { if (popCaret !== icr) imgPopFill(); grpPop.classList.replace('w-44', 'w-60'); openPop(grpPop, icr, kb); return; }
+  if (e.target.closest('#grp-pop [data-act]')) { closePops(); return; }   // pozycja listy „Zdjęcie” – akcję wykonuje actions.js
   const gc = e.target.closest('[data-grpcaret]');
-  if (gc) { if (popCaret !== gc) grpPopFill(TOOL_GROUPS.find(x => x.id === gc.dataset.grpcaret)); openPop(grpPop, gc, kb); return; }
+  if (gc) { grpPop.classList.replace('w-60', 'w-44'); if (popCaret !== gc) grpPopFill(TOOL_GROUPS.find(x => x.id === gc.dataset.grpcaret)); openPop(grpPop, gc, kb); return; }
   const sc = e.target.closest('[data-shcaret]');
   if (sc) { openPop(shapePop, sc, kb); return; }
   const gb = e.target.closest('[data-grp]');
@@ -115,7 +129,7 @@ document.addEventListener('keydown', e => {
   const pop = shapePop.classList.contains('hidden') ? grpPop : shapePop;
   if (!pop.contains(document.activeElement)) return;
   if (e.key === 'Tab') { e.preventDefault(); closePops(true); return; }
-  const items = [...pop.querySelectorAll('[role=menuitem]')], i = items.indexOf(document.activeElement);
+  const items = [...pop.querySelectorAll('[role=menuitem]:not(:disabled)')], i = items.indexOf(document.activeElement);
   const to = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: items.length - 1 }[e.key];
   if (to === undefined) return;
   e.preventDefault(); e.stopPropagation(); items[(to + items.length) % items.length].focus();

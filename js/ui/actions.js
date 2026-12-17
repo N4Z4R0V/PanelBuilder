@@ -47,8 +47,11 @@ document.addEventListener('click', e => {
     case 'clearguides': panel.guides = []; break;
     case 'resetrot': els.forEach(x => { x.rot = 0; }); break;
     case 'crop': if (els[0]) startCrop(els[0].id); return;
+    case 'cropend': if (p === 'full') cropFull(); else endCrop(p === 'ok'); return;
     case 'qs': qsColor(p, true); return;
     case 'insertimg': pickImage(null); return;
+    case 'shot': takeScreenshot(+p || 0); return;
+    case 'panelcopy': copyPanelImage(); return;
     case 'pin': ui.sticky = !ui.sticky; syncToolbar(); return;
     case 'imgout': closeSaveMenu(); exportImage(p || 'png'); return;   // zapis obrazu – osobna nazwa, bo „img:*” to przyciski elementu Obrazek
     case 'svg': exportSvg(); return;

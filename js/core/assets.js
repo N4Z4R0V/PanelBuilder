@@ -90,6 +90,9 @@ const ICON = {
   camera:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
   pin:'<path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7"/>',
   crop:'<path d="M6 2v14a2 2 0 0 0 2 2h14M2 6h14a2 2 0 0 1 2 2v14"/>',
+  screen:'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4M7 8v3M7 8h3M17 12V9M17 12h-3"/>',
+  check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  timer:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M10 2h4"/>',
   logo:'<rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/>'
 };
 /* Biblioteka ikon dla elementu „Ikona” (własny zestaw w stylu Lucide; null = ikona z zestawu interfejsu) */

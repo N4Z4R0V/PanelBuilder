@@ -158,18 +158,64 @@ async function doCopy(cut, whole) {
       if (cut) deleteSel();
       toast(cut ? 'Wycięto elementy' : 'Skopiowano elementy'); return;
     }
-    if (whole) {
-      const res = await raster([[0, 0], [panel.width, 0], [panel.width, panel.height], [0, panel.height]], 'rsel', visibleEls(), true);
-      ui.buf = res; ui.lastKind = 'panel'; ui.lastSize = res.blob.size;
-      toast(await sysWrite(res.blob) ? 'Skopiowano cały panel jako obraz' : 'Skopiowano panel (schowek systemowy niedostępny)');
-    }
+    if (whole) await copyPanelImage();
+  } catch (err) { console.error(err); toast('Nie udało się skopiować w tej przeglądarce'); }
+}
+// cały panel jako obraz PNG do schowka (niezależnie od zaznaczenia) – do wklejenia w mailu, komunikatorze, dokumencie
+async function copyPanelImage() {
+  try {
+    const res = await raster([[0, 0], [panel.width, 0], [panel.width, panel.height], [0, panel.height]], 'rsel', visibleEls(), true);
+    ui.buf = res; ui.lastKind = 'panel'; ui.lastSize = res.blob.size;
+    toast(await sysWrite(res.blob) ? 'Skopiowano cały panel jako obraz' : 'Skopiowano panel (schowek systemowy niedostępny)');
   } catch (err) { console.error(err); toast('Nie udało się skopiować w tej przeglądarce'); }
 }
 function pasteElements() {
   if (!clipboard.length) return false;
   pasteN++; const copies = cloneEls(clipboard, 16 * pasteN); elements.push(...copies); commit(); setSel(copies.map(c => c.id)); return true;
 }
-async function pasteClipboard() {
+// wklejenie tego, co skopiowano w edytorze (elementy albo wycinek) – bez odczytu schowka systemowego
+function pasteInternal() {
+  if (pasteElements()) return true;
+  if (ui.buf) { placeImage(ui.buf.url, ui.buf.pw, ui.buf.ph, 'wycinek', null, null, { w:ui.buf.w, h:ui.buf.h }); return true; }
+  return false;
+}
+/* Odczyt schowka przyciskiem (navigator.clipboard.read) wymaga zgody przeglądarki – jej okna nie da się ominąć ani zmienić.
+   Dlatego: zgoda jest → wklejamy od razu; brak zgody → nasze okienko z podpowiedzią Ctrl+V (wklejanie skrótem nie wymaga zgody)
+   i przyciskiem, który świadomie wywołuje pytanie przeglądarki (Chrome zapamiętuje odpowiedź). Firefox: bez zmian (własny dymek „Wklej”). */
+const clipReadState = async () => { try { return (await navigator.permissions.query({ name:'clipboard-read' })).state; } catch { return ''; } };
+let pasteHelpClose = null;
+function pasteHelp(denied) {
+  if (pasteHelpClose) pasteHelpClose();
+  const has = clipboard.length || ui.buf, d = document.createElement('div');
+  d.id = 'paste-help'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Wklej ze schowka');
+  d.className = 'fixed z-[300] w-[360px] max-w-[calc(100vw-16px)] rounded-xl border border-ink-600 bg-ink-900 p-4 text-xs text-ink-200 shadow-2xl';
+  d.style.cssText = 'left:50%;top:96px;transform:translateX(-50%)';
+  d.innerHTML = `<div class="mb-2 flex items-center gap-2 text-sm font-semibold text-ink-50">${ic('paste', 'w-4 h-4')}<span>Wklej ze schowka</span></div>` +
+    `<p class="mb-2 leading-relaxed text-ink-300">Naciśnij Ctrl+V – zrzut ekranu lub skopiowany obraz wklei się od razu, bez pytania przeglądarki.</p>` +
+    (denied ? `<p class="mb-2 leading-relaxed text-ink-400">Wklejanie przyciskiem jest zablokowane w ustawieniach strony w przeglądarce (ikona obok adresu).</p>` : '') +
+    `<div class="mt-3 flex flex-wrap justify-end gap-2">${has ? '<button type="button" class="btn" data-ph="els">Wklej skopiowane w edytorze</button>' : ''}` +
+    `${denied ? '' : '<button type="button" class="btn" data-ph="allow" title="Przeglądarka raz zapyta o zgodę na odczyt schowka – potem przycisk wkleja od razu">Wklejaj jednym kliknięciem</button>'}` +
+    `<button type="button" class="btn btn-on" data-ph="close">Zamknij</button></div>`;
+  document.body.appendChild(d);
+  const close = () => { removeEventListener('keydown', onKey, true); document.removeEventListener('pointerdown', onDown, true); document.removeEventListener('paste', onPaste); d.remove(); pasteHelpClose = null; };
+  const onKey = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } };
+  const onDown = e => { if (!d.contains(e.target)) close(); };
+  const onPaste = () => setTimeout(close, 0);   // Ctrl+V obsługuje zwykła obsługa wklejania (export-import.js); okienko tylko się zamyka
+  d.addEventListener('click', e => {
+    const b = e.target.closest('[data-ph]'); if (!b) return;
+    close();
+    if (b.dataset.ph === 'allow') pasteClipboard(true);
+    else if (b.dataset.ph === 'els') { ui.tool = 'select'; ui.region = null; if (!pasteInternal()) toast('Schowek jest pusty'); }
+  });
+  addEventListener('keydown', onKey, true); document.addEventListener('pointerdown', onDown, true); document.addEventListener('paste', onPaste);
+  pasteHelpClose = close;
+  d.querySelector('[data-ph="close"]').focus();
+}
+async function pasteClipboard(ask) {
+  if (!ask && navigator.clipboard && navigator.clipboard.read) {
+    const st = await clipReadState();
+    if (st === 'prompt' || st === 'denied') { pasteHelp(st === 'denied'); return; }
+  }
   ui.tool = 'select'; ui.region = null;
   try {
     for (const it of await navigator.clipboard.read()) {
@@ -180,8 +226,7 @@ async function pasteClipboard() {
       await insertImageFile(new File([blob], 'schowek.png', { type:t }), null, null, same ? { w:ui.buf.w, h:ui.buf.h } : null); return;
     }
   } catch {}
-  if (pasteElements()) return;
-  if (ui.buf) { placeImage(ui.buf.url, ui.buf.pw, ui.buf.ph, 'wycinek', null, null, { w:ui.buf.w, h:ui.buf.h }); return; }
+  if (pasteInternal()) return;
   refresh(); toast('Schowek jest pusty');
 }
 
@@ -190,7 +235,12 @@ function startCrop(id) {
   const el = byId(id); if (!el || el.type !== 'image' || !imgSrc(el, false)) return;
   const cw = +el.cw || 1, ch = +el.ch || 1, fw = el.w / cw, fh = el.h / ch;
   ui.crop = { id, fx:el.x - (+el.cx || 0) * fw, fy:el.y - (+el.cy || 0) * fh, fw, fh, x:el.x, y:el.y, w:el.w, h:el.h };
-  selIds = [id]; refresh(); toast('Przycinanie: przeciągnij uchwyty · Enter lub klik poza obrazem – zatwierdź');
+  selIds = [id]; refresh(); toast('Przycinanie: przeciągnij uchwyty · Enter lub klik poza obrazem – zatwierdź · Esc – anuluj');
+}
+// „Cały obraz”: okno przycinania obejmuje cały oryginał (bez zatwierdzania – można dalej poprawiać)
+function cropFull() {
+  const c = ui.crop; if (!c) return;
+  Object.assign(c, { x:Math.round(c.fx), y:Math.round(c.fy), w:Math.round(c.fw), h:Math.round(c.fh) }); renderCrop();
 }
 function endCrop(apply) {
   const c = ui.crop; if (!c) return;
@@ -212,7 +262,24 @@ function renderCrop() {
     `<div id="cropov" style="position:absolute;inset:0;z-index:50;">` +
     `<img src="${src}" style="position:absolute;max-width:none;pointer-events:none;opacity:.35;left:${c.fx}px;top:${c.fy}px;width:${c.fw}px;height:${c.fh}px;">` +
     `<div id="cropwin" style="position:absolute;left:${c.x}px;top:${c.y}px;width:${c.w}px;height:${c.h}px;cursor:move;outline:${ui.zoom < 1 ? 2 / ui.zoom : 2}px solid #fff;box-shadow:0 0 0 ${1 / ui.zoom}px #000;">` +
-    `<div style="position:absolute;inset:0;overflow:hidden;pointer-events:none;"><img src="${src}" style="position:absolute;max-width:none;left:${c.fx - c.x}px;top:${c.fy - c.y}px;width:${c.fw}px;height:${c.fh}px;"></div>${hs}</div></div>`);
+    `<div style="position:absolute;inset:0;overflow:hidden;pointer-events:none;"><img src="${src}" style="position:absolute;max-width:none;left:${c.fx - c.x}px;top:${c.fy - c.y}px;width:${c.fw}px;height:${c.fh}px;"></div>${hs}</div>` +
+    `</div>`);
+  cropBar();
+}
+/* pasek pod oknem przycinania: Zatwierdź / Cały obraz / Anuluj + wymiar. Leży w pływającym pasku narzędzi (#ftb) obok planszy,
+   a nie na planszy – plansza to treść użytkownika, której tłumaczenie interfejsu nie dotyka. */
+function cropBar() {
+  const c = ui.crop; if (!c) return;
+  const full = c.x === Math.round(c.fx) && c.y === Math.round(c.fy) && c.w === Math.round(c.fw) && c.h === Math.round(c.fh);
+  ftb.innerHTML = `<div id="cropbar" class="flex items-center gap-1 text-xs text-ink-200">` +
+    `<button type="button" class="btn btn-on !h-7" data-act="cropend:ok" title="Enter">${ic('check', 'w-4 h-4')} Zatwierdź</button>` +
+    `<button type="button" class="btn !h-7" data-act="cropend:full" ${full ? 'disabled' : ''} title="Pokaż cały oryginał – potem możesz przyciąć od nowa">Cały obraz</button>` +
+    `<button type="button" class="btn !h-7" data-act="cropend:cancel" title="Esc">Anuluj</button>` +
+    `<span class="px-1.5 text-[11px] text-ink-400">${c.w} × ${c.h} px</span></div>`;
+  ftb.classList.remove('hidden'); ftb.classList.add('flex');
+  const z = ui.zoom;
+  ftb.style.left = Math.max(-40, Math.min(c.x * z, panel.width * z - ftb.offsetWidth + 40)) + 'px';
+  ftb.style.top = (c.y + c.h) * z + 12 + 'px';
 }
 function cropMove(e) {
   const c = ui.crop, d = drag.dir, dx = (e.clientX - drag.sx) / ui.zoom, dy = (e.clientY - drag.sy) / ui.zoom, M = 16;

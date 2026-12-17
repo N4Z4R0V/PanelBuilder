@@ -162,7 +162,7 @@ document.getElementById('app').addEventListener('load', async () => {
       d.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); r.outside = hid('#shape-pop');
       setTool('select'); return r;
     })()`);
-    t('pasek narzędzi: przyciski dzielone – ikona, lista, klawiatura, Esc, domyślny prostokąt', sp.shape === 'rect' && sp.n === 4 && sp.aria && sp.icon && sp.open && sp.toggle && sp.pick && sp.kb && sp.esc && sp.shapeOpen && sp.outside, sp);
+    t('pasek narzędzi: przyciski dzielone – ikona, lista, klawiatura, Esc, domyślny prostokąt', sp.shape === 'rect' && sp.n === 5 && sp.aria && sp.icon && sp.open && sp.toggle && sp.pick && sp.kb && sp.esc && sp.shapeOpen && sp.outside, sp);
     // zapis obrazu: własne kodery BMP (24/8/4/1 bit) i GIF – zapis, potem dekodowanie przez przeglądarkę i porównanie pikseli
     const im = await ev(`(async () => {
       const r = {}, d = document;
@@ -230,6 +230,87 @@ document.getElementById('app').addEventListener('load', async () => {
       return r;
     })()`);
     t('animowany GIF: zatrzymanie animacji w chwili t, długość pętli, wiele klatek z pętlą', ag.freeze && ag.cycle && ag.anim && ag.noAnim, ag);
+    // zrzut ekranu: lista przycisku „Zdjęcie”, zrzut z podstawionego strumienia (płótno zamiast ekranu), zaznaczenie fragmentu i wstawienie, anulowanie, Esc
+    const sh = await ev(`(async () => {
+      const r = {}, keep = { panel, elements }, d = document, md = navigator.mediaDevices, wait = ms => new Promise(q => setTimeout(q, ms));
+      try {
+        d.querySelector('[data-imgcaret]').click();
+        r.menu = [...d.querySelectorAll('#grp-pop [data-act]')].map(b => b.dataset.act).join() === 'insertimg,shot:0,shot:3,cbpaste,panelcopy' && !d.getElementById('grp-pop').classList.contains('hidden');
+        await wait(50); r.menuEn = d.getElementById('grp-pop').textContent.includes('Screenshot');
+        closePops();
+        const src = d.createElement('canvas'); src.width = 400; src.height = 200; const x = src.getContext('2d');
+        x.fillStyle = '#ff0000'; x.fillRect(0, 0, 200, 200); x.fillStyle = '#0000ff'; x.fillRect(200, 0, 200, 200);
+        let opts = null; md.getDisplayMedia = async o => { opts = o; return src.captureStream(30); };
+        panel = { ...panel, width:800, height:600 }; elements = [mk('shape', { x:0, y:0, w:10, h:10 })]; refresh();
+        const tick = setInterval(() => x.fillRect(399, 199, 1, 1), 30);
+        await takeScreenshot(0); clearInterval(tick);
+        const ov = d.getElementById('shot-ov'), size = () => (ov.querySelector('[data-shotsize]').textContent.match(/(\\d+) × (\\d+)/) || []).slice(1).map(Number);
+        r.overlay = !!ov && size().join() === '400,200';
+        r.opts = !!opts && opts.video.displaySurface === 'monitor' && opts.selfBrowserSurface === 'exclude';
+        const box = ov.querySelector('[data-shotbox]'), b = box.getBoundingClientRect(), k = b.width / 400;
+        const pe = (type, px, py) => box.dispatchEvent(new PointerEvent(type, { bubbles:true, button:0, pointerId:1, clientX:b.left + px * k, clientY:b.top + py * k }));
+        pe('pointerdown', 210, 10); pe('pointermove', 390, 190); pe('pointerup', 390, 190);
+        const [sw, shh] = size(); r.sel = Math.abs(sw - 180) <= 3 && Math.abs(shh - 180) <= 3 && !ov.querySelector('[data-shot="sel"]').disabled;
+        dispatchEvent(new KeyboardEvent('keydown', { key:'Enter', bubbles:true }));
+        let im = null; for (let i = 0; i < 150 && !im; i++) { await wait(20); im = elements.find(e => e.type === 'image'); }
+        r.closed = !d.getElementById('shot-ov');
+        if (im) { const img = await loadImg(imgSrc(im, true)), c = d.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight; const cx = c.getContext('2d'); cx.drawImage(img, 0, 0); const p = cx.getImageData(c.width >> 1, c.height >> 1, 1, 1).data; r.ins = Math.abs(im.nw - 180) <= 3 && p[2] > 200 && p[0] < 50; }
+        md.getDisplayMedia = async () => { throw new DOMException('odmowa', 'NotAllowedError'); };
+        await takeScreenshot(0); r.cancel = !d.getElementById('shot-ov');
+        openShotOverlay(src); const open = !!d.getElementById('shot-ov');
+        dispatchEvent(new KeyboardEvent('keydown', { key:'Escape', bubbles:true })); r.esc = open && !d.getElementById('shot-ov');
+      } finally { delete md.getDisplayMedia; panel = keep.panel; elements = keep.elements; refresh(); }
+      return r;
+    })()`);
+    t('zrzut ekranu: lista „Zdjęcie”, od razu „Cały ekran”, klatka ze strumienia, zaznaczenie fragmentu i wstawienie, anulowanie, Esc', sh.menu && sh.menuEn && sh.overlay && sh.opts && sh.sel && sh.closed && sh.ins && sh.cancel && sh.esc, sh);
+    // wklejanie przyciskiem: bez zgody na odczyt schowka – własne okienko (Ctrl+V wkleja bez pytania), „Wklejaj jednym kliknięciem” pyta przeglądarkę, zgoda – od razu
+    const ph = await ev(`(async () => {
+      const r = {}, keep = { panel, elements }, d = document, wait = ms => new Promise(q => setTimeout(q, ms)), P = navigator.permissions, C = navigator.clipboard;
+      const png = await new Promise(q => { const c = d.createElement('canvas'); c.width = 30; c.height = 20; c.getContext('2d').fillRect(0, 0, 30, 20); c.toBlob(q, 'image/png'); });
+      const imgs = () => elements.filter(e => e.type === 'image').length, until = async n => { for (let i = 0; i < 150 && imgs() < n; i++) await wait(20); };
+      let reads = 0;
+      try {
+        panel = { ...panel, width:400, height:300 }; elements = [mk('shape', { x:0, y:0, w:10, h:10 })]; refresh();
+        C.read = async () => { reads++; return [new ClipboardItem({ 'image/png':png })]; };
+        P.query = async () => ({ state:'prompt' });
+        await pasteClipboard(); const dlg = d.getElementById('paste-help');
+        r.prompt = !!dlg && !!dlg.querySelector('[data-ph="allow"]') && reads === 0;
+        await wait(50); r.en = !!dlg && dlg.textContent.includes('Press Ctrl+V');
+        const dt = new DataTransfer(); dt.items.add(new File([png], 'a.png', { type:'image/png' }));
+        d.dispatchEvent(new ClipboardEvent('paste', { clipboardData:dt, bubbles:true })); await until(1); await wait(20);
+        r.ctrlv = imgs() === 1 && !d.getElementById('paste-help');
+        P.query = async () => ({ state:'denied' }); await pasteClipboard(); const dd = d.getElementById('paste-help');
+        r.denied = !!dd && !dd.querySelector('[data-ph="allow"]') && reads === 0;
+        dispatchEvent(new KeyboardEvent('keydown', { key:'Escape' })); r.esc = !d.getElementById('paste-help');
+        P.query = async () => ({ state:'prompt' }); await pasteClipboard(); d.querySelector('#paste-help [data-ph="allow"]').click(); await until(2);
+        r.allow = reads === 1 && imgs() === 2 && !d.getElementById('paste-help');
+        P.query = async () => ({ state:'granted' }); await pasteClipboard(); await until(3);
+        r.granted = reads === 2 && imgs() === 3 && !d.getElementById('paste-help');
+      } finally { delete C.read; delete P.query; if (pasteHelpClose) pasteHelpClose(); panel = keep.panel; elements = keep.elements; refresh(); }
+      return r;
+    })()`);
+    // przycinanie obrazu: pasek Zatwierdź / Cały obraz / Anuluj (kliknięcie paska nie kończy przycinania), Esc anuluje, Enter zatwierdza
+    const cp = await ev(`(async () => {
+      const r = {}, keep = { panel, elements }, d = document;
+      try {
+        const c = d.createElement('canvas'); c.width = 200; c.height = 100; c.getContext('2d').fillRect(0, 0, 200, 100);
+        panel = { ...panel, width:400, height:300 }; elements = [mk('shape', { x:0, y:0, w:10, h:10 })]; refresh();
+        placeImage(c.toDataURL(), 200, 100, 'x'); const im = elements.find(e => e.type === 'image'), id = im.id, w0 = im.w;
+        const btn = a => d.querySelector('#cropbar [data-act="cropend:' + a + '"]');
+        startCrop(id); r.bar = !!btn('ok') && !!btn('full') && !!btn('cancel') && btn('full').disabled;
+        ui.crop.w -= 50; renderCrop(); r.full = !btn('full').disabled;
+        btn('cancel').dispatchEvent(new PointerEvent('pointerdown', { bubbles:true, button:0 })); r.stay = !!ui.crop;
+        btn('cancel').click(); r.cancel = !ui.crop && !d.getElementById('cropov') && byId(id).w === w0 && !byId(id).cw;
+        startCrop(id); ui.crop.w -= 50; renderCrop(); dispatchEvent(new KeyboardEvent('keydown', { key:'Escape', bubbles:true }));
+        d.dispatchEvent(new KeyboardEvent('keydown', { key:'Escape', bubbles:true })); r.esc = !ui.crop && byId(id).w === w0 && !byId(id).cw;
+        startCrop(id); ui.crop.w -= 50; renderCrop(); btn('full').click(); r.fullDo = ui.crop.w === Math.round(ui.crop.fw);
+        ui.crop.w -= 50; renderCrop(); btn('ok').click(); r.ok = !ui.crop && byId(id).w === w0 - 50 && byId(id).cw < 1;
+        startCrop(id); await new Promise(q => setTimeout(q, 80)); r.en = d.getElementById('cropbar').textContent.includes('Apply'); endCrop(false);
+      } finally { if (ui.crop) endCrop(false); panel = keep.panel; elements = keep.elements; refresh(); }
+      return r;
+    })()`);
+    t('przycinanie obrazu: pasek Zatwierdź / Cały obraz / Anuluj, Esc anuluje', cp.bar && cp.full && cp.stay && cp.cancel && cp.esc && cp.fullDo && cp.ok && cp.en, cp);
+    t('wklejanie przyciskiem: bez zgody własne okienko i Ctrl+V, zablokowane, Esc, zgoda na żądanie, zgoda – od razu', ph.prompt && ph.en && ph.ctrlv && ph.denied && ph.esc && ph.allow && ph.granted, ph);
     // kształt z grubym obrysem: zaokrąglenie 0 = ostry narożnik zewnętrzny (piksel w samym rogu ma kolor obrysu), > 0 = zaokrąglony
     const cr = await ev(`(async () => {
       const keep = { panel, elements }; const r = {};
