@@ -545,14 +545,6 @@ async function panelCanvas(list, bgOn, maxS) {
   await flush();
   return { c, s };
 }
-const PNG_SCALES = { '1': '1x (96 DPI)', '2': '2x (192 DPI)', '3': '3x (300 DPI)' };
-async function exportPng() {
-  try {
-    const sc = +(localStorage.getItem('panelbuilder_pngscale') || 2) || 2;
-    const { c } = await panelCanvas(visibleEls(), true, sc);
-    const blob = await new Promise(r => c.toBlob(r, 'image/png'));
-    if (!blob) throw new Error('canvas');
-    if (await saveBlob(blob, fileBase() + '.png')) toast('Zapisano PNG');
-  } catch (err) { console.error(err); toast('Nie udało się wygenerować PNG w tej przeglądarce'); }
-}
+// skala zapisu obrazu (PNG, JPEG, WebP, GIF, BMP) – zapis i kodery: js/io/raster.js
+const PNG_SCALES = { '1': '1x (96 DPI)', '2': '2x (192 DPI)', '3': '3x (288 DPI)' };
 

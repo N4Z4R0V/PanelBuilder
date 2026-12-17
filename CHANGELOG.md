@@ -2,6 +2,20 @@
 
 ## Niewydane
 
+## 1.7.3 – 2026-12-17
+
+### Dodano
+- Zapis obrazu w wielu formatach: menu „Zapisz” → „Obraz” zawiera PNG, JPEG, WebP, GIF (256 kolorów) oraz BMP w czterech wariantach – 24-bitowa, 256-kolorowa, 16-kolorowa (standardowa paleta Windows) i monochromatyczna.
+- Wybór rozdzielczości (1x / 2x / 3x) wspólny dla wszystkich formatów obrazu, ustawiany bez zamykania menu.
+- Własne kodery BMP i GIF (`js/io/raster.js`): paleta adaptacyjna dla 256 kolorów (płaskie kolory interfejsu zostają dokładne), dithering Floyda–Steinberga dla 16 kolorów i 1 bitu, kompresja LZW w GIF; plik BMP zapisuje DPI zgodne z wybraną skalą.
+
+### Zmieniono
+- JPEG, GIF i BMP zapisują przezroczyste tło jako białe; gdy przeglądarka nie potrafi zapisać WebP, pojawia się komunikat zamiast pliku PNG pod złą nazwą.
+- Opis skali 3x: 288 DPI (3 × 96) zamiast 300 DPI.
+
+### Testy
+- Nowy test zapisu obrazu: BMP 24/8/4/1 bit i GIF są dekodowane przez przeglądarkę i porównywane piksel po pikselu, duży GIF sprawdza kody LZW do 12 bitów, a także JPEG, WebP, menu i rozdzielczość.
+
 ## 1.7.2 – 2026-12-16
 
 ### Poprawiono

@@ -3,12 +3,12 @@
    PRZEWODNIK PIERWSZEGO URUCHOMIENIA (raz, potem pod przyciskiem „?” u góry) oraz komunikat o nowej wersji aplikacji
    ===================================================================== */
 const WELCOME_KEY = 'panelbuilder_welcome';
-const PB_VERSION = '1.7.2';   // ta sama wartość co VERSION w sw.js (pilnuje tego test) – podbij oba przy wydaniu
+const PB_VERSION = '1.7.3';   // ta sama wartość co VERSION w sw.js (pilnuje tego test) – podbij oba przy wydaniu
 const WELCOME_STEPS = [
   ['sparkles', 'Zacznij od szablonu', 'Kliknij „Szablony” i wybierz gotowy układ: formularz, kalkulator, CV, dashboard, cennik, sklep lub arkusz A4. Możesz też zacząć od pustego panelu.'],
   ['sliders', 'Dopasuj elementy', 'Kliknij element na płótnie, aby zmienić go w prawym panelu. Dwuklik edytuje tekst, strzałki przesuwają, a „Motywy kolorystyczne” zmieniają kolory całego panelu.'],
   ['eye', 'Wypróbuj w podglądzie', 'Przycisk „Podgląd” (Ctrl+Enter) pokazuje panel bez ramek edycji. Kalkulatory i dashboardy przeliczają się na żywo; Esc wraca do edycji.'],
-  ['download', 'Zapisz lub opublikuj', 'Menu „Zapisz” eksportuje HTML (cały plik, fragment albo iframe do wstawienia w stronie), a także JSON, PNG, SVG i PDF. Ctrl+S zapisuje projekt.'],
+  ['download', 'Zapisz lub opublikuj', 'Menu „Zapisz” eksportuje HTML (cały plik, fragment albo iframe do wstawienia w stronie), a także JSON, obraz (PNG, JPEG, WebP, GIF, BMP), SVG i PDF. Ctrl+S zapisuje projekt.'],
   ['send', 'Formularz, który wysyła dane', 'Zaznacz przycisk i w sekcji „Po kliknięciu” wybierz wysyłkę. Wpisz adres usługi formularzy (np. Formspree) – szczegóły są w rozwijanej pomocy pod polem.']
 ];
 function closeWelcome() { const m = $('#welcome-modal'); if (m) m.remove(); try { localStorage.setItem(WELCOME_KEY, '1'); } catch (_) {} }

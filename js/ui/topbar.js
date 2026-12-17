@@ -11,18 +11,20 @@ function setLive(on) {
 }
 /* Rozwijana lista „Zapisz” (okno przyczepione do <body>, bo pasek górny ma overflow) */
 const saveMenu = document.createElement('div');
-saveMenu.id = 'save-menu'; saveMenu.className = 'fixed z-[150] hidden w-56 rounded-lg border border-ink-600 bg-ink-900 p-1 shadow-2xl';
+saveMenu.id = 'save-menu'; saveMenu.className = 'fixed z-[150] hidden w-64 rounded-lg border border-ink-600 bg-ink-900 p-1 shadow-2xl';
 document.body.appendChild(saveMenu);
 let saveMenuPng = false, saveMenuHtml = false, saveMenuPdf = false, saveMenuJson = false;
 function closeSaveMenu() { saveMenu.classList.add('hidden'); saveMenuPng = false; saveMenuHtml = false; saveMenuPdf = false; saveMenuJson = false; }
 function renderSaveMenu() {
   const it = (act, label, hint, extra = '') => `<button class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-xs text-ink-100 hover:bg-ink-800 ${extra}" data-act="${act}">${ic('download', 'w-4 h-4')}<span class="flex-1">${label}</span><span class="text-[10px] text-ink-500">${hint}</span></button>`;
-  const cur = localStorage.getItem('panelbuilder_pngscale') || '2';
-  const sub = Object.entries(PNG_SCALES).map(([k, n]) => `<button class="flex w-full items-center gap-2 rounded-md py-1.5 pl-9 pr-2.5 text-left text-xs hover:bg-ink-800 ${k === cur ? 'text-ink-50' : 'text-ink-300'}" data-act="png:${k}"><span class="w-3">${k === cur ? '✓' : ''}</span>${n}</button>`).join('');
+  const cur = imgScale();
+  // Obraz ▸ formaty (PNG, JPEG, WebP, GIF, BMP ×4) + wybór rozdzielczości (wspólny dla wszystkich formatów)
+  const sub = Object.entries(IMG_FORMATS).map(([k, f]) => `<button class="flex w-full items-center gap-2 rounded-md py-1.5 pl-9 pr-2.5 text-left text-xs text-ink-300 hover:bg-ink-800 hover:text-ink-50" data-act="img:${k}"><span class="flex-1">${f.label}</span><span class="text-[10px] text-ink-500">${f.hint}</span></button>`).join('') +
+    `<div class="flex items-center gap-1 py-1.5 pl-9 pr-2.5 text-xs text-ink-400"><span class="flex-1">Rozdzielczość</span>${Object.entries(PNG_SCALES).map(([k, n]) => `<button type="button" class="rounded px-1.5 py-0.5 ${k === cur ? 'bg-ink-700 text-ink-50' : 'text-ink-300 hover:bg-ink-800'}" data-imgscale="${k}" title="${n}" aria-pressed="${k === cur}">${k}x</button>`).join('')}</div>`;
   const subItem = (act, label, tip) => `<button class="flex w-full items-center gap-2 rounded-md py-1.5 pl-9 pr-2.5 text-left text-xs text-ink-300 hover:bg-ink-800" data-act="${act}" title="${tip}">${label}</button>`;
   const htmlSub = subItem('dlhtml', 'Cała strona (plik .html)', 'Samodzielny plik HTML do otwarcia lub wgrania na serwer') + subItem('fragcopy', 'Fragment – do schowka', 'Blok do wklejenia w istniejącą stronę (style i skrypty ograniczone do panelu)') + subItem('fragdl', 'Fragment – plik', 'Blok do wklejenia w istniejącą stronę, zapisany jako plik') + subItem('ifrcopy', 'Iframe – do schowka', 'Panel w ramce iframe – w pełni odizolowany od stylów strony') + subItem('ifrdl', 'Iframe – plik', 'Panel w ramce iframe, zapisany jako plik');
   saveMenu.innerHTML = `<button class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-xs text-ink-100 hover:bg-ink-800" data-savehtml>${ic('download', 'w-4 h-4')}<span class="flex-1">HTML</span><span class="text-[10px] text-ink-500">.html</span>${ic('chevron', 'w-3.5 h-3.5')}</button>` + (saveMenuHtml ? htmlSub : '') + `<button class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-xs text-ink-100 hover:bg-ink-800" data-savejson>${ic('download', 'w-4 h-4')}<span class="flex-1">JSON</span><span class="text-[10px] text-ink-500">projekt</span>${ic('chevron', 'w-3.5 h-3.5')}</button>` + (saveMenuJson ? subItem('dljsonall', `Wszystkie karty (${tabs.length} kart.)`, 'Wszystkie otwarte karty w jednym pliku .json – do dalszej edycji') + subItem('dljson', 'Ta karta', 'Tylko bieżąca karta jako plik .json') : '') +
-    `<button class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-xs text-ink-100 hover:bg-ink-800" data-savepng>${ic('download', 'w-4 h-4')}<span class="flex-1">PNG</span><span class="text-[10px] text-ink-500">${cur}x</span>${ic('chevron', 'w-3.5 h-3.5')}</button>` +
+    `<button class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-xs text-ink-100 hover:bg-ink-800" data-savepng>${ic('download', 'w-4 h-4')}<span class="flex-1">Obraz</span><span class="text-[10px] text-ink-500">PNG, JPEG, BMP… ${cur}x</span>${ic('chevron', 'w-3.5 h-3.5')}</button>` +
     (saveMenuPng ? sub : '') + it('svg', 'SVG', 'wektor') +
     `<button class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-xs text-ink-100 hover:bg-ink-800" data-savepdf>${ic('download', 'w-4 h-4')}<span class="flex-1">PDF</span><span class="text-[10px] text-ink-500">druk</span>${ic('chevron', 'w-3.5 h-3.5')}</button>` +
     (saveMenuPdf ? subItem('pdf:A3', 'Dopasuj do A3', 'Ta karta – cały panel skalowany na jedną stronę A3') + subItem('pdf:A4', 'Dopasuj do A4', 'Ta karta – cały panel skalowany na jedną stronę A4') + subItem('pdfall:A3', `Wszystkie karty – A3 (${tabs.length} str.)`, 'Każda karta na osobnej stronie A3') + subItem('pdfall:A4', `Wszystkie karty – A4 (${tabs.length} str.)`, 'Każda karta na osobnej stronie A4') : '');
@@ -32,13 +34,15 @@ $('#btn-save').addEventListener('click', e => {
   if (!saveMenu.classList.contains('hidden')) { closeSaveMenu(); return; }
   renderSaveMenu(); saveMenu.classList.remove('hidden');
   const r = e.currentTarget.getBoundingClientRect();
-  saveMenu.style.left = Math.max(8, Math.min(r.left, innerWidth - 232)) + 'px'; saveMenu.style.top = r.bottom + 4 + 'px';
+  saveMenu.style.left = Math.max(8, Math.min(r.left, innerWidth - 264)) + 'px'; saveMenu.style.top = r.bottom + 4 + 'px';
 });
 saveMenu.addEventListener('click', e => {
   if (e.target.closest('[data-savehtml]')) { e.stopPropagation(); saveMenuHtml = !saveMenuHtml; renderSaveMenu(); return; }
   if (e.target.closest('[data-savejson]')) { e.stopPropagation(); saveMenuJson = !saveMenuJson; renderSaveMenu(); return; }
   if (e.target.closest('[data-savepdf]')) { e.stopPropagation(); saveMenuPdf = !saveMenuPdf; renderSaveMenu(); return; }
   if (e.target.closest('[data-savepng]')) { e.stopPropagation(); saveMenuPng = !saveMenuPng; renderSaveMenu(); return; }
+  const sc = e.target.closest('[data-imgscale]');
+  if (sc) { e.stopPropagation(); try { localStorage.setItem('panelbuilder_pngscale', sc.dataset.imgscale); } catch {} renderSaveMenu(); return; }
   if (e.target.closest('[data-act]')) closeSaveMenu();
 });
 document.addEventListener('pointerdown', e => { if (!saveMenu.classList.contains('hidden') && !e.target.closest('#save-menu, #btn-save')) closeSaveMenu(); });

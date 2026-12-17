@@ -50,7 +50,7 @@ document.addEventListener('click', e => {
     case 'qs': qsColor(p, true); return;
     case 'insertimg': pickImage(null); return;
     case 'pin': ui.sticky = !ui.sticky; syncToolbar(); return;
-    case 'png': if (p) localStorage.setItem('panelbuilder_pngscale', p); closeSaveMenu(); exportPng(); return;
+    case 'img': closeSaveMenu(); exportImage(p || 'png'); return;
     case 'svg': exportSvg(); return;
     case 'dljsonall': saveAllJson(); return;
     case 'dljson': saveBlob(new Blob([projectJson()], { type:'application/json' }), fileBase() + '.json').then(ok => ok && toast('Zapisano plik JSON')); return;

@@ -163,6 +163,34 @@ document.getElementById('app').addEventListener('load', async () => {
       setTool('select'); return r;
     })()`);
     t('pasek narzędzi: przyciski dzielone – ikona, lista, klawiatura, Esc, domyślny prostokąt', sp.shape === 'rect' && sp.n === 4 && sp.aria && sp.icon && sp.open && sp.toggle && sp.pick && sp.kb && sp.esc && sp.shapeOpen && sp.outside, sp);
+    // zapis obrazu: własne kodery BMP (24/8/4/1 bit) i GIF – zapis, potem dekodowanie przez przeglądarkę i porównanie pikseli
+    const im = await ev(`(async () => {
+      const r = {}, d = document;
+      const mkC = (w, h, f) => { const c = d.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'), id = x.createImageData(w, h); for (let y = 0; y < h; y++) for (let i = 0; i < w; i++) { const p = (y * w + i) * 4, v = f(i, y); id.data[p] = v[0]; id.data[p + 1] = v[1]; id.data[p + 2] = v[2]; id.data[p + 3] = 255; } x.putImageData(id, 0, 0); return c; };
+      const px = async b => { const bm = await createImageBitmap(b), c = d.createElement('canvas'); c.width = bm.width; c.height = bm.height; const x = c.getContext('2d'); x.drawImage(bm, 0, 0); return { w:bm.width, h:bm.height, d:x.getImageData(0, 0, bm.width, bm.height).data }; };
+      const same = (a, c) => { const s = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; if (a.w !== c.width || a.h !== c.height) return false; for (let i = 0; i < s.length; i += 4) if (a.d[i] !== s[i] || a.d[i + 1] !== s[i + 1] || a.d[i + 2] !== s[i + 2]) return false; return true; };
+      const COL = [[255, 0, 0], [0, 0, 255], [255, 255, 255], [0, 0, 0], [255, 255, 0]];
+      const small = mkC(13, 5, (x, y) => COL[(x + y * 2) % 5]);   // nieparzysta szerokość: dopełnienie wierszy i pakowanie 4 / 1 bit
+      for (const f of ['bmp24', 'bmp8', 'bmp4', 'gif']) r[f] = same(await px(await encodeImage(small, f, 96)), small);
+      const bw = mkC(13, 5, (x, y) => (x + y) % 3 ? [255, 255, 255] : [0, 0, 0]); r.bmp1 = same(await px(await encodeImage(bw, 'bmp1', 96)), bw);
+      const big = mkC(300, 200, (x, y) => [x % 256, y, (x * y) % 256]), bd = big.getContext('2d').getImageData(0, 0, 300, 200).data;
+      const gb = await encodeImage(big, 'gif'), g = await px(gb); let err = 0;   // dużo kolorów: kody LZW do 12 bitów i kody czyszczenia
+      for (let i = 0; i < bd.length; i += 4) err += Math.abs(g.d[i] - bd[i]) + Math.abs(g.d[i + 1] - bd[i + 1]) + Math.abs(g.d[i + 2] - bd[i + 2]);
+      r.bigGif = g.w === 300 && g.h === 200 && gb.type === 'image/gif'; r.gifErr = Math.round(err / (300 * 200 * 3));
+      const hdr = new Uint8Array(await (await encodeImage(small, 'bmp4', 192)).arrayBuffer());
+      r.hdr = hdr[0] === 66 && hdr[1] === 77 && hdr[28] === 4 && new DataView(hdr.buffer).getInt32(38, true) === 7559;
+      const jp = await encodeImage(small, 'jpeg'); r.jpeg = !!jp && jp.type === 'image/jpeg';
+      const wp = await encodeImage(small, 'webp'); r.webp = wp === null || wp.type === 'image/webp';
+      const { c } = await panelCanvas(visibleEls(), true, 1), all = await Promise.all(Object.keys(IMG_FORMATS).map(f => encodeImage(c, f, 96)));
+      r.panel = all.every((b, i) => b === null ? Object.keys(IMG_FORMATS)[i] === 'webp' : b.size > 50);
+      const q = s => d.querySelector(s); q('#btn-save').click(); q('#save-menu [data-savepng]').click();
+      r.items = d.querySelectorAll('#save-menu [data-act^="img:"]').length;
+      const prev = localStorage.getItem('panelbuilder_pngscale'); q('[data-imgscale="3"]').click();
+      r.scale = localStorage.getItem('panelbuilder_pngscale') === '3' && !q('#save-menu').classList.contains('hidden') && q('[data-imgscale="3"]').getAttribute('aria-pressed') === 'true' && imgScale() === '3';
+      if (prev === null) localStorage.removeItem('panelbuilder_pngscale'); else localStorage.setItem('panelbuilder_pngscale', prev);
+      closeSaveMenu(); return r;
+    })()`);
+    t('zapis obrazu: BMP 24/8/4/1 bit i GIF bez strat dla prostych kolorów, duży GIF (LZW), JPEG, WebP, menu i rozdzielczość', im.bmp24 && im.bmp8 && im.bmp4 && im.bmp1 && im.gif && im.bigGif && im.gifErr < 12 && im.hdr && im.jpeg && im.webp && im.panel && im.items === 8 && im.scale, im);
     // eksport: fragment nie wycieka globalnych
     t('eksport zawiera ochronę (CSP-niezależny) i lang', /<html lang="en"/.test(ev('exportHtml()')));
   } catch (e) { t('wyjątek w testach: ' + e, false); }
