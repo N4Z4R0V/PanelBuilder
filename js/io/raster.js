@@ -1,6 +1,6 @@
 'use strict';
 /* =====================================================================
-   ZAPIS OBRAZU: PNG, JPEG, WebP, GIF i BMP (24 bity, 256 / 16 kolorów, 1 bit)
+   ZAPIS OBRAZU: PNG, JPEG, WebP, GIF, BMP (24 bity, 256 / 16 kolorów, 1 bit) i ICO
    PNG / JPEG / WebP koduje przeglądarka (canvas.toBlob); BMP i GIF – własne kodery poniżej.
    JPEG, GIF i BMP nie mają kanału alfa (u nas), więc przezroczyste tło dostają białe.
    ===================================================================== */
@@ -13,7 +13,9 @@ const IMG_FORMATS = {
   bmp8:  { ext:'bmp',  label:'BMP 256-kolorowa',      hint:'8 bitów', bits:8 },
   bmp4:  { ext:'bmp',  label:'BMP 16-kolorowa',       hint:'4 bity', bits:4 },
   bmp1:  { ext:'bmp',  label:'BMP monochromatyczna',  hint:'1 bit', bits:1 },
+  ico:   { ext:'ico',  label:'ICO (ikona)',           hint:'16–256 px' },
 };
+const ICO_SIZES = [16, 24, 32, 48, 64, 128, 256];
 // standardowa 16-kolorowa paleta Windows (kolejność jak w plikach BMP z Painta)
 const PAL16 = ['000000','800000','008000','808000','000080','800080','008080','c0c0c0','808080','ff0000','00ff00','ffff00','0000ff','ff00ff','00ffff','ffffff']
   .map(h => [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]);
@@ -155,10 +157,58 @@ function gifFile(w, h, pal, frames, loop) {
 // GIF z jedną klatką
 function encodeGif(img, pal, idx) { return gifFile(img.width, img.height, pal, [{ x:0, y:0, w:img.width, h:img.height, lz:gifLzw(idx) }], false); }
 
+/* ICO: kwadratowa ikona w kilku rozmiarach (16–256 px). Panel inny niż kwadrat jest wyśrodkowany na przezroczystym tle.
+   Pomniejszanie stopniami po połowie (ostrzejsze małe rozmiary niż jedno duże pomniejszenie).
+   256 px zapisany jako PNG, mniejsze jako 32-bitowy BMP z kanałem alfa i maską AND – tak czytają je wszystkie wersje Windows i przeglądarki. */
+function iconCanvas(c, n) {
+  let cur = c;
+  const k = n / Math.max(c.width, c.height);
+  while (Math.max(cur.width, cur.height) > 2 * n) {
+    const h = document.createElement('canvas'); h.width = Math.max(1, Math.round(cur.width / 2)); h.height = Math.max(1, Math.round(cur.height / 2));
+    const x = h.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(cur, 0, 0, h.width, h.height); cur = h;
+  }
+  const o = document.createElement('canvas'); o.width = o.height = n;
+  const x = o.getContext('2d'), dw = c.width * k, dh = c.height * k; x.imageSmoothingQuality = 'high';
+  x.drawImage(cur, (n - dw) / 2, (n - dh) / 2, dw, dh);
+  return o;
+}
+function icoDib(img) {
+  const n = img.width, d = img.data, mrow = Math.ceil(n / 32) * 4, size = 40 + n * n * 4 + mrow * n;
+  const buf = new ArrayBuffer(size), v = new DataView(buf), u = new Uint8Array(buf);
+  v.setUint32(0, 40, true); v.setInt32(4, n, true); v.setInt32(8, n * 2, true); v.setUint16(12, 1, true); v.setUint16(14, 32, true);
+  v.setUint32(20, n * n * 4 + mrow * n, true);
+  for (let y = 0; y < n; y++) {
+    const o = 40 + (n - 1 - y) * n * 4, m = 40 + n * n * 4 + (n - 1 - y) * mrow;
+    for (let x = 0; x < n; x++) {
+      const s = (y * n + x) * 4, q = o + x * 4;
+      u[q] = d[s + 2]; u[q + 1] = d[s + 1]; u[q + 2] = d[s]; u[q + 3] = d[s + 3];
+      if (!d[s + 3]) u[m + (x >> 3)] |= 0x80 >> (x & 7);   // maska AND: piksel przezroczysty
+    }
+  }
+  return u;
+}
+async function encodeIco(c, sizes = ICO_SIZES) {
+  const parts = [];
+  for (const n of sizes) {
+    const ic = iconCanvas(c, n);
+    parts.push(n >= 256 ? new Uint8Array(await (await canvasBlob(ic, 'image/png')).arrayBuffer()) : icoDib(ic.getContext('2d').getImageData(0, 0, n, n)));
+  }
+  const head = new Uint8Array(6 + 16 * sizes.length), v = new DataView(head.buffer);
+  v.setUint16(2, 1, true); v.setUint16(4, sizes.length, true);
+  let off = head.length;
+  sizes.forEach((n, i) => {
+    const e = 6 + 16 * i; head[e] = n >= 256 ? 0 : n; head[e + 1] = n >= 256 ? 0 : n;   // 0 = 256 px
+    v.setUint16(e + 4, 1, true); v.setUint16(e + 6, 32, true); v.setUint32(e + 8, parts[i].length, true); v.setUint32(e + 12, off, true);
+    off += parts[i].length;
+  });
+  return new Blob([head, ...parts], { type:'image/x-icon' });
+}
+
 // koduje płótno w wybranym formacie; zwraca Blob albo null (np. przeglądarka bez kodera WebP)
 async function encodeImage(c, fmt, dpi) {
   const F = IMG_FORMATS[fmt];
   if (fmt === 'png') return canvasBlob(c, 'image/png');
+  if (fmt === 'ico') return encodeIco(c);
   if (fmt === 'webp') { const b = await canvasBlob(c, 'image/webp', .92); return b && b.type === 'image/webp' ? b : null; }
   const flat = flatCanvas(c, '#ffffff');
   if (fmt === 'jpeg') return canvasBlob(flat, 'image/jpeg', .92);
@@ -212,7 +262,7 @@ async function exportImage(fmt) {
       const blob = await encodeGifAnim(list, sc);
       if (blob) { if (await saveBlob(blob, fileBase() + '.gif')) toast('Zapisano animowany GIF'); return; }
     }
-    const { c, s } = await panelCanvas(list, true, sc);
+    const { c, s } = await panelCanvas(list, true, fmt === 'ico' ? 512 / Math.max(panel.width, panel.height) : sc);   // ikona: dłuższy bok 512 px (2× największego rozmiaru), wybrana rozdzielczość nie ma znaczenia
     if (fmt !== 'png' && c.width * c.height > 4e6) toast('Przygotowuję obraz ' + F.label + '…');
     await new Promise(r => setTimeout(r, 30));   // pozwala wyświetlić komunikat przed dłuższym kodowaniem
     const blob = await encodeImage(c, fmt, Math.round(96 * s));

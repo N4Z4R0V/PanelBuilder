@@ -2,6 +2,17 @@
 
 ## Niewydane
 
+## 1.7.5 – 2026-12-17
+
+### Dodano
+- Zapis ikony ICO: menu „Zapisz” → „Obraz” → „ICO (ikona)” tworzy jeden plik z rozmiarami 16, 24, 32, 48, 64, 128 i 256 px (z przezroczystością). Panel inny niż kwadrat jest wyśrodkowany na przezroczystym tle; 256 px zapisany jako PNG, mniejsze jako 32-bitowy BMP – plik działa w Windows i jako favicon.
+
+### Poprawiono
+- Przyciski elementu Obrazek (Przytnij obraz, Resetuj przycięcie, Zmień obraz, Koło, Dopasuj panel, Proporcje, Oryginalny rozmiar, Usuń tło) nie działały od wersji 1.7.3 – zamiast tego otwierał się zapis obrazu PNG.
+
+### Testy
+- Nowe testy: przyciski elementu Obrazek nie uruchamiają zapisu obrazu; plik ICO (7 rozmiarów, przezroczyste wypełnienie, PNG dla 256 px).
+
 ## 1.7.4 – 2026-12-17
 
 ### Dodano
