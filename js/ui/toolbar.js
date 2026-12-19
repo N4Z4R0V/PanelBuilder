@@ -11,7 +11,7 @@ function syncShapeIcon() {
 }
 /* grupy narzędzi: przycisk dzielony – ikona = ostatnio użyte narzędzie z grupy, wąska strzałka = lista */
 const TOOL_GROUPS = [
-  { id:'lines', name:'Linia', list:'Lista narzędzi: Linia', tools:['line', 'arrow', 'elbow', 'scurve', 'curve', 'poly', 'pen'], after:'select' },
+  { id:'lines', name:'Linia', list:'Lista narzędzi: Linia', tools:['line', 'arrow', 'elbow', 'scurve', 'curve', 'poly', 'spline', 'pen'], after:'select' },
   { id:'dims', name:'Wymiary', list:'Lista narzędzi: Wymiary', tools:['dim', 'dimang', 'dimrad'], after:'shapes' },
   { id:'anns', name:'Adnotacje', list:'Lista narzędzi: Adnotacje', tools:['highlight', 'callout', 'step', 'blur'], after:'annText' }
 ];
@@ -61,7 +61,7 @@ function syncToolbar() {
   sel.value = wd;
 }
 function setTool(id) {
-  if (ui.poly && id !== 'poly') polyFinish();
+  if (ui.poly && id !== ui.poly.tool) polyFinish();
   if (id === 'pick' && ui.tool !== 'pick') ui.prevTool = ui.tool;
   closePops();
   ui.tool = id; if (id !== 'select') selIds = []; if (!REGION_TOOLS.includes(id)) ui.region = null; refresh();

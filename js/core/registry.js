@@ -44,7 +44,7 @@ PB.registerStamps = function (stamps) {
 
 /* Kontekst renderu elementu – wspólne style i pomocnicze, żeby widgety nie powtarzały tego samego */
 PB.ctx = function (el, o) {
-  const { pos, live, exp } = o;   // o.snap: wersja bez skryptów (PNG / SVG)
+  const { live, exp } = o;   // o.snap: wersja bez skryptów (PNG / SVG)
   const bg = safeColor(el.bgColor), bc = safeColor(el.borderColor, '#cbd5e1'), ac = safeColor(el.accent, '#2563eb');
   const pid = (live || exp) && el.aiId ? ` data-pbid="${esc(el.aiId)}"` : '';   // wiąże element z formułami / wykresami (Podgląd i eksport)
   const attrs = exp ? ` id="${esc(el.aiId)}"${pid}${pbTypeAttr(el, exp)}${el.aiNote ? ` data-role="${esc(el.aiNote)}"` : ''}` : ` class="ctl"${pid}`;
@@ -53,6 +53,8 @@ PB.ctx = function (el, o) {
   const T = textCss(sc === 1 ? el : { ...el, fontSize: (+el.fontSize || 14) * sc });
   const isAnn = el.stroke !== undefined || !!(PB.widgets[el.type] && PB.widgets[el.type].caps && PB.widgets[el.type].caps.ann);
   const fx = FX_NO.includes(el.type) ? { css: el.blend === 'multiply' ? 'mix-blend-mode:multiply;' : '', defs: '' } : PB.fx(el, isAnn);   // efekty wyglądu (js/core/effects.js)
+  // przechylenie 3D dopisujemy do istniejącego transform (w eksporcie obrót elementu jest już w pos), inaczej dwa „transform” w jednym stylu nadpisałyby się
+  const pos = !fx.tf ? o.pos : /transform:/.test(o.pos) ? o.pos.replace(/transform:([^;]*);/, (m, a) => `transform:${a} ${fx.tf};`) : `${o.pos}transform:${fx.tf};`;
   const common = `${pos}box-sizing:border-box;margin:0;opacity:${(el.opacity ?? 100) / 100};${isAnn ? '' : fx.css}`;
   const bst = ['dashed', 'dotted'].includes(el.borderStyle) ? el.borderStyle : 'solid';
   const grad = isGradient(bg);   // gradient jako tło elementu HTML: background-image (background-color nie przyjmuje gradientu)

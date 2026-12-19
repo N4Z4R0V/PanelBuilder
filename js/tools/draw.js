@@ -54,7 +54,7 @@ document.addEventListener('change', e => {
 /* --- rysowanie myszą --- */
 function startDraw(e) {
   e.preventDefault();
-  if (ui.tool === 'poly') { polyClick(e); return; }
+  if (ui.tool === 'poly' || ui.tool === 'spline') { polyClick(e); return; }
   const p = toPanel(e);
   let a0 = null;
   if (SNAP_TOOLS.includes(ui.tool) && !e.altKey) { const s = snapPt(ui.tool, p.x, p.y); [p.x, p.y] = s.p; a0 = s.a; }   // początek przyciąga się do punktów elementów (Alt = bez); kotwica = ruch elementu przesuwa i to
@@ -134,7 +134,7 @@ function dragPoint(e, o, d, dx, dy) {
 }
 
 
-/* --- linia łamana: kolejne kliknięcia dodają wierzchołki, podwójne kliknięcie / Enter kończy, Esc = zostaje to, co narysowano --- */
+/* --- linia łamana i splajn: kolejne kliknięcia dodają wierzchołki, podwójne kliknięcie / Enter kończy, Esc = zostaje to, co narysowano --- */
 function polyUpdate(cur) {
   const P = ui.poly; if (!P) return;
   fitPen(P.el, cur ? [...P.pts, cur] : P.pts);
@@ -146,8 +146,8 @@ function polyClick(e) {
   const P = ui.poly;
   if (P && e.shiftKey) pt = snap45(pt[0], pt[1], ...P.pts[P.pts.length - 1]);
   if (!P) {
-    const t = TOOLS.poly, el = PB.i18n.el(mk(t.type, t.make()));
-    elements.push(el); ui.poly = { el, pts:[pt], fresh:true }; polyUpdate(pt);
+    const t = TOOLS[ui.tool], el = PB.i18n.el(mk(t.type, t.make()));   // linia łamana albo splajn – ten sam sposób rysowania
+    elements.push(el); ui.poly = { el, pts:[pt], fresh:true, tool:ui.tool }; polyUpdate(pt);
     toast('Klikaj kolejne punkty; podwójne kliknięcie lub Enter kończy');
     return;
   }

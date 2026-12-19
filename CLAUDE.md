@@ -1,0 +1,55 @@
+# CLAUDE.md – PanelBuilder (v1.8.0)
+
+Wizualny kreator paneli HTML działający w całości w przeglądarce (drag & drop, eksport do HTML/obrazu/SVG/PDF). Szczegóły funkcji: `README.md`, historia: `CHANGELOG.md`. Repo: https://github.com/N4Z4R0V/PanelBuilder (demo: GitHub Pages z `main`).
+
+## Zasady ogólne
+- Odpowiadaj **po polsku**, na końcu podaj pełne podsumowanie. Przy wyborze z kilku opcji przedstaw je i poleć jedną.
+- **Ignoruj folder `_archiwum/`** – nie czytaj, nie przeszukuj, nie edytuj. (Dziś nie istnieje i nie ma go w `.gitignore`; jeśli powstanie, dopisz go tam.)
+- Lokalny plik `.claude/HANDOFF.md` (ignorowany przez git) zawiera szczegółowe ustalenia i mapę kodu – czytaj go przy większych zadaniach.
+- Commit, push i release **tylko na wyraźną prośbę**. Commity po polsku, bez polskich znaków w tytule, autor `N4Z4R0V`. Tokenów nigdy w czacie.
+- W produkcie (kod, README, CHANGELOG, komentarze) **nie może być**: Tauri, funkcji „Kopiuj opis dla AI”, żadnych informacji o AI.
+
+## Stos
+- Czysty JavaScript (`'use strict'`), HTML, CSS. **Bez** TypeScriptu, npm, bundlera, backendu, modułów ES.
+- Zwykłe `<script src>` w ustalonej kolejności (`index.html`), globalne funkcje + przestrzeń `window.PB`. Musi działać z `file://` i offline.
+- Tailwind 3.4.17 (lokalny `tailwind.js`, konfiguracja w `<style type="text/tailwindcss">` w `index.html`).
+- PDF.js 3.11.174 w `lib/pdfjs/` (ładowany leniwie). Własne kodery BMP/GIF/ICO w `js/io/raster.js`.
+- PWA: `sw.js` + `manifest.webmanifest` (na localhost wyłączone, chyba że adres ma `?pwa`).
+- Dane w `localStorage`, klucze `panelbuilder_*`.
+
+## Struktura
+- `index.html` – układ UI, konfiguracja Tailwind, **kolejność skryptów**, rejestracja SW.
+- `js/app.js` – start, API `PB.*`, autozapis, pierwszy render.
+- `js/core/` – `registry.js` (`PB.register`), `state.js` (stan, historia), `render.js`, `utils.js`, `assets.js` (ikony `ICON`, `TOOLS`), `effects.js`.
+- `js/widgets/` – elementy (`basic`, `extra`, `annotations`, `dimension`, `formula`, `table`, `chart`, `calendar`, `web`) i silnik animacji `flow.js`.
+- `js/ui/` – `actions.js` (delegowane akcje), `inspector*.js`, `toolbar.js`, `topbar.js`, `layers.js`, `welcome.js` (`PB_VERSION`) i inne.
+- `js/tools/` – `interact`, `draw`, `canvas-nav`, `region`, `screenshot`.
+- `js/io/` – `export-import.js`, `raster.js`, `pdf-import.js`, `templates.js`.
+- `js/i18n/` – `i18n.js` (rdzeń), `en.js`, `en-examples.js`.
+- `examples/` – szablony (`manifest.js`, `more.js`, `more2.js`, `drawing.js`; `index.json` – opcjonalny, celowo pusty).
+- `tests/index.html` – testy automatyczne (39).
+
+## Uruchamianie i testy
+- Aplikacja: otwórz `index.html` w przeglądarce (`file://` działa).
+- Testy **wymagają serwera HTTP** (ładują `../index.html` w iframe). **Python ani Node nie są zainstalowane** (`python` to tylko wrapper Windows Store) – użyj małego serwera w PowerShell (`System.Net.HttpListener`; gotowy skrypt jest w `.claude/HANDOFF.md`, sekcja 5), uruchom go w tle i otwórz `http://localhost:8765/tests/index.html`.
+- Karta testów musi być na pierwszym planie (w tle test importu PDF „wisi”). Wynik w `#sum`; oczekiwane: wszystkie przechodzą.
+- Po testach w przeglądarce: wyczyść klucze `localStorage` zaczynające się od `panelbuilder_`, usuń pliki tymczasowe, zatrzymaj tylko własny serwer.
+- W testach: w `ev(...)` bez backticków i `${}`, w regexach `\\d`; pytań przeglądarki nie da się kliknąć – podstawiaj (`getDisplayMedia`, schowek).
+
+## Zasady kodu
+- Nowy element: `PB.register(typ, { name, pl, group, caps, defaults, render, inspector, … })` w `js/widgets/` + ikona w `ICON` (`js/core/assets.js`). Nowy plik JS dopisz w `index.html` w odpowiednim miejscu.
+- Akcje UI: `data-act="klucz:parametr:wartość"`, obsługa w `js/ui/actions.js`. **Klucze akcji muszą być unikalne** (kolizja `img:` zepsuła przyciski w 1.7.3–1.7.4).
+- Stan: zmień dane, potem `commit(); refresh();`.
+- i18n: **polskie napisy w kodzie są kluczami**. Każdy nowy napis UI (tekst, `title`, `placeholder`, `aria-label`, `alt`) dopisz do `dict` w `js/i18n/en.js`; napisy z liczbami – przez `rules`. `#board` (treść użytkownika) nie jest tłumaczony i nie wstawiaj do niego elementów sterujących (paski idą do `#ftb`).
+- Bez `fetch` lokalnych plików i workerów z pliku (zgodność z `file://`).
+- Błędy: API przeglądarki w `try/catch`, komunikat przez `toast(...)`, bez `alert`.
+- Styl: 2 spacje, apostrofy, średniki, funkcje strzałkowe; **komentarze po polsku** (dlaczego, nie co); nazwy po angielsku (camelCase, stałe WIELKIMI_LITERAMI). Zmiany małe i punktowe, bez refaktorów „przy okazji”.
+- Dostępność: `role`, `aria-*`, klawiatura (Esc, strzałki, Enter).
+
+## Nie zmieniaj bez zgody użytkownika
+- Architektury: zwykłe `<script>`, brak bundlera/npm/frameworków, praca z `file://` i offline.
+- Kolejności skryptów w `index.html`; publicznego API `PB.register` / `PB.i18n`.
+- Formatu danych: projekt `{ panel, elements, nextId }`, wszystkie karty `{ tabs, active, images }`, kluczy `localStorage` – psuje to zapisane projekty użytkowników.
+- Polskich kluczy w słownikach i18n; domyślnego języka angielskiego (`defaultLang`).
+- Numeru wersji: `PB_VERSION` (`js/ui/welcome.js`) i `VERSION` (`sw.js`) muszą być równe (pilnuje tego test) i podbija je tylko użytkownik przy wydaniu (+ sekcja w `CHANGELOG.md`).
+- `lib/`, `tailwind.js`, `LICENSE` (MIT).

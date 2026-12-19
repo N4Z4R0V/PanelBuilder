@@ -86,6 +86,7 @@ const ICON = {
   scurve:'<path d="M4 18c8 0 8-12 16-12"/>',
   curve:'<path d="M4 18Q8 4 20 8"/>',
   poly:'<path d="M4 18 9 7l6 9 5-10"/>',
+  spline:'<path d="M3 17C6 5 10 5 12 12s6 7 9-6"/><circle cx="3" cy="17" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="21" cy="6" r="1.3"/>',
   blur:'<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9h16M4 14h16M9 4v16M14 4v16" stroke-dasharray="1.5 2"/>',
   camera:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
   pin:'<path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7"/>',
@@ -333,7 +334,8 @@ const TOOLS = {
   scurve:    { type:'line',    name:'Łącznik zakrzywiony', icon:'scurve', key:'q', make:() => ({ route:'scurve', stroke:dc(), strokeWidth:dw() }) },
   curve:     { type:'line',    name:'Krzywa',              icon:'curve',  key:'u', make:() => ({ stroke:dc(), strokeWidth:dw() }) },
   poly:      { type:'pen',     name:'Linia łamana',        icon:'poly',   key:'y', make:() => ({ poly:true, stroke:dc(), strokeWidth:dw() }) },
-  dim:       { type:'dim',     name:'Wymiar',     icon:'dim',       key:'d', make:() => ({}) },
+  spline:    { type:'pen',     name:'Splajn',              icon:'spline', key:'w', make:() => ({ poly:true, spline:true, stroke:dc(), strokeWidth:dw() }) },   // krzywa gładka przez klikane punkty (jak linia łamana, ale wygładzona)
+  dim:       { type:'dim',     name:'Wymiar',     icon:'dim',      key:'d', make:() => ({}) },
   dimang:    { type:'dimang',  name:'Kąt',       icon:'dimang',    key:'g', make:() => ({}) },
   dimrad:    { type:'dimrad',  name:'Promień',    icon:'dimrad',    key:'j', make:() => ({}) },
   rect:      { type:'shape',   name:'Prostokąt',  icon:'shape',     key:'r', make:() => ({ shape:'rect', stroke:dc(), strokeWidth:dw() }) },

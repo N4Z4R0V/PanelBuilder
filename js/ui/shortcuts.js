@@ -7,7 +7,7 @@ const SHORTCUTS = [
     ['Ctrl + S', 'Zapisz projekt (.json)'], ['Ctrl + Enter', 'Podgląd panelu (Esc = powrót)'], ['Ctrl + 0', 'Dopasuj panel do okna'],
     ['Ctrl + kółko myszy', 'Powiększenie'], ['Spacja + przeciąganie', 'Przesuwanie widoku'], ['? lub F1', 'Ta lista skrótów']]],
   ['Narzędzia (litery)', [
-    ['V', 'Wybierz'], ['L / A / Z / Q / U / Y / P', 'Linia / strzałka / łącznik łamany / łącznik zakrzywiony / krzywa / linia łamana / bazgroły'], ['K, potem litera', 'Kształty (też gdy narzędzie Kształty jest aktywne; V / Esc wraca do wyboru): R prostokąt, E elipsa, T trójkąt, D romb, S gwiazda, H serce… (litery widać na liście)'], ['D / G / J', 'Wymiar / kąt / promień (przyciąganie do punktów figur, Alt = wyłącz)'],
+    ['V', 'Wybierz'], ['L / A / Z / Q / U / Y / W / P', 'Linia / strzałka / łącznik łamany / łącznik zakrzywiony / krzywa / linia łamana / splajn / bazgroły'], ['K, potem litera', 'Kształty (też gdy narzędzie Kształty jest aktywne; V / Esc wraca do wyboru): R prostokąt, E elipsa, T trójkąt, D romb, S gwiazda, H serce… (litery widać na liście)'], ['D / G / J', 'Wymiar / kąt / promień (przyciąganie do punktów figur, Alt = wyłącz)'],
     ['T / E', 'Tekst / ikona'], ['H / C / N / B', 'Zakreślacz / dymek / krok / ukryj'], ['M / S', 'Zaznaczenie prostokątne / lasso'],
     ['F / I', 'Wypełnij (kolor aktualny) / selektor kolorów']]],
   ['Edycja', [

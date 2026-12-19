@@ -257,6 +257,17 @@ PB.register('step', {
   },
   inspector: (e, F) => F.text('Tekst', 'label', e.label)
 });
+/* Splajn Catmull-Rom zamieniony na krzywe Béziera (SVG „C”): krzywa przechodzi przez wszystkie punkty.
+   k – napięcie (0 = proste odcinki, 1 = standard, >1 = mocniejsze zaokrąglenie); closed – krzywa domknięta (ostatni punkt łączy się z pierwszym). */
+function splinePath(P, closed, k = 1) {
+  const n = P.length, g = i => closed ? P[(i + n) % n] : P[Math.min(n - 1, Math.max(0, i))], f = v => +v.toFixed(1);
+  let d = `M${P[0][0]} ${P[0][1]}`;
+  for (let i = 0, m = closed ? n : n - 1; i < m; i++) {
+    const p0 = g(i - 1), p1 = g(i), p2 = g(i + 1), p3 = g(i + 2);
+    d += `C${f(p1[0] + (p2[0] - p0[0]) / 6 * k)} ${f(p1[1] + (p2[1] - p0[1]) / 6 * k)} ${f(p2[0] - (p3[0] - p1[0]) / 6 * k)} ${f(p2[1] - (p3[1] - p1[1]) / 6 * k)} ${p2[0]} ${p2[1]}`;
+  }
+  return closed ? d + 'Z' : d;
+}
 PB.register('pen', {
   name:'Pióro', pl:'Rysunek odręczny (adnotacja)', icon:'pen',
   caps:{ ann:1, editable:false },
@@ -266,6 +277,7 @@ PB.register('pen', {
       const P = (el.pts || []).map(([a, b]) => [+(a * w).toFixed(1), +(b * h).toFixed(1)]);
       let d = '';
       if (P.length === 1) d = `M${P[0][0]} ${P[0][1]}h.01`;
+      else if (el.spline && P.length > 1) d = splinePath(P, !!el.splClosed && P.length > 2, fxNum(el.splT, 0, 200, 100) / 100);   // splajn: gładka krzywa przez punkty
       else if (el.poly && P.length > 1) d = 'M' + P.map(p => p.join(' ')).join('L');   // linia łamana: proste odcinki
       else if (P.length > 1) {
         d = `M${P[0][0]} ${P[0][1]}`;

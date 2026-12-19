@@ -50,6 +50,11 @@ document.addEventListener('click', e => {
     case 'cropend': if (p === 'full') cropFull(); else endCrop(p === 'ok'); return;
     case 'qs': qsColor(p, true); return;
     case 'insertimg': pickImage(null); return;
+    case 'sgpre': {   // gotowy zestaw kolorów gradientu obrysu: ustawia liczbę kolorów i same kolory
+      const pr = SG_PRESETS[+p]; if (!pr) return;
+      els.forEach(x => { x.sgN = pr[1].length; pr[1].forEach((c, i) => { x['sgC' + (i + 1)] = c; }); x.sgRev = false; });
+      break;
+    }
     case 'shot': takeScreenshot(+p || 0); return;
     case 'panelcopy': copyPanelImage(); return;
     case 'pin': ui.sticky = !ui.sticky; syncToolbar(); return;
@@ -124,7 +129,7 @@ document.addEventListener('click', e => {
 
 // szybka ścieżka dla efektów wyglądu: przy przeciąganiu suwaka / zmianie liczby odświeża tylko zaznaczone elementy, najwyżej raz na klatkę
 // (zamiast przebudowy całej planszy przy każdym zdarzeniu „input” – płynna regulacja także przy ciężkich efektach: rozmycie, cień, szkło)
-const FAST_PROP = /^(sh[12][A-Z]|ish[A-Z]|fxBlur|bgBlur|blend|sg[A-Z]\w*|opacity)$/;
+const FAST_PROP = /^(sh[12][A-Z]|ish[A-Z]|fx(?!Col)[A-Z]\w*|bgBlur|blend|sg[A-Z]\w*|glow[A-Z]|fade[A-Z]\w*|tilt[A-Z]|opacity)$/;
 let fastPending = false, fullRaf = 0;
 function fastRefresh() {
   if (fastPending) return; fastPending = true;
