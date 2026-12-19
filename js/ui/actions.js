@@ -77,6 +77,7 @@ document.addEventListener('click', e => {
       else if (p === 'img') { ui.regionImg = !ui.regionImg; renderRegionBar(); renderInspector(); }
       else if (p === 'clear') { ui.region = null; refresh(); }
       return;
+    case 'pensimp': { const ch = els.filter(x => x.type === 'pen' && !x.poly && simplifyPen(x)); if (!ch.length) return toast('Rysunek ma za mało punktów, aby go uprościć'); break; }   // bazgroły → splajn z kilkoma punktami
     case 'swapheads': els.forEach(x => { [x.headStart, x.headEnd] = [x.headEnd, x.headStart]; }); break;
     case 'img': {
       const x = els[0]; if (!x) return;

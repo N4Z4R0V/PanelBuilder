@@ -198,7 +198,12 @@ function annStyle(els, e) {
     `<p class="text-[11px] leading-snug text-ink-500">Pomarańczowy punkt na płótnie ustawia, gdzie wskazuje dymek.</p>`;
   else if (all(['step'])) s += F.color('Wypełnienie', 'bgColor', e.bgColor) + F.color('Obrys', 'stroke', e.stroke) + F.num('Grubość obrysu', 'strokeWidth', e.strokeWidth, { min:0, max:200, fit:'half' });
   else if (all(['pen'])) s += F.color('Kolor linii', 'stroke', e.stroke) + F.num('Grubość (px)', 'strokeWidth', e.strokeWidth, { min:1, max:400 }) + dash +
-    (all(['pen']) && els.every(x => x.spline) ? F.num('Wygładzenie (%)', 'splT', e.splT ?? 100, { min:0, max:200 }) + F.check('Zamknij krzywą', 'splClosed', e.splClosed) : '');
+    (all(['pen']) && els.every(x => x.spline) ? F.num('Wygładzenie (%)', 'splT', e.splT ?? 100, { min:0, max:200 }) + F.check('Zamknij krzywą', 'splClosed', e.splClosed) :
+      all(['pen']) && els.every(x => x.poly) ? F.check('Zamknij linię łamaną', 'splClosed', e.splClosed) : '') +
+    (all(['pen']) && els.every(x => x.poly) ? F.color('Wypełnienie', 'bgColor', e.bgColor ?? 'transparent') + (e.splClosed ? '' :
+      `<div class="grid grid-cols-2 gap-2">${F.select('Początek', 'headStart', e.headStart || 'none', HEADS)}${F.select('Koniec', 'headEnd', e.headEnd || 'none', HEADS)}</div><button class="btn" data-act="swapheads">Zamień końce</button>`) : '') +
+    (all(['pen']) && els.every(x => !x.poly) ? '<button class="btn" data-act="pensimp" title="Zamienia odręczny rysunek na splajn z kilkoma punktami, które można przesuwać">Uprość do splajnu (edycja punktów)</button>' : '') +
+    (all(['pen']) && els.every(x => x.poly) ? '<p class="text-[11px] leading-snug text-ink-500">Przeciągnij punkt, aby go przesunąć (Shift = kąt co 45°). Kropka na środku odcinka dodaje punkt, dwuklik na punkcie usuwa go.</p>' : '');
   else if (all(['blur'])) s += F.select('Tryb ukrywania', 'mode', e.mode || 'gauss', BLUR_MODES.map(m => [m[0], m[1]])) +
     ((e.mode || 'gauss') === 'solid' ? F.color('Kolor zamazania', 'maskColor', e.maskColor || '#000000') : F.num('Siła efektu (%) – skaluje się z wysokością', 'power', e.power ?? 100, { min:1, max:1000 })) +
     F.num('Zaokrąglenie', 'radius', e.radius, { min:0, max:2000, fit:'half' }) + `<p class="text-[10px] text-ink-500">Obszar jest automatycznie powiększany o ${BLUR_PAD} px z każdej strony.</p>`;

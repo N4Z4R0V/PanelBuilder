@@ -58,6 +58,8 @@ board.addEventListener('pointerdown', e => {
   const handle = e.target.closest('.hdl');
   if (!selIds.includes(el.id)) setSel(gids);
   if (isLock(el)) return;
+  let hdir = handle?.dataset.h;
+  if (hdir && isPoly(el) && /^m\d+$/.test(hdir) && selIds.length === 1) hdir = 'v' + insertVertex(el, +hdir.slice(1));   // kropka na środku odcinka: dodaje punkt i od razu go przeciąga
   let moving = selected().filter(x => !isLock(x));
   if (!handle) {   // kontener z włączonym „Przesuwaj elementy wewnątrz” zabiera elementy leżące w jego granicach
     const carried = new Set(moving.map(x => x.id));
@@ -66,7 +68,8 @@ board.addEventListener('pointerdown', e => {
     }));
   }
   const items = moving.map(x => ({ el:x, rot:x.rot || 0, x:x.x, y:x.y, w:x.w, h:x.h, tx:x.tx, ty:x.ty, ox:x.ox, oy:x.oy, ends:isLine(x) ? lineEnds(x) : null, q3:x.q3x !== undefined ? [x.q3x, x.q3y] : null }));
-  drag = { mode: handle ? 'resize' : 'move', dir: handle?.dataset.h, sx:e.clientX, sy:e.clientY, items, box: bbox(items.map(i => i.el)), moved:false, mv:new Set(items.map(i => i.el.id)) };
+  drag = { mode: handle ? 'resize' : 'move', dir: hdir, sx:e.clientX, sy:e.clientY, items, box: bbox(items.map(i => i.el)), moved:false, mv:new Set(items.map(i => i.el.id)) };
+  if (hdir && isPoly(el) && /^v\d+$/.test(hdir) && selIds.length === 1) drag.v = { i:+hdir.slice(1), U:penAbs(el), c0:[el.x + el.w / 2, el.y + el.h / 2] };   // punkt linii łamanej / splajnu
 });
 function startMarquee(e) {
   e.preventDefault();
@@ -119,6 +122,7 @@ document.addEventListener('pointermove', e => {
   } else {
     const o = drag.items[0], el = o.el, d = drag.dir, MIN = 8;
     if (el.an && !isLine(el)) delete el.an;   // zmiana rozmiaru odpina przyklejoną figurę
+    if (drag.v) { dragVertex(e, el, dx, dy); syncGeom(); renderStatus(); return; }
     if (d === 'tail' || d === 'bend' || d === 'p1' || d === 'p2' || d === 'p3') { drag.ctrl = e.ctrlKey || e.metaKey; dragPoint(e, o, d, dx, dy); syncGeom(); renderStatus(); return; }
     if (d === 'rot') {
       rotateMove(e, el); syncGeom(); renderStatus();
@@ -187,6 +191,8 @@ document.addEventListener('pointercancel', endDrag);
 
 board.addEventListener('dblclick', e => {
   if (ui.live || ui.tool !== 'select') return;
+  const vh = e.target.closest && e.target.closest('.hdl.vtx');   // dwuklik na punkcie linii łamanej / splajnu usuwa go
+  if (vh) { const pe = selected()[0]; if (pe && isPoly(pe) && selIds.length === 1 && !isLock(pe)) removeVertex(pe, +vh.dataset.h.slice(1)); return; }
   const node = pointAt(e); if (!node) return;
   const el = byId(node.dataset.id);
   if (el && el.type === 'image' && imgSrc(el, false)) { startCrop(el.id); return; }

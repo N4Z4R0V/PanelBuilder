@@ -186,8 +186,20 @@
 
 #board.drawing .el:hover { outline:none !important; }
 #board:not(.live) .el.sel.is-line { outline:none; }
+#board:not(.live) .el.curved:hover { outline:none; }   /* wygięta linia: zamiast ramki z punktów końcowych – ramka .lbox wokół całej krzywej */
+.lbox { display:none; position:absolute; z-index:0; pointer-events:none; box-sizing:border-box; border:calc(1px * var(--iz)) dashed transparent; }   /* cały prostokąt wygiętej linii jest obszarem aktywnym (najechanie, kliknięcie) */
+#board:not(.live) .el.curved > .lbox { display:block; pointer-events:auto; cursor:move; }
+#board:not(.live) .el.curved:hover > .lbox { border-color:rgba(59,130,246,.85); }
+.lhit { display:none; position:absolute; left:0; top:0; overflow:visible; pointer-events:none; }
+#board:not(.live) .el.curved > .lhit { display:block; }
+#board:not(.live) .el.curved > .lhit path { pointer-events:stroke; cursor:move; }
+#board.drawing .el.curved > .lhit path { pointer-events:none; }
+#board.drawing .el.curved > .lbox { pointer-events:none; border-color:transparent !important; }
 .hdl.pt { border-radius:50%; cursor:move; }
 .hdl.tail { background:#f59e0b; border-color:#fff; }
+.hdl.vtx { z-index:7; }   /* punkty linii łamanej / splajnu – nad uchwytami ramki */
+.hdl.mid { --o:calc(-3.5px * var(--iz)); z-index:6; width:calc(7px * var(--iz)); height:calc(7px * var(--iz)); background:#3b82f6; border-color:#fff; opacity:.7; }
+.hdl.mid:hover { opacity:1; }
 .inline-edit { position:absolute; inset:0; z-index:60; width:100%; height:100%; box-sizing:border-box; border:0; background:transparent; color:#111; padding:2px 6px; margin:0; outline:2px solid #3b82f6; outline-offset:-2px; resize:none; overflow:auto; overflow-wrap:anywhere; white-space:pre-wrap; font:inherit; caret-color:currentColor; }
 .el.editing > :not(.inline-edit):not(.hdl):not(.rot-stem), .el.editing > :not(.inline-edit):not(.hdl) * { color:transparent !important; -webkit-text-fill-color:transparent !important; text-shadow:none !important; }
 .el.editing > :not(.inline-edit) ::marker { color:transparent !important; }

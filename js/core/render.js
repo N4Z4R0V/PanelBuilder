@@ -52,11 +52,24 @@ function elHtml(el) {
         (['dim','dimang','dimrad'].includes(el.type) || el.route ? '' : `<i class="hdl pt tail" data-h="bend" title="Przeciągnij, aby wygiąć linię (przeciągnij na środek = prosta)" style="left:calc(${G.mx + G.ox}px + var(--o));top:calc(${G.my + G.oy}px + var(--o))"></i>`);
     } else {
       handles = ['nw','n','ne','e','se','s','sw','w'].map(d => `<i class="hdl" data-h="${d}"></i>`).join('') + '<i class="rot-stem"></i><i class="hdl" data-h="rot" title="Obróć (Shift = co 15°)"></i>';
+      if (isPoly(el)) handles += penHandles(el);   // linia łamana / splajn: uchwyty pojedynczych punktów (js/tools/draw.js)
       if (el.type === 'callout') handles += `<i class="hdl pt tail" data-h="tail" title="Przeciągnij, aby wskazać cel dymka" style="left:calc(${+el.tx || 0}px + var(--o));top:calc(${+el.ty || 0}px + var(--o))"></i>`;
     }
   }
+  let curved = false;
+  if (isLine(el) && !el.route && !['dim', 'dimang', 'dimrad'].includes(el.type)) {   // wygięta linia: ramka najechania ma obejmować całą krzywą, nie tylko punkty końcowe
+    const G = lineGeo(el);
+    if (G.curved) {
+      const ext = (a, c, b) => { const d = a - 2 * c + b, t = d ? (a - c) / d : -1; return t > 0 && t < 1 ? (1 - t) * (1 - t) * a + 2 * t * (1 - t) * c + t * t * b : a; };   // ekstremum krzywej Béziera (Q) na jednej osi
+      const xs = [G.x1, G.x2, ext(G.x1, G.cx, G.x2)], ys = [G.y1, G.y2, ext(G.y1, G.cy, G.y2)], pd = Math.max(2, (+el.strokeWidth || 1) / 2);
+      const x0 = Math.min(...xs) - pd, y0 = Math.min(...ys) - pd;
+      handles += `<svg class="lhit" width="1" height="1"><path d="M${G.x1} ${G.y1}Q${G.cx} ${G.cy} ${G.x2} ${G.y2}" fill="none" stroke="transparent" stroke-width="${Math.max(14, (+el.strokeWidth || 1) + 8)}" stroke-linecap="round"/></svg>` +   // niewidoczna ścieżka: kursor nad łukiem aktywuje element, mimo że ramka .el obejmuje tylko punkty końcowe
+        `<i class="lbox" style="left:${x0}px;top:${y0}px;width:${Math.max(...xs) + pd - x0}px;height:${Math.max(...ys) + pd - y0}px"></i>`;
+      curved = true;
+    }
+  }
   const posCss = `left:${el.x}px;top:${el.y}px;width:${el.w}px;height:${el.h}px;${fxBlendCss(el)}${el.rot ? `transform:rotate(${el.rot}deg);` : ''}`;
-  return `<div class="el${sel ? ' sel' : ''}${isLock(el) ? ' locked' : ''}${isLine(el) ? ' is-line' : ''}${!ui.live && !inPanel(el) ? ' outside' : ''}" data-id="${el.id}" style="${posCss}">${controlHtml(el, { pos:'width:100%;height:100%;', live:ui.live })}${handles}</div>`;
+  return `<div class="el${sel ? ' sel' : ''}${isLock(el) ? ' locked' : ''}${isLine(el) ? ' is-line' : ''}${curved ? ' curved' : ''}${!ui.live && !inPanel(el) ? ' outside' : ''}" data-id="${el.id}" style="${posCss}">${controlHtml(el, { pos:'width:100%;height:100%;', live:ui.live })}${handles}</div>`;
 }
 function refreshEl(el) {
   const n = board.querySelector(`.el[data-id="${el.id}"]`);

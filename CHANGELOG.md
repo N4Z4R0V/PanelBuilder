@@ -1,6 +1,21 @@
 # Historia zmian
 
-## Niewydane
+## 1.10.0 – 2026-12-19
+
+### Dodano
+- Edycja pojedynczych punktów **linii łamanej** i **splajnu**: zaznaczona linia pokazuje uchwyty punktów (przeciągnij, by przesunąć; Shift = kąt co 45° względem sąsiedniego punktu, siatka przyciąga punkt), małe kropki na środkach odcinków (przeciągnięcie dodaje nowy punkt – w splajnie leży na krzywej) i dwuklik na punkcie usuwa go (zostają co najmniej 2 punkty, w zamkniętym kształcie 3). Działa też na obróconych elementach – pozostałe punkty nie przeskakują.
+- „Zamknij linię łamaną” – domykanie linii łamanej w wielokąt (jak „Zamknij krzywą” w splajnie).
+- Linia łamana i splajn: **groty** na początku i końcu (trójkąt, strzałka otwarta, kropka, „Zamień końce”; tylko dla otwartych) oraz **wypełnienie** (kolor lub gradient, także dla zamkniętych kształtów).
+- Bazgroły: przycisk „Uprość do splajnu (edycja punktów)” zamienia odręczny rysunek na splajn z kilkoma punktami do przesuwania.
+
+### Zmieniono
+- Usunięto narzędzie „Krzywa” (U): było zwykłą linią z początkowym łukiem – każdą linię można wygiąć pomarańczowym uchwytem, a gładkie krzywe rysuje „Splajn”.
+
+### Naprawiono
+- Wygięta linia: przerywana ramka po najechaniu obejmuje teraz całą krzywą, a nie tylko jej punkty końcowe.
+
+### Testy
+- Nowy test: uchwyty punktów, dodawanie i usuwanie punktu oraz nieruchome pozostałe punkty przy obróconym elemencie.
 
 ## 1.9.0 – 2026-12-19
 

@@ -67,6 +67,74 @@ function fitPen(el, pts) {
   el.x = x0; el.y = y0; el.w = w; el.h = h;
   el.pts = pts.map(([x, y]) => [+((x - x0) / w).toFixed(4), +((y - y0) / h).toFixed(4)]);
 }
+/* --- edycja pojedynczych punktów linii łamanej i splajnu (pióro z el.poly) ---
+   Punkty liczymy w układzie planszy „bez obrotu elementu” (U); po zmianie fitPen przelicza ramkę, a penSet koryguje położenie,
+   żeby przy obróconym elemencie pozostałe punkty nie przeskakiwały (obrót jest wokół środka ramki, który się przy tym przesuwa). */
+const isPoly = el => !!el && el.type === 'pen' && !!el.poly;
+const penClosed = el => !!el.splClosed && (el.pts || []).length > 2;
+const penAbs = el => (el.pts || []).map(([a, b]) => [el.x + a * el.w, el.y + b * el.h]);
+function penSet(el, U, c0) {
+  fitPen(el, U);
+  if (el.rot) {
+    const t = el.rot * Math.PI / 180, cs = Math.cos(t), sn = Math.sin(t), dx = c0[0] - (el.x + el.w / 2), dy = c0[1] - (el.y + el.h / 2);
+    el.x += Math.round(dx - (dx * cs - dy * sn)); el.y += Math.round(dy - (dx * sn + dy * cs));
+  }
+}
+// środki odcinków (na krzywej dla splajnu) w pikselach względem ramki elementu: [indeks odcinka, x, y]
+function penMids(el) {
+  const P = (el.pts || []).map(([a, b]) => [a * el.w, b * el.h]), closed = penClosed(el);
+  if (P.length < 2) return [];
+  if (el.spline) return splineSegs(P, closed, fxNum(el.splT, 0, 200, 100) / 100).map(([p1, c1, c2, p2], i) => [i, (p1[0] + 3 * c1[0] + 3 * c2[0] + p2[0]) / 8, (p1[1] + 3 * c1[1] + 3 * c2[1] + p2[1]) / 8]);
+  return P.slice(0, closed ? P.length : P.length - 1).map((p, i) => { const q = P[(i + 1) % P.length]; return [i, (p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; });
+}
+// uchwyty punktów (kółka) i środków odcinków (małe kropki – przeciągnięcie dodaje nowy punkt)
+function penHandles(el) {
+  const at = (x, y) => `style="left:calc(${+x.toFixed(1)}px + var(--o));top:calc(${+y.toFixed(1)}px + var(--o))"`;
+  return penMids(el).map(([i, x, y]) => `<i class="hdl pt mid" data-h="m${i}" title="Przeciągnij, aby dodać punkt" ${at(x, y)}></i>`).join('') +
+    (el.pts || []).map(([a, b], i) => `<i class="hdl pt vtx" data-h="v${i}" title="Przeciągnij punkt; dwuklik usuwa go" ${at(a * el.w, b * el.h)}></i>`).join('');
+}
+// uproszczenie odręcznego rysunku (Ramer–Douglas–Peucker): zostają punkty, bez których kształt odbiegałby o więcej niż eps px
+function rdp(pts, eps) {
+  if (pts.length < 3) return pts;
+  const a = pts[0], b = pts[pts.length - 1], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy);
+  let dm = 0, im = 0;
+  for (let i = 1; i < pts.length - 1; i++) {
+    const d = L ? Math.abs(dy * (pts[i][0] - a[0]) - dx * (pts[i][1] - a[1])) / L : Math.hypot(pts[i][0] - a[0], pts[i][1] - a[1]);
+    if (d > dm) { dm = d; im = i; }
+  }
+  if (dm <= eps) return [a, b];
+  return rdp(pts.slice(0, im + 1), eps).slice(0, -1).concat(rdp(pts.slice(im), eps));
+}
+function simplifyPen(el) {   // bazgroły → splajn; zwraca false, gdy nie ma czego upraszczać
+  const U = penAbs(el); if (U.length < 3) return false;
+  const c0 = [el.x + el.w / 2, el.y + el.h / 2], S = rdp(U, Math.max(2, Math.max(el.w, el.h) * .03));
+  el.poly = true; el.spline = true;
+  penSet(el, S, c0);
+  return true;
+}
+function insertVertex(el, i) {   // nowy punkt na środku odcinka i → zwraca jego indeks
+  const m = penMids(el).find(x => x[0] === i); if (!m) return i;
+  const c0 = [el.x + el.w / 2, el.y + el.h / 2], U = penAbs(el);
+  U.splice(i + 1, 0, [el.x + m[1], el.y + m[2]]);
+  penSet(el, U, c0); commit(); refreshEl(el);
+  return i + 1;
+}
+function removeVertex(el, i) {
+  const min = penClosed(el) ? 3 : 2;
+  if (!isPoly(el) || (el.pts || []).length <= min) return toast(penClosed(el) ? 'Zamknięty kształt musi mieć co najmniej 3 punkty' : 'Linia musi mieć co najmniej 2 punkty');
+  const c0 = [el.x + el.w / 2, el.y + el.h / 2], U = penAbs(el); U.splice(i, 1);
+  penSet(el, U, c0); commit(); refresh();
+}
+function dragVertex(e, el, dx, dy) {
+  const v = drag.v, t = (el.rot || 0) * Math.PI / 180, c = Math.cos(t), s = Math.sin(t);
+  let p = [v.U[v.i][0] + dx * c + dy * s, v.U[v.i][1] - dx * s + dy * c];   // przesunięcie na ekranie → układ elementu bez obrotu
+  const nb = v.U[v.i > 0 ? v.i - 1 : v.i + 1];
+  if (e.shiftKey && nb) p = snap45(p[0], p[1], nb[0], nb[1]);   // Shift = kąt co 45° względem sąsiedniego punktu
+  else if (ui.grid && !e.altKey) p = p.map(a => Math.round(a / GRID) * GRID);
+  p = p.map(a => Math.round(a));
+  penSet(el, v.U.map((q, k) => k === v.i ? p : q), v.c0);
+  applyPos(el); refreshEl(el);
+}
 function snap45(px, py, ax, ay) {
   const a = Math.round(Math.atan2(py - ay, px - ax) / (Math.PI / 4)) * Math.PI / 4, L = Math.hypot(px - ax, py - ay);
   return [ax + L * Math.cos(a), ay + L * Math.sin(a)];
@@ -83,7 +151,6 @@ function drawMove(e) {
       if (!s.a && DIM_TOOLS.includes(drag.tool)) { if (Math.abs(py - oy) < 5 / ui.zoom) py = oy; else if (Math.abs(px - ox) < 5 / ui.zoom) px = ox; }
     }
     setLineEnds(el, ox, oy, px, py);
-    if (drag.tool === 'curve') { const L = Math.hypot(px - ox, py - oy) || 1; el.ox = Math.round(-(py - oy) / L * L * .22); el.oy = Math.round((px - ox) / L * L * .22); }   // krzywa: łuk do wygięcia uchwytem
   } else if (el.type === 'pen') {
     const last = drag.pts[drag.pts.length - 1];
     if (Math.hypot(px - last[0], py - last[1]) > 1.5 / ui.zoom) drag.pts.push([px, py]);

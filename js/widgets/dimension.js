@@ -38,7 +38,7 @@ function dimNearPoint(px, py, ignore) {
 }
 /* widoczne punkty przyciągania przy narzędziach rysowania i podczas przeciągania końców: kółka wokół kursora, najbliższy podświetlony */
 const DIM_TOOLS = ['dim', 'dimang', 'dimrad'];
-const SNAP_TOOLS = [...DIM_TOOLS, 'line', 'arrow', 'elbow', 'scurve', 'curve', 'rect', 'ellipse', 'shapes'];
+const SNAP_TOOLS = [...DIM_TOOLS, 'line', 'arrow', 'elbow', 'scurve', 'rect', 'ellipse', 'shapes'];
 function dimDots(px, py, ignore) {
   const z = ui.zoom || 1, s = 9 / z, near = 150 / z, act = dimNearPoint(px, py, ignore);
   let h = board.querySelector('#snapdots');

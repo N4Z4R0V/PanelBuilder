@@ -84,7 +84,6 @@ const ICON = {
   pen:'<path d="M3 17c3-8 5-8 6-3s3 4 5-1 4-4 7-2"/>',
   elbow:'<path d="M4 18h8V6h8"/>',
   scurve:'<path d="M4 18c8 0 8-12 16-12"/>',
-  curve:'<path d="M4 18Q8 4 20 8"/>',
   poly:'<path d="M4 18 9 7l6 9 5-10"/>',
   spline:'<path d="M3 17C6 5 10 5 12 12s6 7 9-6"/><circle cx="3" cy="17" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="21" cy="6" r="1.3"/>',
   blur:'<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9h16M4 14h16M9 4v16M14 4v16" stroke-dasharray="1.5 2"/>',
@@ -332,7 +331,6 @@ const TOOLS = {
   line:      { type:'line',    name:'Linia',      icon:'line',      key:'l', make:() => ({ stroke:dc(), strokeWidth:dw() }) },
   elbow:     { type:'line',    name:'Łącznik łamany',      icon:'elbow',  key:'z', make:() => ({ route:'elbow',  stroke:dc(), strokeWidth:dw() }) },
   scurve:    { type:'line',    name:'Łącznik zakrzywiony', icon:'scurve', key:'q', make:() => ({ route:'scurve', stroke:dc(), strokeWidth:dw() }) },
-  curve:     { type:'line',    name:'Krzywa',              icon:'curve',  key:'u', make:() => ({ stroke:dc(), strokeWidth:dw() }) },
   poly:      { type:'pen',     name:'Linia łamana',        icon:'poly',   key:'y', make:() => ({ poly:true, stroke:dc(), strokeWidth:dw() }) },
   spline:    { type:'pen',     name:'Splajn',              icon:'spline', key:'w', make:() => ({ poly:true, spline:true, stroke:dc(), strokeWidth:dw() }) },   // krzywa gładka przez klikane punkty (jak linia łamana, ale wygładzona)
   dim:       { type:'dim',     name:'Wymiar',     icon:'dim',      key:'d', make:() => ({}) },
