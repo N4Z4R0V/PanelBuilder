@@ -51,5 +51,5 @@ Wizualny kreator paneli HTML działający w całości w przeglądarce (drag & dr
 - Kolejności skryptów w `index.html`; publicznego API `PB.register` / `PB.i18n`.
 - Formatu danych: projekt `{ panel, elements, nextId }`, wszystkie karty `{ tabs, active, images }`, kluczy `localStorage` – psuje to zapisane projekty użytkowników.
 - Polskich kluczy w słownikach i18n; domyślnego języka angielskiego (`defaultLang`).
-- Numeru wersji: `PB_VERSION` (`js/ui/welcome.js`) i `VERSION` (`sw.js`) muszą być równe (pilnuje tego test) i podbija je tylko użytkownik przy wydaniu (+ sekcja w `CHANGELOG.md`).
+- Numeru wersji: `PB_VERSION` (`js/ui/welcome.js`) i `VERSION` (`sw.js`) muszą być równe (pilnuje tego test) i podbija się je przy wydaniu (+ sekcja w `CHANGELOG.md`) **tylko po zgodzie użytkownika**. **Zawsze proponuj numer wersji** (nowe funkcje = minor, poprawki = patch) po skończonej partii zmian i przy każdym pushu.
 - `lib/`, `tailwind.js`, `LICENSE` (MIT).

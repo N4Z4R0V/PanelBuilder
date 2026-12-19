@@ -2,11 +2,11 @@
 
 ## Niewydane
 
+## 1.9.0 – 2026-12-19
+
 ### Dodano
 - Nowe efekty w sekcji „Efekty”: **Poświata zewnętrzna** (kolor, rozmiar, siła), **Korekcja kolorów** (jasność, kontrast, nasycenie, odcień, skala szarości, sepia, negatyw), **Zanikanie krawędzi** (kierunek i długość zaniku) oraz **Przechylenie 3D** w osiach X i Y z regulowaną perspektywą. Działają w edytorze, w eksporcie HTML i w zapisie obrazu; przechylenie nie gubi obrotu elementu.
-
 - Gradient obrysu: nowe rodzaje – **lustrzany** (odbicie od środka) i **powtarzany** (liczba powtórzeń) obok liniowego i radialnego; **do 5 kolorów** zamiast 2; **8 gotowych zestawów kolorów** (Zachód słońca, Ocean, Neon, Złoto, Las, Ogień, Lód, Tęcza); „Odwróć kolejność kolorów”; w gradiencie radialnym ustawiany środek (X / Y) i promień. Stare projekty wyglądają bez zmian.
-
 - Nowe narzędzie **Splajn** w grupie „Linia” (skrót W): gładka krzywa przechodząca przez klikane punkty (kolejne kliknięcia dodają punkty, podwójne kliknięcie lub Enter kończy – jak przy linii łamanej). W inspektorze: „Wygładzenie (%)” i „Zamknij krzywą”. Działa z efektami, gradientem obrysu i animacjami linii, a także w eksporcie.
 
 ### Testy
