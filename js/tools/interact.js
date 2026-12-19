@@ -67,9 +67,11 @@ board.addEventListener('pointerdown', e => {
       if (!carried.has(o.id) && !isHid(o) && !isLock(o) && o !== b && o.x >= b.x && o.y >= b.y && o.x + o.w <= b.x + b.w && o.y + o.h <= b.y + b.h) { carried.add(o.id); moving.push(o); }
     }));
   }
-  const items = moving.map(x => ({ el:x, rot:x.rot || 0, x:x.x, y:x.y, w:x.w, h:x.h, tx:x.tx, ty:x.ty, ox:x.ox, oy:x.oy, ends:isLine(x) ? lineEnds(x) : null, q3:x.q3x !== undefined ? [x.q3x, x.q3y] : null }));
+  const items = moving.map(x => ({ el:x, rot:x.rot || 0, x:x.x, y:x.y, w:x.w, h:x.h, tx:x.tx, ty:x.ty, ox:x.ox, oy:x.oy, ends:isLine(x) ? lineEnds(x) : null, q3:x.q3x !== undefined ? [x.q3x, x.q3y] : null, rad:x.radius, sri:(starOf(x) || {}).ri }));
   drag = { mode: handle ? 'resize' : 'move', dir: hdir, sx:e.clientX, sy:e.clientY, items, box: bbox(items.map(i => i.el)), moved:false, mv:new Set(items.map(i => i.el.id)) };
-  if (hdir && isPoly(el) && /^v\d+$/.test(hdir) && selIds.length === 1) drag.v = { i:+hdir.slice(1), U:penAbs(el), c0:[el.x + el.w / 2, el.y + el.h / 2] };   // punkt linii łamanej / splajnu
+  if (hdir && isPoly(el) && /^v\d+$/.test(hdir) && selIds.length === 1) { drag.v = { i:+hdir.slice(1), U:penAbs(el), c0:[el.x + el.w / 2, el.y + el.h / 2] }; showTan(el, drag.v.i); }   // punkt linii łamanej / splajnu (pokazuje jego styczne)
+  const tm = hdir && isPoly(el) && selIds.length === 1 ? /^t(\d+)([oi])$/.exec(hdir) : null;
+  if (tm) { const i = +tm[1], P = el.pts.map(([a, b]) => [a * el.w, b * el.h]); drag.tg = { i, side:tm[2], T0:splineTan(P, penClosed(el), fxNum(el.splT, 0, 200, 100) / 100, i, splineTn(el, el.w, el.h)) }; }   // uchwyt styczny splajnu
 });
 function startMarquee(e) {
   e.preventDefault();
@@ -123,6 +125,8 @@ document.addEventListener('pointermove', e => {
     const o = drag.items[0], el = o.el, d = drag.dir, MIN = 8;
     if (el.an && !isLine(el)) delete el.an;   // zmiana rozmiaru odpina przyklejoną figurę
     if (drag.v) { dragVertex(e, el, dx, dy); syncGeom(); renderStatus(); return; }
+    if (drag.tg) { dragTan(e, el, dx, dy); return; }
+    if (d === 'rad' || d === 'sri') { dragParam(o, d, dx, dy); syncGeom(); renderStatus(); return; }
     if (d === 'tail' || d === 'bend' || d === 'p1' || d === 'p2' || d === 'p3') { drag.ctrl = e.ctrlKey || e.metaKey; dragPoint(e, o, d, dx, dy); syncGeom(); renderStatus(); return; }
     if (d === 'rot') {
       rotateMove(e, el); syncGeom(); renderStatus();
@@ -191,6 +195,8 @@ document.addEventListener('pointercancel', endDrag);
 
 board.addEventListener('dblclick', e => {
   if (ui.live || ui.tool !== 'select') return;
+  const th = e.target.closest && e.target.closest('.hdl.tg');   // dwuklik na uchwycie stycznej: automatyczna krzywizna w tym punkcie
+  if (th) { const pe = selected()[0]; if (pe && pe.tn && !isLock(pe)) { pe.tn[+/^t(\d+)/.exec(th.dataset.h)[1]] = null; if (!pe.tn.some(Boolean)) delete pe.tn; commit(); refreshEl(pe); } return; }
   const vh = e.target.closest && e.target.closest('.hdl.vtx');   // dwuklik na punkcie linii łamanej / splajnu usuwa go
   if (vh) { const pe = selected()[0]; if (pe && isPoly(pe) && selIds.length === 1 && !isLock(pe)) removeVertex(pe, +vh.dataset.h.slice(1)); return; }
   const node = pointAt(e); if (!node) return;

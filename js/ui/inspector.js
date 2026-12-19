@@ -45,7 +45,7 @@ const F = {
   seg: (items) => `<div class="seg">${items.map(([act, icon, title, on]) => `<button data-act="${act}" title="${title}" class="${on ? 'on' : ''}">${ic(icon, 'w-4 h-4')}</button>`).join('')}</div>`
 };
 const sec = (id, title, body) => `<details class="sec" data-sec="${id}" ${ui.open.has(id) ? 'open' : ''}><summary>${title}${ic('chevron', 'w-3.5 h-3.5')}</summary><div class="sec-body">${body}</div></details>`;
-const head = (t, sub = '') => `<div class="border-b border-ink-700 bg-ink-900 px-3.5 py-2.5 text-[11px] font-bold uppercase tracking-wider text-ink-50">Panel narzędzi</div><div class="flex items-center justify-between gap-2 border-b border-ink-700 bg-ink-850 px-3.5 py-3"><span class="truncate text-xs font-semibold text-ink-50">${t}</span><span class="truncate font-mono text-[10px] text-ink-500">${sub}</span></div>`;
+const head = (t, sub = '', extra = '') => `<div class="sticky top-0 z-20 bg-ink-900"><div class="flex items-center justify-between gap-2 border-b border-ink-700 bg-ink-850 px-3.5 py-3"><span class="truncate text-xs font-semibold text-ink-50">${t}</span><span class="truncate font-mono text-[10px] text-ink-500">${sub}</span></div>${extra}</div>`;
 
 function renderInspector() {
   const els = selected();
@@ -57,16 +57,19 @@ function renderInspector() {
   const alignSeg = F.seg([['align:left','aL','Do lewej'],['align:center','aC','Wyśrodkuj poziomo'],['align:right','aR','Do prawej']]) +
                    F.seg([['align:top','aT','Do góry'],['align:middle','aM','Wyśrodkuj pionowo'],['align:bottom','aB','Do dołu']]);
   let pos = `<div class="grid grid-cols-2 gap-2">${alignSeg}</div>`;
-  if (multi) pos += `<div class="grid grid-cols-2 gap-2">${F.seg([['dist:h','dH','Rozłóż równo w poziomie']])}${F.seg([['dist:v','dV','Rozłóż równo w pionie']])}</div>`;
+  if (multi) pos += `<label class="fld"><span class="lbl">Wyrównaj względem</span><select class="field" data-prop="alignTo" data-scope="ui">${[['sel', 'Zaznaczenia'], ['first', 'Pierwszego zaznaczonego (klucz)'], ['panel', 'Panelu']].map(([k, n]) => `<option value="${k}" ${(ui.alignTo || 'sel') === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>` +
+    `<div class="grid grid-cols-2 gap-2">${F.seg([['dist:h','dH','Rozłóż równo w poziomie']])}${F.seg([['dist:v','dV','Rozłóż równo w pionie']])}</div>` +
+    `<div class="grid grid-cols-2 gap-2"><button class="btn" data-act="size:w" title="Szerokość jak pierwszy zaznaczony element">Ta sama szerokość</button><button class="btn" data-act="size:h" title="Wysokość jak pierwszy zaznaczony element">Ta sama wysokość</button></div>` +
+    (els.length > 2 ? `<button class="btn" data-act="dist:circle" title="Środki elementów na okręgu wpisanym w ramkę zaznaczenia (w kolejności zaznaczania)">Rozłóż po okręgu</button>` : '');
   else pos += `<div class="grid grid-cols-2 gap-2">${F.num('Szerokość', 'w', e.w, { min:8 })}${F.num('Wysokość', 'h', e.h, { min:4 })}${F.num('X (px)', 'x', e.x)}${F.num('Y (px)', 'y', e.y)}</div>`;
-  if (!multi && !isLine(e)) pos += `<div class="grid grid-cols-2 gap-2">${F.num('Obrót (°)', 'rot', e.rot || 0, { min:-360, max:360, smax:360 })}<button class="btn self-end" data-act="resetrot" title="Przywróć obrót 0°">Resetuj obrót</button></div>`;
+  if (!multi && !isLine(e)) pos += `<div class="flex items-center gap-2"><div class="min-w-0 flex-1">${F.num('Obrót (°)', 'rot', e.rot || 0, { min:-360, max:360, smax:360 })}</div><button class="btn btn-sq" data-act="resetrot" title="Przywróć obrót 0°" aria-label="Resetuj obrót">${ic('undo')}</button></div>`;
   pos += F.select('Warstwa', 'layer', e.layer, (panel.layers || []).map(l => [l.id, l.name])).replace('<select', '<select title="Przenieś zaznaczone elementy do tej warstwy"');
   pos += `<div class="grid grid-cols-3 gap-2">${F.seg([['z:front','front','Na wierzch']])}${F.seg([['z:back','back','Pod spód']])}${F.seg([['lock','lock', e.locked ? 'Odblokuj' : 'Zablokuj', e.locked]])}</div>`;
 
   // Treść
   let content = '';
   const WS = els.every(x => x.type === t) ? PB.widgets[t] : null;   // jednorodne zaznaczenie â†’ inspektor jego widgetu
-  if (!multi && WS && WS.inspector) content += WS.inspector(e, F, { any, all });  const ai = multi ? '' : sec('ai', 'Identyfikator', F.text('ID elementu', 'aiId', e.aiId, { ph:'np. btn_rot_x' }) + F.area('Rola / opis (data-role)', 'aiNote', e.aiNote, { rows:3, ph:'Np. Obraca obiekt w osi X o podany kąt' }));
+  if (!multi && WS && WS.inspector) content += WS.inspector(e, F, { any, all });  const ai = multi ? '' : sec('ai', 'Identyfikator', F.text('ID elementu', 'aiId', e.aiId, { ph:'np. btn_rot_x' }) + F.text('Opis dla czytników ekranu (aria-label)', 'ariaLabel', e.ariaLabel, { ph:'np. Adres e-mail' }) + F.area('Rola / opis (data-role)', 'aiNote', e.aiNote, { rows:3, ph:'Np. Obraca obiekt w osi X o podany kąt' }));
 
   // Walidacja (pola formularza wysyłane przyciskiem)
   const valid = !multi && VALIDATABLE.has(t) ? sec('valid', 'Walidacja przy wysyłce',
@@ -100,7 +103,7 @@ function renderInspector() {
   else if (any(['divider'])) style += F.num('Zaokrąglenie (px)', 'radius', e.radius, { min:0, max:200, fit:'thalf' });
   if (WS && WS.style) style += WS.style(e, F);
   style += F.num('Krycie (%)', 'opacity', e.opacity, { min:0, max:100 });
-  style += F.check('Cień elementu', 'boxShadow', e.boxShadow);
+  if (els.some(x => FX_NO.includes(x.type))) style += F.check('Cień elementu', 'boxShadow', e.boxShadow);   // reszta ma ten przełącznik w zakładce Efekty
 
   if (all(ANN)) { if (!all(['callout','step'])) content = ''; style = annStyle(els, e); }
   const g2 = (a, b) => `<div class="grid grid-cols-2 gap-2">${a}${b}</div>`;
@@ -132,18 +135,23 @@ function renderInspector() {
     '<p class="text-[10px] leading-snug text-ink-500">Przeciągnij od środka okręgu do punktu na jego obwodzie (końce przyciągają się do środków i krawędzi elementów). Strzałka jest tylko po stronie okręgu, a napis stoi na wyprowadzeniu za nią.</p>') : '';
   const more = [];
   if (multi) more.push(`<button class="btn" data-act="group" title="Ctrl+G – grupa zaznacza się razem (Alt + klik = pojedynczy element)">Grupuj</button>`);
-  if (multi) more.push(`<button class="btn" data-act="size:w" title="Szerokość jak pierwszy zaznaczony element">Ta sama szerokość</button><button class="btn" data-act="size:h" title="Wysokość jak pierwszy zaznaczony element">Ta sama wysokość</button>`);
   more.push(`<button class="btn" data-act="grid" title="Powiel zaznaczenie w siatce kolumny × wiersze">Powiel w siatce…</button>`);
-  more.push(`<button class="btn" data-act="savecomp" title="Zapisuje zaznaczone elementy jako komponent – wstawisz go w dowolnym panelu z grupy „Komponenty” w palecie">Zapisz jako komponent…</button>`);
+  more.push(`<button class="btn col-span-2" data-act="savecomp" title="Zapisuje zaznaczone elementy jako komponent – wstawisz go w dowolnym panelu z grupy „Komponenty” w palecie">Zapisz jako komponent…</button>`);
   if (els.some(x => x.groupId)) more.push(`<button class="btn" data-act="ungroup" title="Ctrl+Shift+G">Rozgrupuj</button>`);
+  if (els.length === 2 && els.every(boolOK)) more.push(`<div class="group-title col-span-2">Operacje na kształtach</div><button class="btn" data-act="shop:union" title="Łączy oba kształty w jeden">Połącz</button><button class="btn" data-act="shop:diff" title="Dolny kształt minus górny">Odejmij</button><button class="btn" data-act="shop:inter" title="Zostawia tylko wspólny fragment">Wspólna</button>`);
   if (els.length === 2 && els.every(linkable)) more.push(`<button class="btn" data-act="connect" title="Ctrl+L – strzałka podąża za elementami">Połącz strzałką</button>`);
   if (!multi && linkable(e)) more.push(`<button class="btn" data-act="addchild" title="Tab – nowy blok potomny połączony strzałką (Mind Map)">${ic('plus')} Potomek</button>`);
   if (!multi && isLine(e) && (e.fromId || e.toId)) more.push(`<button class="btn" data-act="unlink" title="Odłącz oba końce od elementów">Odłącz od elementów</button>`);
-  const fxSec = els.some(x => FX_NO.includes(x.type)) ? '' : sec('fx', 'Efekty', fxFields(els, e));
-  const animSec = !multi && (all(['arrow', 'line', 'pen', 'shape', 'box'])) ? sec('anim', 'Animacja', flowFields(e)) : '';
-  const actions = sec('act', 'Akcje', `<div class="act-grid grid grid-cols-2 gap-2"><button class="btn" data-act="dup" title="Ctrl+D">${ic('copy')} Duplikuj</button><button class="btn btn-danger" data-act="del" title="Delete">${ic('trash')} Usuń</button>${more.join('')}</div>`);
+  const fxHas = !els.some(x => FX_NO.includes(x.type)), animHas = !multi && all(['arrow', 'line', 'pen', 'shape', 'box']);
+  const tabs = [['props', 'Właściwości', true], ['fx', 'Efekty', fxHas], ['anim', 'Animacja', animHas], ['act', 'Akcje', true]].filter(x => x[2]), cur = tabs.some(x => x[0] === ui.itab) ? ui.itab : 'props';
+  // panele wszystkich zakładek są w DOM (nieaktywne ukryte) – przełączanie nie przebudowuje pól i nie gubi ich stanu
+  const pane = (id, body) => `<div role="tabpanel" id="itab-${id}" aria-labelledby="itb-${id}" data-itab-pane="${id}" ${cur === id ? '' : 'hidden'}>${body}</div>`;
+  const tabBar = tabs.length > 1 ? `<div role="tablist" aria-label="Sekcje panelu" class="itabs">${tabs.map(([id, n]) => `<button type="button" role="tab" id="itb-${id}" data-itab="${id}" aria-selected="${cur === id}" aria-controls="itab-${id}" tabindex="${cur === id ? 0 : -1}">${n}</button>`).join('')}</div>` : '';
+  const actions = `<div class="act-grid grid grid-cols-2 gap-2"><button class="btn" data-act="dup" title="Ctrl+D">${ic('copy')} Duplikuj</button><button class="btn btn-danger" data-act="del" title="Delete">${ic('trash')} Usuń</button>${more.join('')}</div>`;
   const title = multi ? `Zaznaczono ${els.length} elementy` : TYPES[t].name;
-  inspector.innerHTML = head(title, multi ? '' : esc(e.aiId)) + sec('pos', multi ? 'Wyrównanie' : 'Pozycja i rozmiar', pos) + (content ? sec('content', 'Treść', content) : '') + dimSec + radSec + ai + valid + font + sec('style', 'Wygląd', style) + fxSec + animSec + actions;
+  const body = id => `<div class="sec-body itab-body${id === 'act' ? ' itab-act' : ''}">${id === 'fx' ? fxFields(els, e) : id === 'anim' ? flowFields(e) : `<div class="flex flex-col gap-2">${stylesHtml(els)}</div><hr class="my-1 border-ink-700">${actions}`}</div>`;
+  const props = sec('pos', multi ? 'Wyrównanie' : 'Pozycja i rozmiar', pos) + (content ? sec('content', 'Treść', content) : '') + dimSec + radSec + ai + valid + font + sec('style', 'Wygląd', style);
+  inspector.innerHTML = head(title, multi ? '' : esc(e.aiId), tabBar) + pane('props', props) + (fxHas ? pane('fx', body('fx')) : '') + (animHas ? pane('anim', body('anim')) : '') + pane('act', body('act'));
 }
 
 /* Kolor główny adnotacji (dla „Szybkich stylów” i paska narzędzi) */
@@ -187,12 +195,14 @@ function annStyle(els, e) {
     `<button class="btn" data-act="straighten" ${(+e.ox || +e.oy) ? '' : 'disabled'} title="Usuń krzywiznę (pomarańczowy punkt na środku linii wygina ją)">Wyprostuj linię</button>`;
   else if (all(['dim', 'dimang', 'dimrad'])) s += F.color('Kolor linii', 'stroke', e.stroke) + F.num('Grubość', 'strokeWidth', e.strokeWidth, { min:1, max:20, step:.5 }) +
     F.select('Styl linii', 'dash', e.dash, [['solid','Ciągła'],['dashed','Kreskowana'],['dotted','Kropkowana']]);
-  else if (all(['shape'])) s += F.select('Kształt', 'shape', e.shape, SHAPE_LIST) +
+  else if (all(['shape'])) s += F.select('Kształt', 'shape', e.shape, e.shape === 'custom' ? [...SHAPE_LIST, ['custom', 'Własny kształt']] : SHAPE_LIST) +
     F.color('Wypełnienie', 'bgColor', e.bgColor) + F.color('Obrys', 'stroke', e.stroke) +
     // zaokrąglenie: prostokąt / trójkąt / romb – promień narożnika do pełnego zaokrąglenia; elipsa – brak narożników; kształty z listy – narożniki ostre lub zaokrąglone
     `<div class="grid grid-cols-2 gap-2">${F.num('Grubość obrysu', 'strokeWidth', e.strokeWidth, { min:0, max:400, fit:'stroke' })}${
       e.shape === 'ellipse' ? '' : SHAPES[e.shape] ? F.select('Narożniki', 'radius', +e.radius > 0 ? String(e.radius) : '0', [['0', 'Ostre'], [String(+e.radius > 0 ? e.radius : 6), 'Zaokrąglone']])
-        : F.num('Zaokrąglenie', 'radius', e.radius, { min:0, max:2000, fit:'stroke' })}</div>` + dash;
+        : F.num('Zaokrąglenie', 'radius', e.radius, { min:0, max:2000, fit:'stroke' })}</div>` + dash +
+    (all(['shape']) && els.every(x => starOf(x)) ? `<div class="grid grid-cols-2 gap-2">${F.num('Ramiona', 'starN', starOf(e).n, { min:3, max:12 })}${F.num('Głębokość (%)', 'starRi', starOf(e).ri, { min:10, max:95 })}</div><p class="text-[11px] leading-snug text-ink-500">Żółty punkt na płótnie ustawia głębokość gwiazdy.</p>` : '') +
+    (all(['shape']) && els.every(x => !SHAPES[x.shape] && x.shape !== 'ellipse') ? '<p class="text-[11px] leading-snug text-ink-500">Żółty punkt w rogu ustawia zaokrąglenie narożników.</p>' : '');
   else if (all(['callout'])) s += F.color('Wypełnienie', 'bgColor', e.bgColor) + F.color('Obrys', 'stroke', e.stroke) +
     `<div class="grid grid-cols-2 gap-2">${F.num('Grubość obrysu', 'strokeWidth', e.strokeWidth, { min:0, max:200, fit:'half' })}${F.num('Zaokrąglenie', 'radius', e.radius, { min:0, max:2000, fit:'half' })}</div>` +
     `<p class="text-[11px] leading-snug text-ink-500">Pomarańczowy punkt na płótnie ustawia, gdzie wskazuje dymek.</p>`;
@@ -202,13 +212,15 @@ function annStyle(els, e) {
       all(['pen']) && els.every(x => x.poly) ? F.check('Zamknij linię łamaną', 'splClosed', e.splClosed) : '') +
     (all(['pen']) && els.every(x => x.poly) ? F.color('Wypełnienie', 'bgColor', e.bgColor ?? 'transparent') + (e.splClosed ? '' :
       `<div class="grid grid-cols-2 gap-2">${F.select('Początek', 'headStart', e.headStart || 'none', HEADS)}${F.select('Koniec', 'headEnd', e.headEnd || 'none', HEADS)}</div><button class="btn" data-act="swapheads">Zamień końce</button>`) : '') +
+    (all(['pen']) && els.every(x => x.spline) ? '<p class="text-[11px] leading-snug text-ink-500">Kliknięty punkt pokazuje fioletowe uchwyty styczne – przeciągnij je, aby wygiąć krzywą w tym miejscu.</p>' +
+      `<button class="btn" data-act="tanreset" ${els.some(x => (x.tn || []).some(Boolean)) ? '' : 'disabled'}>Przywróć automatyczną krzywiznę</button>` : '') +
     (all(['pen']) && els.every(x => !x.poly) ? '<button class="btn" data-act="pensimp" title="Zamienia odręczny rysunek na splajn z kilkoma punktami, które można przesuwać">Uprość do splajnu (edycja punktów)</button>' : '') +
     (all(['pen']) && els.every(x => x.poly) ? '<p class="text-[11px] leading-snug text-ink-500">Przeciągnij punkt, aby go przesunąć (Shift = kąt co 45°). Kropka na środku odcinka dodaje punkt, dwuklik na punkcie usuwa go.</p>' : '');
   else if (all(['blur'])) s += F.select('Tryb ukrywania', 'mode', e.mode || 'gauss', BLUR_MODES.map(m => [m[0], m[1]])) +
     ((e.mode || 'gauss') === 'solid' ? F.color('Kolor zamazania', 'maskColor', e.maskColor || '#000000') : F.num('Siła efektu (%) – skaluje się z wysokością', 'power', e.power ?? 100, { min:1, max:1000 })) +
     F.num('Zaokrąglenie', 'radius', e.radius, { min:0, max:2000, fit:'half' }) + `<p class="text-[10px] text-ink-500">Obszar jest automatycznie powiększany o ${BLUR_PAD} px z każdej strony.</p>`;
   s += F.num('Krycie (%)', 'opacity', e.opacity, { min:0, max:100 });
-  if (!all(['blur'])) s += F.check('Cień', 'boxShadow', e.boxShadow);
+  // „Cień” jest w zakładce Efekty (Cień prosty), żeby nie dublować przełącznika
   return s;
 }
 
@@ -233,6 +245,7 @@ function panelInspector() {
     sec('p-locale', 'Język i format panelu', `
       <label class="fld"><span class="lbl">Język panelu</span><select class="field" data-prop="locale" data-scope="panel">${PANEL_LOCALES.map(([k, n]) => `<option value="${k}" ${panelLoc() === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
       <p class="text-[10px] leading-snug text-ink-500">Ustala nazwy miesięcy i dni w kalendarzu, zapis liczb w formułach i wykresach, język strony (atrybut lang) oraz komunikaty wbudowane w pola. Teksty, które wpisujesz w panelu, zostają bez zmian – tłumaczysz je sam. Język interfejsu edytora zmienia przycisk u góry.</p>`) +
+    sec('p-a11y', 'Dostępność', a11yHtml()) +
     sec('p-guides', 'Linijki i prowadnice', `<p class="text-[11px] leading-snug text-ink-400">Przeciągnij z linijki (góra / lewo), aby dodać prowadnicę. Przeciągnij prowadnicę z powrotem na linijkę, aby ją usunąć. Elementy można odkładać także poza panelem – służą wtedy jako pomoc robocza i nie trafiają do eksportu.</p><button class="btn" data-act="clearguides" ${(panel.guides || []).length ? '' : 'disabled'}>Usuń wszystkie prowadnice (${(panel.guides || []).length})</button>`) +
     `<p class="px-3.5 py-3 text-[11px] leading-relaxed text-ink-500">Kliknij element na płótnie, aby edytować jego właściwości. Przeciągnij po pustym obszarze, aby zaznaczyć kilka elementów.</p>`;
 }
@@ -254,8 +267,10 @@ function renderTop() {
 function renderStatus() {
   const s = selected();
   const outN = elements.filter(e => !inPanel(e)).length;
+  const th = ui.tool !== 'select' && typeof TOOL_HINT !== 'undefined' && TOOL_HINT[ui.tool];   // podpowiedź skrótów aktywnego narzędzia
   $('#status').textContent = `Panel ${panel.width}×${panel.height}px · ${elements.length} el.` + (outN ? ` (${outN} poza panelem – nie trafi do eksportu)` : '') +
     (s.length === 1 ? ` · ${TYPES[s[0].type].name} „${s[0].aiId}” (${s[0].x}, ${s[0].y}) ${s[0].w}×${s[0].h}` : s.length > 1 ? ` · zaznaczono ${s.length}` : '');
+  $('#tool-hint').textContent = th || '';
 }
 function renderLeftTabs() {
   ['add','layers'].forEach(k => {
@@ -411,8 +426,10 @@ function duplicateSel() {
   elements.push(...copies); commit(); setSel(copies.map(c => c.id));
 }
 function alignSel(kind) {
-  const els = selected().filter(e => !isLock(e)); if (!els.length) return;
-  const ref = els.length === 1 ? { x:0, y:0, w:panel.width, h:panel.height } : bbox(els);
+  let els = selected().filter(e => !isLock(e)); if (!els.length) return;
+  const to = ui.alignTo || 'sel', key = to === 'first' && els.length > 1 ? byId(selIds[0]) : null;   // „klucz” = pierwszy zaznaczony element: reszta wyrównuje się do niego, on stoi w miejscu
+  if (key) els = els.filter(e => e !== key);
+  const ref = key ? { x:key.x, y:key.y, w:key.w, h:key.h } : els.length === 1 && !key || to === 'panel' ? { x:0, y:0, w:panel.width, h:panel.height } : bbox(els);
   els.forEach(e => {
     if (kind === 'left') e.x = ref.x;
     if (kind === 'center') e.x = Math.round(ref.x + (ref.w - e.w) / 2);
@@ -448,6 +465,12 @@ function gridDup() {
 }
 function distribute(axis) {
   const els = selected().filter(e => !isLock(e)); if (els.length < 3) return toast('Zaznacz min. 3 elementy');
+  if (axis === 'circle') {   // środki elementów na okręgu wpisanym w ramkę zaznaczenia, od góry zgodnie z ruchem wskazówek, w kolejności zaznaczania
+    const b = bbox(els), m = Math.max(...els.map(e => Math.max(e.w, e.h))), R = Math.max(20, (Math.min(b.w, b.h) - m) / 2), cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+    els.sort((a, c) => selIds.indexOf(a.id) - selIds.indexOf(c.id));
+    els.forEach((e, i) => { const a = -Math.PI / 2 + 2 * Math.PI * i / els.length; e.x = Math.round(cx + R * Math.cos(a) - e.w / 2); e.y = Math.round(cy + R * Math.sin(a) - e.h / 2); });
+    return;
+  }
   const p = axis === 'h' ? 'x' : 'y', s = axis === 'h' ? 'w' : 'h';
   els.sort((a, b) => a[p] - b[p]);
   const first = els[0], last = els[els.length - 1];
@@ -466,3 +489,17 @@ inspector.addEventListener('toggle', e => {
   const s = e.target.dataset?.sec; if (!s) return;
   e.target.open ? ui.open.add(s) : ui.open.delete(s);
 }, true);
+
+/* Zakładki panelu właściwości (Właściwości / Efekty / Animacja): wybór zostaje przy zmianie zaznaczenia */
+function setInspTab(id, focus) {
+  ui.itab = id;
+  inspector.querySelectorAll('[data-itab]').forEach(b => { const on = b.dataset.itab === id; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; if (on && focus) b.focus(); });
+  inspector.querySelectorAll('[data-itab-pane]').forEach(p => { p.hidden = p.dataset.itabPane !== id; });
+}
+inspector.addEventListener('click', e => { const b = e.target.closest('[data-itab]'); if (b) setInspTab(b.dataset.itab); });
+inspector.addEventListener('keydown', e => {
+  const b = e.target.closest && e.target.closest('[data-itab]'); if (!b) return;
+  const ids = [...inspector.querySelectorAll('[data-itab]')].map(x => x.dataset.itab), i = ids.indexOf(b.dataset.itab);
+  const n = e.key === 'ArrowRight' ? (i + 1) % ids.length : e.key === 'ArrowLeft' ? (i - 1 + ids.length) % ids.length : e.key === 'Home' ? 0 : e.key === 'End' ? ids.length - 1 : -1;
+  if (n >= 0) { e.preventDefault(); setInspTab(ids[n], true); }
+});

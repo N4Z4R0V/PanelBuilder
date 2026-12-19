@@ -54,7 +54,7 @@ document.body.appendChild(loadMenu);
 const closeLoadMenu = () => loadMenu.classList.add('hidden');
 function renderLoadMenu() {
   const it = (act, label, hint, tip) => `<button class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-xs text-ink-100 hover:bg-ink-800" data-lact="${act}" title="${tip}">${ic('upload', 'w-4 h-4')}<span class="flex-1">${label}</span><span class="text-[10px] text-ink-500">${hint}</span></button>`;
-  loadMenu.innerHTML = it('file', 'Projekt', '.html / .json', 'Wczytaj plik .html lub .json') + it('pdf', 'PDF jako podkład', 'zablokowany', 'Każda strona PDF = karta z zablokowanym tłem – rysujesz nad nim i zapisujesz nowy PDF');
+  loadMenu.innerHTML = it('file', 'Projekt', '.html / .json', 'Wczytaj plik .html lub .json') + it('pdf', 'PDF jako podkład', 'zablokowany', 'Każda strona PDF = karta z zablokowanym tłem – rysujesz nad nim i zapisujesz nowy PDF') + it('svg', 'SVG jako kształty', 'edytowalne', 'Każda figura z pliku SVG staje się osobnym kształtem lub linią do edycji');
 }
 $('#btn-load').addEventListener('click', e => {
   e.stopPropagation();
@@ -66,7 +66,7 @@ $('#btn-load').addEventListener('click', e => {
 loadMenu.addEventListener('click', e => {
   const b = e.target.closest('[data-lact]'); if (!b) return;
   closeLoadMenu(); if (ui.live) return;
-  $(b.dataset.lact === 'pdf' ? '#pdf-loader' : '#file-loader').click();
+  $({ pdf:'#pdf-loader', svg:'#svg-loader' }[b.dataset.lact] || '#file-loader').click();
 });
 document.addEventListener('pointerdown', e => { if (!loadMenu.classList.contains('hidden') && !e.target.closest('#load-menu, #btn-load')) closeLoadMenu(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLoadMenu(); });
@@ -144,7 +144,7 @@ document.addEventListener('pointerdown', e => { if (!langMenu.classList.contains
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLangMenu(); });
 PB.i18n.listeners.push(() => { updateLangBtn(); if (typeof renderInspector === 'function') { try { refresh(); } catch (e) { pbWarn('odświeżenie po zmianie języka', e); } } });
 function initTop() {
-  $('#btn-undo').innerHTML = ic('undo'); $('#btn-redo').innerHTML = ic('redo');
+  $('#btn-undo').innerHTML = ic('undo'); $('#btn-redo').innerHTML = ic('redo'); $('#btn-hist').innerHTML = ic('history');
   $('#btn-grid').innerHTML = `${ic('grid')} Siatka`; $('#btn-guides').innerHTML = `${ic('guides')} Linie`;
   $('#zoom-out').innerHTML = ic('minus'); $('#zoom-in').innerHTML = ic('plus'); $('#zoom-fit').innerHTML = ic('fit');
   $('#btn-save').innerHTML = `${ic('download')} Zapisz ${ic('chevron', 'w-3.5 h-3.5')}`; $('#btn-example').innerHTML = `${ic('sparkles')} Szablony`; $('#btn-clear').innerHTML = `${ic('trash')} Wyczyść`; $('#btn-new').innerHTML = `${ic('file')} Nowy`; $('#btn-load').innerHTML = `${ic('upload')} Wczytaj ${ic('chevron', 'w-3.5 h-3.5')}`;
@@ -155,6 +155,44 @@ function initTop() {
 }
 $('#btn-undo').addEventListener('click', undo);
 $('#btn-redo').addEventListener('click', redo);
+/* Historia zmian: lista kroków cofania z opisem (liczonym z różnicy między kolejnymi migawkami); kliknięcie wraca do wybranego kroku */
+const histPop = document.createElement('div');
+histPop.id = 'hist-pop'; histPop.setAttribute('role', 'listbox'); histPop.setAttribute('aria-label', 'Historia zmian');
+histPop.className = 'fixed z-[150] hidden max-h-[60vh] w-72 overflow-auto rounded-lg border border-ink-600 bg-ink-900 p-1 shadow-2xl';
+document.body.appendChild(histPop);
+const closeHist = () => histPop.classList.add('hidden');
+function histLabels() {
+  const nm = e => (TYPES[e.type] && TYPES[e.type].name) || e.type;
+  let prev = null;
+  return hist.map(s => {
+    const cur = JSON.parse(s), out = !prev ? 'Stan początkowy' : (() => {
+      const pm = new Map(prev.elements.map(e => [e.id, JSON.stringify(e)])), cm = new Map(cur.elements.map(e => [e.id, JSON.stringify(e)]));
+      const add = cur.elements.filter(e => !pm.has(e.id)), del = prev.elements.filter(e => !cm.has(e.id)), chg = cur.elements.filter(e => pm.has(e.id) && pm.get(e.id) !== cm.get(e.id));
+      const lab = (pre, l) => l.length === 1 ? `${pre}: ${nm(l[0])}` : `${pre} elementy: ${l.length}`;
+      return add.length ? lab('Dodano', add) : del.length ? lab('Usunięto', del) : chg.length ? lab('Zmieniono', chg) : 'Zmiana ustawień panelu';
+    })();
+    prev = cur; return out;
+  });
+}
+function renderHist() {
+  const L = histLabels();
+  histPop.innerHTML = L.map((t, i) => `<button role="option" aria-selected="${i === hi}" data-hi="${i}" class="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs hover:bg-ink-800 ${i === hi ? 'bg-ink-800 text-ink-50' : i > hi ? 'text-ink-500' : 'text-ink-300'}"><span class="w-6 shrink-0 text-right text-[10px] text-ink-500">${i + 1}</span><span class="min-w-0 flex-1 truncate">${esc(t)}</span></button>`).reverse().join('');
+}
+$('#btn-hist').addEventListener('click', () => {
+  if (!histPop.classList.contains('hidden')) { closeHist(); return; }
+  renderHist();
+  const r = $('#btn-hist').getBoundingClientRect(); histPop.style.left = Math.max(8, r.left) + 'px'; histPop.style.top = r.bottom + 6 + 'px';
+  histPop.classList.remove('hidden');
+  const cur = histPop.querySelector('[aria-selected="true"]'); if (cur) { cur.focus(); cur.scrollIntoView({ block:'nearest' }); }
+});
+histPop.addEventListener('click', e => { const b = e.target.closest('[data-hi]'); if (b) { restore(+b.dataset.hi); renderHist(); } });
+histPop.addEventListener('keydown', e => {   // strzałki przechodzą po krokach, Enter wraca do kroku, Esc zamyka
+  const bs = [...histPop.querySelectorAll('[data-hi]')], i = bs.indexOf(document.activeElement);
+  if (e.key === 'ArrowDown' && i < bs.length - 1) { bs[i + 1].focus(); e.preventDefault(); }
+  else if (e.key === 'ArrowUp' && i > 0) { bs[i - 1].focus(); e.preventDefault(); }
+  else if (e.key === 'Escape') { closeHist(); $('#btn-hist').focus(); }
+});
+document.addEventListener('pointerdown', e => { if (!histPop.classList.contains('hidden') && !e.target.closest('#hist-pop, #btn-hist')) closeHist(); });
 {
   const gs = $('#grid-step'), steps = [...new Set([1, 2, 4, 5, 8, 10, 12, 16, 20, 24, 25, 32, 40, 50, GRID])].sort((a, b) => a - b);
   gs.innerHTML = steps.map(n => `<option value="${n}">${n} px</option>`).join(''); gs.value = GRID;

@@ -18,7 +18,8 @@ function renderLayers() {
     </div>`;
   const bar = `<div class="flex gap-1.5 pb-1"><button class="btn btn-sm flex-1" data-act="ly:add" title="Nowa warstwa nad aktywną">${ic('plus', 'w-3.5 h-3.5')} Warstwa</button><button class="btn btn-sm" data-act="ly:merge" title="Scal aktywną warstwę z niższą">Scal w dół</button><button class="btn btn-sm btn-danger" data-act="ly:del" title="Usuń aktywną warstwę (jej elementy przechodzą do sąsiedniej)">${ic('trash', 'w-3.5 h-3.5')}</button></div>`;
   list.innerHTML = bar + panel.layers.map((L, li) => {
-    const els = elements.filter(e => e.layer === L.id).reverse();
+    const all = elements.filter(e => e.layer === L.id).reverse(), q = (ui.layerQ || '').trim().toLowerCase();
+    const els = q ? all.filter(e => (layerName(e) + ' ' + (PB.i18n.t ? PB.i18n.t(TYPES[e.type].name) : '') + ' ' + e.type + ' ' + (e.aiId || '')).toLowerCase().includes(q)) : all;   // wyszukiwanie po nazwie, typie (też po angielsku) i ID
     return `<div class="lyr flex items-center gap-1 rounded-md border ${L.id === act ? 'border-brand/70 bg-brand/15' : 'border-ink-700 bg-ink-800'} px-1.5 py-1.5 ${L.visible === false ? 'opacity-60' : ''}" draggable="true" data-lid="${L.id}" title="Kliknij, aby ustawić jako aktywną. Przeciągnij, aby zmienić kolejność. Dwuklik na nazwie = zmiana nazwy">
       <button class="ib ib-sm" data-act="ly:fold:${L.id}" title="Zwiń / rozwiń">${ic('chevron', 'w-3.5 h-3.5')}</button>
       <button class="ib ib-sm ${L.visible === false ? 'on' : ''}" data-act="ly:vis:${L.id}" title="${L.visible === false ? 'Włącz warstwę' : 'Wyłącz warstwę'}">${ic(L.visible === false ? 'eyeoff' : 'eye', 'w-3.5 h-3.5')}</button>
@@ -26,9 +27,25 @@ function renderLayers() {
       <span class="flex shrink-0"><button class="ib ib-sm !w-5" data-act="ly:up:${L.id}" title="Warstwa wyżej" ${li === 0 ? 'disabled' : ''}>${ic('chevron', 'w-3.5 h-3.5 rotate-180')}</button><button class="ib ib-sm !w-5" data-act="ly:down:${L.id}" title="Warstwa niżej" ${li === panel.layers.length - 1 ? 'disabled' : ''}>${ic('chevron', 'w-3.5 h-3.5')}</button></span>
       <span class="ly-name min-w-0 flex-1 truncate px-1 text-[12px] font-semibold text-ink-100">${esc(L.name)}</span>
       <span class="rounded bg-ink-700 px-1 text-[10px] text-ink-300">${els.length}</span>
-    </div>` + (L.collapsed ? '' : els.map(row).join('') || '<div class="py-1 pl-6 text-[10px] text-ink-500">pusta – przeciągnij tu elementy</div>');
+    </div>` + (L.collapsed ? '' : layerRows(els, row) || (q ? '' : '<div class="py-1 pl-6 text-[10px] text-ink-500">pusta – przeciągnij tu elementy</div>'));
   }).join('');
 }
+// wiersze elementów warstwy; elementy jednej grupy dostają nagłówek z przyciskami „zaznacz grupę”, ukryj i zablokuj całą grupę
+function layerRows(els, row) {
+  const seen = new Set(); let out = '';
+  els.forEach(e => {
+    if (!e.groupId) { out += row(e); return; }
+    if (seen.has(e.groupId)) return; seen.add(e.groupId);
+    const m = els.filter(x => x.groupId === e.groupId), hid = m.every(x => x.hidden), lock = m.every(x => x.locked);
+    out += `<div class="grp flex items-center gap-1 rounded-md bg-ink-850 px-1.5 py-1 text-[11px] text-ink-300" style="margin-left:14px" data-gid="${esc(e.groupId)}"><span class="min-w-0 flex-1 truncate">Grupa (${m.length})</span>` +
+      `<button class="ib ib-sm" data-act="grpsel:${esc(e.groupId)}" title="Zaznacz całą grupę">${ic('copy', 'w-3.5 h-3.5')}</button>` +
+      `<button class="ib ib-sm ${hid ? 'on' : ''}" data-act="grpvis:${esc(e.groupId)}" title="${hid ? 'Pokaż grupę' : 'Ukryj grupę'}">${ic(hid ? 'eyeoff' : 'eye', 'w-3.5 h-3.5')}</button>` +
+      `<button class="ib ib-sm ${lock ? 'on' : ''}" data-act="grplock:${esc(e.groupId)}" title="${lock ? 'Odblokuj grupę' : 'Zablokuj grupę'}">${ic(lock ? 'lock' : 'unlock', 'w-3.5 h-3.5')}</button></div>` + m.map(row).join('');
+  });
+  return out;
+}
+// wyszukiwarka warstw
+$('#layers-search').addEventListener('input', e => { ui.layerQ = e.target.value; renderLayers(); });
 // operacje na warstwach
 function layerOp(p, id) {
   const L = panel.layers, i = L.findIndex(l => l.id === (id || ui.activeLayer));

@@ -224,7 +224,7 @@ PB.register('shape', {
         s = x >= m && x ? `<ellipse cx="${w / 2}" cy="${h / 2}" rx="${w / 2}" ry="${h / 2}" fill="${sp.paint}"/>`
           : `<ellipse cx="${w / 2}" cy="${h / 2}" rx="${w / 2 - x / 2}" ry="${h / 2 - x / 2}" fill="${fill}"${x ? ' ' + k(x, 'round').replace('fill="none" ', '') : ''}/>`;
       } else if (SHAPES[el.shape]) { const x = Math.min(sw, Math.min(w, h) / 2), j = x / 2; fs = x;   // własne kształty: obrys najwyżej do połowy krótszego boku
-        s = `<svg x="${j}" y="${j}" width="${Math.max(1, w - x)}" height="${Math.max(1, h - x)}" viewBox="0 0 100 100" preserveAspectRatio="none" overflow="visible"><path d="${SHAPES[el.shape].d}"${SHAPES[el.shape].eo ? ' fill-rule="evenodd"' : ''} ${k(x, r > 0 ? 'round' : 'miter').replace('fill="none"', `fill="${fill}"`).replace(' stroke-miterlimit="1000"', '')} vector-effect="non-scaling-stroke"/></svg>`; }
+        s = `<svg x="${j}" y="${j}" width="${Math.max(1, w - x)}" height="${Math.max(1, h - x)}" viewBox="0 0 100 100" preserveAspectRatio="none" overflow="visible"><path d="${shapeD(el)}"${SHAPES[el.shape].eo ? ' fill-rule="evenodd"' : ''} ${k(x, r > 0 ? 'round' : 'miter').replace('fill="none"', `fill="${fill}"`).replace(' stroke-miterlimit="1000"', '')} vector-effect="non-scaling-stroke"/></svg>`; }
       else {   // prostokąt, trójkąt, romb – dokładna geometria (polyShapeGeom)
         const G = polyShapeGeom(el, w, h, sw); fs = G.s; flowD = t => polyPathAt(el, w, h, t);
         s = `<path d="${G.outer}" fill="${fill}"/>`;
@@ -261,17 +261,24 @@ PB.register('step', {
 });
 /* Splajn Catmull-Rom zamieniony na krzywe Béziera (SVG „C”): krzywa przechodzi przez wszystkie punkty.
    k – napięcie (0 = proste odcinki, 1 = standard, >1 = mocniejsze zaokrąglenie); closed – krzywa domknięta (ostatni punkt łączy się z pierwszym). */
-function splineSegs(P, closed, k = 1) {   // odcinki Béziera: [początek, kontrolny 1, kontrolny 2, koniec] (też do wyznaczania punktu środkowego odcinka w uchwytach)
+// styczna (wektor od punktu do jego kontrolnego „wyjściowego”) w punkcie i: ręczna z tablicy T (px) albo domyślna Catmulla–Roma z sąsiadów
+function splineTan(P, closed, k, i, T) {
+  if (T && T[i]) return T[i];
+  const n = P.length, g = j => closed ? P[(j + n) % n] : P[Math.min(n - 1, Math.max(0, j))], a = g(i - 1), b = g(i + 1);
+  return [(b[0] - a[0]) / 6 * k, (b[1] - a[1]) / 6 * k];
+}
+function splineSegs(P, closed, k = 1, T = null) {   // odcinki Béziera: [początek, kontrolny 1, kontrolny 2, koniec] (też do wyznaczania punktu środkowego odcinka w uchwytach)
   const n = P.length, g = i => closed ? P[(i + n) % n] : P[Math.min(n - 1, Math.max(0, i))], segs = [];
   for (let i = 0, m = closed ? n : n - 1; i < m; i++) {
-    const p0 = g(i - 1), p1 = g(i), p2 = g(i + 1), p3 = g(i + 2);
-    segs.push([p1, [p1[0] + (p2[0] - p0[0]) / 6 * k, p1[1] + (p2[1] - p0[1]) / 6 * k], [p2[0] - (p3[0] - p1[0]) / 6 * k, p2[1] - (p3[1] - p1[1]) / 6 * k], p2]);
+    const p1 = g(i), p2 = g(i + 1), j = closed ? (i + 1) % n : i + 1, t1 = splineTan(P, closed, k, i, T), t2 = splineTan(P, closed, k, j, T);
+    segs.push([p1, [p1[0] + t1[0], p1[1] + t1[1]], [p2[0] - t2[0], p2[1] - t2[1]], p2]);
   }
   return segs;
 }
-function splinePath(P, closed, k = 1) {
+const splineTn = (el, w, h) => (el.tn || []).map(t => t && [t[0] * w, t[1] * h]);   // ręczne styczne punktów (zapisane jako ułamki ramki) → px
+function splinePath(P, closed, k = 1, T = null) {
   const f = v => +v.toFixed(1);
-  const d = splineSegs(P, closed, k).reduce((s, [, c1, c2, p2]) => s + `C${f(c1[0])} ${f(c1[1])} ${f(c2[0])} ${f(c2[1])} ${p2[0]} ${p2[1]}`, `M${P[0][0]} ${P[0][1]}`);
+  const d = splineSegs(P, closed, k, T).reduce((s, [, c1, c2, p2]) => s + `C${f(c1[0])} ${f(c1[1])} ${f(c2[0])} ${f(c2[1])} ${p2[0]} ${p2[1]}`, `M${P[0][0]} ${P[0][1]}`);
   return closed ? d + 'Z' : d;
 }
 PB.register('pen', {
@@ -284,17 +291,17 @@ PB.register('pen', {
       let d = '', heads = '';
       if (P.length === 1) d = `M${P[0][0]} ${P[0][1]}h.01`;
       else if (el.poly && P.length > 1) {   // linia łamana (proste odcinki) albo splajn (gładka krzywa przez punkty); opcjonalnie domknięte i wypełnione, otwarte mogą mieć groty
-        const n = P.length, closed = !!el.splClosed && n > 2, tk = fxNum(el.splT, 0, 200, 100) / 100, size = Math.max(12, (+sw || 1) * 3.2);
+        const n = P.length, closed = !!el.splClosed && n > 2, T = splineTn(el, w, h), tk = fxNum(el.splT, 0, 200, 100) / 100, size = Math.max(12, (+sw || 1) * 3.2);
         const kind = k => !closed && ['triangle', 'open', 'dot'].includes(k) ? k : 'none';
         const kS = kind(el.headStart), kE = kind(el.headEnd);
         const out = (p, q, fb) => Math.atan2(p[1] - (Math.hypot(p[0] - q[0], p[1] - q[1]) > .5 ? q[1] : fb[1]), p[0] - (Math.hypot(p[0] - q[0], p[1] - q[1]) > .5 ? q[0] : fb[0]));   // kierunek „na zewnątrz” w końcu: od punktu kontrolnego (splajn) lub sąsiedniego (linia łamana)
         let a1, a2;
-        if (el.spline) { const sg = splineSegs(P, closed, tk), f = sg[0], l = sg[sg.length - 1]; a1 = out(f[0], f[1], f[3]); a2 = out(l[3], l[2], l[0]); }
+        if (el.spline) { const sg = splineSegs(P, closed, tk, T), f = sg[0], l = sg[sg.length - 1]; a1 = out(f[0], f[1], f[3]); a2 = out(l[3], l[2], l[0]); }
         else { a1 = out(P[0], P[1], P[1]); a2 = out(P[n - 1], P[n - 2], P[n - 2]); }
         const cut = (k, a, p, q) => k === 'triangle' && Math.hypot(p[0] - q[0], p[1] - q[1]) > size * 1.6 ? size * .8 : 0;   // koniec linii cofnięty pod trójkątny grot
         const cs = cut(kS, a1, P[0], P[1]), ce = cut(kE, a2, P[n - 1], P[n - 2]);
         const A = P.map(p => p.slice()); A[0] = [P[0][0] - Math.cos(a1) * cs, P[0][1] - Math.sin(a1) * cs]; A[n - 1] = [P[n - 1][0] - Math.cos(a2) * ce, P[n - 1][1] - Math.sin(a2) * ce];
-        d = el.spline ? splinePath(A, closed, tk) : 'M' + A.map(p => p.join(' ')).join('L') + (closed ? 'Z' : '');
+        d = el.spline ? splinePath(A, closed, tk, T) : 'M' + A.map(p => p.join(' ')).join('L') + (closed ? 'Z' : '');
         heads = arrowHead(P[n - 1][0], P[n - 1][1], a2, kE, col, sw || 1, size) + arrowHead(P[0][0], P[0][1], a1, kS, col, sw || 1, size);
       }
       else if (P.length > 1) {

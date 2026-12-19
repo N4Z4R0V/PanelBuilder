@@ -31,6 +31,7 @@ const fxFields = (els, e) => {
   };
   const strokeG = els.every(x => ['arrow', 'line', 'pen', 'shape'].includes(x.type));
   return F.select('Tryb mieszania', 'blend', e.blend || 'normal', FX_BLEND) +
+    F.check('Cień prosty (gotowy)', 'boxShadow', e.boxShadow) +
     shadow(1) + shadow(2) +
     F.check('Cień wewnętrzny / poświata wewnętrzna', 'ish', e.ish) + (e.ish ?
       F.color('Kolor', 'ishC', e.ishC || '#000000') +

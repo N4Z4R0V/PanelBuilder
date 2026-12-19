@@ -31,6 +31,22 @@ document.addEventListener('click', e => {
     case 'group': groupSel(); return;
     case 'ungroup': ungroupSel(); return;
     case 'connect': connectSel(); return;
+    case 'a11yrun': ui.a11y = a11yAudit(); ui.open.add('p-a11y'); renderInspector(); toast(ui.a11y.length ? 'Znaleziono uwag: ' + ui.a11y.length : 'Nie znaleziono problemów'); return;
+    case 'a11ysel': if (byId(p)) setSel([p]); return;
+    case 'grpsel': setSel(elements.filter(x => x.groupId === p && !x.hidden).map(x => x.id)); return;
+    case 'grpvis': { const m = elements.filter(x => x.groupId === p), hide = m.some(x => !x.hidden); m.forEach(x => { x.hidden = hide; }); if (hide) selIds = selIds.filter(i => !m.some(x => x.id === i)); break; }
+    case 'grplock': { const m = elements.filter(x => x.groupId === p), lk = m.some(x => !x.locked); m.forEach(x => { x.locked = lk; }); break; }
+    case 'stlcopy': if (els.length === 1) { ui.painter = styleOf(els[0]); toast('Skopiowano wygląd – zaznacz inny element i kliknij „Wklej wygląd”'); renderInspector(); } return;
+    case 'stlpaste': if (ui.painter && els.length) { styleApply(els.filter(x => !isLock(x)), ui.painter); els.forEach(refreshEl); commit(); refresh(); toast('Wklejono wygląd'); } return;
+    case 'stlsave': {
+      const inp = document.getElementById('style-name'), name = inp ? inp.value.trim() : '';
+      if (!name || els.length !== 1) return toast('Wpisz nazwę stylu');
+      const a = styleLoad().filter(s => s.name !== name); a.push({ name, st: styleOf(els[0]) }); styleStore(a); renderInspector(); toast('Zapisano styl „' + name + '”'); return;
+    }
+    case 'stluse': { const s = styleLoad()[+p]; if (s && els.length) { styleApply(els.filter(x => !isLock(x)), s.st); commit(); refresh(); toast('Zastosowano styl „' + s.name + '”'); } return; }
+    case 'stlren': ui.styleEdit = +p; renderInspector(); { const f = inspector.querySelector('[data-stlname]'); if (f) { f.focus(); f.select(); } } return;
+    case 'stldel': { const a = styleLoad(); a.splice(+p, 1); styleStore(a); renderInspector(); return; }
+    case 'shop': boolApply(p); return;   // operacje na kształtach: union / inter / diff
     case 'addchild': addChild(); return;
     case 'unlink': els.forEach(x => { delete x.fromId; delete x.toId; }); break;
     case 'straighten': els.forEach(x => { delete x.ox; delete x.oy; }); break;
@@ -78,6 +94,7 @@ document.addEventListener('click', e => {
       else if (p === 'clear') { ui.region = null; refresh(); }
       return;
     case 'pensimp': { const ch = els.filter(x => x.type === 'pen' && !x.poly && simplifyPen(x)); if (!ch.length) return toast('Rysunek ma za mało punktów, aby go uprościć'); break; }   // bazgroły → splajn z kilkoma punktami
+    case 'tanreset': els.forEach(x => { delete x.tn; }); ui.pv = null; break;   // splajn: wszystkie styczne znów automatyczne
     case 'swapheads': els.forEach(x => { [x.headStart, x.headEnd] = [x.headEnd, x.headStart]; }); break;
     case 'img': {
       const x = els[0]; if (!x) return;

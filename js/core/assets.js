@@ -83,6 +83,7 @@ const ICON = {
   step:'<circle cx="12" cy="12" r="9"/><path d="M10 9.5l2-1.5v8"/>',
   pen:'<path d="M3 17c3-8 5-8 6-3s3 4 5-1 4-4 7-2"/>',
   elbow:'<path d="M4 18h8V6h8"/>',
+  history:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/>',
   scurve:'<path d="M4 18c8 0 8-12 16-12"/>',
   poly:'<path d="M4 18 9 7l6 9 5-10"/>',
   spline:'<path d="M3 17C6 5 10 5 12 12s6 7 9-6"/><circle cx="3" cy="17" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="21" cy="6" r="1.3"/>',
@@ -226,7 +227,7 @@ ICONLIB.forEach(([k, , d]) => { if (d && !ICON[k]) ICON[k] = d; });
 const EMOJI = ['⚙','🏠','👤','🔍','🔔','✉','📞','💬','✔','✖','❤','⭐','🔒','🔓','🔑','📁','📄','🖼','📷','🎵','▶','⏸','⏹','🔊','📶','🔋','⚡','🔥','💧','🌿','☀','🌙','☁','❄','📅','⏰','📍','🌍','🔗','🛒','💳','💰','🎁','🏆','🎯','💡','🔧','🛠','📊','📈','📉','💾','🖨','💻','📱','🖥','🔄','➕','➖','❗','❓','⚠','ℹ','✏','🗑','📌','📎','👍','👎','😀','😎','🚀','🚗','✈','🏢','☕','📚'];
 /* Kształty (ścieżki w układzie 100 × 100, skalowane do rozmiaru elementu) */
 const SHAPE_LIST = [['rect','Prostokąt'],['ellipse','Elipsa'],['triangle','Trójkąt'],['rtriangle','Trójkąt prostokątny'],['diamond','Romb'],['parallelogram','Równoległobok'],['trapezoid','Trapez'],['pentagon','Pięciokąt'],['hexagon','Sześciokąt'],['octagon','Ośmiokąt'],['star4','Gwiazda 4-ramienna'],['star5','Gwiazda 5-ramienna'],['star6','Gwiazda 6-ramienna'],['cross','Krzyż'],['arrowr','Strzałka w prawo'],['arrowl','Strzałka w lewo'],['arrowu','Strzałka w górę'],['arrowd','Strzałka w dół'],['chevron','Szewron'],['pentarrow','Pięciokątna strzałka'],['heart','Serce'],['bolt','Błyskawica'],['cloud','Chmura'],['moon','Księżyc'],['donut','Pierścień'],['bubble','Dymek (prostokątny)'],['bubbleo','Dymek (owalny)'],['banner','Wstęga'],['cylinder','Baza danych (cylinder)']];
-const SHAPE_NAME = Object.fromEntries(SHAPE_LIST);
+const SHAPE_NAME = Object.fromEntries([...SHAPE_LIST, ['custom','Własny kształt']]);
 const starPath = (n, ri) => { let d = ''; for (let i = 0; i < n * 2; i++) { const a = Math.PI * i / n - Math.PI / 2, r = i % 2 ? ri : 50; d += (i ? 'L' : 'M') + (50 + r * Math.cos(a)).toFixed(1) + ' ' + (50 + r * Math.sin(a)).toFixed(1); } return d + 'Z'; };
 const polyPath = n => { let d = ''; for (let i = 0; i < n; i++) { const a = 2 * Math.PI * i / n - Math.PI / 2 + (n === 8 ? Math.PI / 8 : n === 6 ? Math.PI / 6 : 0); d += (i ? 'L' : 'M') + (50 + 50 * Math.cos(a)).toFixed(1) + ' ' + (50 + 50 * Math.sin(a)).toFixed(1); } return d + 'Z'; };
 const SHAPES = {
@@ -245,8 +246,13 @@ const SHAPES = {
   bubble:{ d:'M6 0H94Q100 0 100 6V64Q100 70 94 70H42L20 98V70H6Q0 70 0 64V6Q0 0 6 0Z' },
   bubbleo:{ d:'M50 0C78 0 100 15 100 36S78 72 50 72C44 72 38 71 33 70L12 96L18 64C6 57 0 47 0 36C0 15 22 0 50 0Z' },
   banner:{ d:'M0 18H100L88 50L100 82H0L12 50Z' },
-  cylinder:{ d:'M0 14A50 14 0 0 1 100 14V86A50 14 0 0 1 0 86ZM0 14A50 14 0 0 0 100 14' }
+  cylinder:{ d:'M0 14A50 14 0 0 1 100 14V86A50 14 0 0 1 0 86ZM0 14A50 14 0 0 0 100 14' },
+  custom:{ d:'', eo:true }   // kształt wyliczony operacją na kształtach (ścieżka w el.cd, js/tools/boolean.js)
 };
+/* gwiazdy: regulowana liczba ramion (starN) i głębokość (starRi = promień wewnętrzny w % zewnętrznego); bez tych pól wyglądają jak dawniej */
+const STAR_DEF = { star4:[4, 40], star5:[5, 40], star6:[6, 56] };
+const starOf = el => { const d = STAR_DEF[el.shape]; return d ? { n:Math.min(12, Math.max(3, Math.round(+el.starN || d[0]))), ri:Math.min(95, Math.max(10, +el.starRi || d[1])) } : null; };
+const shapeD = el => { const s = starOf(el); return s ? starPath(s.n, s.ri / 2) : el.shape === 'custom' ? el.cd || '' : SHAPES[el.shape].d; };
 const shapePreview = id => id === 'rect' ? '<rect x="8" y="22" width="84" height="56" rx="4"/>' : id === 'ellipse' ? '<ellipse cx="50" cy="50" rx="44" ry="32"/>' : id === 'triangle' ? '<path d="M50 6 94 94H6Z"/>' : id === 'diamond' ? '<path d="M50 4 96 50 50 96 4 50Z"/>' : `<path d="${SHAPES[id].d}" ${SHAPES[id].eo ? 'fill-rule="evenodd"' : ''}/>`;
 const ic = (n, cls = 'w-4 h-4') => `<svg class="${cls} shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[n] || ''}</svg>`;
 

@@ -53,6 +53,12 @@ function elHtml(el) {
     } else {
       handles = ['nw','n','ne','e','se','s','sw','w'].map(d => `<i class="hdl" data-h="${d}"></i>`).join('') + '<i class="rot-stem"></i><i class="hdl" data-h="rot" title="Obróć (Shift = co 15°)"></i>';
       if (isPoly(el)) handles += penHandles(el);   // linia łamana / splajn: uchwyty pojedynczych punktów (js/tools/draw.js)
+      const S = el.type === 'shape' ? starOf(el) : null;
+      if (S) { const a = Math.PI / S.n - Math.PI / 2, k = S.ri / 100;   // żółty punkt: głębokość gwiazdy (pierwszy wierzchołek wewnętrzny)
+        handles += `<i class="hdl pt par" data-h="sri" title="Przeciągnij, aby zmienić głębokość gwiazdy" style="left:calc(${el.w / 2 + el.w / 2 * k * Math.cos(a)}px + var(--o));top:calc(${el.h / 2 + el.h / 2 * k * Math.sin(a)}px + var(--o))"></i>`; }
+      else if (el.type === 'callout' || (el.type === 'shape' && !SHAPES[el.shape] && el.shape !== 'ellipse')) {   // żółty punkt: zaokrąglenie narożników
+        const R = Math.min(Math.max(0, +el.radius || 0), Math.floor(el.type === 'shape' ? shapeMaxStroke(el) : Math.min(el.w, el.h) / 2));
+        handles += `<i class="hdl pt par" data-h="rad" title="Przeciągnij, aby zaokrąglić narożniki" style="left:calc(${Math.min(14 + R, Math.max(14, el.w - 14))}px + var(--o));top:calc(14px + var(--o))"></i>`; }
       if (el.type === 'callout') handles += `<i class="hdl pt tail" data-h="tail" title="Przeciągnij, aby wskazać cel dymka" style="left:calc(${+el.tx || 0}px + var(--o));top:calc(${+el.ty || 0}px + var(--o))"></i>`;
     }
   }

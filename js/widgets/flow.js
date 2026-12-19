@@ -99,7 +99,7 @@ function outlinePath(el, w, h, i) {
   if (el.shape === 'ellipse') { const rx = iw / 2, ry = ih / 2, cx = w / 2, cy = h / 2; return `M${k(cx - rx)} ${k(cy)}A${k(rx)} ${k(ry)} 0 1 1 ${k(cx + rx)} ${k(cy)}A${k(rx)} ${k(ry)} 0 1 1 ${k(cx - rx)} ${k(cy)}Z`; }
   if (el.shape === 'triangle') return `M${k(w / 2)} ${k(i)}L${k(w - i)} ${k(h - i)}L${k(i)} ${k(h - i)}Z`;
   if (el.shape === 'diamond') return `M${k(w / 2)} ${k(i)}L${k(w - i)} ${k(h / 2)}L${k(w / 2)} ${k(h - i)}L${k(i)} ${k(h / 2)}Z`;
-  if (SHAPES[el.shape]) return translatePath(scalePath(SHAPES[el.shape].d, iw / 100, ih / 100), i);
+  if (SHAPES[el.shape]) return translatePath(scalePath(shapeD(el), iw / 100, ih / 100), i);
   return '';
 }
 // przesunięcie ścieżki bezwzględnej o (i, i)

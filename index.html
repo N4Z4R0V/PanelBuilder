@@ -63,6 +63,11 @@
     .clr-r::-webkit-color-swatch-wrapper { padding: 0; }
     .clr-r::-webkit-color-swatch { border: 0; border-radius: 5px; }
     .act-grid .btn { @apply h-auto min-h-8 min-w-0 whitespace-normal px-2 py-1 text-center leading-tight; }
+    /* zakładka Akcje: równe przyciski, siatka wypełniana bez dziur (dense), rząd stylu bez skoków wysokości */
+    .act-grid { grid-auto-flow: dense; }
+    .itab-act .btn, .itab-act .act-grid .btn { height:2.25rem; min-height:2.25rem; padding-top:0; padding-bottom:0; }
+    .itab-act .field { height:2.25rem; }
+    .itab-act .btn { justify-content:center; }
     /* kolor w jednej linii: etykieta po lewej, próbka + kod po prawej */
     .fld-row { @apply flex-row items-center justify-between gap-2; }
     .fld-row .lbl { @apply truncate; }
@@ -85,6 +90,11 @@
     .ib-sm { @apply h-6 w-6; }
 
     /* Sekcje inspektora */
+    .itabs { @apply flex border-b border-ink-700 bg-ink-900; }
+    .itabs > button { @apply min-w-0 flex-1 truncate px-1 py-2 text-[10px] font-semibold uppercase tracking-wide text-ink-400 transition-colors hover:bg-ink-800/60 hover:text-ink-100; }
+    .itabs > button:focus-visible { outline:2px solid #3b82f6; outline-offset:-2px; }
+    .itabs > button[aria-selected="true"] { @apply bg-ink-850 text-ink-50; box-shadow:inset 0 -2px 0 #3b82f6; }
+    .itab-body { @apply pt-3; }
     .sec { @apply border-b border-ink-700; }
     .sec > summary { @apply flex cursor-pointer list-none items-center justify-between px-3.5 py-3 text-[11px] font-semibold uppercase tracking-wider text-ink-300 transition-colors hover:bg-ink-800/60 hover:text-ink-100; }
     .sec[open] > summary { @apply text-ink-200; }
@@ -197,6 +207,10 @@
 #board.drawing .el.curved > .lbox { pointer-events:none; border-color:transparent !important; }
 .hdl.pt { border-radius:50%; cursor:move; }
 .hdl.tail { background:#f59e0b; border-color:#fff; }
+.hdl.tg { border-radius:2px; background:#fff; border-color:#8b5cf6; z-index:7; cursor:move; }
+.tgl { position:absolute; left:0; top:0; overflow:visible; pointer-events:none; z-index:5; }
+.tgl path { stroke:#8b5cf6; stroke-width:calc(1px * var(--iz)); fill:none; }
+.hdl.par { background:#eab308; border-color:#fff; z-index:6; }
 .hdl.vtx { z-index:7; }   /* punkty linii łamanej / splajnu – nad uchwytami ramki */
 .hdl.mid { --o:calc(-3.5px * var(--iz)); z-index:6; width:calc(7px * var(--iz)); height:calc(7px * var(--iz)); background:#3b82f6; border-color:#fff; opacity:.7; }
 .hdl.mid:hover { opacity:1; }
@@ -230,6 +244,7 @@
   <div class="flex shrink-0 items-center gap-1">
     <button class="btn btn-sq" id="btn-undo" title="Cofnij (Ctrl+Z)"></button>
     <button class="btn btn-sq" id="btn-redo" title="Ponów (Ctrl+Y)"></button>
+    <button class="btn btn-sq" id="btn-hist" title="Historia zmian – wróć do dowolnego kroku" aria-haspopup="true"></button>
   </div>
   <div class="sep"></div>
 
@@ -264,6 +279,7 @@
     <input type="file" id="file-loader" accept=".html,.htm,.json" class="hidden">
     <input type="file" id="img-loader" accept="image/*" multiple class="hidden">
     <input type="file" id="pdf-loader" accept=".pdf,application/pdf" class="hidden">
+    <input type="file" id="svg-loader" accept=".svg,image/svg+xml" class="hidden">
     <button class="btn" id="btn-load" title="Wczytaj projekt (.html / .json) albo PDF jako podkład"></button>
     <button class="btn" id="btn-save" title="Zapisz panel jako HTML, JSON, obraz (PNG, JPEG, WebP, GIF, BMP, ICO), SVG lub PDF"></button>
     <div class="sep mx-1"></div>
@@ -285,6 +301,7 @@
     </div>
     <div id="pane-layers" class="hidden min-h-0 flex-1 overflow-y-auto">
       <p class="border-b border-ink-700 bg-ink-850 px-3 py-2 text-[11px] text-ink-400">Góra listy = wierzch. Przeciągnij, aby zmienić kolejność.</p>
+      <div class="border-b border-ink-700 bg-ink-850 px-2 py-1.5"><input id="layers-search" type="search" class="field !h-7 w-full" placeholder="Szukaj elementu (nazwa, typ, ID)" aria-label="Szukaj elementu w warstwach" autocomplete="off"></div>
       <div id="layers-list" class="flex flex-col gap-0.5 p-2"></div>
     </div>
   </aside>
@@ -317,13 +334,13 @@
     </div>
     </div></div>
     <footer class="flex h-7 shrink-0 items-center justify-between gap-4 border-t border-ink-700 bg-ink-900 px-3 text-[11px] text-ink-400">
-      <span id="status" class="truncate"></span><span id="coords" class="shrink-0 tabular-nums text-ink-500"></span>
+      <span id="status" class="truncate"></span><span id="tool-hint" class="truncate text-amber-400" aria-live="polite"></span><span id="coords" class="shrink-0 tabular-nums text-ink-500"></span>
       <span class="hidden truncate md:inline">Narzędzia: V A L R O H T C N P B M S · 2× klik – edycja · Shift – 45° / kwadrat / wielokrotne zaznaczenie · Ctrl+V – wklej zrzut · Alt – bez przyciągania</span>
     </footer>
   </main>
 
   <!-- PRAWY PANEL (INSPEKTOR) -->
-  <aside id="inspector" class="w-72 shrink-0 overflow-y-auto border-l border-ink-700 bg-ink-900"></aside>
+  <aside id="inspector" class="w-[21rem] max-w-[38vw] shrink-0 overflow-y-auto border-l border-ink-700 bg-ink-900"></aside>
 </div>
 
 <div id="toast" class="pointer-events-none fixed bottom-10 left-1/2 z-[200] -translate-x-1/2 translate-y-2 rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-white opacity-0 shadow-lg transition-all"></div>
@@ -352,6 +369,8 @@
 <script src="js/ui/inspector.js"></script>
 <script src="js/ui/inspector-flow.js"></script>
 <script src="js/ui/inspector-fx.js"></script>
+<script src="js/ui/styles.js"></script>
+<script src="js/ui/a11y.js"></script>
 <script src="js/ui/numscrub.js"></script>
 <script src="js/ui/layers.js"></script>
 <script src="js/ui/components.js"></script>
@@ -365,12 +384,14 @@
 <script src="js/ui/topbar.js"></script>
 <script src="js/tools/interact.js"></script>
 <script src="js/tools/draw.js"></script>
+<script src="js/tools/boolean.js"></script>
 <script src="js/tools/canvas-nav.js"></script>
 <script src="js/tools/region.js"></script>
 <script src="js/tools/screenshot.js"></script>
 <script src="js/io/export-import.js"></script>
 <script src="js/io/raster.js"></script>
 <script src="js/io/pdf-import.js"></script>
+<script src="js/io/svg-import.js"></script>
 <script src="examples/manifest.js"></script>
 <script src="examples/more.js"></script>
 <script src="examples/more2.js"></script>

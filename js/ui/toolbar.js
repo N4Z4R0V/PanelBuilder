@@ -16,7 +16,10 @@ const TOOL_GROUPS = [
   { id:'anns', name:'Adnotacje', list:'Lista narzędzi: Adnotacje', tools:['highlight', 'callout', 'step', 'blur'], after:'annText' }
 ];
 const groupLast = {};
-const TOOL_HINT = { dim:'Kliknij dwa punkty (przyciągają się do figur), przeciągnij, by odsunąć linię wymiarową. Alt wyłącza przyciąganie.', dimang:'Kliknij wierzchołek, koniec ramienia i trzeci punkt – kąt liczy się sam.', dimrad:'Kliknij środek koła i punkt na okręgu; w panelu przełączysz R / ⌀.' };
+const TOOL_HINT = { dim:'Kliknij dwa punkty (przyciągają się do figur), przeciągnij, by odsunąć linię wymiarową. Alt wyłącza przyciąganie.', dimang:'Kliknij wierzchołek, koniec ramienia i trzeci punkt – kąt liczy się sam.', dimrad:'Kliknij środek koła i punkt na okręgu; w panelu przełączysz R / ⌀.',
+  poly:'Klikaj kolejne punkty. Enter, dwuklik lub Esc kończy linię. Shift = kąty co 45°.', spline:'Klikaj punkty – krzywa wygładza się sama. Enter, dwuklik lub Esc kończy splajn.',
+  line:'Przeciągnij od początku do końca. Shift = kąty co 45°.', arrow:'Przeciągnij od początku do końca grotu. Shift = kąty co 45°.', pen:'Rysuj odręcznie; po zakończeniu uprościsz linię do splajnu w panelu właściwości.',
+  rect:'Przeciągnij, by narysować. Shift = kwadrat.', ellipse:'Przeciągnij, by narysować. Shift = koło.', annText:'Kliknij lub przeciągnij ramkę, potem wpisz tekst.', blur:'Przeciągnij po obszarze do ukrycia (rozmycie lub zamalowanie).' };
 const groupOf = id => TOOL_GROUPS.find(g => g.tools.includes(id));
 const groupCurId = g => groupLast[g.id] || g.tools[0], groupCur = g => TOOLS[groupCurId(g)];
 const groupTitle = t => `${t.name} (${t.key.toUpperCase()})`;

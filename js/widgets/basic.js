@@ -258,10 +258,10 @@ PB.register('image', {
       const src = imgSrc(el, exp);
       if (src && (el.cw < 1 || el.ch < 1)) {
         const cw = +el.cw || 1, ch = +el.ch || 1, cx = +el.cx || 0, cy = +el.cy || 0, rel = /position/.test(pos) ? '' : 'position:relative;';
-        return `<div${attrs} style="${common}${rel}${frame}overflow:hidden;"><img src="${esc(src)}" alt="${esc(el.aiId)}" style="position:absolute;max-width:none;display:block;left:${-cx / cw * 100}%;top:${-cy / ch * 100}%;width:${100 / cw}%;height:${100 / ch}%;"></div>`;
+        return `<div${attrs} style="${common}${rel}${frame}${clipCss(el)}overflow:hidden;"><img src="${esc(src)}" alt="${esc(el.ariaLabel || el.aiId)}" style="position:absolute;max-width:none;display:block;left:${-cx / cw * 100}%;top:${-cy / ch * 100}%;width:${100 / cw}%;height:${100 / ch}%;"></div>`;
       }
-      if (src) return `<img${attrs} src="${esc(src)}" alt="${esc(el.aiId)}" style="${common}${frame}object-fit:${['cover','contain','fill'].includes(el.fit) ? el.fit : 'cover'};">`;
-      return `<div${attrs} style="${common}${flex}justify-content:center;gap:6px;${frame}color:${safeColor(el.textColor, '#6b7280')};font:12px 'Segoe UI',sans-serif;">` +
+      if (src) return `<img${attrs} src="${esc(src)}" alt="${esc(el.ariaLabel || el.aiId)}" style="${common}${frame}${clipCss(el)}object-fit:${['cover','contain','fill'].includes(el.fit) ? el.fit : 'cover'};">`;
+      return `<div${attrs} style="${common}${flex}justify-content:center;gap:6px;${frame}${clipCss(el)}color:${safeColor(el.textColor, '#6b7280')};font:12px 'Segoe UI',sans-serif;">` +
         `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON.image}</svg>Obrazek</div>`;
     }
   },
@@ -270,7 +270,7 @@ PB.register('image', {
         : F.text('Adres obrazka (URL)', 'src', e.src, { ph:'https://…' })) +
       `<div class="grid grid-cols-2 gap-2"><button class="btn" data-act="img:crop">${ic('crop')} Przytnij obraz</button><button class="btn" data-act="img:uncrop">Resetuj przycięcie</button><button class="btn col-span-2" data-act="img:pick">${ic('upload')} Zmień obraz…</button><button class="btn col-span-2" data-act="img:avatar" title="Kwadrat z wycentrowanym kadrem i pełnym zaokrągleniem – idealne zdjęcie profilowe (CV)">Koło (Awatar)</button><button class="btn" data-act="img:fitpanel" title="Ustaw rozmiar panelu równy rozmiarowi obrazu">Dopasuj panel</button><button class="btn" data-act="img:ratio" title="Przywróć proporcje oryginału">Proporcje</button><button class="btn" data-act="img:orig">Oryginalny rozm.</button></div>` +
       `<div class="grid grid-cols-2 items-end gap-2">${F.num('Tolerancja tła (%)', 'rmbgTol', ui.rmbgTol ?? 20, { scope:'ui', min:0, max:100 })}<button class="btn" data-act="img:rmbg" title="Zamienia jednolite tło (kolor z narożników, np. biały) na przezroczystość">Usuń tło</button></div>` +
-      F.select('Dopasowanie obrazu', 'fit', e.fit, [['cover','Wypełnij (przytnij)'],['contain','Zmieść całość'],['fill','Rozciągnij']])
+      F.select('Dopasowanie obrazu', 'fit', e.fit, [['cover','Wypełnij (przytnij)'],['contain','Zmieść całość'],['fill','Rozciągnij']]) + F.select('Przytnij do kształtu', 'clip', e.clip || '', CLIP_LIST)
 });
 PB.register('box', {
   name:'Kontener', pl:'Kontener / ramka', group:'Układ i okna',

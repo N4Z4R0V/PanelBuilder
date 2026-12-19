@@ -1,0 +1,83 @@
+'use strict';
+/* =====================================================================
+   IMPORT SVG JAKO EDYTOWALNE KSZTAŁTY
+   Plik SVG nie trafia do panelu jako obraz: każda figura (path, rect, circle, ellipse, polygon, polyline, line) staje się
+   osobnym elementem. Zamknięte figury to „Własny kształt” (wypełnienie i obrys z pliku), otwarte linie to linia łamana.
+   Geometrię liczy sama przeglądarka (getTotalLength / getPointAtLength w ukrytym, oczyszczonym SVG), więc działają
+   wszystkie polecenia ścieżek i transformacje. Teksty, obrazy i skrypty są pomijane. Wszystko trafia do jednej grupy.
+   ===================================================================== */
+const SVG_MAX = 300;   // maksymalna liczba figur z jednego pliku
+function svgSanitize(root) {
+  root.querySelectorAll('script, foreignObject, iframe, image, use, text, tspan').forEach(n => n.remove());
+  root.querySelectorAll('style').forEach(s => { s.textContent = s.textContent.replace(/@import[^;]*;?/gi, '').replace(/url\([^)]*\)/gi, ''); });   // style zostają (klasy z Illustratora), bez importów i adresów
+  root.querySelectorAll('*').forEach(n => [...n.attributes].forEach(a => { if (/^on/i.test(a.name) || /javascript:/i.test(a.value)) n.removeAttribute(a.name); }));
+}
+function svgColor(cs, prop, svg, getCS) {
+  let v = cs.getPropertyValue(prop);
+  if (!v || v === 'none') return null;
+  const m = /url\(["']?#([^"')]+)["']?\)/.exec(v);
+  if (m) { const g = svg.querySelector('[id="' + m[1].replace(/"/g, '') + '"]'), st = g && g.querySelector('stop'); v = st ? getCS(st).getPropertyValue('stop-color') : ''; if (!v) return null; }
+  const m2 = /^rgba?\(\s*(\d+)[ ,]+(\d+)[ ,]+(\d+)/.exec(v);   // computed style zawsze zwraca rgb(), a toHex tego nie czyta
+  return m2 ? '#' + [m2[1], m2[2], m2[3]].map(n => (+n).toString(16).padStart(2, '0')).join('') : null;
+}
+// zamienia tekst SVG na listę elementów PanelBuilder; zwraca { els, skipped }
+function svgToElements(text) {
+  const doc = new DOMParser().parseFromString(text, 'image/svg+xml');
+  if (doc.querySelector('parsererror') || !doc.documentElement || doc.documentElement.localName !== 'svg') throw new Error('To nie jest poprawny plik SVG');
+  // SVG liczymy w ukrytej ramce (sandbox bez skryptów): jego style nie mogą dotknąć interfejsu aplikacji
+  const fr = document.createElement('iframe'); fr.setAttribute('sandbox', 'allow-same-origin'); fr.setAttribute('aria-hidden', 'true'); fr.tabIndex = -1;
+  fr.style.cssText = 'position:absolute;left:-99999px;top:0;width:2400px;height:2400px;border:0;';
+  document.body.appendChild(fr);
+  const idoc = fr.contentDocument, getCS = e => fr.contentWindow.getComputedStyle(e), svg = idoc.importNode(doc.documentElement, true); svgSanitize(svg);
+  const vb = (svg.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number);
+  const vw = vb.length === 4 && vb[2] > 0 ? vb[2] : parseFloat(svg.getAttribute('width')) || 100, vh = vb.length === 4 && vb[3] > 0 ? vb[3] : parseFloat(svg.getAttribute('height')) || 100;
+  const vx = vb.length === 4 ? vb[0] : 0, vy = vb.length === 4 ? vb[1] : 0;
+  svg.setAttribute('width', vw); svg.setAttribute('height', vh); if (vb.length !== 4) svg.setAttribute('viewBox', `0 0 ${vw} ${vh}`);
+  idoc.body.style.margin = '0'; idoc.body.appendChild(svg);
+  const els = []; let skipped = 0;
+  try {
+    const k = Math.min(1, panel.width / vw, panel.height / vh) * 1;   // duży rysunek zmniejszamy do panelu, mały zostaje w skali 1:1
+    const ox = Math.round((panel.width - vw * k) / 2), oy = Math.round((panel.height - vh * k) / 2), inv = svg.getScreenCTM().inverse();
+    const gid = 'g' + nextId++;
+    svg.querySelectorAll('path, rect, circle, ellipse, polygon, polyline, line').forEach(g => {
+      if (g.closest('defs, clipPath, mask, symbol, pattern, marker')) return;
+      if (els.length >= SVG_MAX) { skipped++; return; }
+      let L = 0; try { L = g.getTotalLength(); } catch { return; }
+      if (!(L > 0)) return;
+      const cs = getCS(g), fill = svgColor(cs, 'fill', svg, getCS), stroke = svgColor(cs, 'stroke', svg, getCS);
+      if (cs.display === 'none' || cs.visibility === 'hidden') return;
+      const n = Math.max(16, Math.min(700, Math.ceil(L / 1.5))), step = L / n, M = inv.multiply(g.getScreenCTM()), subs = []; let cur = [], prev = null;
+      for (let i = 0; i <= n; i++) {
+        const p = g.getPointAtLength(i * step), x = p.x * M.a + p.y * M.c + M.e, y = p.x * M.b + p.y * M.d + M.f, q = [(x - vx) * k + ox, (y - vy) * k + oy];
+        if (prev && Math.hypot(q[0] - prev[0], q[1] - prev[1]) > step * k * 3 + 1) { if (cur.length > 1) subs.push(cur); cur = []; }   // skok = początek nowej części ścieżki
+        cur.push(q); prev = q;
+      }
+      if (cur.length > 1) subs.push(cur);
+      if (!subs.length) return;
+      const tag = g.localName, closed = ['rect', 'circle', 'ellipse', 'polygon'].includes(tag) || (tag === 'path' && subs.every(s => Math.hypot(s[0][0] - s[s.length - 1][0], s[0][1] - s[s.length - 1][1]) < step * k * 2 + 1.5));
+      const sw = stroke ? Math.max(.5, (parseFloat(cs.getPropertyValue('stroke-width')) || 1) * k) : 0, op = +cs.getPropertyValue('opacity');
+      const common = { stroke:stroke || '#000000', strokeWidth:stroke ? Math.round(sw * 10) / 10 : 0, groupId:gid };
+      if (op >= 0 && op < 1) common.opacity = Math.round(op * 100);
+      const all = subs.flat(), xs = all.map(p => p[0]), ys = all.map(p => p[1]), x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(1, Math.max(...xs) - x0), h = Math.max(1, Math.max(...ys) - y0);
+      if (closed || fill) {
+        const f2 = v => +v.toFixed(2), cd = subs.map(s => 'M' + s.map(p => f2((p[0] - x0) / w * 100) + ' ' + f2((p[1] - y0) / h * 100)).join('L') + 'Z').join('');
+        els.push(mk('shape', { ...common, shape:'custom', cd, x:Math.round(x0), y:Math.round(y0), w:Math.round(w), h:Math.round(h), bgColor:fill || 'transparent', radius:0, dash:'solid' }));
+      } else subs.forEach(s => {   // otwarta linia: linia łamana z gęstych punktów
+        const e = mk('pen', { ...common, poly:true, strokeWidth:common.strokeWidth || 1, dash:'solid' }); fitPen(e, s.map(p => [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10])); els.push(e);
+      });
+    });
+    if (svg.querySelector('text, image, foreignObject') || doc.querySelector('text, image, foreignObject')) skipped++;
+  } finally { fr.remove(); }
+  return { els, skipped };
+}
+function importSvgText(text) {
+  let r; try { r = svgToElements(text); } catch (err) { return toast(err.message || 'Nie udało się wczytać SVG'); }
+  if (!r.els.length) return toast('W pliku SVG nie znaleziono figur do wczytania');
+  elements.push(...r.els); commit(); setSel(r.els.map(e => e.id)); refresh();
+  toast('Wczytano SVG: ' + r.els.length + (r.skipped ? ' (pominięto teksty, obrazy lub nadmiar figur)' : ''));
+}
+$('#svg-loader').addEventListener('change', e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  if (f.size > 5 * 1024 * 1024) return toast('Plik SVG jest za duży (maks. 5 MB)');
+  const r = new FileReader(); r.onload = ev => importSvgText(String(ev.target.result)); r.onerror = () => toast('Nie udało się odczytać pliku'); r.readAsText(f);
+});

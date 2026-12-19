@@ -1,5 +1,33 @@
 # Historia zmian
 
+## 1.11.0 – 2026-12-20
+
+### Dodano
+- **Uchwyty kształtów**: żółte uchwyty zmieniają liczbę i głębokość ramion gwiazdy oraz zaokrąglenie narożników prostokąta, trójkąta, rombu i dymka (z uwzględnieniem obrotu); pola „Ramiona” i „Głębokość” także w panelu właściwości.
+- **Styczne splajnu**: kliknięcie punktu splajnu pokazuje fioletowe uchwyty stycznych (wejściową i wyjściową); dwuklik na uchwycie przywraca gładką styczną, przycisk „Wyzeruj styczne” – wszystkie.
+- **Operacje na kształtach**: dla dwóch zaznaczonych figur – Suma, Różnica i Część wspólna. Wynik to edytowalny „Własny kształt”.
+- **Historia zmian**: przycisk obok „Ponów” otwiera listę kroków (Dodano / Usunięto / Zmieniono …) i pozwala wrócić do dowolnego z nich.
+- **Style**: „Kopiuj styl” / „Wklej styl” (pędzel formatowania) oraz własne, nazwane style zapisywane w przeglądarce.
+- **Przycinanie obrazu do kształtu** (elipsa, gwiazda, serce, romb itd.).
+- **Warstwy**: wyszukiwarka elementów oraz nagłówki grup z ukrywaniem, blokowaniem i zaznaczaniem całej grupy.
+- **Wyrównanie** względem zaznaczenia, pierwszego (kluczowego) elementu lub panelu oraz **rozmieszczenie po okręgu**.
+- **Sprawdzanie dostępności** (panel „Dostępność”): kontrast tekstu, obrazy bez opisu, pola bez nazwy i puste przyciski; kliknięcie wyniku zaznacza element. Nowe pole „Opis dla czytników ekranu” trafia do eksportu jako `aria-label` (dla obrazu – jako `alt`).
+- **Wczytaj → SVG jako kształty**: każda figura pliku SVG staje się osobnym, edytowalnym kształtem lub linią (skrypty, teksty i obrazy są pomijane).
+- Podpowiedź skrótów aktywnego narzędzia w pasku stanu.
+- **Zakładki panelu właściwości**: Właściwości, Efekty i Animacja (zakładka pojawia się tylko dla elementów, które ją obsługują; wybór zostaje przy zmianie zaznaczenia; obsługa strzałkami).
+- Zmiana nazwy zapisanego stylu (ikona ołówka).
+
+### Zmieniono
+- Czwarta zakładka prawego panelu, **Akcje**, łączy sekcje „Style” i „Akcje”; usunięto pasek „Panel narzędzi”.
+- Prawy panel jest szerszy, a nagłówek z zakładkami pozostaje na górze podczas przewijania.
+- Mniej powtórzeń w panelu: przełącznik „Cień” tylko w zakładce Efekty („Cień prosty”), „Ta sama szerokość / wysokość” przy wyrównaniu, a „Resetuj obrót” jako mała ikona przy polu obrotu.
+
+
+
+### Sprawdzono
+- Eksport SVG/PNG/GIF z efektami (korekcja kolorów, poświata, zanikanie krawędzi, przechylenie 3D) i przycięciem obrazu – dodany test.
+- Testy automatyczne: 58.
+
 ## 1.10.0 – 2026-12-19
 
 ### Dodano

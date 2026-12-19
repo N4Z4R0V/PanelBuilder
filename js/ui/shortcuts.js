@@ -11,11 +11,11 @@ const SHORTCUTS = [
     ['T / E', 'Tekst / ikona'], ['H / C / N / B', 'Zakreślacz / dymek / krok / ukryj'], ['M / S', 'Zaznaczenie prostokątne / lasso'],
     ['F / I', 'Wypełnij (kolor aktualny) / selektor kolorów']]],
   ['Edycja', [
-    ['Ctrl + Z / Ctrl + Y', 'Cofnij / ponów'], ['Ctrl + C / X / V', 'Kopiuj / wytnij / wklej'], ['Ctrl + D', 'Duplikuj (powtarza przesunięcie)'],
+    ['Ctrl + Z / Ctrl + Y', 'Cofnij / ponów (przycisk Historia – skok do dowolnego kroku)'], ['Ctrl + C / X / V', 'Kopiuj / wytnij / wklej'], ['Ctrl + D', 'Duplikuj (powtarza przesunięcie)'],
     ['Ctrl + A', 'Zaznacz wszystko'], ['Delete', 'Usuń zaznaczone'], ['Strzałki (Shift = siatka)', 'Przesuń zaznaczone']]],
   ['Układ', [
     ['Ctrl + G / Ctrl + Shift + G', 'Grupuj / rozgrupuj'], ['Ctrl + L', 'Połącz dwa elementy strzałką'], ['Tab', 'Nowy połączony blok potomny (mapa myśli)'],
-    ['Ctrl + B', 'Pogrubienie'], ['Esc', 'Odznacz / wróć do narzędzia zaznaczania'], ['Alt przy przeciąganiu', 'Wyłącza przyciąganie do siatki']]]
+    ['Ctrl + B', 'Pogrubienie'], ['Dwuklik na punkcie / klik w punkt', 'Linia łamana i splajn: usuń punkt / pokaż uchwyty stycznych'], ['Esc', 'Odznacz / wróć do narzędzia zaznaczania'], ['Alt przy przeciąganiu', 'Wyłącza przyciąganie do siatki']]]
 ];
 function closeShortcuts() { const m = $('#sc-modal'); if (m) m.remove(); }
 function openShortcuts() {

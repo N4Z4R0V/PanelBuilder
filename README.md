@@ -21,8 +21,9 @@ Wizualny kreator paneli HTML działający w całości w przeglądarce. Układasz
 - **PDF** – „Wczytaj → PDF jako podkład” wstawia strony PDF jako zablokowane tło kart (PDF.js lokalnie, bez internetu, w wysokiej jakości 384 DPI); rysujesz nad nim i zapisujesz nowy PDF. „Zapisz → PDF” drukuje arkusze A5–A2 w dokładnym formacie papieru, „Dopasuj do A3” skaluje panel na jedną stronę, „Wszystkie karty” drukuje każdą kartę osobno.
 - **Animacje** – osobna sekcja „Animacja” dla linii, strzałek, linii łamanej, kształtów i kontenerów (działają też w eksporcie HTML i w Podglądzie). Tryby linii: kropka, kilka kropek, kometa, płynące strzałki i kreski, rysowanie, pulsowanie, migotanie, poświata, zmiana koloru, tęcza, oddychanie; tryby ramek: biegnący odcinek, kilka odcinków, dwa naprzeciw, marsz mrówek i inne. Prędkość (1–100, stała w px/s – duży i mały element animują się tak samo szybko), grubość efektu w px, kierunek (też tam i z powrotem), łagodny ruch, drugi kolor, kolor obwódki kropki, opóźnienie i „Tylko raz”.
 - **Wygoda pracy** – menu kontekstowe (prawy przycisk myszy: duplikuj, kopiuj/wklej, kolejność, grupuj, zablokuj, powiel w siatce, zapisz jako komponent), edycja tekstu w miejscu wyglądająca jak gotowy element, regulacja pól liczbowych myszą (przeciągnij po nazwie pola; Shift ×10, Ctrl ×0,1) oraz przycisk „Zresetuj program” w oknie powitalnym.
-- **Warstwy** – kolejność warstw i elementów zmieniasz strzałkami.
-- **Układ** – wyrównanie, równe odstępy, grupowanie, ta sama szerokość / wysokość i powielanie w siatce.
+- **Warstwy** – kolejność warstw i elementów zmieniasz strzałkami; wyszukiwarka i grupy (ukryj, zablokuj, zaznacz całą grupę).
+- **Układ** – wyrównanie (do zaznaczenia, kluczowego elementu lub panelu), równe odstępy, rozkład po okręgu, grupowanie, ta sama szerokość / wysokość i powielanie w siatce.
+- **Kształty i style** – operacje Suma / Różnica / Część wspólna, uchwyty gwiazd i zaokrągleń, styczne splajnu, przycinanie obrazu do kształtu, kopiowanie i własne style, historia kroków, import SVG jako edytowalnych kształtów oraz kontrola dostępności panelu.
 - **Linijki i prowadnice**, siatka, przyciąganie.
 - **Projekt ze wszystkimi kartami** – „Zapisz → JSON → Wszystkie karty” zapisuje wszystkie zakładki w jednym pliku .json do dalszej edycji.
 - **Zakładki** i wiele paneli w jednym projekcie, galeria szablonów i presety.
