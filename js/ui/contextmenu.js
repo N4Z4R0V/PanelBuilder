@@ -71,7 +71,7 @@ document.addEventListener('click', e => {
     if (k === 'selall') setSel(elements.filter(x => !isHid(x)).map(x => x.id));
     else if (k === 'fit') fitZoom();
     else if (k === 'copy') doCopy(false, false);
-    else if (k === 'multi') { ui.multi = !ui.multi; document.body.classList.toggle('multisel', ui.multi); toast(ui.multi ? 'Zaznaczanie wielu włączone – dotknij kolejnych elementów' : 'Zaznaczanie wielu wyłączone'); }
+    else if (k === 'multi') { ui.multi = !ui.multi; document.body.classList.toggle('multisel', ui.multi); board.style.touchAction = ui.multi ? 'none' : '';   /* w trybie wielu palec rysuje ramkę zaznaczenia zamiast przewijać */ toast(ui.multi ? 'Zaznaczanie wielu włączone – dotknij kolejnych elementów' : 'Zaznaczanie wielu wyłączone'); }
   }
   if (e.target.closest('#ctx-menu')) closeCtx();
 });

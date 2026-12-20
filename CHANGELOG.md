@@ -1,5 +1,10 @@
 # Historia zmian
 
+## 1.21.1 – 2026-12-20
+
+### Dodano
+- **Dotyk: zaznaczanie ramką jednym palcem** w trybie „Zaznaczanie wielu” (przeciągnięcie po pustym miejscu panelu zaznacza elementy; widok przewijasz wtedy dwoma palcami lub poza panelem).
+
 ## 1.21.0 – 2026-12-20
 
 ### Dodano
