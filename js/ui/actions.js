@@ -94,7 +94,21 @@ document.addEventListener('click', e => {
       else if (p === 'clear') { ui.region = null; refresh(); }
       return;
     case 'pensimp': { const ch = els.filter(x => x.type === 'pen' && !x.poly && simplifyPen(x)); if (!ch.length) return toast('Rysunek ma za mało punktów, aby go uprościć'); break; }   // bazgroły → splajn z kilkoma punktami
-    case 'tanreset': els.forEach(x => { delete x.tn; }); ui.pv = null; break;   // splajn: wszystkie styczne znów automatyczne
+    case 'tanmode': {   // tryb klikniętego punktu splajnu: s = gładki, f = niezależny, c = ostry
+      const el = els[0], pv = ui.pv; if (els.length !== 1 || !el || !el.spline || !pv || pv.id !== el.id || p === ((el.tm || [])[pv.i] || 's')) return;
+      const i = pv.i, n = el.pts.length, cur = (el.tm || [])[i] || 's', closed = penClosed(el), k = fxNum(el.splT, 0, 200, 100) / 100;
+      const pad = key => { el[key] = el[key] || []; while (el[key].length < n) el[key].push(null); };
+      pad('tm');
+      if (p === 'f') {   // zaczyna od obecnego kształtu: obie styczne takie, jakie są teraz
+        const P = el.pts.map(([a, b]) => [a * el.w, b * el.h]), T = splineTn(el, el.w, el.h); T.m = null;
+        const fr = v => [+(v[0] / el.w).toFixed(4), +(v[1] / el.h).toFixed(4)];
+        pad('tn'); pad('ti'); el.tn[i] = fr(splineTan(P, closed, k, i, T)); el.ti[i] = fr(splineIn(P, closed, k, i, T)); el.tm[i] = 'f';
+      } else if (p === 'c') el.tm[i] = 'c';
+      else { if (cur === 'c' && el.tn) el.tn[i] = null; if (el.ti) el.ti[i] = null; el.tm[i] = null; }
+      ['tm', 'ti', 'tn'].forEach(key => { if (el[key] && !el[key].some(Boolean)) delete el[key]; });
+      break;
+    }
+    case 'tanreset': els.forEach(x => { delete x.tn; delete x.ti; delete x.tm; }); ui.pv = null; break;   // splajn: wszystkie styczne znów automatyczne
     case 'swapheads': els.forEach(x => { [x.headStart, x.headEnd] = [x.headEnd, x.headStart]; }); break;
     case 'img': {
       const x = els[0]; if (!x) return;

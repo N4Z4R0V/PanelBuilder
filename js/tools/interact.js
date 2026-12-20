@@ -71,7 +71,7 @@ board.addEventListener('pointerdown', e => {
   drag = { mode: handle ? 'resize' : 'move', dir: hdir, sx:e.clientX, sy:e.clientY, items, box: bbox(items.map(i => i.el)), moved:false, mv:new Set(items.map(i => i.el.id)) };
   if (hdir && isPoly(el) && /^v\d+$/.test(hdir) && selIds.length === 1) { drag.v = { i:+hdir.slice(1), U:penAbs(el), c0:[el.x + el.w / 2, el.y + el.h / 2] }; showTan(el, drag.v.i); }   // punkt linii łamanej / splajnu (pokazuje jego styczne)
   const tm = hdir && isPoly(el) && selIds.length === 1 ? /^t(\d+)([oi])$/.exec(hdir) : null;
-  if (tm) { const i = +tm[1], P = el.pts.map(([a, b]) => [a * el.w, b * el.h]); drag.tg = { i, side:tm[2], T0:splineTan(P, penClosed(el), fxNum(el.splT, 0, 200, 100) / 100, i, splineTn(el, el.w, el.h)) }; }   // uchwyt styczny splajnu
+  if (tm) { const i = +tm[1], P = el.pts.map(([a, b]) => [a * el.w, b * el.h]); drag.tg = { i, side:tm[2], T0:(tm[2] === 'i' ? splineIn : splineTan)(P, penClosed(el), fxNum(el.splT, 0, 200, 100) / 100, i, splineTn(el, el.w, el.h)) }; }   // uchwyt styczny splajnu
 });
 function startMarquee(e) {
   e.preventDefault();
@@ -196,7 +196,7 @@ document.addEventListener('pointercancel', endDrag);
 board.addEventListener('dblclick', e => {
   if (ui.live || ui.tool !== 'select') return;
   const th = e.target.closest && e.target.closest('.hdl.tg');   // dwuklik na uchwycie stycznej: automatyczna krzywizna w tym punkcie
-  if (th) { const pe = selected()[0]; if (pe && pe.tn && !isLock(pe)) { pe.tn[+/^t(\d+)/.exec(th.dataset.h)[1]] = null; if (!pe.tn.some(Boolean)) delete pe.tn; commit(); refreshEl(pe); } return; }
+  if (th) { const pe = selected()[0]; if (pe && !isLock(pe)) { const i = +/^t(\d+)/.exec(th.dataset.h)[1]; ['tn', 'ti'].forEach(k => { if (pe[k]) { pe[k][i] = null; if (!pe[k].some(Boolean)) delete pe[k]; } }); if (pe.tm) { delete pe.tm[i]; if (!pe.tm.some(Boolean)) delete pe.tm; } commit(); refreshEl(pe); renderInspector(); } return; }
   const vh = e.target.closest && e.target.closest('.hdl.vtx');   // dwuklik na punkcie linii łamanej / splajnu usuwa go
   if (vh) { const pe = selected()[0]; if (pe && isPoly(pe) && selIds.length === 1 && !isLock(pe)) removeVertex(pe, +vh.dataset.h.slice(1)); return; }
   const node = pointAt(e); if (!node) return;

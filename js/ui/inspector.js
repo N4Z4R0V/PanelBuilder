@@ -187,6 +187,16 @@ function toolInspector() {
     sec('t-props', 'Właściwości narzędzia', F.color('Kolor', 'color', ui.draw.color, { scope:'draw' }) + F.num('Grubość linii (px)', 'width', ui.draw.width, { scope:'draw', min:1, max:400 })) +
     `<p class="px-3.5 py-3 text-[11px] leading-relaxed text-ink-500">Przeciągnij po płótnie, aby narysować (kliknięcie wstawia domyślny kształt). Shift – kąt 45° / kwadrat. Esc – powrót do wyboru. Pinezka na pasku utrzymuje narzędzie aktywne.</p>`;
 }
+// tryb wybranego punktu splajnu: gładki (lustrzane styczne), niezależny (każda strona osobno), ostry (narożnik); wymaga klikniętego punktu (ui.pv)
+function tanModes(els, e) {
+  const on = els.length === 1 && ui.pv && ui.pv.id === e.id && ui.pv.i < (e.pts || []).length, cur = on ? (e.tm || [])[ui.pv.i] || 's' : null;
+  const b = (m, name, tip) => `<button class="btn ${cur === m ? 'btn-on' : ''}" data-act="tanmode:${m}" aria-pressed="${cur === m}" title="${tip}" ${on ? '' : 'disabled'}>${name}</button>`;
+  return `<div class="flex flex-col gap-1"><span class="lbl">Tryb wybranego punktu</span><div class="grid grid-cols-3 gap-1.5">` +
+    b('s', 'Gładki', 'Styczne po obu stronach punktu są lustrzane – krzywa płynie przez punkt') +
+    b('f', 'Niezależny', 'Każdy uchwyt stycznej porusza się osobno – krzywa może zmienić kierunek w punkcie') +
+    b('c', 'Ostry', 'Narożnik bez wygięcia – krzywa łamie się w tym punkcie') + '</div>' +
+    (on ? '' : '<p class="text-[11px] leading-snug text-ink-500">Kliknij punkt na krzywej, aby zmienić jego tryb.</p>') + '</div>';
+}
 function annStyle(els, e) {
   const all = a => els.every(x => a.includes(x.type));
   const dash = F.select('Styl linii', 'dash', e.dash, [['solid','Ciągła'],['dashed','Kreskowana'],['dotted','Kropkowana']]);
@@ -214,7 +224,8 @@ function annStyle(els, e) {
     (all(['pen']) && els.every(x => x.poly) ? F.color('Wypełnienie', 'bgColor', e.bgColor ?? 'transparent') + (e.splClosed ? '' :
       `<div class="grid grid-cols-2 gap-2">${F.select('Początek', 'headStart', e.headStart || 'none', HEADS)}${F.select('Koniec', 'headEnd', e.headEnd || 'none', HEADS)}</div><button class="btn" data-act="swapheads">Zamień końce</button>`) : '') +
     (all(['pen']) && els.every(x => x.spline) ? '<p class="text-[11px] leading-snug text-ink-500">Kliknięty punkt pokazuje fioletowe uchwyty styczne – przeciągnij je, aby wygiąć krzywą w tym miejscu.</p>' +
-      `<button class="btn" data-act="tanreset" ${els.some(x => (x.tn || []).some(Boolean)) ? '' : 'disabled'}>Przywróć automatyczną krzywiznę</button>` : '') +
+      tanModes(els, e) +
+      `<button class="btn" data-act="tanreset" ${els.some(x => ['tn', 'ti', 'tm'].some(k => (x[k] || []).some(Boolean))) ? '' : 'disabled'}>Przywróć automatyczną krzywiznę</button>` : '') +
     (all(['pen']) && els.every(x => !x.poly) ? '<button class="btn" data-act="pensimp" title="Zamienia odręczny rysunek na splajn z kilkoma punktami, które można przesuwać">Uprość do splajnu (edycja punktów)</button>' : '') +
     (all(['pen']) && els.every(x => x.poly) ? '<p class="text-[11px] leading-snug text-ink-500">Przeciągnij punkt, aby go przesunąć (Shift = kąt co 45°). Kropka na środku odcinka dodaje punkt, dwuklik na punkcie usuwa go.</p>' : '');
   else if (all(['blur'])) s += F.select('Tryb ukrywania', 'mode', e.mode || 'gauss', BLUR_MODES.map(m => [m[0], m[1]])) +
@@ -504,3 +515,48 @@ inspector.addEventListener('keydown', e => {
   const n = e.key === 'ArrowRight' ? (i + 1) % ids.length : e.key === 'ArrowLeft' ? (i - 1 + ids.length) % ids.length : e.key === 'Home' ? 0 : e.key === 'End' ? ids.length - 1 : -1;
   if (n >= 0) { e.preventDefault(); setInspTab(ids[n], true); }
 });
+
+/* Panele boczne: zmiana szerokości (przeciąganie krawędzi, strzałki – Shift = większy krok, Home / End, Enter lub dwuklik = domyślna)
+   oraz zwijanie i rozwijanie przyciskiem przy krawędzi. Szerokość i stan zwinięcia są zapamiętywane. */
+function panelGrip({ aside, grip, fold, key, def, min, side, name }) {
+  const right = side === 'right', maxW = () => Math.max(min, Math.min(720, Math.round(innerWidth * 0.6)));
+  let collapsed = false;
+  const redraw = () => requestAnimationFrame(() => { if (typeof drawRulers === 'function') drawRulers(); });
+  const setW = (w, save) => {
+    w = Math.round(Math.min(maxW(), Math.max(min, w)));
+    aside.style.width = w + 'px'; aside.style.maxWidth = 'none';
+    grip.setAttribute('aria-valuenow', w); grip.setAttribute('aria-valuemin', min); grip.setAttribute('aria-valuemax', maxW());
+    if (save) { try { localStorage.setItem(key + 'w', w); } catch {} }
+    redraw(); return w;
+  };
+  const setCollapsed = (c, save) => {
+    collapsed = c; aside.style.display = c ? 'none' : ''; grip.style.display = c ? 'none' : '';
+    fold.textContent = c === right ? '‹' : '›';   // strzałka wskazuje, dokąd panel się rozwinie / zwinie
+    fold.dataset.side = side; fold.classList.toggle('edge', c);   // zwinięty panel: przycisk przy samej krawędzi okna, cały widoczny
+    fold.setAttribute('aria-expanded', String(!c));
+    fold.setAttribute('aria-label', (c ? 'Rozwiń ' : 'Zwiń ') + name);
+    if (save) { try { localStorage.setItem(key + 'c', c ? '1' : '0'); } catch {} }
+    redraw();
+  };
+  let saved = def; try { saved = +localStorage.getItem(key + 'w') || def; } catch {}
+  setW(saved, false);
+  let was = false; try { was = localStorage.getItem(key + 'c') === '1'; } catch {}
+  setCollapsed(was, false);
+  fold.addEventListener('click', () => setCollapsed(!collapsed, true));
+  grip.addEventListener('pointerdown', e => {
+    e.preventDefault(); grip.setPointerCapture(e.pointerId); grip.classList.add('drag');
+    const x0 = e.clientX, w0 = aside.getBoundingClientRect().width;
+    const mv = ev => setW(w0 + (right ? x0 - ev.clientX : ev.clientX - x0), false);   // prawy panel poszerza ruch w lewo, lewy – w prawo
+    const up = () => { grip.classList.remove('drag'); grip.removeEventListener('pointermove', mv); grip.removeEventListener('pointerup', up); grip.removeEventListener('pointercancel', up); setW(aside.getBoundingClientRect().width, true); };
+    grip.addEventListener('pointermove', mv); grip.addEventListener('pointerup', up); grip.addEventListener('pointercancel', up);
+  });
+  grip.addEventListener('dblclick', () => setW(def, true));
+  grip.addEventListener('keydown', e => {
+    const step = e.shiftKey ? 40 : 10, w = aside.getBoundingClientRect().width, grow = e.key === (right ? 'ArrowLeft' : 'ArrowRight'), shrink = e.key === (right ? 'ArrowRight' : 'ArrowLeft');
+    const n = grow ? w + step : shrink ? w - step : e.key === 'Home' ? min : e.key === 'End' ? maxW() : e.key === 'Enter' ? def : null;
+    if (n !== null) { e.preventDefault(); setW(n, true); }
+  });
+  addEventListener('resize', () => { if (!collapsed) setW(aside.getBoundingClientRect().width, false); });   // okno zwęża się → panel nie może zjeść płótna
+}
+panelGrip({ aside: inspector, grip: $('#insp-grip'), fold: $('#insp-fold'), key: 'panelbuilder_insp', def: 336, min: 280, side: 'right', name: 'prawy panel' });
+panelGrip({ aside: $('#left'), grip: $('#left-grip'), fold: $('#left-fold'), key: 'panelbuilder_left', def: 240, min: 200, side: 'left', name: 'lewy panel' });

@@ -1,5 +1,15 @@
 # Historia zmian
 
+## 1.13.0 – 2026-12-20
+
+### Zmieniono
+- **Okno powitalne** jest nieco szersze (680 px), dzięki czemu wszystkie przyciski, także „Zresetuj program”, stoją w jednej linii; kroki zostają jeden pod drugim. Na wąskich ekranach przyciski się zawijają.
+
+### Dodano
+- **Tryby punktów splajnu**: po kliknięciu punktu na krzywej w zakładce Właściwości wybierasz jego tryb – **Gładki** (lustrzane styczne, jak dotąd), **Niezależny** (każdy z dwóch uchwytów stycznej porusza się osobno, więc krzywa może zmienić kierunek w punkcie) albo **Ostry** (narożnik bez wygięcia). Tryby przeżywają dodawanie i usuwanie punktów oraz zmianę rozmiaru; „Przywróć automatyczną krzywiznę” czyści też tryby.
+- **Zmiana szerokości paneli bocznych**: przeciągnij krawędź prawego (280–720 px) lub lewego panelu (200–720 px); żaden nie zajmie więcej niż 60% okna. Z klawiatury: strzałki ±10 px (Shift ±40), Home / End = minimum / maksimum, Enter lub dwuklik = domyślna.
+- **Zwijanie paneli bocznych**: mała pastylka na krawędzi każdego panelu zwija go i rozwija, dając płótnu całą szerokość okna. Szerokość i stan zwinięcia są zapamiętywane.
+
 ## 1.12.0 – 2026-12-20
 
 ### Dodano

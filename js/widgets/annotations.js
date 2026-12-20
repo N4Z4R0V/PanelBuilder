@@ -263,19 +263,26 @@ PB.register('step', {
    k – napięcie (0 = proste odcinki, 1 = standard, >1 = mocniejsze zaokrąglenie); closed – krzywa domknięta (ostatni punkt łączy się z pierwszym). */
 // styczna (wektor od punktu do jego kontrolnego „wyjściowego”) w punkcie i: ręczna z tablicy T (px) albo domyślna Catmulla–Roma z sąsiadów
 function splineTan(P, closed, k, i, T) {
+  if (T && T.m && T.m[i] === 'c') return [0, 0];   // punkt ostry (narożnik): krzywa dochodzi do niego bez wygięcia
   if (T && T[i]) return T[i];
   const n = P.length, g = j => closed ? P[(j + n) % n] : P[Math.min(n - 1, Math.max(0, j))], a = g(i - 1), b = g(i + 1);
   return [(b[0] - a[0]) / 6 * k, (b[1] - a[1]) / 6 * k];
 }
+// styczna wejściowa (wektor od punktu do kontrolnego „wejściowego”): lustrzana do wyjściowej, chyba że punkt ma tryb niezależny (T.m = 'f') i własną styczną T.i
+function splineIn(P, closed, k, i, T) {
+  if (T && T.m) { if (T.m[i] === 'c') return [0, 0]; if (T.m[i] === 'f' && T.i && T.i[i]) return T.i[i]; }
+  return splineTan(P, closed, k, i, T);
+}
 function splineSegs(P, closed, k = 1, T = null) {   // odcinki Béziera: [początek, kontrolny 1, kontrolny 2, koniec] (też do wyznaczania punktu środkowego odcinka w uchwytach)
   const n = P.length, g = i => closed ? P[(i + n) % n] : P[Math.min(n - 1, Math.max(0, i))], segs = [];
   for (let i = 0, m = closed ? n : n - 1; i < m; i++) {
-    const p1 = g(i), p2 = g(i + 1), j = closed ? (i + 1) % n : i + 1, t1 = splineTan(P, closed, k, i, T), t2 = splineTan(P, closed, k, j, T);
+    const p1 = g(i), p2 = g(i + 1), j = closed ? (i + 1) % n : i + 1, t1 = splineTan(P, closed, k, i, T), t2 = splineIn(P, closed, k, j, T);
     segs.push([p1, [p1[0] + t1[0], p1[1] + t1[1]], [p2[0] - t2[0], p2[1] - t2[1]], p2]);
   }
   return segs;
 }
-const splineTn = (el, w, h) => (el.tn || []).map(t => t && [t[0] * w, t[1] * h]);   // ręczne styczne punktów (zapisane jako ułamki ramki) → px
+// ręczne styczne punktów (zapisane jako ułamki ramki) → px; do tablicy dołączamy tryby punktów (tm: 's' gładki / 'f' niezależny / 'c' ostry) i styczne wejściowe (ti)
+const splineTn = (el, w, h) => { const px = a => (a || []).map(t => t && [t[0] * w, t[1] * h]), T = px(el.tn); T.m = el.tm || null; T.i = px(el.ti); return T; };
 function splinePath(P, closed, k = 1, T = null) {
   const f = v => +v.toFixed(1);
   const d = splineSegs(P, closed, k, T).reduce((s, [, c1, c2, p2]) => s + `C${f(c1[0])} ${f(c1[1])} ${f(c2[0])} ${f(c2[1])} ${p2[0]} ${p2[1]}`, `M${P[0][0]} ${P[0][1]}`);

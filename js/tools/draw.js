@@ -74,9 +74,10 @@ const isPoly = el => !!el && el.type === 'pen' && !!el.poly;
 const penClosed = el => !!el.splClosed && (el.pts || []).length > 2;
 const penAbs = el => (el.pts || []).map(([a, b]) => [el.x + a * el.w, el.y + b * el.h]);
 function penSet(el, U, c0) {
-  const T = (el.tn || []).map(q => q && [q[0] * el.w, q[1] * el.h]);   // ręczne styczne zostają takie same w px mimo zmiany ramki
+  const T = (el.tn || []).map(q => q && [q[0] * el.w, q[1] * el.h]), TI = (el.ti || []).map(q => q && [q[0] * el.w, q[1] * el.h]);   // ręczne styczne zostają takie same w px mimo zmiany ramki
   fitPen(el, U);
   if (el.tn) el.tn = T.map(q => q && [+(q[0] / el.w).toFixed(4), +(q[1] / el.h).toFixed(4)]);
+  if (el.ti) el.ti = TI.map(q => q && [+(q[0] / el.w).toFixed(4), +(q[1] / el.h).toFixed(4)]);
   if (el.rot) {
     const t = el.rot * Math.PI / 180, cs = Math.cos(t), sn = Math.sin(t), dx = c0[0] - (el.x + el.w / 2), dy = c0[1] - (el.y + el.h / 2);
     el.x += Math.round(dx - (dx * cs - dy * sn)); el.y += Math.round(dy - (dx * sn + dy * cs));
@@ -99,11 +100,12 @@ function penHandles(el) {
 function tanHandles(el) {
   const pv = ui.pv, n = (el.pts || []).length;
   if (!el.spline || !pv || pv.id !== el.id || pv.i >= n) return '';
-  const P = el.pts.map(([a, b]) => [a * el.w, b * el.h]), t = splineTan(P, penClosed(el), fxNum(el.splT, 0, 200, 100) / 100, pv.i, splineTn(el, el.w, el.h)), [x, y] = P[pv.i];
+  if ((el.tm || [])[pv.i] === 'c') return '';   // punkt ostry nie ma stycznych do przeciągania
+  const P = el.pts.map(([a, b]) => [a * el.w, b * el.h]), k = fxNum(el.splT, 0, 200, 100) / 100, T = splineTn(el, el.w, el.h), t = splineTan(P, penClosed(el), k, pv.i, T), ti = splineIn(P, penClosed(el), k, pv.i, T), [x, y] = P[pv.i];
   const at = (a, b) => `style="left:calc(${+a.toFixed(1)}px + var(--o));top:calc(${+b.toFixed(1)}px + var(--o))"`;
-  return `<svg class="tgl" width="1" height="1"><path d="M${x - t[0]} ${y - t[1]}L${x + t[0]} ${y + t[1]}"/></svg>` +
+  return `<svg class="tgl" width="1" height="1"><path d="M${x - ti[0]} ${y - ti[1]}L${x + t[0]} ${y + t[1]}"/></svg>` +
     `<i class="hdl tg" data-h="t${pv.i}o" title="Przeciągnij, aby wygiąć krzywą; dwuklik przywraca automatyczną krzywiznę" ${at(x + t[0], y + t[1])}></i>` +
-    `<i class="hdl tg" data-h="t${pv.i}i" title="Przeciągnij, aby wygiąć krzywą; dwuklik przywraca automatyczną krzywiznę" ${at(x - t[0], y - t[1])}></i>`;
+    `<i class="hdl tg" data-h="t${pv.i}i" title="Przeciągnij, aby wygiąć krzywą; dwuklik przywraca automatyczną krzywiznę" ${at(x - ti[0], y - ti[1])}></i>`;
 }
 // wybór punktu, którego styczne są widoczne (bez przebudowy uchwytu pod kursorem – dwuklik usuwania punktu musi dalej działać)
 function showTan(el, i) {
@@ -111,12 +113,15 @@ function showTan(el, i) {
   const n = board.querySelector(`.el[data-id="${el.id}"]`); if (!n) return;
   n.querySelectorAll('.tg, .tgl').forEach(x => x.remove());
   const h = tanHandles(el); if (h) n.insertAdjacentHTML('beforeend', h);
+  renderInspector();
 }
 function dragTan(e, el, dx, dy) {
   const g = drag.tg, t = (el.rot || 0) * Math.PI / 180, c = Math.cos(t), s = Math.sin(t), ux = dx * c + dy * s, uy = -dx * s + dy * c, k = g.side === 'o' ? 1 : -1;
   const T = [Math.round((g.T0[0] + k * ux) * 10) / 10, Math.round((g.T0[1] + k * uy) * 10) / 10];
-  el.tn = el.tn || []; while (el.tn.length < el.pts.length) el.tn.push(null);
-  el.tn[g.i] = [+(T[0] / el.w).toFixed(4), +(T[1] / el.h).toFixed(4)];
+  // tryb niezależny: uchwyt wejściowy ma własną styczną (ti); w gładkim obie strony są lustrzane i wspólne (tn)
+  const own = g.side === 'i' && (el.tm || [])[g.i] === 'f', key = own ? 'ti' : 'tn';
+  el[key] = el[key] || []; while (el[key].length < el.pts.length) el[key].push(null);
+  el[key][g.i] = [+(T[0] / el.w).toFixed(4), +(T[1] / el.h).toFixed(4)];
   refreshEl(el);
 }
 // uproszczenie odręcznego rysunku (Ramer–Douglas–Peucker): zostają punkty, bez których kształt odbiegałby o więcej niż eps px
@@ -134,21 +139,21 @@ function rdp(pts, eps) {
 function simplifyPen(el) {   // bazgroły → splajn; zwraca false, gdy nie ma czego upraszczać
   const U = penAbs(el); if (U.length < 3) return false;
   const c0 = [el.x + el.w / 2, el.y + el.h / 2], S = rdp(U, Math.max(2, Math.max(el.w, el.h) * .03));
-  el.poly = true; el.spline = true; delete el.tn;
+  el.poly = true; el.spline = true; delete el.tn; delete el.ti; delete el.tm;
   penSet(el, S, c0);
   return true;
 }
 function insertVertex(el, i) {   // nowy punkt na środku odcinka i → zwraca jego indeks
   const m = penMids(el).find(x => x[0] === i); if (!m) return i;
   const c0 = [el.x + el.w / 2, el.y + el.h / 2], U = penAbs(el);
-  U.splice(i + 1, 0, [el.x + m[1], el.y + m[2]]); if (el.tn) el.tn.splice(i + 1, 0, null); ui.pv = null;
+  U.splice(i + 1, 0, [el.x + m[1], el.y + m[2]]); ['tn', 'ti', 'tm'].forEach(k => { if (el[k]) el[k].splice(i + 1, 0, null); }); ui.pv = null;
   penSet(el, U, c0); commit(); refreshEl(el);
   return i + 1;
 }
 function removeVertex(el, i) {
   const min = penClosed(el) ? 3 : 2;
   if (!isPoly(el) || (el.pts || []).length <= min) return toast(penClosed(el) ? 'Zamknięty kształt musi mieć co najmniej 3 punkty' : 'Linia musi mieć co najmniej 2 punkty');
-  const c0 = [el.x + el.w / 2, el.y + el.h / 2], U = penAbs(el); U.splice(i, 1); if (el.tn) el.tn.splice(i, 1); ui.pv = null;
+  const c0 = [el.x + el.w / 2, el.y + el.h / 2], U = penAbs(el); U.splice(i, 1); ['tn', 'ti', 'tm'].forEach(k => { if (el[k]) el[k].splice(i, 1); }); ui.pv = null;
   penSet(el, U, c0); commit(); refresh();
 }
 function dragVertex(e, el, dx, dy) {
