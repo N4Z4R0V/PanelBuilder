@@ -143,23 +143,37 @@ function boolApply(op) {
   const fillOf = e => e.bgColor && e.bgColor !== 'transparent' ? e.bgColor : null;
   const base = fillOf(lo) ? lo : fillOf(hi) ? hi : lo;
   const el = mk('shape', { shape:'custom', ...g, bgColor:base.bgColor || 'transparent', stroke:lo.stroke || '#ef4444', strokeWidth:lo.strokeWidth ?? 4, dash:lo.dash || 'solid', radius:0 });
-  el.boolSrc = { op, a:JSON.parse(JSON.stringify(lo)), b:JSON.parse(JSON.stringify(hi)) };
+  el.boolSrc = { op, a:JSON.parse(JSON.stringify(lo)), b:JSON.parse(JSON.stringify(hi)), g:{ x:g.x, y:g.y, w:g.w, h:g.h } };
   const at = elements.indexOf(lo); elements.splice(elements.indexOf(hi), 1); elements.splice(elements.indexOf(lo), 1, el);
   commit(); setSel([el.id]); refresh(); toast(boolMsg(op));
   return at;
 }
-// zmiana operacji wyniku „na żywo” (geometria liczona od nowa z zapamiętanych źródeł; ręczne przesunięcie wyniku nie jest zachowywane)
+// źródła wyniku przeniesione tam, gdzie wynik jest teraz: przesunięcie, zmiana rozmiaru i obrót wyniku przechodzą na oba kształty (kopie)
+function boolSrcNow(el) {
+  const S = el.boolSrc, g = S.g || { x:el.x, y:el.y, w:el.w, h:el.h }, sx = el.w / (g.w || 1), sy = el.h / (g.h || 1);
+  const t = (el.rot || 0) * Math.PI / 180, c = Math.cos(t), s = Math.sin(t), cx = el.x + el.w / 2, cy = el.y + el.h / 2;
+  return [S.a, S.b].map(src => {
+    const o = JSON.parse(JSON.stringify(src));
+    o.x = el.x + (o.x - g.x) * sx; o.y = el.y + (o.y - g.y) * sy; o.w = Math.max(1, o.w * sx); o.h = Math.max(1, o.h * sy);
+    if (el.rot) {
+      const mx = o.x + o.w / 2 - cx, my = o.y + o.h / 2 - cy;
+      o.x = cx + mx * c - my * s - o.w / 2; o.y = cy + mx * s + my * c - o.h / 2; o.rot = (((+o.rot || 0) + el.rot) % 360 + 360) % 360;
+    }
+    return o;
+  });
+}
+// zmiana operacji wyniku „na żywo”: geometria liczona od nowa ze źródeł, które podążają za przesunięciem, rozmiarem i obrotem wyniku
 function boolSwitch(op) {
   const el = selected()[0]; if (!el || !el.boolSrc) return;
-  const g = boolBuild(el.boolSrc.a, el.boolSrc.b, op);
+  const [a, b] = boolSrcNow(el), g = boolBuild(a, b, op);
   if (typeof g === 'string') return toast(g);
-  Object.assign(el, g, { rot:0 }); el.boolSrc.op = op;
+  Object.assign(el, g, { rot:0 }); el.boolSrc = { op, a, b, g:{ x:el.x, y:el.y, w:el.w, h:el.h } };
   commit(); refresh(); toast(boolMsg(op));
 }
-// rozdzielenie wyniku z powrotem na dwa oryginalne kształty (na miejscu wyniku, w tej samej kolejności warstw)
+// rozdzielenie wyniku z powrotem na dwa kształty, tam gdzie wynik teraz leży (w tej samej kolejności warstw)
 function boolRelease() {
   const el = selected()[0]; if (!el || !el.boolSrc) return;
-  const a = JSON.parse(JSON.stringify(el.boolSrc.a)), b = JSON.parse(JSON.stringify(el.boolSrc.b));
+  const [a, b] = boolSrcNow(el);
   [a, b].forEach(x => { if (elements.some(o => o !== el && o.id === x.id)) x.id = 'el_' + (nextId++); });   // wynik mógł zostać zduplikowany – id źródeł nie mogą się powtórzyć
   elements.splice(elements.indexOf(el), 1, a, b);
   commit(); setSel([a.id, b.id]); refresh(); toast('Rozdzielono na dwa kształty');

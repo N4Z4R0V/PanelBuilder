@@ -982,6 +982,7 @@ PB.i18n.register('en', 'English', {
     'Napraw': 'Fix', 'Napraw tę uwagę': 'Fix this issue', 'Poprawia kontrast (czarny lub biały tekst) i zbyt mały tekst; opisów nie da się wymyślić automatycznie': 'Fixes contrast (black or white text) and text that is too small; descriptions cannot be invented automatically',
     'Nie ma czego naprawić automatycznie': 'Nothing to fix automatically',
     'Wpisz opis i naciśnij Enter': 'Type a description and press Enter', 'Opis dla czytników ekranu': 'Description for screen readers', 'Wpisz opis': 'Enter a description', 'Zapisano opis': 'Description saved',
+    'Zapisano SVG – rozmycie tła (szkło) nie ma odpowiednika w SVG i zostało pominięte': 'SVG saved – background blur (glass) has no SVG equivalent and was skipped',
     'Operacja na kształtach (na żywo)': 'Shape operation (live)', 'Łączy oba kształty źródłowe w jeden': 'Merges both source shapes into one', 'Rozdziel na kształty': 'Split into shapes', 'Zamienia wynik z powrotem w dwa oryginalne kształty': 'Turns the result back into the two original shapes', 'Rozdzielono na dwa kształty': 'Split into two shapes',
     'Zapisz projekt (.json)': 'Save project (.json)', 'Podgląd panelu (Esc = powrót)': 'Preview the panel (Esc = back)', 'Dopasuj panel do okna': 'Fit the panel to the window',
     'Powiększenie': 'Zoom', 'Przesuwanie widoku': 'Pan the view', 'Ta lista skrótów': 'This list of shortcuts', 'Cofnij / ponów': 'Undo / redo', 'Kopiuj / wytnij / wklej': 'Copy / cut / paste',

@@ -48,12 +48,23 @@ function a11yFix(which) {
   if (!n) return toast('Nie ma czego naprawić automatycznie');
   commit(); ui.a11y = a11yAudit(); refresh(); toast('Naprawiono uwag: ' + n);
 }
+// podpowiedź opisu z tego, co element już o sobie wie (identyfikator, notatka, adres, akcja, nazwa pliku) – użytkownik zatwierdza ją Enterem albo poprawia
+function a11ySuggest(e) {
+  const clean = s => String(s || '').replace(/[_-]+/g, ' ').replace(/\.[a-z0-9]{2,4}$/i, '').replace(/\s+/g, ' ').trim();
+  if (e.aiId && clean(e.aiId)) return clean(e.aiId).replace(/^\w/, c => c.toUpperCase());
+  if (e.aiNote && String(e.aiNote).trim().length <= 60) return String(e.aiNote).trim();
+  if (e.type === 'image') return clean(e.name || e.fileName);
+  if (e.type === 'link' && e.url) { try { return new URL(e.url, 'https://x.invalid').hostname.replace(/^www\./, '').replace('x.invalid', ''); } catch { return ''; } }
+  if (e.type === 'button') return { post:'Wyślij', json:'Wyślij', mailto:'Wyślij e-mail', link:'Otwórz' }[e.action] || '';
+  if (A11Y_FIELDS.has(e.type)) return clean(e.name || e.placeholder);
+  return '';
+}
 function a11yHtml() {
   const r = ui.a11y, fixable = r ? r.filter(x => x.fix && x.fix !== 'desc').length : 0;
   return `<p class="text-[11px] leading-snug text-ink-400">Sprawdza kontrast tekstu, opisy obrazów, nazwy pól i puste przyciski w panelu – zanim wyeksportujesz HTML.</p>` +
     `<button class="btn" data-act="a11yrun">Sprawdź dostępność</button>` +
     (fixable ? `<button class="btn" data-act="a11yfix:all" title="Poprawia kontrast (czarny lub biały tekst) i zbyt mały tekst; opisów nie da się wymyślić automatycznie">Napraw automatycznie (${fixable})</button>` : '') +
-    (!r ? '' : r.length ? `<div class="flex flex-col gap-1" role="list">${r.map(x => `<div class="flex flex-col gap-1" role="listitem"><div class="flex items-stretch gap-1"><button class="min-w-0 flex-1 rounded-md border border-ink-700 bg-ink-800 px-2 py-1.5 text-left text-[11px] text-ink-200 hover:bg-ink-700" data-act="a11ysel:${esc(x.id)}"><b class="text-ink-50" data-no-i18n>${esc(x.name)}</b><br>${esc(x.msg)}</button>${x.fix && x.fix !== 'desc' ? `<button class="rounded-md border border-ink-700 bg-ink-800 px-2 text-[11px] text-emerald-400 hover:bg-ink-700" data-act="a11yfix:${esc(x.id + '|' + x.fix)}" title="Napraw tę uwagę">Napraw</button>` : ''}</div>${x.fix === 'desc' ? `<input class="field" type="text" data-a11y-desc="${esc(x.id)}" placeholder="Wpisz opis i naciśnij Enter" aria-label="Opis dla czytników ekranu">` : ''}</div>`).join('')}</div>`
+    (!r ? '' : r.length ? `<div class="flex flex-col gap-1" role="list">${r.map(x => `<div class="flex flex-col gap-1" role="listitem"><div class="flex items-stretch gap-1"><button class="min-w-0 flex-1 rounded-md border border-ink-700 bg-ink-800 px-2 py-1.5 text-left text-[11px] text-ink-200 hover:bg-ink-700" data-act="a11ysel:${esc(x.id)}"><b class="text-ink-50" data-no-i18n>${esc(x.name)}</b><br>${esc(x.msg)}</button>${x.fix && x.fix !== 'desc' ? `<button class="rounded-md border border-ink-700 bg-ink-800 px-2 text-[11px] text-emerald-400 hover:bg-ink-700" data-act="a11yfix:${esc(x.id + '|' + x.fix)}" title="Napraw tę uwagę">Napraw</button>` : ''}</div>${x.fix === 'desc' ? `<input class="field" type="text" data-a11y-desc="${esc(x.id)}" value="${esc(a11ySuggest(byId(x.id) || {}))}" placeholder="Wpisz opis i naciśnij Enter" aria-label="Opis dla czytników ekranu">` : ''}</div>`).join('')}</div>`
       : '<p class="rounded-md border border-ink-700 bg-ink-800 px-2 py-1.5 text-[11px] text-emerald-400">Nie znaleziono problemów.</p>');
 }
 // opis wpisany wprost na liście uwag: Enter zapisuje go jako „Opis dla czytników ekranu” (aria-label) elementu i odświeża kontrolę

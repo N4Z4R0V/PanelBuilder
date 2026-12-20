@@ -430,7 +430,7 @@ async function exportSvg() {
   try {
     const r = panelSvgVector(visibleEls(), true);   // wektorowo: natywne rect/text/image/svg, reszta w foreignObject (js/io/svg-export.js)
     if (await saveBlob(new Blob(['<?xml version="1.0" encoding="UTF-8"?>\n' + r.svg], { type:'image/svg+xml' }), fileBase() + '.svg'))
-      toast(r.vec === r.total ? 'Zapisano SVG' : 'Zapisano SVG – wektorowo: ' + r.vec + ' z ' + r.total + ' elementów');
+      toast(r.vec !== r.total ? 'Zapisano SVG – wektorowo: ' + r.vec + ' z ' + r.total + ' elementów' : r.approx ? 'Zapisano SVG – rozmycie tła (szkło) nie ma odpowiednika w SVG i zostało pominięte' : 'Zapisano SVG');
   } catch (err) { console.error(err); toast('Nie udało się wygenerować SVG'); }
 }
 // PDF: wektorowy wydruk strony o rozmiarze panelu → w oknie drukowania wybierz „Zapisz jako PDF”

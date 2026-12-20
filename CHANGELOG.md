@@ -1,5 +1,16 @@
 # Historia zmian
 
+## 1.19.0 – 2026-12-20
+
+### Dodano
+- **Suwak zakresu z jednym torem i dwoma uchwytami**: element „Zakres” to teraz jeden tor z paskiem między uchwytami (wcześniej dwa osobne suwaki). Działa w eksporcie HTML i w wektorowym SVG.
+- **Operacje na kształtach „na żywo” z pełnym śledzeniem**: przesunięcie, zmiana rozmiaru i obrót wyniku przechodzą na oba kształty źródłowe, więc zmiana operacji lub rozdzielenie zachowuje ruch.
+- **Wektorowy SVG: korekcja kolorów**: jasność, kontrast, nasycenie, barwa, skala szarości, sepia i negatyw zapisują się natywnym `feColorMatrix`. Element „Rozmycie tła” rysuje się jako samo półprzezroczyste tło (rozmycie tła nie ma odpowiednika w SVG, aplikacja informuje o tym przy zapisie).
+- **Podpowiedzi opisów w kontroli dostępności**: pole opisu jest wstępnie wypełnione z identyfikatora, notatki, adresu lub akcji elementu.
+
+### Zmieniono
+- **Test importu PDF** kończy się czytelnym komunikatem po 60 s zamiast wisieć, gdy okno przeglądarki nie maluje klatek.
+
 ## 1.18.0 – 2026-12-20
 
 ### Dodano
