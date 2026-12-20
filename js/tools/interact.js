@@ -52,7 +52,7 @@ board.addEventListener('pointerdown', e => {
   if (!node) { startMarquee(e); return; }
   const el = byId(node.dataset.id); if (!el) return;
   e.preventDefault();
-  const additive = e.shiftKey || e.ctrlKey || e.metaKey;
+  const additive = e.shiftKey || e.ctrlKey || e.metaKey || !!ui.multi;
   const gids = e.altKey ? [el.id] : grp([el.id]);   // Alt = pojedynczy element z grupy
   if (additive && !(el.type === 'table' && selIds.length === 1 && selIds[0] === el.id)) { setSel(selIds.includes(el.id) ? selIds.filter(i => !gids.includes(i)) : [...new Set([...selIds, ...gids])]); return; }
   const handle = e.target.closest('.hdl');
@@ -76,12 +76,12 @@ board.addEventListener('pointerdown', e => {
 function startMarquee(e) {
   e.preventDefault();
   const p = toPanel(e);
-  drag = { mode:'marquee', sx:e.clientX, sy:e.clientY, ox:p.x, oy:p.y, base: e.shiftKey ? [...selIds] : [], add:e.shiftKey, moved:false, ids:[] };
+  drag = { mode:'marquee', sx:e.clientX, sy:e.clientY, ox:p.x, oy:p.y, base: e.shiftKey || ui.multi ? [...selIds] : [], add:e.shiftKey || !!ui.multi, moved:false, ids:[] };
 }
 area.addEventListener('pointerdown', e => {
   if (ui.live || e.target.closest('#board, #ftb, #rbar') || e.button !== 0) return;
   if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
-  if (e.target === area || e.target.closest('#area-inner')) { if (!e.shiftKey) setSel([]); }
+  if (e.target === area || e.target.closest('#area-inner')) { if (!e.shiftKey && !ui.multi) setSel([]); }
 });
 
 document.addEventListener('pointermove', e => {

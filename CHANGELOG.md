@@ -1,5 +1,14 @@
 # Historia zmian
 
+## 1.21.0 – 2026-12-20
+
+### Dodano
+- **Dotyk: długie przytrzymanie otwiera menu kontekstowe** (także na iPhonie, który nie wysyła zdarzenia prawego przycisku). Ruch palca lub drugi palec przerywa odliczanie.
+- **Zaznaczanie wielu elementów bez klawiatury**: pozycja „Zaznaczanie wielu” w menu kontekstowym włącza tryb, w którym dotknięcie kolejnego elementu dodaje go do zaznaczenia (obszar roboczy dostaje niebieską ramkę).
+
+### Zmieniono
+- **Dotyk: większe pole trafienia uchwytów** rozmiaru i obrotu na ekranach dotykowych (wygląd uchwytów bez zmian).
+
 ## 1.20.0 – 2026-12-20
 
 ### Dodano
