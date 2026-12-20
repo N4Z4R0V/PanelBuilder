@@ -151,7 +151,7 @@ function initTop() {
   $('#btn-preview').innerHTML = `${ic('play')} Podgląd`;
   applyTheme(localStorage.getItem('panelbuilder_theme') === 'light'); updateLangBtn();
   $('#btn-cb-copy').innerHTML = `${ic('copy')} Kopiuj`; $('#btn-cb-paste').innerHTML = `${ic('paste')} Wstaw`;
-  buildToolbar();
+  buildToolbar(); toolbarCompactInit();
 }
 $('#btn-undo').addEventListener('click', undo);
 $('#btn-redo').addEventListener('click', redo);

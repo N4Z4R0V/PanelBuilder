@@ -1,5 +1,10 @@
 # Historia zmian
 
+## 1.20.0 – 2026-12-20
+
+### Dodano
+- **Tryb kompaktowy paska narzędzi**: przycisk „Aa” w górnym pasku (po „?”) chowa napisy pod ikonami (pasek jest niższy, podpowiedzi zostają), a ponowne kliknięcie je przywraca. Wybór jest zapamiętywany.
+
 ## 1.19.1 – 2026-12-20
 
 ### Zmieniono

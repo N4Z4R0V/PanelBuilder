@@ -117,6 +117,9 @@
     .layer.drop-below { box-shadow: 0 2px 0 #3b82f6; }
 
     /* Pasek narzędzi rysowania (styl Snagit) */
+    #toolbar.compact .tool > span:last-child { display:none; }
+    #toolbar.compact .tool { min-width:34px; padding:6px 7px; }
+    #toolbar.compact .tsplit > .tool { min-width:32px; }
     .tool { @apply flex min-w-[54px] shrink-0 flex-col items-center gap-0.5 rounded-md border-b-2 border-transparent px-2 py-1 text-[10px] text-ink-300 transition-colors hover:bg-ink-800 hover:text-ink-50; }
     .tool.on { @apply border-brand bg-brand/15 text-blue-400; }
     html:not(.theme-light) .tool.on { @apply text-blue-300; }
@@ -245,6 +248,8 @@
     <button class="btn btn-sq text-[11px] font-bold" id="btn-lang" title="Język interfejsu">EN</button>
     <div class="sep"></div>
     <button class="btn btn-sq text-[13px] font-bold" id="btn-help" title="Przewodnik: jak zacząć">?</button>
+    <div class="sep"></div>
+    <button class="btn btn-sq text-[11px] font-semibold" id="tb-labels" data-act="tblabels" aria-pressed="false" title="Pokaż napisy pod ikonami narzędzi">Aa</button>
   </div>
   <div class="sep"></div>
 

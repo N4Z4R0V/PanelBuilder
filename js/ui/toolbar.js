@@ -137,3 +137,15 @@ document.addEventListener('keydown', e => {
   if (to === undefined) return;
   e.preventDefault(); e.stopPropagation(); items[(to + items.length) % items.length].focus();
 }, true);
+
+/* Tryb kompaktowy paska narzędzi: same ikony (podpowiedzi zostają w title), napisy włącza przycisk „Aa” */
+function setToolbarCompact(on) {
+  $('#toolbar').classList.toggle('compact', on); $('#toolbar').style.height = on ? '2.5rem' : '';   // wysokość inline – klasa h-14 z Tailwinda ma wyższy priorytet niż reguła w CSS
+  const b = $('#tb-labels'); if (b) { b.setAttribute('aria-pressed', String(!on)); b.classList.toggle('btn-on', !on); }
+  try { localStorage.setItem('panelbuilder_tblabels', on ? '0' : '1'); } catch {}
+}
+function toolbarCompactInit() {
+  let on = false; try { on = localStorage.getItem('panelbuilder_tblabels') === '0'; } catch {}
+  $('#toolbar').classList.toggle('compact', on); $('#toolbar').style.height = on ? '2.5rem' : '';   // wysokość inline – klasa h-14 z Tailwinda ma wyższy priorytet niż reguła w CSS
+  const b = $('#tb-labels'); if (b) { b.setAttribute('aria-pressed', String(!on)); b.classList.toggle('btn-on', !on); }
+}

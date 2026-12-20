@@ -175,6 +175,7 @@ PB.i18n.register('en', 'English', {
     'Przytnij obraz (2× klik)': 'Crop image (double click)',
     'Kolor rysowania (zmienia też zaznaczoną adnotację)': 'Drawing color (also changes the selected annotation)',
     'Grubość linii': 'Line width',
+    'Pokaż napisy pod ikonami narzędzi': 'Show labels under tool icons',
     'Pozostaw narzędzie aktywne po narysowaniu': 'Keep the tool active after drawing',
     'Szybkie style': 'Quick styles',
     'Zamknij (Esc)': 'Close (Esc)',
