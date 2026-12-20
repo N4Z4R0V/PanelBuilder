@@ -1,5 +1,13 @@
 # Historia zmian
 
+## 1.14.0 – 2026-12-20
+
+### Dodano
+- **Eksport stylów do pliku**: w zakładce Akcje, w sekcji Style, przyciski „Eksportuj style” i „Importuj style” zapisują i wczytują wszystkie własne style jako plik JSON, więc można je przenieść na inny komputer lub do innej przeglądarki. Style o tej samej nazwie są nadpisywane, a obce klucze i błędne pliki odrzucane.
+
+### Zmieniono
+- **Wektorowy SVG obejmuje teraz pola formularzy, tabele i cienie**: pola tekstowe, hasło, data i godzina, lista, pole wielolinijkowe, wybór koloru, pole wyboru, przełącznik, opcja, suwak, tabela oraz elementy z obramowaniem różnym na bokach (komunikat, zakładki, okno) i z cieniem zewnętrznym są zapisywane jako natywne `<rect>`, `<text>`, `<circle>`, `<line>` i `<path>`, a cień jako rozmyty prostokąt z filtrem. W foreignObject zostają już tylko elementy z filtrem, rozmyciem tła, cieniem wewnętrznym i cieniem pod przezroczystym tłem.
+
 ## 1.13.0 – 2026-12-20
 
 ### Zmieniono

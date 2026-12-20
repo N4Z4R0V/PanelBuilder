@@ -44,6 +44,8 @@ document.addEventListener('click', e => {
       const a = styleLoad().filter(s => s.name !== name); a.push({ name, st: styleOf(els[0]) }); styleStore(a); renderInspector(); toast('Zapisano styl „' + name + '”'); return;
     }
     case 'stluse': { const s = styleLoad()[+p]; if (s && els.length) { styleApply(els.filter(x => !isLock(x)), s.st); commit(); refresh(); toast('Zastosowano styl „' + s.name + '”'); } return; }
+    case 'stlexp': styleExport(); return;
+    case 'stlimp': styleImport(); return;
     case 'stlren': ui.styleEdit = +p; renderInspector(); { const f = inspector.querySelector('[data-stlname]'); if (f) { f.focus(); f.select(); } } return;
     case 'stldel': { const a = styleLoad(); a.splice(+p, 1); styleStore(a); renderInspector(); return; }
     case 'shop': boolApply(p); return;   // operacje na kształtach: union / inter / diff

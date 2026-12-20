@@ -23,7 +23,7 @@ Wizualny kreator paneli HTML działający w całości w przeglądarce. Układasz
 - **Wygoda pracy** – menu kontekstowe (prawy przycisk myszy: duplikuj, kopiuj/wklej, kolejność, grupuj, zablokuj, powiel w siatce, zapisz jako komponent), edycja tekstu w miejscu wyglądająca jak gotowy element, regulacja pól liczbowych myszą (przeciągnij po nazwie pola; Shift ×10, Ctrl ×0,1) oraz przycisk „Zresetuj program” w oknie powitalnym.
 - **Warstwy** – kolejność warstw i elementów zmieniasz strzałkami; wyszukiwarka i grupy (ukryj, zablokuj, zaznacz całą grupę).
 - **Układ** – wyrównanie (do zaznaczenia, kluczowego elementu lub panelu), równe odstępy, rozkład po okręgu, grupowanie, ta sama szerokość / wysokość i powielanie w siatce.
-- **Kształty i style** – operacje Suma / Różnica / Część wspólna, uchwyty gwiazd i zaokrągleń, styczne splajnu, przycinanie obrazu do kształtu, kopiowanie i własne style, historia kroków, import SVG jako edytowalnych kształtów oraz kontrola dostępności panelu.
+- **Kształty i style** – operacje Suma / Różnica / Część wspólna, uchwyty gwiazd i zaokrągleń, styczne splajnu, przycinanie obrazu do kształtu, kopiowanie i własne style (z eksportem do pliku), historia kroków, import SVG jako edytowalnych kształtów oraz kontrola dostępności panelu.
 - **Edycja linii** – linię łamaną i splajn poprawiasz punkt po punkcie (przeciąganie, dodawanie i usuwanie punktów, domykanie, groty na końcach, wypełnienie); bazgroły można uprościć do splajnu.
 - **Panel właściwości** w czterech zakładkach: Właściwości, Efekty, Animacja i Akcje (style i polecenia), z nagłówkiem przypiętym podczas przewijania.
 - **Linijki i prowadnice**, siatka, przyciąganie.
