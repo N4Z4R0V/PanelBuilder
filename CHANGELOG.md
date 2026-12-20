@@ -1,5 +1,10 @@
 # Historia zmian
 
+## 1.19.1 – 2026-12-20
+
+### Zmieniono
+- **Telefon / tablet: zoom płótna dwoma palcami**: szczypnięcie na obszarze roboczym skaluje płótno (środek gestu zostaje w miejscu, można też przesuwać widok), zamiast powiększać cały ekran programu. Drugi palec przerywa trwające przeciąganie jednym palcem.
+
 ## 1.19.0 – 2026-12-20
 
 ### Dodano

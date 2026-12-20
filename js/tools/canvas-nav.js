@@ -110,3 +110,37 @@ area.addEventListener('wheel', e => {
   const r2 = board.getBoundingClientRect();
   area.scrollLeft += r2.left + px * ui.zoom - e.clientX; area.scrollTop += r2.top + py * ui.zoom - e.clientY;
 }, { passive:false });
+
+/* Telefon / tablet: zoom płótna dwoma palcami (zamiast powiększania całej strony). Drugi palec przerywa
+   trwające przeciąganie jednym palcem, a środek szczypnięcia zostaje w miejscu (zoom + przesuwanie widoku). */
+const touches = new Map();
+let pinch = null;
+const pinchGeom = () => { const [a, b] = [...touches.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 }; };
+function pinchAbort() {
+  // cofa ewentualny ułamek ruchu zrobiony pierwszym palcem, zanim pojawił się drugi
+  if (drag && drag.items && (drag.mode === 'move' || drag.mode === 'resize')) drag.items.forEach(i => Object.assign(i.el, { x:i.x, y:i.y, w:i.w, h:i.h, rot:i.rot }));
+  if (drag) { drag = null; marquee.style.display = 'none'; clearGuides(); renderBoard(); }
+}
+document.addEventListener('pointerdown', e => {
+  if (e.pointerType !== 'touch') return;
+  touches.set(e.pointerId, { x:e.clientX, y:e.clientY });
+  if (touches.size !== 2 || !area.contains(e.target)) return;
+  e.preventDefault(); e.stopPropagation(); pinchAbort();
+  const g = pinchGeom(), r = board.getBoundingClientRect();
+  pinch = { d0:g.d, z0:ui.zoom, px:(g.mx - r.left) / ui.zoom, py:(g.my - r.top) / ui.zoom };
+}, true);
+document.addEventListener('pointermove', e => {
+  if (!touches.has(e.pointerId)) return;
+  touches.set(e.pointerId, { x:e.clientX, y:e.clientY });
+  if (!pinch || touches.size !== 2) return;
+  const g = pinchGeom();
+  setZoom(pinch.z0 * g.d / pinch.d0);
+  const r2 = board.getBoundingClientRect();
+  area.scrollLeft += r2.left + pinch.px * ui.zoom - g.mx; area.scrollTop += r2.top + pinch.py * ui.zoom - g.my;
+}, true);
+const touchEnd = e => { touches.delete(e.pointerId); if (touches.size < 2) pinch = null; };
+document.addEventListener('pointerup', touchEnd, true);
+document.addEventListener('pointercancel', touchEnd, true);
+// przeglądarka nie może przejąć gestu dwóch palców (zoom strony / przewijanie)
+['touchstart', 'touchmove'].forEach(t => document.addEventListener(t, e => { if (e.touches.length > 1 && !e.target.closest('textarea, input, select')) e.preventDefault(); }, { passive:false }));
+document.addEventListener('gesturestart', e => e.preventDefault());
