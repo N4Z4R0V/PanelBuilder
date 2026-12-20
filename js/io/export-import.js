@@ -394,7 +394,7 @@ document.addEventListener('drop', e => {
   e.preventDefault(); if (ui.live) return;
   const pdf = files.find(f => /\.pdf$/i.test(f.name) || f.type === 'application/pdf'); if (pdf) { importPdfFile(pdf); return; }
   const proj = files.find(f => /\.(html?|json)$/i.test(f.name));
-  if (proj) { const r = new FileReader(); r.onload = ev => { try { importInto(ev.target.result, true); } catch (err) { alert('Nie udało się wczytać pliku: ' + err.message); } }; r.readAsText(proj); return; }
+  if (proj) { const r = new FileReader(); r.onload = ev => { try { importInto(ev.target.result, true); } catch (err) { toast('Nie udało się wczytać pliku: ' + err.message); } }; r.readAsText(proj); return; }
   const pics = files.filter(f => /^image\//.test(f.type)); if (!pics.length) return toast('Przeciągnij plik obrazu (PNG, JPG, WebP, GIF)');
   const r = board.getBoundingClientRect(), inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
   pics.forEach(f => insertImageFile(f, inside ? toPanel(e) : null));

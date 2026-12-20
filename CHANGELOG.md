@@ -1,5 +1,16 @@
 # Historia zmian
 
+## 1.16.0 – 2026-12-20
+
+### Dodano
+- **Import SVG wczytuje teksty**: każdy `<text>` staje się elementem „Tekst” z zachowaną pozycją, rozmiarem, grubością, kolorem i wyrównaniem (także po transformacjach); wieloliniowy tekst z `<tspan>` trafia do jednego elementu. Obrazy i skrypty nadal są pomijane.
+
+### Zmieniono
+- **Wektorowy SVG**: gradient koloru tekstu jest teraz natywnym wypełnieniem gradientowym `<text>` (wcześniej zostawał w foreignObject), a pola daty i godziny mają ikony kalendarza i zegara; oko w polu hasła zachowuje przezroczystość.
+
+### Naprawiono
+- Błąd wczytania pliku projektu (przeciągnięcie pliku i przycisk Wczytaj) pokazuje komunikat zamiast okna alert; komunikaty te są tłumaczone.
+
 ## 1.15.0 – 2026-12-20
 
 ### Dodano

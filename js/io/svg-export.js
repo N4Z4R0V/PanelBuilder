@@ -18,12 +18,12 @@ function svgxColor(c) {
 const svgxFill = (c, attr) => { const k = svgxColor(c); return k ? ` ${attr}="${k[0]}"` + (k[1] < 1 ? ` ${attr}-opacity="${svgxNum(k[1])}"` : '') : ''; };
 
 // jeden wiersz tekstu: (x, y) to lewy brzeg i środek wiersza; kolor i krój z computed style rodzica (color = nadpisanie koloru)
-function svgxText(s, x, y, cs, anchor, color) {
+function svgxText(s, x, y, cs, anchor, color, grad) {
   if (!s || !s.trim()) return '';
   const c = color || cs.color, col = svgxColor(c), ls = parseFloat(cs.letterSpacing);
   return `<text x="${svgxNum(x)}" y="${svgxNum(y)}" dominant-baseline="central" xml:space="preserve" font-family="${svgxEsc(cs.fontFamily)}" font-size="${cs.fontSize}" font-weight="${cs.fontWeight}"` +
     (cs.fontStyle !== 'normal' ? ` font-style="${cs.fontStyle}"` : '') + (ls ? ` letter-spacing="${svgxNum(ls)}"` : '') + (anchor ? ` text-anchor="${anchor}"` : '') +
-    (cs.textDecorationLine !== 'none' ? ` text-decoration="${cs.textDecorationLine}"` : '') + svgxFill(c, 'fill') + (col ? '' : ' fill="none"') + `>${svgxEsc(s)}</text>`;
+    (cs.textDecorationLine !== 'none' ? ` text-decoration="${cs.textDecorationLine}"` : '') + (grad ? ` fill="${grad}"` : svgxFill(c, 'fill') + (col ? '' : ' fill="none"')) + `>${svgxEsc(s)}</text>`;
 }
 
 // cienie zewnętrzne (box-shadow) jako rozmyte prostokąty z filtrem; null = cień wewnętrzny lub nierozpoznany (wtedy zostaje foreignObject)
@@ -117,12 +117,29 @@ function svgxField(node, tag, cs, r, base) {
     txt.split('\n').forEach(par => { let cur = ''; par.split(' ').forEach(wd => { const t = cur ? cur + ' ' + wd : wd; if (cur && cv.measureText(t).width > avail) { rows.push(cur); cur = wd; } else cur = t; }); rows.push(cur); });
     rows.forEach((s, i) => { out += svgxText(s, tx, y + bt + pt + lh * (i + .5), cs, anchor, col); });
   } else out += svgxText(txt, tx, cy, cs, anchor, col);
+  if (type === 'date' || type === 'time' || type === 'datetime-local') {
+    // ikona kalendarza / zegara, którą przeglądarka rysuje sama po prawej stronie pola (poza DOM-em)
+    const ix = x + w - br - pr - 8, st = `${svgxFill(cs.color, 'stroke')} fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"`;
+    out += type === 'time'
+      ? `<g transform="translate(${svgxNum(ix)} ${svgxNum(cy)}) scale(.72)" ${st}><circle r="6.5"/><path d="M0 -3.5V0H3"/></g>`
+      : `<g transform="translate(${svgxNum(ix)} ${svgxNum(cy)}) scale(.72)" ${st}><rect x="-6.5" y="-5.5" width="13" height="12" rx="1.5"/><path d="M-6.5 -1.5H6.5M-3 -7.5V-4M3 -7.5V-4"/></g>`;
+  }
   if (type === 'select') out += `<path d="M${svgxNum(x + w - 14)} ${svgxNum(cy - 2)}L${svgxNum(x + w - 10)} ${svgxNum(cy + 2)}L${svgxNum(x + w - 6)} ${svgxNum(cy - 2)}" fill="none"${svgxFill(cs.color, 'stroke')} stroke-width="1.5"/>`;
   return out;
 }
 
+// liniowy gradient CSS → <linearGradient> w układzie współrzędnych panelu (rozpięty na prostokącie elementu); zwraca „url(#id)” albo null
+function svgxTextGrad(css, r, base) {
+  const g = parseGradient(css); if (!g || g.type !== 'linear') return null;
+  const a = g.angle * Math.PI / 180, dx = Math.sin(a), dy = -Math.cos(a), L = Math.abs(r.width * dx) + Math.abs(r.height * dy);
+  const cx = r.left - base.x + r.width / 2, cy = r.top - base.y + r.height / 2, id = 'tg' + (++svgxUid);
+  const stops = g.stops.map(s => { const k = svgxColor(s.c); return k ? `<stop offset="${s.p}%" stop-color="${k[0]}"${k[1] < 1 ? ` stop-opacity="${svgxNum(k[1])}"` : ''}/>` : `<stop offset="${s.p}%" stop-color="#000" stop-opacity="0"/>`; }).join('');
+  svgxDefs.push(`<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${svgxNum(cx - dx * L / 2)}" y1="${svgxNum(cy - dy * L / 2)}" x2="${svgxNum(cx + dx * L / 2)}" y2="${svgxNum(cy + dy * L / 2)}">${stops}</linearGradient>`);
+  return `url(#${id})`;
+}
+
 // zamienia poddrzewo DOM (już wstawione do dokumentu) na SVG; zwraca null, gdy coś jest nieobsługiwane
-function svgxWalk(node, base) {
+function svgxWalk(node, base, grad) {
   if (node.nodeType === 3) {
     const txt = node.nodeValue; if (!txt.trim()) return '';
     const cs = getComputedStyle(node.parentNode);
@@ -135,7 +152,7 @@ function svgxWalk(node, base) {
       const mid = r.top + r.height / 2, L = lines.find(l => Math.abs(l.mid - mid) < r.height / 3);
       if (L) { L.s += txt[i]; L.right = Math.max(L.right, r.right); } else lines.push({ mid, left: r.left, right: r.right, s: txt[i], h: r.height });
     }
-    return lines.map(L => svgxText(L.s.replace(/\s+$/, ''), L.left - base.x, L.mid - base.y, cs)).join('');
+    return lines.map(L => svgxText(L.s.replace(/\s+$/, ''), L.left - base.x, L.mid - base.y, cs, '', '', grad)).join('');
   }
   if (node.nodeType !== 1) return '';
   const tag = node.tagName.toUpperCase(), cs = getComputedStyle(node);
@@ -146,6 +163,7 @@ function svgxWalk(node, base) {
     ['x', 'y', 'width', 'height'].forEach(a => c.removeAttribute(a));
     c.setAttribute('x', x); c.setAttribute('y', y); c.setAttribute('width', svgxNum(r.width)); c.setAttribute('height', svgxNum(r.height));
     c.setAttribute('overflow', 'visible'); c.setAttribute('color', cs.color);
+    if (parseFloat(cs.opacity) < 1) c.setAttribute('opacity', svgxNum(parseFloat(cs.opacity)));   // style zdejmujemy, więc przezroczystość (np. oko w haśle) przenosimy na atrybut
     return new XMLSerializer().serializeToString(c);
   }
   if (tag === 'IMG') {
@@ -156,12 +174,15 @@ function svgxWalk(node, base) {
   if (tag === 'COLGROUP' || tag === 'COL') return '';
   const fieldTag = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
   if (!fieldTag && !SVGX_TAGS.has(tag)) return null;
-  if (cs.backgroundImage !== 'none' || cs.filter !== 'none' || cs.transform !== 'none' || cs.clipPath !== 'none' || cs.mixBlendMode !== 'normal' || cs.textShadow !== 'none' || cs.backdropFilter !== 'none' || cs.maskImage !== 'none' || cs.animationName !== 'none') return null;   // efekty, których SVG nie odda wiernie – zostaje foreignObject
+  // gradient liter (tło przycięte do tekstu): rysujemy go jako wypełnienie gradientowe <text>
+  let tg = null;
+  if (cs.backgroundImage !== 'none' && (cs.backgroundClip === 'text' || cs.webkitBackgroundClip === 'text')) { tg = svgxTextGrad(cs.backgroundImage, r, base); if (!tg) return null; }
+  if ((cs.backgroundImage !== 'none' && !tg) || cs.filter !== 'none' || cs.transform !== 'none' || cs.clipPath !== 'none' || cs.mixBlendMode !== 'normal' || cs.textShadow !== 'none' || cs.backdropFilter !== 'none' || cs.maskImage !== 'none' || cs.animationName !== 'none') return null;   // efekty, których SVG nie odda wiernie – zostaje foreignObject
   let out = '';
   if (fieldTag) { out = svgxField(node, tag, cs, r, base); if (out === null) return null; const o = parseFloat(cs.opacity); return o > 0 && o < 1 ? `<g opacity="${svgxNum(o)}">${out}</g>` : out; }
   const box = svgxBox(r, cs, base); if (box === null) return null;
   out += box;
-  for (const ch of node.childNodes) { const s = svgxWalk(ch, base); if (s === null) return null; out += s; }
+  for (const ch of node.childNodes) { const s = svgxWalk(ch, base, tg || grad); if (s === null) return null; out += s; }
   const op = parseFloat(cs.opacity);
   return op < 1 ? `<g opacity="${svgxNum(op)}">${out}</g>` : out;
 }

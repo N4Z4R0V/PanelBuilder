@@ -214,7 +214,7 @@ $('#btn-new').addEventListener('click', () => { if (elements.length || tabs.leng
 $('#file-loader').addEventListener('change', e => {
   const f = e.target.files[0]; if (!f) return;
   const r = new FileReader();
-  r.onload = ev => { try { importInto(ev.target.result, true); } catch (err) { alert('Nie udało się wczytać pliku: ' + err.message); } };
+  r.onload = ev => { try { importInto(ev.target.result, true); } catch (err) { toast('Nie udało się wczytać pliku: ' + err.message); } };
   r.readAsText(f); e.target.value = '';
 });
 /* Stary przycisk „Przykład” zastąpiła galeria (js/io/templates.js + examples/manifest.js). Poniższy kod – już nie podpięty – został jako wzór. */

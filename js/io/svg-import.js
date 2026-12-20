@@ -1,14 +1,14 @@
 'use strict';
 /* =====================================================================
    IMPORT SVG JAKO EDYTOWALNE KSZTAŁTY
-   Plik SVG nie trafia do panelu jako obraz: każda figura (path, rect, circle, ellipse, polygon, polyline, line) staje się
+   Plik SVG nie trafia do panelu jako obraz: każda figura (path, rect, circle, ellipse, polygon, polyline, line, text) staje się
    osobnym elementem. Zamknięte figury to „Własny kształt” (wypełnienie i obrys z pliku), otwarte linie to linia łamana.
    Geometrię liczy sama przeglądarka (getTotalLength / getPointAtLength w ukrytym, oczyszczonym SVG), więc działają
-   wszystkie polecenia ścieżek i transformacje. Teksty, obrazy i skrypty są pomijane. Wszystko trafia do jednej grupy.
+   wszystkie polecenia ścieżek i transformacje. Teksty stają się elementami „Tekst”; obrazy i skrypty są pomijane. Wszystko trafia do jednej grupy.
    ===================================================================== */
 const SVG_MAX = 300;   // maksymalna liczba figur z jednego pliku
 function svgSanitize(root) {
-  root.querySelectorAll('script, foreignObject, iframe, image, use, text, tspan').forEach(n => n.remove());
+  root.querySelectorAll('script, foreignObject, iframe, image, use').forEach(n => n.remove());
   root.querySelectorAll('style').forEach(s => { s.textContent = s.textContent.replace(/@import[^;]*;?/gi, '').replace(/url\([^)]*\)/gi, ''); });   // style zostają (klasy z Illustratora), bez importów i adresów
   root.querySelectorAll('*').forEach(n => [...n.attributes].forEach(a => { if (/^on/i.test(a.name) || /javascript:/i.test(a.value)) n.removeAttribute(a.name); }));
 }
@@ -66,7 +66,25 @@ function svgToElements(text) {
         const e = mk('pen', { ...common, poly:true, strokeWidth:common.strokeWidth || 1, dash:'solid' }); fitPen(e, s.map(p => [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10])); els.push(e);
       });
     });
-    if (svg.querySelector('text, image, foreignObject') || doc.querySelector('text, image, foreignObject')) skipped++;
+    // teksty: ramkę bierzemy z getBBox (po transformacjach), a krój, rozmiar i kolor z computed style
+    svg.querySelectorAll('text').forEach(g => {
+      if (g.closest('defs, clipPath, mask, symbol, pattern, marker')) return;
+      if (els.length >= SVG_MAX) { skipped++; return; }
+      const cs = getCS(g); if (cs.display === 'none' || cs.visibility === 'hidden') return;
+      const lines = [...g.querySelectorAll('tspan')].filter(t => t.hasAttribute('y') || t.hasAttribute('dy') || t.hasAttribute('x')).length > 1
+        ? [...g.querySelectorAll('tspan')].map(t => t.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean) : [g.textContent.replace(/\s+/g, ' ').trim()];
+      const label = lines.join('\n'); if (!label) return;
+      let bb; try { bb = g.getBBox(); } catch { return; }
+      if (!(bb.width > 0 && bb.height > 0)) return;
+      const M = inv.multiply(g.getScreenCTM()), c = [[bb.x, bb.y], [bb.x + bb.width, bb.y], [bb.x, bb.y + bb.height], [bb.x + bb.width, bb.y + bb.height]].map(p => [((p[0] * M.a + p[1] * M.c + M.e) - vx) * k + ox, ((p[0] * M.b + p[1] * M.d + M.f) - vy) * k + oy]);
+      const xs = c.map(p => p[0]), ys = c.map(p => p[1]), x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0, h = Math.max(...ys) - y0;
+      const fs = Math.max(6, Math.round((parseFloat(cs.fontSize) || 16) * Math.hypot(M.a, M.b) * k)), fw = +cs.fontWeight >= 600 || cs.fontWeight === 'bold' ? '700' : +cs.fontWeight <= 300 ? '300' : '400';
+      const op = +cs.getPropertyValue('opacity'), anchor = cs.getPropertyValue('text-anchor');
+      const e = mk('text', { label, x:Math.round(x0 - 6), y:Math.round(y0 - 2), w:Math.ceil(w) + 14, h:Math.ceil(h) + 4, fontSize:fs, fontWeight:fw, italic:cs.fontStyle === 'italic', textColor:svgColor(cs, 'fill', svg, getCS) || '#000000', textAlign:anchor === 'middle' ? 'center' : anchor === 'end' ? 'right' : 'left', groupId:gid });
+      if (op >= 0 && op < 1) e.opacity = Math.round(op * 100);
+      els.push(e);
+    });
+    if (svg.querySelector('image, foreignObject') || doc.querySelector('image, foreignObject')) skipped++;
   } finally { fr.remove(); }
   return { els, skipped };
 }
@@ -74,7 +92,7 @@ function importSvgText(text) {
   let r; try { r = svgToElements(text); } catch (err) { return toast(err.message || 'Nie udało się wczytać SVG'); }
   if (!r.els.length) return toast('W pliku SVG nie znaleziono figur do wczytania');
   elements.push(...r.els); commit(); setSel(r.els.map(e => e.id)); refresh();
-  toast('Wczytano SVG: ' + r.els.length + (r.skipped ? ' (pominięto teksty, obrazy lub nadmiar figur)' : ''));
+  toast('Wczytano SVG: ' + r.els.length + (r.skipped ? ' (pominięto obrazy lub nadmiar figur)' : ''));
 }
 $('#svg-loader').addEventListener('change', e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
