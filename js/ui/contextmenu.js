@@ -71,10 +71,26 @@ document.addEventListener('click', e => {
     if (k === 'selall') setSel(elements.filter(x => !isHid(x)).map(x => x.id));
     else if (k === 'fit') fitZoom();
     else if (k === 'copy') doCopy(false, false);
-    else if (k === 'multi') { ui.multi = !ui.multi; document.body.classList.toggle('multisel', ui.multi); board.style.touchAction = ui.multi ? 'none' : '';   /* w trybie wielu palec rysuje ramkę zaznaczenia zamiast przewijać */ toast(ui.multi ? 'Zaznaczanie wielu włączone – dotknij kolejnych elementów' : 'Zaznaczanie wielu wyłączone'); }
+    else if (k === 'multi') setMulti(!ui.multi);
   }
   if (e.target.closest('#ctx-menu')) closeCtx();
 });
 document.addEventListener('pointerdown', e => { if (!(e.target.closest && e.target.closest('#ctx-menu'))) closeCtx(); }, true);
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeCtx(); });
 window.addEventListener('blur', closeCtx);
+
+/* Tryb „Zaznaczanie wielu”: dotknięcie lub kliknięcie dodaje elementy do zaznaczenia (bez Shift), ramka przeciągana palcem
+   zaznacza zamiast przewijać. Pływająca etykieta przypomina, że tryb działa, i wyłącza go jednym kliknięciem. */
+const multiBadge = document.createElement('button');
+multiBadge.id = 'multi-badge'; multiBadge.type = 'button'; multiBadge.hidden = true;
+multiBadge.className = 'fixed bottom-4 left-1/2 z-[150] -translate-x-1/2 rounded-full border border-blue-400 bg-blue-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-xl hover:bg-blue-500';
+multiBadge.setAttribute('aria-label', 'Wyłącz zaznaczanie wielu');
+multiBadge.textContent = 'Zaznaczanie wielu ✕';
+multiBadge.addEventListener('click', () => setMulti(false));
+document.body.appendChild(multiBadge);
+function setMulti(on) {
+  ui.multi = !!on; document.body.classList.toggle('multisel', ui.multi);
+  board.style.touchAction = ui.multi ? 'none' : '';   // w trybie wielu palec rysuje ramkę zaznaczenia zamiast przewijać
+  multiBadge.hidden = !ui.multi;
+  toast(ui.multi ? 'Zaznaczanie wielu włączone – dotknij kolejnych elementów' : 'Zaznaczanie wielu wyłączone');
+}

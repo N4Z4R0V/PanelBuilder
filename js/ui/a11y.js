@@ -40,6 +40,14 @@ function a11yFixEl(e, fix) {
   e.textColor = dark >= light ? '#111827' : '#ffffff';
   return true;
 }
+// podgląd naprawy bez zmieniania elementu: co się stanie po kliknięciu „Napraw” (kolor i nowy kontrast albo rozmiar)
+function a11yPreview(x) {
+  const e = byId(x.id); if (!e || !x.fix || x.fix === 'desc') return '';
+  if (x.fix === 'size') return 'Po naprawie: tekst 12 px';
+  const bg = e.bgColor && a11yLum(e.bgColor) != null ? e.bgColor : panel.bgColor, dark = a11yRatio('#111827', bg), light = a11yRatio('#ffffff', bg);
+  if (dark == null || light == null) return '';
+  return dark >= light ? 'Po naprawie: ciemny tekst, kontrast ' + dark.toFixed(1) + ':1' : 'Po naprawie: jasny tekst, kontrast ' + light.toFixed(1) + ':1';
+}
 // naprawia jedną uwagę (id elementu + rodzaj) albo wszystkie naprawialne; zwraca liczbę poprawionych
 function a11yFix(which) {
   const list = (ui.a11y || []).filter(x => x.fix && (which === 'all' || which === x.id + '|' + x.fix));
@@ -64,7 +72,7 @@ function a11yHtml() {
   return `<p class="text-[11px] leading-snug text-ink-400">Sprawdza kontrast tekstu, opisy obrazów, nazwy pól i puste przyciski w panelu – zanim wyeksportujesz HTML.</p>` +
     `<button class="btn" data-act="a11yrun">Sprawdź dostępność</button>` +
     (fixable ? `<button class="btn" data-act="a11yfix:all" title="Poprawia kontrast (czarny lub biały tekst) i zbyt mały tekst; opisów nie da się wymyślić automatycznie">Napraw automatycznie (${fixable})</button>` : '') +
-    (!r ? '' : r.length ? `<div class="flex flex-col gap-1" role="list">${r.map(x => `<div class="flex flex-col gap-1" role="listitem"><div class="flex items-stretch gap-1"><button class="min-w-0 flex-1 rounded-md border border-ink-700 bg-ink-800 px-2 py-1.5 text-left text-[11px] text-ink-200 hover:bg-ink-700" data-act="a11ysel:${esc(x.id)}"><b class="text-ink-50" data-no-i18n>${esc(x.name)}</b><br>${esc(x.msg)}</button>${x.fix && x.fix !== 'desc' ? `<button class="rounded-md border border-ink-700 bg-ink-800 px-2 text-[11px] text-emerald-400 hover:bg-ink-700" data-act="a11yfix:${esc(x.id + '|' + x.fix)}" title="Napraw tę uwagę">Napraw</button>` : ''}</div>${x.fix === 'desc' ? `<input class="field" type="text" data-a11y-desc="${esc(x.id)}" value="${esc(a11ySuggest(byId(x.id) || {}))}" placeholder="Wpisz opis i naciśnij Enter" aria-label="Opis dla czytników ekranu">` : ''}</div>`).join('')}</div>`
+    (!r ? '' : r.length ? `<div class="flex flex-col gap-1" role="list">${r.map(x => `<div class="flex flex-col gap-1" role="listitem"><div class="flex items-stretch gap-1"><button class="min-w-0 flex-1 rounded-md border border-ink-700 bg-ink-800 px-2 py-1.5 text-left text-[11px] text-ink-200 hover:bg-ink-700" data-act="a11ysel:${esc(x.id)}"><b class="text-ink-50" data-no-i18n>${esc(x.name)}</b><br>${esc(x.msg)}${a11yPreview(x) ? `<br><span class="text-emerald-400">${esc(a11yPreview(x))}</span>` : ""}</button>${x.fix && x.fix !== 'desc' ? `<button class="rounded-md border border-ink-700 bg-ink-800 px-2 text-[11px] text-emerald-400 hover:bg-ink-700" data-act="a11yfix:${esc(x.id + '|' + x.fix)}" title="Napraw tę uwagę">Napraw</button>` : ''}</div>${x.fix === 'desc' ? `<input class="field" type="text" data-a11y-desc="${esc(x.id)}" value="${esc(a11ySuggest(byId(x.id) || {}))}" placeholder="Wpisz opis i naciśnij Enter" aria-label="Opis dla czytników ekranu">` : ''}</div>`).join('')}</div>`
       : '<p class="rounded-md border border-ink-700 bg-ink-800 px-2 py-1.5 text-[11px] text-emerald-400">Nie znaleziono problemów.</p>');
 }
 // opis wpisany wprost na liście uwag: Enter zapisuje go jako „Opis dla czytników ekranu” (aria-label) elementu i odświeża kontrolę

@@ -1,5 +1,11 @@
 # Historia zmian
 
+## 1.22.0 – 2026-12-20
+
+### Dodano
+- **Etykieta „Zaznaczanie wielu ✕”**: gdy tryb jest włączony, u dołu ekranu widać pływającą etykietę, która przypomina o trybie i wyłącza go jednym kliknięciem (przydatne też na komputerze).
+- **Podgląd napraw w kontroli dostępności**: przy każdej uwadze z przyciskiem „Napraw” widać, co się zmieni (ciemny lub jasny tekst z nowym kontrastem, albo rozmiar 12 px), zanim cokolwiek klikniesz.
+
 ## 1.21.1 – 2026-12-20
 
 ### Dodano
