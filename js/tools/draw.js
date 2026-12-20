@@ -161,6 +161,7 @@ function dragVertex(e, el, dx, dy) {
   let p = [v.U[v.i][0] + dx * c + dy * s, v.U[v.i][1] - dx * s + dy * c];   // przesunięcie na ekranie → układ elementu bez obrotu
   const nb = v.U[v.i > 0 ? v.i - 1 : v.i + 1];
   if (e.shiftKey && nb) p = snap45(p[0], p[1], nb[0], nb[1]);   // Shift = kąt co 45° względem sąsiedniego punktu
+  else if (!e.altKey && !el.rot && dimNearPoint(p[0], p[1], el)) p = snapPt('poly', p[0], p[1], el).p;   // przyciąganie do punktów innych elementów (tylko bez obrotu – inaczej układy się rozjadą)
   else if (ui.grid && !e.altKey) p = p.map(a => Math.round(a / GRID) * GRID);
   p = p.map(a => Math.round(a));
   penSet(el, v.U.map((q, k) => k === v.i ? p : q), v.c0);
@@ -256,6 +257,7 @@ function polyClick(e) {
   let p = toPanel(e), pt = [p.x, p.y];
   const P = ui.poly;
   if (P && e.shiftKey) pt = snap45(pt[0], pt[1], ...P.pts[P.pts.length - 1]);
+  else if (!e.altKey) pt = snapPt('poly', pt[0], pt[1], P && P.el).p;   // punkt przyciąga się do narożników i końców innych elementów (Alt = bez)
   if (!P) {
     const t = TOOLS[ui.tool], el = PB.i18n.el(mk(t.type, t.make()));   // linia łamana albo splajn – ten sam sposób rysowania
     elements.push(el); ui.poly = { el, pts:[pt], fresh:true, tool:ui.tool }; polyUpdate(pt);
@@ -276,6 +278,6 @@ function polyFinish() {
 document.addEventListener('pointermove', e => {
   if (!ui.poly) return;
   const p = toPanel(e), last = ui.poly.pts[ui.poly.pts.length - 1];
-  polyUpdate(e.shiftKey ? snap45(p.x, p.y, ...last) : [p.x, p.y]);
+  polyUpdate(e.shiftKey ? snap45(p.x, p.y, ...last) : e.altKey ? [p.x, p.y] : snapPt('poly', p.x, p.y, ui.poly.el).p);
 });
 document.addEventListener('keydown', e => { if (ui.poly && e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); polyFinish(); } }, true);

@@ -5,7 +5,7 @@
 const SHORTCUTS = [
   ['Plik i widok', [
     ['Ctrl + S', 'Zapisz projekt (.json)'], ['Ctrl + Enter', 'Podgląd panelu (Esc = powrót)'], ['Ctrl + 0', 'Dopasuj panel do okna'],
-    ['Ctrl + kółko myszy', 'Powiększenie'], ['Spacja + przeciąganie', 'Przesuwanie widoku'], ['? lub F1', 'Ta lista skrótów']]],
+    ['Alt + 1 / Alt + 2 / Alt + 0', 'Zwiń lub rozwiń lewy panel / prawy panel / oba naraz'], ['Ctrl + kółko myszy', 'Powiększenie'],['Spacja + przeciąganie', 'Przesuwanie widoku'], ['? lub F1', 'Ta lista skrótów']]],
   ['Narzędzia (litery)', [
     ['V', 'Wybierz'], ['L / A / Z / Q / Y / W / P', 'Linia / strzałka / łącznik łamany / łącznik zakrzywiony / linia łamana / splajn / bazgroły'], ['K, potem litera', 'Kształty (też gdy narzędzie Kształty jest aktywne; V / Esc wraca do wyboru): R prostokąt, E elipsa, T trójkąt, D romb, S gwiazda, H serce… (litery widać na liście)'], ['D / G / J', 'Wymiar / kąt / promień (przyciąganie do punktów figur, Alt = wyłącz)'],
     ['T / E', 'Tekst / ikona'], ['H / C / N / B', 'Zakreślacz / dymek / krok / ukryj'], ['M / S', 'Zaznaczenie prostokątne / lasso'],
@@ -35,5 +35,13 @@ document.addEventListener('keydown', e => {
   if (ctrl && k === 's') { e.preventDefault(); if (tabs.length > 1) saveAllJson(); else saveBlob(new Blob([projectJson()], { type:'application/json' }), fileBase() + '.json').then(ok => ok && toast('Zapisano plik JSON')); return; }
   if (ctrl && e.key === 'Enter') { e.preventDefault(); setLive(!ui.live); return; }
   if (ctrl && k === '0') { e.preventDefault(); fitZoom(); return; }
+  // panele boczne: Alt+1 lewy, Alt+2 prawy, Alt+0 oba naraz (tryb skupienia; kod klawisza, więc działa w każdym układzie)
+  if (e.altKey && !ctrl && !e.shiftKey && typeof panelCtl !== 'undefined' && /^(Digit|Numpad)[012]$/.test(e.code)) {
+    e.preventDefault();
+    const d = e.code.slice(-1);
+    if (d === '1') panelCtl.left.toggle(); else if (d === '2') panelCtl.right.toggle();
+    else { const hide = !(panelCtl.left.isCollapsed() && panelCtl.right.isCollapsed()); panelCtl.left.set(hide); panelCtl.right.set(hide); }
+    return;
+  }
   if (!ctrl && !e.altKey && (e.key === '?' || e.key === 'F1')) { e.preventDefault(); openShortcuts(); }
 }, true);

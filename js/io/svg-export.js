@@ -159,12 +159,22 @@ function svgxWalk(node, base, grad) {
   if (cs.display === 'none' || cs.visibility === 'hidden') return '';
   const r = node.getBoundingClientRect(), x = svgxNum(r.left - base.x), y = svgxNum(r.top - base.y);
   if (tag === 'svg' || node instanceof SVGSVGElement) {
-    const c = node.cloneNode(true); c.removeAttribute('style'); c.removeAttribute('aria-hidden');
-    ['x', 'y', 'width', 'height'].forEach(a => c.removeAttribute(a));
-    c.setAttribute('x', x); c.setAttribute('y', y); c.setAttribute('width', svgxNum(r.width)); c.setAttribute('height', svgxNum(r.height));
-    c.setAttribute('overflow', 'visible'); c.setAttribute('color', cs.color);
-    if (parseFloat(cs.opacity) < 1) c.setAttribute('opacity', svgxNum(parseFloat(cs.opacity)));   // style zdejmujemy, więc przezroczystość (np. oko w haśle) przenosimy na atrybut
-    return new XMLSerializer().serializeToString(c);
+    // Zagnieżdżone <svg> zamieniamy na <g transform>: Inkscape i Illustrator liczą dla niego ramkę zaznaczenia z obszaru
+    // widoku, a nie z narysowanych kształtów (ramka „odsunięta” od obiektu). Grupa ma ramkę dokładnie wokół zawartości.
+    const w = r.width, h = r.height, vb = (node.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number), par = node.getAttribute('preserveAspectRatio') || '';
+    let sx = 1, sy = 1, tx = r.left - base.x, ty = r.top - base.y;
+    if (vb.length === 4 && vb[2] > 0 && vb[3] > 0) {
+      if (/none/.test(par)) { sx = w / vb[2]; sy = h / vb[3]; }
+      else { sx = sy = (/slice/.test(par) ? Math.max : Math.min)(w / vb[2], h / vb[3]); tx += (w - vb[2] * sx) * (/xMin/.test(par) ? 0 : /xMax/.test(par) ? 1 : .5); ty += (h - vb[3] * sy) * (/YMin/.test(par) ? 0 : /YMax/.test(par) ? 1 : .5); }
+      tx -= vb[0] * sx; ty -= vb[1] * sy;
+    }
+    const ser = new XMLSerializer(), col = cs.color;
+    let inner = [...node.childNodes].filter(n => n.nodeType === 1).map(n => ser.serializeToString(n).replace(/ xmlns="http:\/\/www\.w3\.org\/2000\/svg"/g, '')).join('');
+    inner = inner.replace(/currentColor/g, col);   // kolor „bieżący” bierzemy z komputowanego stylu, nie z dziedziczenia (edytory różnie je czytają)
+    // cechy prezentacyjne ustawione na samym <svg> (np. fill, stroke) dziedziczą dzieci – przenosimy je na grupę
+    const inh = ['fill', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin', 'fill-rule'].filter(a => node.hasAttribute(a)).map(a => ` ${a}="${svgxEsc(node.getAttribute(a).replace(/currentColor/g, col))}"`).join('');
+    const op = parseFloat(cs.opacity);
+    return `<g transform="translate(${svgxNum(tx)} ${svgxNum(ty)})${sx === 1 && sy === 1 ? '' : ` scale(${+sx.toFixed(4)} ${+sy.toFixed(4)})`}"${inh}${op < 1 ? ` opacity="${svgxNum(op)}"` : ''}>${inner}</g>`;
   }
   if (tag === 'IMG') {
     const src = node.getAttribute('src') || ''; if (!src || parseFloat(cs.borderTopLeftRadius) > 0) return null;

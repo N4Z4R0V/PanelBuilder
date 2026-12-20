@@ -17,23 +17,42 @@ const a11yRatio = (a, b) => { const x = a11yLum(a), y = a11yLum(b); if (x == nul
 function a11yAudit() {
   const out = [], list = elements.filter(e => !isHid(e) && inPanel(e));
   list.forEach(e => {
-    const add = msg => out.push({ id:e.id, name:layerName(e), msg });
+    const add = (msg, fix) => out.push({ id:e.id, name:layerName(e), msg, fix });   // fix: 'contrast' | 'size' – to, co da się naprawić automatycznie
     if (e.type === 'image' && e.src && !e.ariaLabel) add('Obraz bez opisu alternatywnego (alt) – wpisz „Opis dla czytników ekranu”');
     if (A11Y_FIELDS.has(e.type) && !e.ariaLabel && !(A11Y_PLACEHOLDER.has(e.type) && e.placeholder) && !(e.type !== 'input' && e.label)) add('Pole bez nazwy dla czytników ekranu');
     if ((e.type === 'button' || e.type === 'link') && !String(e.label || '').trim() && !e.ariaLabel) add('Pusty przycisk lub link');
     if (HAS_TEXT.includes(e.type) && String(e.label || '').trim() && !A11Y_FIELDS.has(e.type)) {
       const fs = +e.fontSize || 14, big = fs >= 24 || (fs >= 18.66 && +e.fontWeight >= 700);
       const bg = e.bgColor && a11yLum(e.bgColor) != null ? e.bgColor : panel.bgColor, r = a11yRatio(e.textColor || '#000000', bg);
-      if (r != null && r < (big ? 3 : 4.5)) add('Niski kontrast tekstu: ' + r.toFixed(1) + ':1 (wymagane ' + (big ? '3' : '4,5') + ':1)');
-      if (fs < 11) add('Bardzo mały tekst (' + fs + ' px)');
+      if (r != null && r < (big ? 3 : 4.5)) add('Niski kontrast tekstu: ' + r.toFixed(1) + ':1 (wymagane ' + (big ? '3' : '4,5') + ':1)', 'contrast');
+      if (fs < 11) add('Bardzo mały tekst (' + fs + ' px)', 'size');
     }
   });
   return out;
 }
+// naprawa kontrastu: najbliższy czytelny kolor – czarny lub biały, zależnie od tła (zachowuje wygląd, gdy tekst jest już jasny lub ciemny)
+function a11yFixEl(e, fix) {
+  if (fix === 'size') { e.fontSize = 12; return true; }
+  if (fix !== 'contrast') return false;
+  const bg = e.bgColor && a11yLum(e.bgColor) != null ? e.bgColor : panel.bgColor;
+  const dark = a11yRatio('#111827', bg), light = a11yRatio('#ffffff', bg);
+  if (dark == null || light == null) return false;
+  e.textColor = dark >= light ? '#111827' : '#ffffff';
+  return true;
+}
+// naprawia jedną uwagę (id elementu + rodzaj) albo wszystkie naprawialne; zwraca liczbę poprawionych
+function a11yFix(which) {
+  const list = (ui.a11y || []).filter(x => x.fix && (which === 'all' || which === x.id + '|' + x.fix));
+  let n = 0;
+  list.forEach(x => { const e = byId(x.id); if (e && !isLock(e) && a11yFixEl(e, x.fix)) n++; });
+  if (!n) return toast('Nie ma czego naprawić automatycznie');
+  commit(); ui.a11y = a11yAudit(); refresh(); toast('Naprawiono uwag: ' + n);
+}
 function a11yHtml() {
-  const r = ui.a11y;
+  const r = ui.a11y, fixable = r ? r.filter(x => x.fix).length : 0;
   return `<p class="text-[11px] leading-snug text-ink-400">Sprawdza kontrast tekstu, opisy obrazów, nazwy pól i puste przyciski w panelu – zanim wyeksportujesz HTML.</p>` +
     `<button class="btn" data-act="a11yrun">Sprawdź dostępność</button>` +
-    (!r ? '' : r.length ? `<div class="flex flex-col gap-1" role="list">${r.map(x => `<button class="rounded-md border border-ink-700 bg-ink-800 px-2 py-1.5 text-left text-[11px] text-ink-200 hover:bg-ink-700" role="listitem" data-act="a11ysel:${esc(x.id)}"><b class="text-ink-50" data-no-i18n>${esc(x.name)}</b><br>${esc(x.msg)}</button>`).join('')}</div>`
+    (fixable ? `<button class="btn" data-act="a11yfix:all" title="Poprawia kontrast (czarny lub biały tekst) i zbyt mały tekst; opisów nie da się wymyślić automatycznie">Napraw automatycznie (${fixable})</button>` : '') +
+    (!r ? '' : r.length ? `<div class="flex flex-col gap-1" role="list">${r.map(x => `<div class="flex items-stretch gap-1" role="listitem"><button class="min-w-0 flex-1 rounded-md border border-ink-700 bg-ink-800 px-2 py-1.5 text-left text-[11px] text-ink-200 hover:bg-ink-700" data-act="a11ysel:${esc(x.id)}"><b class="text-ink-50" data-no-i18n>${esc(x.name)}</b><br>${esc(x.msg)}</button>${x.fix ? `<button class="rounded-md border border-ink-700 bg-ink-800 px-2 text-[11px] text-emerald-400 hover:bg-ink-700" data-act="a11yfix:${esc(x.id + '|' + x.fix)}" title="Napraw tę uwagę">Napraw</button>` : ''}</div>`).join('')}</div>`
       : '<p class="rounded-md border border-ink-700 bg-ink-800 px-2 py-1.5 text-[11px] text-emerald-400">Nie znaleziono problemów.</p>');
 }

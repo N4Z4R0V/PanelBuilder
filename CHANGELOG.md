@@ -1,5 +1,18 @@
 # Historia zmian
 
+## 1.17.0 – 2026-12-20
+
+### Dodano
+- **Panele boczne zwijają się same na wąskich oknach**: lewy poniżej 1000 px, prawy poniżej 760 px szerokości okna; po poszerzeniu wracają. Ręczne zwinięcie lub rozwinięcie ma pierwszeństwo i zostaje zapamiętane, a automat niczego nie zapisuje.
+- **Skróty do paneli**: Alt+1 – lewy panel, Alt+2 – prawy, Alt+0 – oba naraz (tryb skupienia). Są na liście skrótów.
+- **Przycisk „Napraw” w kontroli dostępności**: poprawia kontrast (czarny lub biały tekst zależnie od tła) i zbyt mały tekst, pojedynczo albo przyciskiem „Napraw automatycznie”. Opisów obrazów i nazw pól nie da się wymyślić, więc te uwagi zostają do ręcznej poprawy.
+- **Przyciąganie linii łamanej i splajnu**: nowe punkty oraz przeciągane punkty przyciągają się do narożników, środków i końców innych elementów (Alt = bez przyciągania, Shift = kąt co 45°).
+- **Operacje na kształtach „na żywo”**: wynik Połącz / Odejmij / Wspólna pamięta oba kształty źródłowe. Można zmienić operację jednym kliknięciem albo rozdzielić wynik z powrotem na oryginały.
+
+### Naprawiono
+- **Eksport SVG w Inkscape i Illustratorze**: linie, kształty i inne adnotacje były zapisywane jako zagnieżdżone `<svg>`, więc ramka zaznaczenia leżała z dala od narysowanego obiektu. Teraz każda taka figura to zwykła grupa z przesunięciem i skalą, a ramka obejmuje dokładnie kształt. Kolor „bieżący” (ikony, symbole) jest zapisywany wprost.
+- **Ikony w eksporcie HTML, PNG i SVG**: odstęp wewnątrz ikony był liczony w procentach szerokości całego panelu, przez co mała ikona rosła do ok. 77 px i jej obrazek znikał (rozmiar 0). Odstęp jest teraz w pikselach, proporcjonalny do szerokości ikony, jak na płótnie.
+
 ## 1.16.0 – 2026-12-20
 
 ### Dodano

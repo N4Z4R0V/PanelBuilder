@@ -38,7 +38,7 @@ function dimNearPoint(px, py, ignore) {
 }
 /* widoczne punkty przyciągania przy narzędziach rysowania i podczas przeciągania końców: kółka wokół kursora, najbliższy podświetlony */
 const DIM_TOOLS = ['dim', 'dimang', 'dimrad'];
-const SNAP_TOOLS = [...DIM_TOOLS, 'line', 'arrow', 'elbow', 'scurve', 'rect', 'ellipse', 'shapes'];
+const SNAP_TOOLS = [...DIM_TOOLS, 'line', 'arrow', 'elbow', 'scurve', 'poly', 'spline', 'rect', 'ellipse', 'shapes'];
 function dimDots(px, py, ignore) {
   const z = ui.zoom || 1, s = 9 / z, near = 150 / z, act = dimNearPoint(px, py, ignore);
   let h = board.querySelector('#snapdots');
@@ -107,7 +107,7 @@ document.addEventListener('pointermove', e => {
   const handle = drag && drag.mode === 'resize' && ['p1', 'p2', 'p3'].includes(drag.dir);
   if (e.altKey || !(SNAP_TOOLS.includes(ui.tool) || handle)) { dimDotsOff(); return; }
   if (!area.contains(e.target) && !drag) return;
-  const p = toPanel(e); dimDots(p.x, p.y, drag && drag.mode === 'draw' ? drag.el : handle ? drag.items[0].el : null);
+  const p = toPanel(e); dimDots(p.x, p.y, drag && drag.mode === 'draw' ? drag.el : handle ? drag.items[0].el : ui.poly ? ui.poly.el : null);
 });
 area.addEventListener('pointerleave', () => { if (!ui.third) dimDotsOff(); });
 document.addEventListener('pointerup', () => { if (!ui.third && !SNAP_TOOLS.includes(ui.tool)) dimDotsOff(); });

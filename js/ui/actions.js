@@ -32,6 +32,7 @@ document.addEventListener('click', e => {
     case 'ungroup': ungroupSel(); return;
     case 'connect': connectSel(); return;
     case 'a11yrun': ui.a11y = a11yAudit(); ui.open.add('p-a11y'); renderInspector(); toast(ui.a11y.length ? 'Znaleziono uwag: ' + ui.a11y.length : 'Nie znaleziono problemów'); return;
+    case 'a11yfix': a11yFix(p); return;
     case 'a11ysel': if (byId(p)) setSel([p]); return;
     case 'grpsel': setSel(elements.filter(x => x.groupId === p && !x.hidden).map(x => x.id)); return;
     case 'grpvis': { const m = elements.filter(x => x.groupId === p), hide = m.some(x => !x.hidden); m.forEach(x => { x.hidden = hide; }); if (hide) selIds = selIds.filter(i => !m.some(x => x.id === i)); break; }
@@ -48,7 +49,7 @@ document.addEventListener('click', e => {
     case 'stlimp': styleImport(); return;
     case 'stlren': ui.styleEdit = +p; renderInspector(); { const f = inspector.querySelector('[data-stlname]'); if (f) { f.focus(); f.select(); } } return;
     case 'stldel': { const a = styleLoad(); a.splice(+p, 1); styleStore(a); renderInspector(); return; }
-    case 'shop': boolApply(p); return;   // operacje na kształtach: union / inter / diff
+    case 'shop': if (p === 'release') boolRelease(); else if (selected().length === 1 && selected()[0].boolSrc) boolSwitch(p); else boolApply(p); return;   // operacje na kształtach: union / inter / diff
     case 'addchild': addChild(); return;
     case 'unlink': els.forEach(x => { delete x.fromId; delete x.toId; }); break;
     case 'straighten': els.forEach(x => { delete x.ox; delete x.oy; }); break;

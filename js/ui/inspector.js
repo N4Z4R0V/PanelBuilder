@@ -140,6 +140,7 @@ function renderInspector() {
   more.push(`<button class="btn col-span-2" data-act="savecomp" title="Zapisuje zaznaczone elementy jako komponent – wstawisz go w dowolnym panelu z grupy „Komponenty” w palecie">Zapisz jako komponent…</button>`);
   if (els.some(x => x.groupId)) more.push(`<button class="btn" data-act="ungroup" title="Ctrl+Shift+G">Rozgrupuj</button>`);
   if (els.length === 2 && els.every(boolOK)) more.push(`<div class="group-title col-span-2">Operacje na kształtach</div><button class="btn" data-act="shop:union" title="Łączy oba kształty w jeden">Połącz</button><button class="btn" data-act="shop:diff" title="Dolny kształt minus górny">Odejmij</button><button class="btn" data-act="shop:inter" title="Zostawia tylko wspólny fragment">Wspólna</button>`);
+  if (!multi && e.boolSrc) more.push(`<div class="group-title col-span-2">Operacja na kształtach (na żywo)</div><button class="btn" data-act="shop:union"${e.boolSrc.op === 'union' ? ' aria-pressed="true"' : ''} title="Łączy oba kształty źródłowe w jeden">Połącz</button><button class="btn" data-act="shop:diff"${e.boolSrc.op === 'diff' ? ' aria-pressed="true"' : ''} title="Dolny kształt minus górny">Odejmij</button><button class="btn" data-act="shop:inter"${e.boolSrc.op === 'inter' ? ' aria-pressed="true"' : ''} title="Zostawia tylko wspólny fragment">Wspólna</button><button class="btn" data-act="shop:release" title="Zamienia wynik z powrotem w dwa oryginalne kształty">Rozdziel na kształty</button>`);
   if (els.length === 2 && els.every(linkable)) more.push(`<button class="btn" data-act="connect" title="Ctrl+L – strzałka podąża za elementami">Połącz strzałką</button>`);
   if (!multi && linkable(e)) more.push(`<button class="btn" data-act="addchild" title="Tab – nowy blok potomny połączony strzałką (Mind Map)">${ic('plus')} Potomek</button>`);
   if (!multi && isLine(e) && (e.fromId || e.toId)) more.push(`<button class="btn" data-act="unlink" title="Odłącz oba końce od elementów">Odłącz od elementów</button>`);
@@ -518,9 +519,9 @@ inspector.addEventListener('keydown', e => {
 
 /* Panele boczne: zmiana szerokości (przeciąganie krawędzi, strzałki – Shift = większy krok, Home / End, Enter lub dwuklik = domyślna)
    oraz zwijanie i rozwijanie przyciskiem przy krawędzi. Szerokość i stan zwinięcia są zapamiętywane. */
-function panelGrip({ aside, grip, fold, key, def, min, side, name }) {
+function panelGrip({ aside, grip, fold, key, def, min, side, name, autoBelow }) {
   const right = side === 'right', maxW = () => Math.max(min, Math.min(720, Math.round(innerWidth * 0.6)));
-  let collapsed = false;
+  let collapsed = false, auto = false;   // auto = panel zwinięty samoczynnie, bo okno jest wąskie (nie zapisujemy tego jako wyboru użytkownika)
   const redraw = () => requestAnimationFrame(() => { if (typeof drawRulers === 'function') drawRulers(); });
   const setW = (w, save) => {
     w = Math.round(Math.min(maxW(), Math.max(min, w)));
@@ -542,7 +543,16 @@ function panelGrip({ aside, grip, fold, key, def, min, side, name }) {
   setW(saved, false);
   let was = false; try { was = localStorage.getItem(key + 'c') === '1'; } catch {}
   setCollapsed(was, false);
-  fold.addEventListener('click', () => setCollapsed(!collapsed, true));
+  // ręczna zmiana (przycisk lub skrót) zawsze wygrywa z automatem – panel rozwinięty w wąskim oknie zostaje rozwinięty
+  const toggle = () => { auto = false; setCollapsed(!collapsed, true); };
+  fold.addEventListener('click', toggle);
+  // wąskie okno: panel zwija się sam, a po poszerzeniu wraca, jeśli to automat go zwinął
+  const fit = () => {
+    if (!autoBelow) return;
+    if (innerWidth < autoBelow && !collapsed) { auto = true; setCollapsed(true, false); }
+    else if (innerWidth >= autoBelow && auto && collapsed) { auto = false; setCollapsed(false, false); }
+  };
+  fit();
   grip.addEventListener('pointerdown', e => {
     e.preventDefault(); grip.setPointerCapture(e.pointerId); grip.classList.add('drag');
     const x0 = e.clientX, w0 = aside.getBoundingClientRect().width;
@@ -556,7 +566,11 @@ function panelGrip({ aside, grip, fold, key, def, min, side, name }) {
     const n = grow ? w + step : shrink ? w - step : e.key === 'Home' ? min : e.key === 'End' ? maxW() : e.key === 'Enter' ? def : null;
     if (n !== null) { e.preventDefault(); setW(n, true); }
   });
-  addEventListener('resize', () => { if (!collapsed) setW(aside.getBoundingClientRect().width, false); });   // okno zwęża się → panel nie może zjeść płótna
+  addEventListener('resize', () => { fit(); if (!collapsed) setW(aside.getBoundingClientRect().width, false); });   // okno zwęża się → panel nie może zjeść płótna
+  return { toggle, isCollapsed: () => collapsed, set: c => { auto = false; if (c !== collapsed) setCollapsed(c, true); } };
 }
-panelGrip({ aside: inspector, grip: $('#insp-grip'), fold: $('#insp-fold'), key: 'panelbuilder_insp', def: 336, min: 280, side: 'right', name: 'prawy panel' });
-panelGrip({ aside: $('#left'), grip: $('#left-grip'), fold: $('#left-fold'), key: 'panelbuilder_left', def: 240, min: 200, side: 'left', name: 'lewy panel' });
+// lewy panel zwija się poniżej 1000 px szerokości okna, prawy poniżej 760 px (do edycji potrzebny jest dłużej)
+const panelCtl = {
+  right: panelGrip({ aside: inspector, grip: $('#insp-grip'), fold: $('#insp-fold'), key: 'panelbuilder_insp', def: 336, min: 280, side: 'right', name: 'prawy panel', autoBelow: 760 }),
+  left: panelGrip({ aside: $('#left'), grip: $('#left-grip'), fold: $('#left-fold'), key: 'panelbuilder_left', def: 240, min: 200, side: 'left', name: 'lewy panel', autoBelow: 1000 })
+};

@@ -122,22 +122,47 @@ function boolOp(A0, B0, op) {
   }
   return out.map(P => P.filter((p, i) => { const q = P[(i + P.length - 1) % P.length]; return Math.hypot(p[0] - q[0], p[1] - q[1]) > .004; })).filter(P => P.length > 2 && Math.abs(bArea(P)) > .01);
 }
-// operacja na dwóch zaznaczonych elementach: op = union | inter | diff (dolny minus górny)
-function boolApply(op) {
-  const s = selected(); if (s.length !== 2) return toast('Zaznacz dokładnie dwa kształty');
-  const [lo, hi] = s.slice().sort((a, b) => elements.indexOf(a) - elements.indexOf(b)), A = boolContour(lo), B = boolContour(hi);
-  if (!A || !B) return toast('Operacje działają na prostokątach, elipsach, gotowych kształtach i zamkniętych liniach łamanych / splajnach');
+// geometria wyniku operacji dla dwóch elementów: { x, y, w, h, cd } albo komunikat błędu (tekst)
+function boolBuild(lo, hi, op) {
+  const A = boolContour(lo), B = boolContour(hi);
+  if (!A || !B) return 'Operacje działają na prostokątach, elipsach, gotowych kształtach i zamkniętych liniach łamanych / splajnach';
   let R;
-  try { R = boolOp(A, B, op); } catch (err) { return toast('Nie udało się wykonać operacji na tych kształtach'); }
-  if (!R.length) return toast('Wynik jest pusty – kształty nie mają części wspólnej');
+  try { R = boolOp(A, B, op); } catch (err) { return 'Nie udało się wykonać operacji na tych kształtach'; }
+  if (!R.length) return 'Wynik jest pusty – kształty nie mają części wspólnej';
   const xs = R.flat().map(p => p[0]), ys = R.flat().map(p => p[1]), x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(1, Math.max(...xs) - x0), h = Math.max(1, Math.max(...ys) - y0), f = v => +v.toFixed(2);
   const cd = R.map(P => 'M' + P.map(p => f((p[0] - x0) / w * 100) + ' ' + f((p[1] - y0) / h * 100)).join('L') + 'Z').join('');
+  return { x:Math.round(x0), y:Math.round(y0), w:Math.round(w), h:Math.round(h), cd };
+}
+const boolMsg = op => op === 'union' ? 'Połączono kształty' : op === 'inter' ? 'Zostawiono część wspólną' : 'Odjęto kształt';
+// operacja na dwóch zaznaczonych elementach: op = union | inter | diff (dolny minus górny).
+// „Na żywo”: wynik pamięta oba kształty źródłowe (boolSrc), więc można zmienić operację albo rozdzielić go z powrotem na oryginały.
+function boolApply(op) {
+  const s = selected(); if (s.length !== 2) return toast('Zaznacz dokładnie dwa kształty');
+  const [lo, hi] = s.slice().sort((a, b) => elements.indexOf(a) - elements.indexOf(b)), g = boolBuild(lo, hi, op);
+  if (typeof g === 'string') return toast(g);
   const fillOf = e => e.bgColor && e.bgColor !== 'transparent' ? e.bgColor : null;
   const base = fillOf(lo) ? lo : fillOf(hi) ? hi : lo;
-  const el = mk('shape', { shape:'custom', cd, x:Math.round(x0), y:Math.round(y0), w:Math.round(w), h:Math.round(h), bgColor:base.bgColor || 'transparent', stroke:lo.stroke || '#ef4444', strokeWidth:lo.strokeWidth ?? 4, dash:lo.dash || 'solid', radius:0 });
+  const el = mk('shape', { shape:'custom', ...g, bgColor:base.bgColor || 'transparent', stroke:lo.stroke || '#ef4444', strokeWidth:lo.strokeWidth ?? 4, dash:lo.dash || 'solid', radius:0 });
+  el.boolSrc = { op, a:JSON.parse(JSON.stringify(lo)), b:JSON.parse(JSON.stringify(hi)) };
   const at = elements.indexOf(lo); elements.splice(elements.indexOf(hi), 1); elements.splice(elements.indexOf(lo), 1, el);
-  commit(); setSel([el.id]); refresh(); toast(op === 'union' ? 'Połączono kształty' : op === 'inter' ? 'Zostawiono część wspólną' : 'Odjęto kształt');
+  commit(); setSel([el.id]); refresh(); toast(boolMsg(op));
   return at;
+}
+// zmiana operacji wyniku „na żywo” (geometria liczona od nowa z zapamiętanych źródeł; ręczne przesunięcie wyniku nie jest zachowywane)
+function boolSwitch(op) {
+  const el = selected()[0]; if (!el || !el.boolSrc) return;
+  const g = boolBuild(el.boolSrc.a, el.boolSrc.b, op);
+  if (typeof g === 'string') return toast(g);
+  Object.assign(el, g, { rot:0 }); el.boolSrc.op = op;
+  commit(); refresh(); toast(boolMsg(op));
+}
+// rozdzielenie wyniku z powrotem na dwa oryginalne kształty (na miejscu wyniku, w tej samej kolejności warstw)
+function boolRelease() {
+  const el = selected()[0]; if (!el || !el.boolSrc) return;
+  const a = JSON.parse(JSON.stringify(el.boolSrc.a)), b = JSON.parse(JSON.stringify(el.boolSrc.b));
+  [a, b].forEach(x => { if (elements.some(o => o !== el && o.id === x.id)) x.id = 'el_' + (nextId++); });   // wynik mógł zostać zduplikowany – id źródeł nie mogą się powtórzyć
+  elements.splice(elements.indexOf(el), 1, a, b);
+  commit(); setSel([a.id, b.id]); refresh(); toast('Rozdzielono na dwa kształty');
 }
 
 /* --- przycinanie obrazu kształtem (CSS clip-path) --- */

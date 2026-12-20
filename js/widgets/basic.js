@@ -32,7 +32,7 @@ PB.register('heading', {
 const renderText = (el, c) => { const { attrs, common, T, frame, flex, lab, labg, exp, live } = c;
   {
       if (el.type === 'icon' && el.iconName && ICON[el.iconName])
-        return `<div${attrs} data-icon="${esc(el.iconName)}" style="${common}${flex}${T}${frame}justify-content:center;padding:6%;overflow:hidden;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${+el.iconStroke || 1.8}" stroke-linecap="round" stroke-linejoin="round" style="width:100%;height:100%;display:block">${ICON[el.iconName]}</svg></div>`;
+        return `<div${attrs} data-icon="${esc(el.iconName)}" style="${common}${flex}${T}${frame}justify-content:center;padding:${+((+el.w || 0) * .06).toFixed(1)}px;overflow:hidden;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${+el.iconStroke || 1.8}" stroke-linecap="round" stroke-linejoin="round" style="width:100%;height:100%;display:block">${ICON[el.iconName]}</svg></div>`;
       if (el.type === 'text') {   // znaczniki semantyczne: p, blockquote, ul/ol + li, hipertekst
         const tg = ['p', 'blockquote', 'ul', 'ol'].includes(el.tag) ? el.tag : 'div';
         if (tg === 'ul' || tg === 'ol') {
