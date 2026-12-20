@@ -250,13 +250,10 @@
   <div class="flex shrink-0 items-center gap-2 pr-1">
     <img src="" alt="" class="h-9 w-9 shrink-0" id="logo">
     <span class="text-sm font-semibold text-ink-50">PanelBuilder</span>
-    <button class="btn btn-sq ml-1" id="btn-theme" title="Motyw: ciemny / jasny"></button>
-    <div class="sep"></div>
-    <button class="btn btn-sq text-[11px] font-bold" id="btn-lang" title="Język interfejsu">EN</button>
-    <div class="sep"></div>
-    <button class="btn btn-sq text-[13px] font-bold" id="btn-help" title="Przewodnik: jak zacząć">?</button>
-    <div class="sep"></div>
-    <button class="btn btn-sq text-[11px] font-semibold" id="tb-labels" data-act="tblabels" aria-pressed="false" title="Pokaż napisy pod ikonami narzędzi">Aa</button>
+    <button class="btn btn-sq ml-1" id="btn-setup" aria-haspopup="menu" aria-expanded="false" title="Ustawienia"></button>
+    <div class="hidden" id="setup-src" aria-hidden="true">   <!-- oryginalne przyciski (motyw, język, przewodnik, napisy) – menu ustawień uruchamia je programowo -->
+      <button id="btn-theme" tabindex="-1" title="Motyw: ciemny / jasny"></button><button id="btn-lang" tabindex="-1" title="Język interfejsu">EN</button><button id="btn-help" tabindex="-1" title="Przewodnik: jak zacząć">?</button><button id="tb-labels" tabindex="-1" data-act="tblabels" aria-pressed="false" title="Pokaż napisy pod ikonami narzędzi">Aa</button>
+    </div>
   </div>
   <div class="sep"></div>
 

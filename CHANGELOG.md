@@ -1,5 +1,10 @@
 # Historia zmian
 
+## 1.23.0 – 2026-12-20
+
+### Zmieniono
+- **Menu ustawień (zębatka)**: motyw, język, napisy pod ikonami narzędzi, przewodnik i „Zresetuj program” (przeniesiony z okna powitalnego) są w jednym menu pod ikoną zębatki zamiast czterech przycisków w górnym pasku (strzałki, Enter i Esc działają).
+
 ## 1.22.2 – 2026-12-20
 
 ### Zmieniono

@@ -3,7 +3,7 @@
    PRZEWODNIK PIERWSZEGO URUCHOMIENIA (raz, potem pod przyciskiem „?” u góry) oraz komunikat o nowej wersji aplikacji
    ===================================================================== */
 const WELCOME_KEY = 'panelbuilder_welcome';
-const PB_VERSION = '1.22.2';   // ta sama wartość co VERSION w sw.js (pilnuje tego test) – podbij oba przy wydaniu
+const PB_VERSION = '1.23.0';   // ta sama wartość co VERSION w sw.js (pilnuje tego test) – podbij oba przy wydaniu
 const WELCOME_STEPS = [
   ['sparkles', 'Zacznij od szablonu', 'Kliknij „Szablony” i wybierz gotowy układ: formularz, kalkulator, CV, dashboard, cennik, sklep lub arkusz A4. Możesz też zacząć od pustego panelu.'],
   ['sliders', 'Dopasuj elementy', 'Kliknij element na płótnie, aby zmienić go w prawym panelu. Dwuklik edytuje tekst, strzałki przesuwają, a „Motywy kolorystyczne” zmieniają kolory całego panelu.'],
@@ -19,7 +19,7 @@ function openWelcome() {
     <div class="mb-1 flex items-center justify-between"><h2 class="text-base font-bold text-ink-50">Witaj w PanelBuilder <span class="ml-1 rounded bg-ink-700 px-1.5 py-0.5 align-middle text-[11px] font-medium text-ink-300" data-no-i18n title="Numer wersji aplikacji">v${PB_VERSION}</span></h2><button class="ib" data-wl-close title="Zamknij (Esc)">${ic('x', 'w-4 h-4')}</button></div>
     <p class="mb-3 text-xs text-ink-400">Pięć kroków od pomysłu do gotowego panelu. Ten przewodnik znajdziesz później pod przyciskiem „?” u góry.</p>
     ${WELCOME_STEPS.map(([i, t, d], n) => `<div class="mb-2 flex gap-3 rounded-lg border border-ink-700 bg-ink-800 p-3"><span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-brand/20 text-[12px] font-bold text-brand" data-no-i18n>${n + 1}</span><div class="min-w-0"><div class="text-[13px] font-semibold text-ink-50">${t}</div><div class="mt-0.5 text-[12px] leading-snug text-ink-300">${d}</div></div></div>`).join('')}
-    <div class="mt-3 flex flex-wrap items-center gap-2 whitespace-nowrap md:flex-nowrap"><button class="btn !h-9 !text-[12px] !text-red-400 hover:!text-red-300" data-wl-reset title="Usuwa wszystkie dane programu z tej przeglądarki (karty, własne szablony i komponenty, ustawienia) oraz pamięć podręczną aplikacji">Zresetuj program</button><span class="flex-1"></span><button class="btn" data-wl-keys>Skróty klawiszowe</button><button class="btn btn-on" data-wl-tpl>${ic('sparkles')} Wybierz szablon</button><button class="btn" data-wl-close>Zacznij od pustego panelu</button></div></div>`;
+    <div class="mt-3 flex flex-wrap items-center gap-2 whitespace-nowrap md:flex-nowrap"><span class="flex-1"></span><button class="btn" data-wl-keys>Skróty klawiszowe</button><button class="btn btn-on" data-wl-tpl>${ic('sparkles')} Wybierz szablon</button><button class="btn" data-wl-close>Zacznij od pustego panelu</button></div></div>`;
   document.body.appendChild(m);
 }
 document.addEventListener('click', e => {
@@ -27,7 +27,6 @@ document.addEventListener('click', e => {
   if (t.closest('#btn-help')) { openWelcome(); return; }
   const m = $('#welcome-modal'); if (!m) return;
   if (t === m || t.closest('[data-wl-close]')) closeWelcome();
-  else if (t.closest('[data-wl-reset]')) resetProgram();
   else if (t.closest('[data-wl-keys]')) { closeWelcome(); openShortcuts(); }
   else if (t.closest('[data-wl-tpl]')) { closeWelcome(); const b = $('#btn-example'); if (b) b.click(); }
 });

@@ -115,7 +115,7 @@ $('#btn-lang').addEventListener('click', e => {
   e.stopPropagation();
   if (!langMenu.classList.contains('hidden')) { closeLangMenu(); return; }
   renderLangMenu(); langMenu.classList.remove('hidden');
-  const r = e.currentTarget.getBoundingClientRect();
+  const r = ($('#btn-setup') || e.currentTarget).getBoundingClientRect();   // ukryty przycisk języka nie ma położenia – menu kotwiczy się przy zębatce
   langMenu.style.left = Math.max(8, Math.min(r.left, innerWidth - 264)) + 'px'; langMenu.style.top = r.bottom + 4 + 'px';
 });
 langMenu.addEventListener('click', e => {
@@ -140,7 +140,7 @@ langMenu.addEventListener('click', e => {
     inp.click();
   }
 });
-document.addEventListener('pointerdown', e => { if (!langMenu.classList.contains('hidden') && !e.target.closest('#lang-menu, #btn-lang')) closeLangMenu(); });
+document.addEventListener('pointerdown', e => { if (!langMenu.classList.contains('hidden') && !e.target.closest('#lang-menu, #btn-lang, #btn-setup')) closeLangMenu(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLangMenu(); });
 PB.i18n.listeners.push(() => { updateLangBtn(); if (typeof renderInspector === 'function') { try { refresh(); } catch (e) { pbWarn('odświeżenie po zmianie języka', e); } } });
 function initTop() {
@@ -247,3 +247,50 @@ const legacyExample = () => {
   selIds = []; commit(); refresh(); fitZoom(); toast('Załadowano przykład: Rezerwacja wizyty');
 };
 
+
+/* Menu ustawień (zębatka): motyw, język, napisy pod ikonami i przewodnik w jednym miejscu.
+   Oryginalne przyciski zostają ukryte w #setup-src i są uruchamiane programowo, więc ich obsługa się nie zmienia. */
+const setupMenu = document.createElement('div');
+setupMenu.id = 'setup-menu'; setupMenu.setAttribute('role', 'menu');
+setupMenu.className = 'fixed z-[150] hidden w-64 rounded-lg border border-ink-600 bg-ink-900 p-1 shadow-2xl';
+document.body.appendChild(setupMenu);
+const setupBtn = $('#btn-setup');
+if (setupBtn) setupBtn.innerHTML = ic('gear');
+const closeSetup = () => { setupMenu.classList.add('hidden'); if (setupBtn) setupBtn.setAttribute('aria-expanded', 'false'); };
+function renderSetupMenu() {
+  const light = document.documentElement.classList.contains('theme-light'), compact = $('#toolbar').classList.contains('compact');
+  const row = 'flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-xs text-ink-100 hover:bg-ink-800';
+  const item = (k, icon, text, right = '') => `<button type="button" role="menuitem" class="${row}" data-setup="${k}">${icon}<span class="flex-1">${text}</span>${right}</button>`;
+  setupMenu.innerHTML =
+    item('theme', ic(light ? 'moon' : 'sun', 'w-4 h-4'), light ? 'Przełącz na motyw ciemny' : 'Przełącz na motyw jasny') +
+    item('lang', ic('globe', 'w-4 h-4'), 'Język interfejsu', `<span class="rounded bg-ink-700 px-1.5 py-0.5 text-[10px] font-bold text-ink-200" data-no-i18n>${PB.i18n.lang.toUpperCase()}</span>`) +
+    item('labels', '<span class="w-4 text-center text-[10px] font-bold" data-no-i18n>Aa</span>', 'Pokaż napisy pod ikonami narzędzi', compact ? '' : '<span class="text-emerald-400" data-no-i18n>✓</span>') +
+    '<div class="my-1 border-t border-ink-700"></div>' +
+    item('help', '<span class="w-4 text-center font-bold">?</span>', 'Przewodnik: jak zacząć') +
+    '<div class="my-1 border-t border-ink-700"></div>' +
+    `<button type="button" role="menuitem" class="${row} !text-red-400" data-setup="reset" title="Usuwa wszystkie dane programu z tej przeglądarki (karty, własne szablony i komponenty, ustawienia) oraz pamięć podręczną aplikacji">${ic('trash', 'w-4 h-4')}<span class="flex-1">Zresetuj program</span></button>`;
+}
+if (setupBtn) {
+  setupBtn.addEventListener('click', e => {
+    e.stopPropagation();
+    if (!setupMenu.classList.contains('hidden')) { closeSetup(); return; }
+    renderSetupMenu(); setupMenu.classList.remove('hidden'); setupBtn.setAttribute('aria-expanded', 'true');
+    const r = setupBtn.getBoundingClientRect();
+    setupMenu.style.left = Math.max(8, Math.min(r.left, innerWidth - 264)) + 'px'; setupMenu.style.top = r.bottom + 4 + 'px';
+    const f = setupMenu.querySelector('[role=menuitem]'); if (f) f.focus();
+  });
+  setupMenu.addEventListener('click', e => {
+    const b = e.target.closest('[data-setup]'); if (!b) return;
+    closeSetup();
+    if (b.dataset.setup === 'reset') { setTimeout(resetProgram, 0); return; }   // resetProgram pyta o potwierdzenie
+    const src = { theme:'#btn-theme', lang:'#btn-lang', labels:'#tb-labels', help:'#btn-help' }[b.dataset.setup];
+    if (src) setTimeout(() => $(src).click(), 0);   // po zamknięciu menu, żeby okno języka nie zamknęło się przy tym samym kliknięciu
+  });
+  setupMenu.addEventListener('keydown', e => {
+    const items = [...setupMenu.querySelectorAll('[role=menuitem]')], i = items.indexOf(document.activeElement);
+    if (e.key === 'ArrowDown') { e.preventDefault(); items[(i + 1) % items.length].focus(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
+    else if (e.key === 'Escape') { e.preventDefault(); closeSetup(); setupBtn.focus(); }
+  });
+  document.addEventListener('pointerdown', e => { if (!setupMenu.classList.contains('hidden') && !e.target.closest('#setup-menu, #btn-setup')) closeSetup(); });
+}
