@@ -236,6 +236,7 @@ PB.i18n.register('en', 'English', {
     'Rozgrupuj': 'Ungroup',
     'Ctrl+G – grupa zaznacza się razem (Alt + klik = pojedynczy element)': 'Ctrl+G – a group is selected together (Alt + click = single element)',
     'Połącz strzałką': 'Connect with arrow',
+    'Ctrl+L – strzałka podąża za elementami': 'Ctrl+L – the arrow follows the elements',
     'Potomek': 'Child',
     'Tab – nowy blok potomny połączony strzałką (Mind Map)': 'Tab – a new child block connected by an arrow (mind map)',
     'Odłącz od elementów': 'Detach from elements',
@@ -1003,6 +1004,7 @@ PB.i18n.register('en', 'English', {
     'Pobierz ': 'Download'
   },
   rules: [
+    ['^Zapisano SVG – wektorowo: (\\d+) z (\\d+) elementów$', 'SVG saved – vector: {1} of {2} elements'],
     ['^Zmieniono nazwę stylu na „(.+)”$', 'Style renamed to “{1}”'],
     ['^Wczytano SVG: (\\d+)$', 'SVG loaded: {1}'], ['^Wczytano SVG: (\\d+) \\(pominięto teksty, obrazy lub nadmiar figur\\)$', 'SVG loaded: {1} (skipped text, images or excess figures)'],
     ['^Niski kontrast tekstu: (\\S+) \\(wymagane (\\S+)\\)$', 'Low text contrast: {1} (required {2})'], ['^Bardzo mały tekst \\((\\S+) px\\)$', 'Very small text ({1} px)'], ['^Znaleziono uwag: (\\d+)$', 'Issues found: {1}'],

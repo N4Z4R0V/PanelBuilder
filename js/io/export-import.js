@@ -436,9 +436,13 @@ async function saveBlob(blob, name) {
   }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000); return true;
-}async function exportSvg() {
-  try { if (await saveBlob(new Blob(['<?xml version="1.0" encoding="UTF-8"?>\n' + panelSvg(visibleEls(), true)], { type:'image/svg+xml' }), fileBase() + '.svg')) toast('Zapisano SVG'); }
-  catch (err) { console.error(err); toast('Nie udało się wygenerować SVG'); }
+}
+async function exportSvg() {
+  try {
+    const r = panelSvgVector(visibleEls(), true);   // wektorowo: natywne rect/text/image/svg, reszta w foreignObject (js/io/svg-export.js)
+    if (await saveBlob(new Blob(['<?xml version="1.0" encoding="UTF-8"?>\n' + r.svg], { type:'image/svg+xml' }), fileBase() + '.svg'))
+      toast(r.vec === r.total ? 'Zapisano SVG' : 'Zapisano SVG – wektorowo: ' + r.vec + ' z ' + r.total + ' elementów');
+  } catch (err) { console.error(err); toast('Nie udało się wygenerować SVG'); }
 }
 // PDF: wektorowy wydruk strony o rozmiarze panelu → w oknie drukowania wybierz „Zapisz jako PDF”
 /* rozpoznaje panel o rozmiarze arkusza A5–A2 (96 DPI, ±3 px) → dokładny format papieru w @page (np. „A3 landscape”), żeby wydruk miał prawdziwe wymiary */

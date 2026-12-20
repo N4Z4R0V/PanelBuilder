@@ -106,6 +106,7 @@ function renderInspector() {
   if (els.some(x => FX_NO.includes(x.type))) style += F.check('Cień elementu', 'boxShadow', e.boxShadow);   // reszta ma ten przełącznik w zakładce Efekty
 
   if (all(ANN)) { if (!all(['callout','step'])) content = ''; style = annStyle(els, e); }
+  style += strokeGradHtml(els, e);
   const g2 = (a, b) => `<div class="grid grid-cols-2 gap-2">${a}${b}</div>`;
   const dimSec = all(['dim']) ? sec('dim', 'Wymiar', `<div class="rounded-md border border-ink-700 bg-ink-800 px-2.5 py-2 text-[11px] text-ink-300">Wartość: <b class="text-ink-50" data-no-i18n>${esc(dimText(e))}</b> <span class="text-ink-500">${panel.drawScale ? 'skala ' + esc(panel.drawScale) : '1 px = 1 jednostka'}</span></div>` +
     F.text('Własny tekst (zamiast zmierzonego)', 'text', e.text, { ph: dimValue(e) }) +

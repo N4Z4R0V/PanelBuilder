@@ -1,5 +1,5 @@
 'use strict';
-/* PanelBuilder – sekcja „Efekty” w inspektorze (cienie, cień wewnętrzny, rozmycia, tryb mieszania, gradient obrysu, poświata, korekcja kolorów, zanikanie krawędzi, przechylenie 3D).
+/* PanelBuilder – sekcja „Efekty” w inspektorze (cienie, cień wewnętrzny, rozmycia, tryb mieszania, poświata, korekcja kolorów, zanikanie krawędzi, przechylenie 3D).
    Pola liczbowe mają suwak + pole: suwak zmienia wartość płynnie, a płótno odświeża się raz na klatkę (applyField → fastRefresh). */
 /* Granice pól efektów (jak w typowych programach graficznych): suwak obejmuje zakres używany na co dzień, pole liczbowe pozwala wpisać więcej.
    [min suwaka, max suwaka, min pola, max pola] */
@@ -29,7 +29,6 @@ const fxFields = (els, e) => {
       fxSl('Rozmycie', p + 'B', e[p + 'B'] ?? (n === 1 ? 8 : 24), 'blur') + (html ? fxSl('Rozmiar (spread)', p + 'S', e[p + 'S'] ?? 0, 'spread') : '') +
       fxSl('Krycie (%)', p + 'A', e[p + 'A'] ?? (n === 1 ? 35 : 20), 'pct') : '');
   };
-  const strokeG = els.every(x => ['arrow', 'line', 'pen', 'shape'].includes(x.type));
   return F.select('Tryb mieszania', 'blend', e.blend || 'normal', FX_BLEND) +
     F.check('Cień prosty (gotowy)', 'boxShadow', e.boxShadow) +
     shadow(1) + shadow(2) +
@@ -47,8 +46,7 @@ const fxFields = (els, e) => {
     F.check('Zanikanie krawędzi', 'fade', e.fade) + (e.fade ?
       fxSl('Kierunek zaniku (°)', 'fadeAng', e.fadeAng ?? 180, 'ang') + fxSl('Długość zaniku (%)', 'fadeLen', e.fadeLen ?? 40, 'fade') : '') +
     fxSl('Przechylenie 3D w osi X (°)', 'tiltX', e.tiltX ?? 0, 'tilt') + fxSl('Przechylenie 3D w osi Y (°)', 'tiltY', e.tiltY ?? 0, 'tilt') +
-    fxSl('Perspektywa 3D (px)', 'tiltP', e.tiltP ?? 800, 'persp', 10) +
-    (strokeG ? F.check('Gradient obrysu', 'sgOn', e.sgOn) + (e.sgOn ? sgFields(e) : '') : '');
+    fxSl('Perspektywa 3D (px)', 'tiltP', e.tiltP ?? 800, 'persp', 10);
 };
 // gradient obrysu: rodzaj, 2–5 kolorów, gotowe zestawy, odwrócenie oraz parametry zależne od rodzaju (kąt / środek i promień / liczba powtórzeń)
 const sgFields = e => {
@@ -64,4 +62,6 @@ const sgFields = e => {
   else h += fxSl('Kąt gradientu (°)', 'sgAngle', e.sgAngle ?? 0, 'ang') + (type === 'repeat' ? fxSl('Liczba powtórzeń', 'sgRep', e.sgRep ?? 3, 'rep') : '');
   return h;
 };
+// gradient obrysu mieszka w zakładce Właściwości (sekcja Wygląd) – tylko dla linii, strzałek, piór i kształtów
+const strokeGradHtml = (els, e) => els.every(x => ['arrow', 'line', 'pen', 'shape'].includes(x.type)) ? F.check('Gradient obrysu', 'sgOn', e.sgOn) + (e.sgOn ? sgFields(e) : '') : '';
 const isSvgFx = els => els.every(x => (PB.widgets[x.type] && PB.widgets[x.type].caps && PB.widgets[x.type].caps.ann) || x.stroke !== undefined);

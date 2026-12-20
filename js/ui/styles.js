@@ -38,6 +38,7 @@ function styleRename(i, name) {
   renderInspector();
 }
 inspector.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.id === 'style-name') { e.preventDefault(); const b = inspector.querySelector('[data-act="stlsave"]'); if (b) b.click(); return; }
   const t = e.target.closest && e.target.closest('[data-stlname]'); if (!t) return;
   if (e.key === 'Enter') { e.preventDefault(); t.dataset.done = '1'; styleRename(+t.dataset.stlname, t.value); }
   else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); t.dataset.done = '1'; ui.styleEdit = null; renderInspector(); }

@@ -31,7 +31,7 @@ Wizualny kreator paneli HTML działający w całości w przeglądarce. Układasz
 - **Zakładki** i wiele paneli w jednym projekcie, galeria szablonów i presety.
 - **Wymiary panelu** od 1 do 3840 px (4K).
 - **Motyw** jasny i ciemny.
-- **Eksport**: HTML (samodzielny plik), **Fragment HTML** (blok do wklejenia w istniejącą stronę, bez `<html>`/`<head>`/`<body>`, kilka paneli na jednej stronie nie koliduje), **Iframe** (pełna izolacja od stylów i skryptów strony), obraz (PNG, JPEG, WebP, GIF – także animowany, BMP 24-bitowa / 256 / 16 kolorów / monochromatyczna – w skali 1x–3x, ikona ICO 16–256 px), SVG, PDF; tryby dla urządzeń mobilnych. Import wcześniej zapisanych paneli.
+- **Eksport**: HTML (samodzielny plik), **Fragment HTML** (blok do wklejenia w istniejącą stronę, bez `<html>`/`<head>`/`<body>`, kilka paneli na jednej stronie nie koliduje), **Iframe** (pełna izolacja od stylów i skryptów strony), obraz (PNG, JPEG, WebP, GIF – także animowany, BMP 24-bitowa / 256 / 16 kolorów / monochromatyczna – w skali 1x–3x, ikona ICO 16–256 px), **wektorowy SVG** (natywne kształty, teksty i obrazy – otwiera się w Inkscape, Illustratorze i Figmie; elementy bez wiernego odpowiednika zostają w `foreignObject`), PDF; tryby dla urządzeń mobilnych. Import wcześniej zapisanych paneli.
 
 ## Języki interfejsu
 

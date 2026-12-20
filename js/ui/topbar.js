@@ -190,9 +190,13 @@ histPop.addEventListener('keydown', e => {   // strzałki przechodzą po krokach
   const bs = [...histPop.querySelectorAll('[data-hi]')], i = bs.indexOf(document.activeElement);
   if (e.key === 'ArrowDown' && i < bs.length - 1) { bs[i + 1].focus(); e.preventDefault(); }
   else if (e.key === 'ArrowUp' && i > 0) { bs[i - 1].focus(); e.preventDefault(); }
-  else if (e.key === 'Escape') { closeHist(); $('#btn-hist').focus(); }
+  else if (e.key === 'Escape') { e.stopPropagation(); closeHist(); $('#btn-hist').focus(); }   // bez tego Esc odznaczałby też element na płótnie
 });
 document.addEventListener('pointerdown', e => { if (!histPop.classList.contains('hidden') && !e.target.closest('#hist-pop, #btn-hist')) closeHist(); });
+// po kliknięciu kroku lista się przerysowuje i traci fokus, więc Esc łapiemy na poziomie dokumentu (faza przechwytywania)
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !histPop.classList.contains('hidden')) { e.stopPropagation(); closeHist(); }
+}, true);
 {
   const gs = $('#grid-step'), steps = [...new Set([1, 2, 4, 5, 8, 10, 12, 16, 20, 24, 25, 32, 40, 50, GRID])].sort((a, b) => a - b);
   gs.innerHTML = steps.map(n => `<option value="${n}">${n} px</option>`).join(''); gs.value = GRID;

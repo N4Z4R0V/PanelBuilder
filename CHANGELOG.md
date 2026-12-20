@@ -1,5 +1,18 @@
 # Historia zmian
 
+## 1.12.0 – 2026-12-20
+
+### Dodano
+- **Wektorowy eksport SVG**: kształty, linie, strzałki, teksty, ramki, przyciski, wykresy, KPI i obrazy trafiają do pliku jako natywne `<rect>`, `<text>`, `<image>` i `<svg>` (czytają je Inkscape, Illustrator i Figma). Układ i łamanie wierszy są mierzone w prawdziwym DOM-ie. Elementy bez wiernego odpowiednika (pola formularzy, tabele, cienie i filtry) zostają w `foreignObject`, więc nic się nie gubi; komunikat podaje, ile elementów jest wektorowych.
+
+### Zmieniono
+- **Gradient obrysu** przeniesiony z zakładki Efekty do Właściwości (sekcja Wygląd), obok koloru i grubości obrysu.
+
+### Naprawiono
+- Esc zamykający okno historii nie odznacza już przy okazji elementu na płótnie.
+- Enter w polu nazwy nowego stylu zapisuje styl (dotąd trzeba było klikać „Zapisz styl”).
+- Brakujące tłumaczenie podpowiedzi przycisku „Połącz strzałką”.
+
 ## 1.11.0 – 2026-12-20
 
 ### Dodano
