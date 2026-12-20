@@ -1,5 +1,15 @@
 # Historia zmian
 
+## 1.18.0 – 2026-12-20
+
+### Dodano
+- **Opisy w kontroli dostępności**: przy obrazie bez opisu, polu bez nazwy i pustym przycisku pojawia się pole, w którym wpisujesz opis i zatwierdzasz Enterem (trafia do „Opisu dla czytników ekranu”).
+- **Wektorowy SVG: rozmycie i cień filtrem**: elementy z rozmyciem (`blur`) lub cieniem rzucanym (`drop-shadow`) są zapisywane natywnym `<filter>`, więc Inkscape i Illustrator je widzą; wcześniej szły do foreignObject.
+
+### Zmieniono
+- **Przyciąganie punktów linii łamanej i splajnu działa także na obróconych elementach.**
+- **Zapis plików**: usunięto resztki starego kodu natywnego okna zapisu; zapis idzie przez okno „Zapisz jako” przeglądarki lub zwykłe pobranie.
+
 ## 1.17.0 – 2026-12-20
 
 ### Dodano

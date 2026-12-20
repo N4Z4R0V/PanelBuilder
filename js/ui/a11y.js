@@ -18,9 +18,9 @@ function a11yAudit() {
   const out = [], list = elements.filter(e => !isHid(e) && inPanel(e));
   list.forEach(e => {
     const add = (msg, fix) => out.push({ id:e.id, name:layerName(e), msg, fix });   // fix: 'contrast' | 'size' – to, co da się naprawić automatycznie
-    if (e.type === 'image' && e.src && !e.ariaLabel) add('Obraz bez opisu alternatywnego (alt) – wpisz „Opis dla czytników ekranu”');
-    if (A11Y_FIELDS.has(e.type) && !e.ariaLabel && !(A11Y_PLACEHOLDER.has(e.type) && e.placeholder) && !(e.type !== 'input' && e.label)) add('Pole bez nazwy dla czytników ekranu');
-    if ((e.type === 'button' || e.type === 'link') && !String(e.label || '').trim() && !e.ariaLabel) add('Pusty przycisk lub link');
+    if (e.type === 'image' && e.src && !e.ariaLabel) add('Obraz bez opisu alternatywnego (alt) – wpisz „Opis dla czytników ekranu”', 'desc');
+    if (A11Y_FIELDS.has(e.type) && !e.ariaLabel && !(A11Y_PLACEHOLDER.has(e.type) && e.placeholder) && !(e.type !== 'input' && e.label)) add('Pole bez nazwy dla czytników ekranu', 'desc');
+    if ((e.type === 'button' || e.type === 'link') && !String(e.label || '').trim() && !e.ariaLabel) add('Pusty przycisk lub link', 'desc');
     if (HAS_TEXT.includes(e.type) && String(e.label || '').trim() && !A11Y_FIELDS.has(e.type)) {
       const fs = +e.fontSize || 14, big = fs >= 24 || (fs >= 18.66 && +e.fontWeight >= 700);
       const bg = e.bgColor && a11yLum(e.bgColor) != null ? e.bgColor : panel.bgColor, r = a11yRatio(e.textColor || '#000000', bg);
@@ -49,10 +49,19 @@ function a11yFix(which) {
   commit(); ui.a11y = a11yAudit(); refresh(); toast('Naprawiono uwag: ' + n);
 }
 function a11yHtml() {
-  const r = ui.a11y, fixable = r ? r.filter(x => x.fix).length : 0;
+  const r = ui.a11y, fixable = r ? r.filter(x => x.fix && x.fix !== 'desc').length : 0;
   return `<p class="text-[11px] leading-snug text-ink-400">Sprawdza kontrast tekstu, opisy obrazów, nazwy pól i puste przyciski w panelu – zanim wyeksportujesz HTML.</p>` +
     `<button class="btn" data-act="a11yrun">Sprawdź dostępność</button>` +
     (fixable ? `<button class="btn" data-act="a11yfix:all" title="Poprawia kontrast (czarny lub biały tekst) i zbyt mały tekst; opisów nie da się wymyślić automatycznie">Napraw automatycznie (${fixable})</button>` : '') +
-    (!r ? '' : r.length ? `<div class="flex flex-col gap-1" role="list">${r.map(x => `<div class="flex items-stretch gap-1" role="listitem"><button class="min-w-0 flex-1 rounded-md border border-ink-700 bg-ink-800 px-2 py-1.5 text-left text-[11px] text-ink-200 hover:bg-ink-700" data-act="a11ysel:${esc(x.id)}"><b class="text-ink-50" data-no-i18n>${esc(x.name)}</b><br>${esc(x.msg)}</button>${x.fix ? `<button class="rounded-md border border-ink-700 bg-ink-800 px-2 text-[11px] text-emerald-400 hover:bg-ink-700" data-act="a11yfix:${esc(x.id + '|' + x.fix)}" title="Napraw tę uwagę">Napraw</button>` : ''}</div>`).join('')}</div>`
+    (!r ? '' : r.length ? `<div class="flex flex-col gap-1" role="list">${r.map(x => `<div class="flex flex-col gap-1" role="listitem"><div class="flex items-stretch gap-1"><button class="min-w-0 flex-1 rounded-md border border-ink-700 bg-ink-800 px-2 py-1.5 text-left text-[11px] text-ink-200 hover:bg-ink-700" data-act="a11ysel:${esc(x.id)}"><b class="text-ink-50" data-no-i18n>${esc(x.name)}</b><br>${esc(x.msg)}</button>${x.fix && x.fix !== 'desc' ? `<button class="rounded-md border border-ink-700 bg-ink-800 px-2 text-[11px] text-emerald-400 hover:bg-ink-700" data-act="a11yfix:${esc(x.id + '|' + x.fix)}" title="Napraw tę uwagę">Napraw</button>` : ''}</div>${x.fix === 'desc' ? `<input class="field" type="text" data-a11y-desc="${esc(x.id)}" placeholder="Wpisz opis i naciśnij Enter" aria-label="Opis dla czytników ekranu">` : ''}</div>`).join('')}</div>`
       : '<p class="rounded-md border border-ink-700 bg-ink-800 px-2 py-1.5 text-[11px] text-emerald-400">Nie znaleziono problemów.</p>');
 }
+// opis wpisany wprost na liście uwag: Enter zapisuje go jako „Opis dla czytników ekranu” (aria-label) elementu i odświeża kontrolę
+inspector.addEventListener('keydown', ev => {
+  const f = ev.target.closest && ev.target.closest('[data-a11y-desc]');
+  if (!f || ev.key !== 'Enter') return;
+  ev.preventDefault();
+  const e = byId(f.dataset.a11yDesc), v = f.value.trim();
+  if (!e || !v) return toast('Wpisz opis');
+  e.ariaLabel = v; commit(); ui.a11y = a11yAudit(); refresh(); toast('Zapisano opis');
+});

@@ -414,20 +414,9 @@ function panelSvg(list, bgOn, anim) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><foreignObject x="0" y="0" width="${W}" height="${H}">${xml}</foreignObject></svg>`;
 }
 const fileBase = () => ((panel.title || 'panel').normalize('NFC').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'panel');
-// Zapis pliku: Tauri (natywne okno „Zapisz jako”) → showSaveFilePicker → <a download>. Zwraca true tylko po faktycznym zapisaniu.
+// Zapis pliku: showSaveFilePicker (okno „Zapisz jako”) → <a download>. Zwraca true tylko po faktycznym zapisaniu.
 async function saveBlob(blob, name) {
   const ext = (name.split('.').pop() || '').toLowerCase();
-  const T = window.__TAURI__;
-  if (T && T.dialog && T.dialog.save) {
-    try {
-      const path = await T.dialog.save({ defaultPath: name, filters: [{ name: ext.toUpperCase(), extensions: [ext] }] });
-      if (!path) return false;
-      const bytes = new Uint8Array(await blob.arrayBuffer());
-      try { if (!(T.fs && T.fs.writeFile)) throw new Error('no fs'); await T.fs.writeFile(path, bytes); }
-      catch (e) { const inv = (T.core && T.core.invoke) || (T.tauri && T.tauri.invoke); if (!inv) throw e; await inv('save_file', { path, bytes: Array.from(bytes) }); }
-      return true;
-    } catch (err) { console.error(err); toast('Nie udało się zapisać pliku'); return false; }
-  }
   if (window.showSaveFilePicker) {
     try {
       const h = await window.showSaveFilePicker({ suggestedName: name, types: [{ description: ext.toUpperCase(), accept: { [blob.type || 'application/octet-stream']: ['.' + ext] } }] });

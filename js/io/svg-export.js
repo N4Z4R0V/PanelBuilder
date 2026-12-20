@@ -187,14 +187,36 @@ function svgxWalk(node, base, grad) {
   // gradient liter (tło przycięte do tekstu): rysujemy go jako wypełnienie gradientowe <text>
   let tg = null;
   if (cs.backgroundImage !== 'none' && (cs.backgroundClip === 'text' || cs.webkitBackgroundClip === 'text')) { tg = svgxTextGrad(cs.backgroundImage, r, base); if (!tg) return null; }
-  if ((cs.backgroundImage !== 'none' && !tg) || cs.filter !== 'none' || cs.transform !== 'none' || cs.clipPath !== 'none' || cs.mixBlendMode !== 'normal' || cs.textShadow !== 'none' || cs.backdropFilter !== 'none' || cs.maskImage !== 'none' || cs.animationName !== 'none') return null;   // efekty, których SVG nie odda wiernie – zostaje foreignObject
+  if ((cs.backgroundImage !== 'none' && !tg) || cs.transform !== 'none' || cs.clipPath !== 'none' || cs.mixBlendMode !== 'normal' || cs.textShadow !== 'none' || cs.backdropFilter !== 'none' || cs.maskImage !== 'none' || cs.animationName !== 'none') return null;   // efekty, których SVG nie odda wiernie – zostaje foreignObject
   let out = '';
-  if (fieldTag) { out = svgxField(node, tag, cs, r, base); if (out === null) return null; const o = parseFloat(cs.opacity); return o > 0 && o < 1 ? `<g opacity="${svgxNum(o)}">${out}</g>` : out; }
+  const fl = cs.filter !== 'none' ? svgxFilter(cs.filter) : '';   // blur() i drop-shadow() mają natywny odpowiednik; inne funkcje filtra zostają w foreignObject
+  if (fl === null) return null;
+  const wrap = s => { const o = parseFloat(cs.opacity); if (fl) s = `<g filter="${fl}">${s}</g>`; return o >= 0 && o < 1 ? `<g opacity="${svgxNum(o)}">${s}</g>` : s; };
+  if (fieldTag) { out = svgxField(node, tag, cs, r, base); if (out === null) return null; return wrap(out); }
   const box = svgxBox(r, cs, base); if (box === null) return null;
   out += box;
   for (const ch of node.childNodes) { const s = svgxWalk(ch, base, tg || grad); if (s === null) return null; out += s; }
-  const op = parseFloat(cs.opacity);
-  return op < 1 ? `<g opacity="${svgxNum(op)}">${out}</g>` : out;
+  return wrap(out);
+}
+// filtr CSS złożony z blur() i drop-shadow() (kolejno, jak w CSS) → jeden <filter> w defs; zwraca url(#id) albo null, gdy jest inna funkcja
+function svgxFilter(css) {
+  const fns = [...String(css).matchAll(/([a-z-]+)\(((?:[^()]|\([^)]*\))*)\)/g)];
+  if (!fns.length || fns.map(m => m[0]).join(' ') !== String(css).trim()) return null;
+  const id = 'f' + (++svgxUid); let prev = 'SourceGraphic', p = '', n = 0;
+  for (const m of fns) {
+    const r = 'r' + (++n);
+    if (m[1] === 'blur') {
+      const b = parseFloat(m[2]); if (!(b >= 0)) return null;
+      p += `<feGaussianBlur in="${prev}" stdDeviation="${svgxNum(b)}" result="${r}"/>`;
+    } else if (m[1] === 'drop-shadow') {
+      const c = m[2].match(/rgba?\([^)]*\)/), px = m[2].replace(/rgba?\([^)]*\)/, '').match(/-?[\d.]+(?=px)/g), col = c && svgxColor(c[0]);
+      if (!col || !px || px.length < 2) return null;
+      p += `<feColorMatrix in="${prev}" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0" result="${r}a"/><feGaussianBlur in="${r}a" stdDeviation="${svgxNum((parseFloat(px[2]) || 0) / 2)}"/><feOffset dx="${svgxNum(parseFloat(px[0]))}" dy="${svgxNum(parseFloat(px[1]))}" result="${r}o"/><feFlood flood-color="${col[0]}" flood-opacity="${svgxNum(col[1])}"/><feComposite in2="${r}o" operator="in"/><feMerge result="${r}"><feMergeNode/><feMergeNode in="${prev}"/></feMerge>`;
+    } else return null;
+    prev = r;
+  }
+  svgxDefs.push(`<filter id="${id}" x="-60%" y="-60%" width="220%" height="220%">${p}</filter>`);
+  return `url(#${id})`;
 }
 
 // buduje wektorowy SVG panelu; zwraca { svg, vec, total } (vec = ile elementów zamieniono na natywny SVG)

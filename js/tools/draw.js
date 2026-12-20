@@ -156,12 +156,19 @@ function removeVertex(el, i) {
   const c0 = [el.x + el.w / 2, el.y + el.h / 2], U = penAbs(el); U.splice(i, 1); ['tn', 'ti', 'tm'].forEach(k => { if (el[k]) el[k].splice(i, 1); }); ui.pv = null;
   penSet(el, U, c0); commit(); refresh();
 }
+// punkt p (układ elementu bez obrotu, środek c0, cos/sin obrotu) → po przyciągnięciu w układzie ekranu z powrotem do układu elementu; null, gdy nic w pobliżu
+function snapRot(p, c0, c, s, el) {
+  const X = p[0] - c0[0], Y = p[1] - c0[1], sx = c0[0] + X * c - Y * s, sy = c0[1] + X * s + Y * c;
+  if (!dimNearPoint(sx, sy, el)) return null;
+  const q = snapPt('poly', sx, sy, el).p, a = q[0] - c0[0], b = q[1] - c0[1];
+  return [c0[0] + a * c + b * s, c0[1] - a * s + b * c];
+}
 function dragVertex(e, el, dx, dy) {
   const v = drag.v, t = (el.rot || 0) * Math.PI / 180, c = Math.cos(t), s = Math.sin(t);
   let p = [v.U[v.i][0] + dx * c + dy * s, v.U[v.i][1] - dx * s + dy * c];   // przesunięcie na ekranie → układ elementu bez obrotu
   const nb = v.U[v.i > 0 ? v.i - 1 : v.i + 1];
   if (e.shiftKey && nb) p = snap45(p[0], p[1], nb[0], nb[1]);   // Shift = kąt co 45° względem sąsiedniego punktu
-  else if (!e.altKey && !el.rot && dimNearPoint(p[0], p[1], el)) p = snapPt('poly', p[0], p[1], el).p;   // przyciąganie do punktów innych elementów (tylko bez obrotu – inaczej układy się rozjadą)
+  else if (!e.altKey && snapRot(p, v.c0, c, s, el)) p = snapRot(p, v.c0, c, s, el);   // przyciąganie do punktów innych elementów (przez układ ekranu, więc działa też po obrocie)
   else if (ui.grid && !e.altKey) p = p.map(a => Math.round(a / GRID) * GRID);
   p = p.map(a => Math.round(a));
   penSet(el, v.U.map((q, k) => k === v.i ? p : q), v.c0);
