@@ -294,3 +294,17 @@ if (setupBtn) {
   });
   document.addEventListener('pointerdown', e => { if (!setupMenu.classList.contains('hidden') && !e.target.closest('#setup-menu, #btn-setup')) closeSetup(); });
 }
+
+/* Paski przewijane w poziomie (górny i narzędzi) bez suwaków: zanikanie przy krawędzi pokazuje, że za nią są kolejne przyciski */
+function scrollFade(el) {
+  if (!el) return;
+  const upd = () => {
+    const l = el.scrollLeft > 2, r = el.scrollLeft + el.clientWidth < el.scrollWidth - 2;
+    el.style.setProperty('--fl', l ? '28px' : '0px'); el.style.setProperty('--fr', r ? '28px' : '0px');
+  };
+  el.addEventListener('scroll', upd, { passive: true });
+  new ResizeObserver(upd).observe(el);
+  new MutationObserver(upd).observe(el, { childList: true, subtree: true });   // pasek narzędzi jest budowany od nowa
+  window.addEventListener('resize', upd); upd();
+}
+scrollFade($('#topbar-main')); scrollFade($('#toolbar'));

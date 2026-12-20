@@ -122,6 +122,8 @@
     #toolbar { overflow-y:hidden; scrollbar-width:none; -ms-overflow-style:none; }
     #toolbar::-webkit-scrollbar, #topbar-main::-webkit-scrollbar { display:none; }
     #topbar-main { overflow-y:hidden; scrollbar-width:none; -ms-overflow-style:none; }
+    /* zanikanie przy krawędzi pokazuje, że pasek da się przewinąć (szerokość zaniku ustawia skrypt: --fl / --fr) */
+    #topbar-main, #toolbar { --fl:0px; --fr:0px; -webkit-mask-image:linear-gradient(to right, transparent 0, #000 var(--fl), #000 calc(100% - var(--fr)), transparent 100%); mask-image:linear-gradient(to right, transparent 0, #000 var(--fl), #000 calc(100% - var(--fr)), transparent 100%); }
     #toolbar.compact .tool { min-width:34px; padding:6px 7px; }
     #toolbar.compact .tsplit > .tool { min-width:32px; }
     .tool { @apply flex min-w-[54px] shrink-0 flex-col items-center gap-0.5 rounded-md border-b-2 border-transparent px-2 py-1 text-[10px] text-ink-300 transition-colors hover:bg-ink-800 hover:text-ink-50; }

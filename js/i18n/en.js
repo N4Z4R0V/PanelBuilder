@@ -943,7 +943,7 @@ PB.i18n.register('en', 'English', {
     'Podaj margines większy niż 0 px': 'Enter a margin greater than 0 px', 'Akcje': 'Actions',
     'pusta – przeciągnij tu elementy': 'empty – drag elements here',
     'Witaj w PanelBuilder': 'Welcome to PanelBuilder',
-    'Pięć kroków od pomysłu do gotowego panelu. Ten przewodnik znajdziesz później pod przyciskiem „?” u góry.': 'Five steps from an idea to a finished panel. You can find this guide later under the “?” button at the top.',
+    'Pięć kroków od pomysłu do gotowego panelu. Ten przewodnik znajdziesz później w menu ustawień (ikona zębatki u góry).': 'Five steps from an idea to a finished panel. You can find this guide later in the settings menu (gear icon at the top).',
     'Zacznij od szablonu': 'Start from a template',
     'Kliknij „Szablony” i wybierz gotowy układ: formularz, kalkulator, CV, dashboard, cennik, sklep lub arkusz A4. Możesz też zacząć od pustego panelu.': 'Click “Templates” and pick a ready layout: form, calculator, CV, dashboard, pricing, shop or A4 sheet. You can also start with an empty panel.',
     'Dopasuj elementy': 'Adjust the elements',

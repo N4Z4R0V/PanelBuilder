@@ -1,5 +1,11 @@
 # Historia zmian
 
+## 1.23.1 – 2026-12-20
+
+### Zmieniono
+- **Zanikanie przy krawędzi paska**: górny pasek i pasek narzędzi, gdy są za wąskie, zanikają przy krawędzi, za którą są kolejne przyciski (po prawej, a po przewinięciu także po lewej).
+- **Teksty po zmianie menu**: okno powitalne i README wskazują menu ustawień (zębatka) zamiast nieistniejącego przycisku „?”, przycisku PL / EN i przycisku „Zresetuj program” w oknie powitalnym; README opisuje też obsługę dotyku.
+
 ## 1.23.0 – 2026-12-20
 
 ### Zmieniono
