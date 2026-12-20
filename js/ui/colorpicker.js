@@ -61,7 +61,7 @@ const cpx = (() => {
     ['Złoto', 'linear-gradient(135deg, #fde047 0%, #f59e0b 100%)'], ['Noc', 'linear-gradient(180deg, #1e293b 0%, #0f172a 100%)'],
     ['Tęcza', 'linear-gradient(90deg, #ef4444 0%, #f59e0b 33%, #22c55e 66%, #3b82f6 100%)'], ['Poświata', 'radial-gradient(circle, #ffffff 0%, #93c5fd 100%)']];
   const textInp = () => { const a = live(); return a && a.parentElement && a.parentElement.querySelector('input[type=text][data-prop]'); };
-  const canGrad = () => { const t = textInp(); return !!t && /^(bgColor|headBg|colBg|stripeColor)$/.test(t.dataset.prop); };
+  const canGrad = () => { const t = textInp(); return !!t && /^(bgColor|textColor|headBg|colBg|stripeColor)$/.test(t.dataset.prop); };   // textColor: gradient liter (nagłówek, tekst, przycisk, link, plakietka)
   const initGrad = () => { const t = textInp(), g = t && parseGradient(t.value); return g || { type:'linear', angle:90, stops:[{ c:curHex(), p:0 }, { c:mix(curHex(), '#ffffff', .85), p:100 }] }; };
   function applyGrad(final) {
     const t = textInp(); if (!t || !st.grad) return;

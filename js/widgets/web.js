@@ -50,9 +50,9 @@ PB.register('badge', {
   name:'Badge', pl:'Badge / etykieta statusu (pigułka)', group:'Przyciski i status',
   caps:{ text:1, frame:1, editable:true, linkable:1 },
   defaults: { w:64, h:22, label:'Nowe', bgColor:'#dbeafe', textColor:'#1d4ed8', radius:999, fontSize:11, fontWeight:'600', textAlign:'center' },
-  render(el, c) { const { attrs, common, T, frame, flex, lab } = c;
+  render(el, c) { const { attrs, common, T, frame, flex, lab, labg } = c;
     {
-      return `<div${attrs} style="${common}${flex}justify-content:center;${T}${frame}padding:0 8px;white-space:nowrap;overflow:hidden;">${lab}</div>`;
+      return `<div${attrs} style="${common}${flex}justify-content:center;${T}${frame}padding:0 8px;white-space:nowrap;overflow:hidden;">${labg}</div>`;
 }
   },
   inspector: (e, F) => F.text('Tekst', 'label', e.label)

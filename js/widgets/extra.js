@@ -186,9 +186,9 @@ PB.register('link', {
   name:'Link', pl:'Link / hiperłącze (tekst z adresem URL)', group:'Tekst i media',
   caps:{ text:1, editable:true, linkable:0 },
   defaults: { w:170, h:28, label:'Przejdź do strony', url:'https://', textColor:'#2563eb', fontSize:15, underline:true },
-  render(el, c) { const { common, T, flex, lab } = c;
+  render(el, c) { const { common, T, flex, lab, labg } = c;
     const u = String(el.url || '').trim(), href = /^(https?:\/\/|mailto:|tel:|#)/i.test(u) ? u : '#';
-    return `<a${c.exp ? ` id="${esc(el.aiId)}"` : ' class="ctl"'} href="${esc(href)}" target="_blank" rel="noopener noreferrer" style="${common}${flex}${T}text-decoration:${el.underline === false ? 'none' : 'underline'};cursor:pointer;">${lab}</a>`;
+    return `<a${c.exp ? ` id="${esc(el.aiId)}"` : ' class="ctl"'} href="${esc(href)}" target="_blank" rel="noopener noreferrer" style="${common}${flex}${T}text-decoration:${el.underline === false ? 'none' : 'underline'};cursor:pointer;">${labg}</a>`;
   },
   inspector: (e, F) => F.text('Tekst linku', 'label', e.label) + F.text('Adres (https://, mailto:, tel:)', 'url', e.url) + F.check('Podkreślenie', 'underline', e.underline !== false)
 });

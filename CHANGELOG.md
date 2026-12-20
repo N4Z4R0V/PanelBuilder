@@ -1,5 +1,10 @@
 # Historia zmian
 
+## 1.15.0 – 2026-12-20
+
+### Dodano
+- **Gradient koloru tekstu**: w polu „Kolor tekstu” (nagłówek, tekst, przycisk, link, plakietka) jest teraz zakładka „Gradient” – liniowy lub radialny, z gotowymi zestawami, tak jak w tle kształtów. Litery są malowane gradientem; eksport wektorowy SVG zapisuje taki element w foreignObject, a PNG i HTML pokazują gradient bez zmian.
+
 ## 1.14.0 – 2026-12-20
 
 ### Dodano

@@ -20,16 +20,16 @@ PB.register('heading', {
   name:'Nagłówek', pl:'Nagłówek (duży tytuł)', icon:'text', group:'Tekst i media',
   caps:{ text:1, frame:1, editable:true, linkable:1 },
   defaults: { w:280, h:40,  label:'Nagłówek sekcji', fontSize:22, fontWeight:'700', textColor:'#111827', level:'h2' },
-  render(el, c) { const { attrs, common, T, frame, flex, lab } = c;
+  render(el, c) { const { attrs, common, T, frame, flex, lab, labg } = c;
     {
       const tag = /^h[1-6]$/.test(el.level) ? el.level : 'h2';
-      return `<${tag}${attrs} style="${common}${flex}${T}${frame}padding:2px 6px;overflow:hidden;">${lab}</${tag}>`;
+      return `<${tag}${attrs} style="${common}${flex}${T}${frame}padding:2px 6px;overflow:hidden;">${labg}</${tag}>`;
     }
   },
   inspector: (el, F) => variantPicker(el) + textOnly(el, F)
 });
 
-const renderText = (el, c) => { const { attrs, common, T, frame, flex, lab, exp, live } = c;
+const renderText = (el, c) => { const { attrs, common, T, frame, flex, lab, labg, exp, live } = c;
   {
       if (el.type === 'icon' && el.iconName && ICON[el.iconName])
         return `<div${attrs} data-icon="${esc(el.iconName)}" style="${common}${flex}${T}${frame}justify-content:center;padding:6%;overflow:hidden;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${+el.iconStroke || 1.8}" stroke-linecap="round" stroke-linejoin="round" style="width:100%;height:100%;display:block">${ICON[el.iconName]}</svg></div>`;
@@ -41,9 +41,9 @@ const renderText = (el, c) => { const { attrs, common, T, frame, flex, lab, exp,
           return `<${tg}${attrs} style="${common}${T}${frame}display:block;margin:0;padding:2px 6px 2px 1.7em;overflow:hidden;list-style:${ls};">${items.map(s => `<li>${esc(s)}</li>`).join('')}</${tg}>`;
         }
         const ex = (tg === 'blockquote' ? 'margin:0;border-left:4px solid #94a3b8;' : 'margin:0;') + (el.rich ? 'display:block;' : 'white-space:pre-wrap;');
-        return `<${tg}${attrs} style="${common}${el.rich ? '' : flex}${T}${frame}${ex}padding:2px 6px;overflow:hidden;">${el.rich ? cleanHtml(el.label, exp || live ? 'exp' : 'edit') : lab}</${tg}>`;
+        return `<${tg}${attrs} style="${common}${el.rich ? '' : flex}${T}${frame}${ex}padding:2px 6px;overflow:hidden;">${el.rich ? cleanHtml(el.label, exp || live ? 'exp' : 'edit') : labg}</${tg}>`;
       }
-      return `<div${attrs} style="${common}${flex}${T}${frame}padding:2px 6px;overflow:hidden;white-space:pre-wrap;">${lab}</div>`;
+      return `<div${attrs} style="${common}${flex}${T}${frame}padding:2px 6px;overflow:hidden;white-space:pre-wrap;">${labg}</div>`;
 }
 };
 PB.register('text', {
@@ -82,12 +82,12 @@ PB.register('button', {
   name:'Przycisk', pl:'Przycisk', group:'Przyciski i status',
   caps:{ text:1, frame:1, editable:true, linkable:1 },
   defaults: { w:120, h:36,  label:'Przycisk', bgColor:'#2563eb', textColor:'#ffffff', fontWeight:'600', textAlign:'center', radius:6 },
-  render(el, c) { const { attrs, common, T, frame, flex, lab, ti, live, exp } = c;
+  render(el, c) { const { attrs, common, T, frame, flex, lab, labg, ti, live, exp } = c;
     {
       /* akcja „wyślij formularz”: w eksporcie dane trafiają pod adres odbiorcy lub do wiadomości e-mail, w Podglądzie jest tylko komunikat */
       const act = ['post', 'json', 'mailto'].includes(el.action) ? el.action : '';
       const actA = !act ? '' : exp ? ` data-pbact="${act}" data-pburl="${esc(String(el.actionUrl || '').trim())}" data-pbsubj="${esc(el.actionSubject || panel.title || '')}" data-pbok="${esc(el.okMsg || pxt('ok'))}" data-pberr="${esc(el.errMsg || pxt('err'))}"${act !== 'mailto' && ['reset', 'redirect'].includes(el.afterSend) ? ` data-pbafter="${el.afterSend}" data-pbafterurl="${esc(String(el.afterUrl || '').trim())}"` : ''}` : live ? ' data-pbdemo="1"' : '';
-      return `<button type="button"${attrs}${actA}${ti} ${live ? `onclick="this.animate([{transform:'scale(.96)'},{transform:'scale(1)'}],{duration:150})"` : ''} style="${common}${flex}${T}${frame}padding:0 10px;cursor:pointer;">${lab}</button>`;
+      return `<button type="button"${attrs}${actA}${ti} ${live ? `onclick="this.animate([{transform:'scale(.96)'},{transform:'scale(1)'}],{duration:150})"` : ''} style="${common}${flex}${T}${frame}padding:0 10px;cursor:pointer;">${labg}</button>`;
 }
   },
   inspector: (e, F) => textOnly(e, F) +

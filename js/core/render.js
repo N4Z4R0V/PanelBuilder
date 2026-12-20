@@ -2,12 +2,18 @@
 /* =====================================================================
    RENDER ELEMENTÓW (jeden generator dla płótna i eksportu)
    ===================================================================== */
+// Kolor tekstu może być gradientem: samo „color” go nie przyjmuje, więc tu dajemy pierwszy kolor gradientu (zapas dla edycji i widgetów
+// bez nakładki), a właściwy gradient maluje nakładka z textGradSpan (tło przycięte do liter).
+function textBase(c) { const g = parseGradient(c); return g ? g.stops[0].c : safeColor(c, '#111'); }
+function textGradSpan(c, html) {
+  return isGradient(c) ? `<span style="background-image:${safeColor(c)};-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;">${html}</span>` : html;
+}
 function textCss(el) {
   const j = el.textAlign === 'center' ? 'center' : el.textAlign === 'right' ? 'flex-end' : 'flex-start';
   const ff = String(el.fontFamily).replace(/[^\w\s-]/g, '');
   return `font-family:'${ff}',system-ui,sans-serif;font-size:${+el.fontSize || 14}px;font-weight:${el.fontWeight};font-style:${el.italic ? 'italic' : 'normal'};` +
     `text-decoration:${[el.underline && 'underline', el.strike && 'line-through'].filter(Boolean).join(' ') || 'none'};text-transform:${el.uppercase ? 'uppercase' : 'none'};text-align:${el.textAlign};justify-content:${j};` +
-    `line-height:${+el.lineHeight || 120}%;letter-spacing:${+el.letterSpacing || 0}px;color:${safeColor(el.textColor, '#111')};` +
+    `line-height:${+el.lineHeight || 120}%;letter-spacing:${+el.letterSpacing || 0}px;color:${textBase(el.textColor)};` +
     'overflow-wrap:anywhere;' + (el.textShadow ? 'text-shadow:1px 2px 4px rgba(0,0,0,.35);' : '');
 }
 
