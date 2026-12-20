@@ -178,4 +178,4 @@ function toast(msg) {
 
 /* wiele kart: kółko myszy przewija pasek kart w poziomie (pasek przewijania jest ukryty, żeby nie podnosił kart) */
 $('#tabbar').addEventListener('wheel', e => { const bar = e.currentTarget; if (bar.scrollWidth > bar.clientWidth && Math.abs(e.deltaY) > Math.abs(e.deltaX)) { e.preventDefault(); bar.scrollLeft += e.deltaY; } }, { passive: false });
-$('#toolbar').addEventListener('wheel', e => { const bar = e.currentTarget; if (bar.scrollWidth > bar.clientWidth && Math.abs(e.deltaY) > Math.abs(e.deltaX)) { e.preventDefault(); bar.scrollLeft += e.deltaY; } }, { passive: false });
+['#toolbar', '#topbar-main'].forEach(s => $(s).addEventListener('wheel', e => { const bar = e.currentTarget; if (bar.scrollWidth > bar.clientWidth && Math.abs(e.deltaY) > Math.abs(e.deltaX)) { e.preventDefault(); bar.scrollLeft += e.deltaY; } }, { passive: false }));

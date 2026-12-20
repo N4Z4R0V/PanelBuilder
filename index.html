@@ -120,7 +120,8 @@
     #toolbar.compact .tool > span:last-child { display:none; }
     /* pasek narzędzi przewija się w poziomie bez widocznych suwaków (kółko myszy, przeciągnięcie palcem), bez pionowego przewijania */
     #toolbar { overflow-y:hidden; scrollbar-width:none; -ms-overflow-style:none; }
-    #toolbar::-webkit-scrollbar { display:none; }
+    #toolbar::-webkit-scrollbar, #topbar-main::-webkit-scrollbar { display:none; }
+    #topbar-main { overflow-y:hidden; scrollbar-width:none; -ms-overflow-style:none; }
     #toolbar.compact .tool { min-width:34px; padding:6px 7px; }
     #toolbar.compact .tsplit > .tool { min-width:32px; }
     .tool { @apply flex min-w-[54px] shrink-0 flex-col items-center gap-0.5 rounded-md border-b-2 border-transparent px-2 py-1 text-[10px] text-ink-300 transition-colors hover:bg-ink-800 hover:text-ink-50; }
@@ -245,7 +246,7 @@
 <body class="flex h-full select-none flex-col overflow-hidden bg-ink-950 font-sans text-xs text-ink-200 antialiased">
 
 <!-- ===================== PASEK GÓRNY ===================== -->
-<header class="flex h-12 shrink-0 items-center gap-3 overflow-x-auto border-b border-ink-700 bg-ink-900 px-3">
+<header id="topbar-main" class="flex h-12 shrink-0 items-center gap-3 overflow-x-auto border-b border-ink-700 bg-ink-900 px-3">
   <div class="flex shrink-0 items-center gap-2 pr-1">
     <img src="" alt="" class="h-9 w-9 shrink-0" id="logo">
     <span class="text-sm font-semibold text-ink-50">PanelBuilder</span>

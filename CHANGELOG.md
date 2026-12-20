@@ -1,5 +1,10 @@
 # Historia zmian
 
+## 1.22.2 – 2026-12-20
+
+### Zmieniono
+- **Górny pasek bez suwaka**: podobnie jak pasek narzędzi, górny pasek (motyw, język, siatka, zoom…) nie pokazuje już poziomego suwaka przy zwężonym oknie; przewija się kółkiem myszy lub palcem.
+
 ## 1.22.1 – 2026-12-20
 
 ### Zmieniono
