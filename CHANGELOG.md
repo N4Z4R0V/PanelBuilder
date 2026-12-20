@@ -1,5 +1,10 @@
 # Historia zmian
 
+## 1.22.1 – 2026-12-20
+
+### Zmieniono
+- **Pasek narzędzi bez suwaków**: przy zwężonym oknie i na telefonie pasek nie pokazuje już bocznego (pionowego) ani poziomego suwaka. Przewija się w poziomie kółkiem myszy lub przeciągnięciem palcem.
+
 ## 1.22.0 – 2026-12-20
 
 ### Dodano
