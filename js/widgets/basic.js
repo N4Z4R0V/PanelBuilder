@@ -3,17 +3,64 @@
    WIDGETY PODSTAWOWE: nagłówek, tekst, ikona, formularz, obraz, kontener, separator
    (+ stemple – gotowe „boxy” do oznaczania zmian na zrzutach)
    ===================================================================== */
-function iconPicker(e) {
-  const lib = ICONLIB.map(([k, n]) => `<button class="ib !h-8 !w-full ${e.iconName === k ? 'on' : ''}" data-act="iconset:${k}" data-n="${esc((k + ' ' + n + ' ' + PB.i18n.t(n)).toLowerCase())}" title="${esc(n)}">${ic(k, 'w-5 h-5')}</button>`).join('');
+/* Własne ikony (z plików SVG) i ostatnio używane: zapis w przeglądarce. Element dostaje kopię rysunku, więc projekt działa też na innym komputerze i po usunięciu ikony z listy. */
+const MYICON_KEY = 'panelbuilder_icons', ICONREC_KEY = 'panelbuilder_iconrecent', MYICON_MAX = 100;
+const lsList = key => { try { const l = JSON.parse(localStorage.getItem(key)); return Array.isArray(l) ? l : []; } catch { return []; } };
+const myIcons = () => lsList(MYICON_KEY).filter(i => i && iconSafe(i.s, i.vb));
+const myIconsSave = l => { try { localStorage.setItem(MYICON_KEY, JSON.stringify(l)); return true; } catch { toast('Brak miejsca w pamięci przeglądarki – nie zapisano ikony'); return false; } };
+const recentIcons = () => lsList(ICONREC_KEY).filter(k => k in ICON_CAT).slice(0, 6);
+const recentIconAdd = k => { try { localStorage.setItem(ICONREC_KEY, JSON.stringify([k, ...recentIcons().filter(x => x !== k)].slice(0, 6))); } catch {} };
+const isMyIcon = el => iconSafe(el.iconSvg, el.iconVb);
+const useMyIcon = (el, ic) => { el.iconSvg = ic.s; el.iconVb = ic.vb; el.iconName = ''; };
+let iconCat = '';   // wybrana kategoria zostaje po przełączeniu elementu
+function addMyIcons() {
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.svg,image/svg+xml'; inp.multiple = true;
+  const ids = selIds.slice();   // okno wyboru pliku jest asynchroniczne – ikonę dostaje element zaznaczony w chwili kliknięcia
+  inp.addEventListener('change', async () => {
+    const list = myIcons(), added = []; let err = '', simple = false;
+    for (const f of inp.files) {
+      if (list.length + added.length >= MYICON_MAX) { err = 'Osiągnięto limit własnych ikon – usuń niepotrzebne'; break; }
+      if (f.size > 1024 * 1024) { err = 'Plik SVG jest za duży na ikonę (maks. 1 MB)'; continue; }
+      try {
+        const r = svgToIcon(await f.text()); simple = simple || r.skipped;
+        added.push({ id:'i' + Date.now().toString(36) + added.length, n:f.name.replace(/\.svg$/i, '').slice(0, 40), s:r.s, vb:r.vb });
+      } catch (e) { err = e.message || 'Nie udało się wczytać SVG'; }
+    }
+    if (added.length && myIconsSave([...added, ...list])) {
+      const els = elements.filter(e => ids.includes(e.id) && e.type === 'icon');
+      if (added.length === 1 && els.length) { els.forEach(e => useMyIcon(e, added[0])); commit(); }
+      refresh(); if (!err) toast(simple ? 'Dodano ikonę, ale teksty, obrazy i maski z pliku zostały pominięte' : 'Dodano do „Moich ikon”');
+    }
+    if (err) toast(err);
+  });
+  inp.click();
+}
+function iconFilter() {
+  const s = $('#icon-search'); if (!s) return;
+  const q = s.value.trim().toLowerCase(); let n = 0;
+  // wyszukiwanie obejmuje wszystkie kategorie, żeby wybrana wcześniej kategoria nie ukrywała wyników
+  $$('#icon-grid [data-n]').forEach(b => { const ok = q ? b.dataset.n.includes(q) : !iconCat || b.dataset.cat === iconCat; b.classList.toggle('hidden', !ok); if (ok) n++; });
+  $('#icon-none').classList.toggle('hidden', n > 0);
+}
+function iconPicker(e, F) {
+  const my = isMyIcon(e), libBtn = (k, n, extra = '') => `<button class="ib !h-8 !w-full ${!my && e.iconName === k ? 'on' : ''}${extra}" data-act="iconset:${k}" data-cat="${ICON_CAT[k]}" data-n="${esc((k + ' ' + n + ' ' + PB.i18n.t(n)).toLowerCase())}" title="${esc(n)}">${ic(k, 'w-5 h-5')}</button>`;
+  const lib = ICONLIB.map(([k, n]) => libBtn(k, n, iconCat && String(ICON_CAT[k]) !== iconCat ? ' hidden' : '')).join('');
+  const NAMES = Object.fromEntries(ICONLIB), rec = recentIcons(), mine = myIcons(), box = 'grid grid-cols-6 gap-1 rounded-md border border-ink-700 bg-ink-950 p-1.5';
   const emo = EMOJI.map(m => `<button class="ib !h-8 !w-full !text-base" data-act="emoji:${m}" title="Emoji">${m}</button>`).join('');
   return `<div class="fld"><span class="lbl">Styl tła ikony</span><div class="grid grid-cols-3 gap-1.5"><button class="btn !px-1 !text-[11px]" data-act="iconstyle:plain" title="Tylko ikona (przezroczyste tło)">Sama ikona</button><button class="btn !px-1 !text-[11px]" data-act="iconstyle:circle" title="Ikona w kółku z tłem">Kółko</button><button class="btn !px-1 !text-[11px]" data-act="iconstyle:square" title="Ikona w zaokrąglonym kwadracie">Kwadrat</button></div></div>
+    ${rec.length ? `<div class="fld"><span class="lbl">Ostatnio używane</span><div id="icon-recent" class="${box}">${rec.map(k => libBtn(k, NAMES[k])).join('')}</div></div>` : ''}
     <div class="fld"><span class="lbl">Biblioteka ikon (${ICONLIB.length}) – kolor ikony = „Kolor tekstu”</span>
+      <select class="field" id="icon-cat" aria-label="Kategoria ikon"><option value="">Wszystkie kategorie</option>${ICON_CATS.map(([n], i) => `<option value="${i}" ${iconCat === String(i) ? 'selected' : ''}>${n}</option>`).join('')}</select>
       <input class="field" id="icon-search" placeholder="Szukaj ikony (np. dom, kosz, wykres)…" autocomplete="off">
-      <div id="icon-grid" class="grid max-h-64 grid-cols-6 gap-1 overflow-y-auto rounded-md border border-ink-700 bg-ink-950 p-1.5">${lib}</div></div>
-    ${e.iconName ? F.num('Grubość linii ikony', 'iconStroke', e.iconStroke || 1.8, { min:.5, max:20, step:.1 }) : ''}
+      <div id="icon-grid" class="grid max-h-64 grid-cols-6 gap-1 overflow-y-auto rounded-md border border-ink-700 bg-ink-950 p-1.5">${lib}<p id="icon-none" class="col-span-6 hidden py-2 text-center text-[11px] text-ink-500">Brak pasujących ikon</p></div></div>
+    <div class="fld"><span class="lbl">Moje ikony</span>
+      ${mine.length ? `<div id="icon-mine" class="${box} max-h-44 overflow-y-auto">${mine.map(m => `<div class="relative"><button class="ib !h-9 !w-full ${my && e.iconSvg === m.s ? 'on' : ''}" data-act="iconmy:${esc(m.id)}" title="${esc(m.n)}"><svg class="h-6 w-6" viewBox="${m.vb}" fill="none" aria-hidden="true">${m.s}</svg></button><button class="absolute -right-0.5 -top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-ink-700 text-ink-200 hover:bg-red-600 hover:text-white" data-act="icondel:${esc(m.id)}" title="Usuń z moich ikon" aria-label="Usuń z moich ikon">${ic('x', 'w-2.5 h-2.5')}</button></div>`).join('')}</div>` : ''}
+      <button class="btn" data-act="iconadd" title="Ikona w jednym kolorze przyjmuje „Kolor tekstu”, wielokolorowa zachowuje własne kolory">${ic('plus')} Dodaj z pliku SVG</button></div>
+    ${e.iconName ? F.num('Grubość linii ikony', 'iconStroke', e.iconStroke || 1.8, { min:.5, max:20, step:.1 }) + F.check('Wypełnij ikonę kolorem', 'iconFillOn', e.iconFillOn) + (e.iconFillOn ? F.color('Kolor wypełnienia ikony', 'iconFill', iconFillOf(e)) : '') : ''}
     <div class="fld"><span class="lbl">Emoji (zamiast ikony)</span><div class="grid max-h-28 grid-cols-8 gap-1 overflow-y-auto rounded-md border border-ink-700 bg-ink-950 p-1.5">${emo}</div></div>
-    ${e.iconName ? '' : F.text('Symbol tekstowy', 'label', e.label)}`;
+    ${e.iconName || my ? '' : F.text('Symbol tekstowy', 'label', e.label)}`;
 }
+const iconFillOf = el => /^#[0-9a-f]{3,8}$/i.test(el.iconFill || '') ? el.iconFill : '#bfdbfe';
 const textOnly = (el, F) => F.text('Tekst', 'label', el.label);
 
 PB.register('heading', {
@@ -31,8 +78,9 @@ PB.register('heading', {
 
 const renderText = (el, c) => { const { attrs, common, T, frame, flex, lab, labg, exp, live } = c;
   {
-      if (el.type === 'icon' && el.iconName && ICON[el.iconName])
-        return `<div${attrs} data-icon="${esc(el.iconName)}" style="${common}${flex}${T}${frame}justify-content:center;padding:${+((+el.w || 0) * .06).toFixed(1)}px;overflow:hidden;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${+el.iconStroke || 1.8}" stroke-linecap="round" stroke-linejoin="round" style="width:100%;height:100%;display:block">${ICON[el.iconName]}</svg></div>`;
+      const mine = el.type === 'icon' && isMyIcon(el);
+      if (mine || (el.type === 'icon' && el.iconName && ICON[el.iconName]))
+        return `<div${attrs} data-icon="${esc(mine ? 'custom' : el.iconName)}" style="${common}${flex}${T}${frame}justify-content:center;padding:${+((+el.w || 0) * .06).toFixed(1)}px;overflow:hidden;">${mine ? `<svg viewBox="${el.iconVb}" fill="none"` : `<svg viewBox="0 0 24 24" fill="${el.iconFillOn ? iconFillOf(el) : 'none'}" stroke="currentColor" stroke-width="${+el.iconStroke || 1.8}" stroke-linecap="round" stroke-linejoin="round"`} style="width:100%;height:100%;display:block">${mine ? el.iconSvg : ICON[el.iconName]}</svg></div>`;
       if (el.type === 'text') {   // znaczniki semantyczne: p, blockquote, ul/ol + li, hipertekst
         const tg = ['p', 'blockquote', 'ul', 'ol'].includes(el.tag) ? el.tag : 'div';
         if (tg === 'ul' || tg === 'ol') {
@@ -66,11 +114,15 @@ PB.register('icon', {
   caps:{ text:1, frame:1, editable:true, linkable:1 },
   defaults: { w:44,  h:44,  label:'⚙', iconName:'settings', iconStroke:1.8, fontSize:26, textAlign:'center' },
   render: renderText,
-  inspector: (e) => iconPicker(e),
-  acts:['iconset', 'emoji', 'iconstyle'],
+  inspector: (e, F) => iconPicker(e, F),
+  acts:['iconset', 'emoji', 'iconstyle', 'iconmy', 'iconadd', 'icondel'],
   onAction(els, k, p) {
-    if (k === 'iconset') els.forEach(x => { x.iconName = p; });
-    else if (k === 'emoji') els.forEach(x => { x.iconName = ''; x.label = p; });
+    if (k === 'iconadd') { addMyIcons(); return false; }
+    if (k === 'icondel') { myIconsSave(myIcons().filter(i => i.id !== p)); renderInspector(); toast('Usunięto z moich ikon (elementy w panelu zostają)'); return false; }
+    const g = $('#icon-grid'), y = g ? g.scrollTop : 0; setTimeout(() => { const n = $('#icon-grid'); if (n) n.scrollTop = y; }, 0);   // po odświeżeniu inspektora lista zostaje w tym samym miejscu
+    if (k === 'iconset') { recentIconAdd(p); els.forEach(x => { x.iconName = p; delete x.iconSvg; delete x.iconVb; }); }
+    else if (k === 'iconmy') { const i = myIcons().find(m => m.id === p); if (!i) return false; els.forEach(x => useMyIcon(x, i)); }
+    else if (k === 'emoji') els.forEach(x => { x.iconName = ''; x.label = p; delete x.iconSvg; delete x.iconVb; });
     else if (k === 'iconstyle') els.forEach(x => {
       const S = { plain:{ bgColor:'transparent', radius:0, borderWidth:0 }, circle:{ bgColor:'#2563eb', textColor:'#ffffff', radius:999, borderWidth:0 }, square:{ bgColor:'#dbeafe', textColor:'#1d4ed8', radius:10, borderWidth:0 } }[p];
       if (S) Object.assign(x, S);
@@ -311,7 +363,7 @@ const STAMPS = {
 PB.registerStamps(STAMPS);
 
 document.addEventListener('input', e => {
-  if (e.target.id !== 'icon-search') return;
-  const q = e.target.value.trim().toLowerCase();
-  $$('#icon-grid [data-n]').forEach(b => b.classList.toggle('hidden', !!q && !b.dataset.n.includes(q)));
+  if (e.target.id === 'icon-cat') { iconCat = e.target.value; $('#icon-search').value = ''; }
+  else if (e.target.id !== 'icon-search') return;
+  iconFilter();
 });

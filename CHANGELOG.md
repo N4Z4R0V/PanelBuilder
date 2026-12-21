@@ -1,9 +1,19 @@
 # Historia zmian
 
+## 1.25.0 – 2026-12-22
+
+### Dodano
+- **Kategorie ikon i „Ostatnio używane”**: bibliotekę ikon można zawęzić do jednej z 11 kategorii, a sześć ostatnio wybranych ikon jest zawsze na górze. Wyszukiwarka przeszukuje wszystkie kategorie.
+- **Moje ikony**: własne ikony z plików SVG (np. logo firmy) zapisane na stałe w przeglądarce. Ikona w jednym kolorze przyjmuje kolor tekstu, wielokolorowa zachowuje swoje kolory. Rysunek jest zapisywany w projekcie, więc działa też na innym komputerze.
+- **Kolor wypełnienia ikony**: ikony z biblioteki mogą mieć osobny kolor wypełnienia (także w eksporcie HTML i SVG).
+
+### Zmieniono
+- Po wybraniu ikony lista zostaje w tym samym miejscu, zamiast wracać na początek.
+
 ## 1.24.0 – 2026-12-22
 
 ### Dodano
-- **Większa biblioteka ikon**: 223 ikon zamiast 103 (narzędzia i budowa, dom, przyroda, transport, biuro i finanse, urządzenia, jedzenie, zdrowie, strzałki i inne). Wyszukiwarka rozumie nazwy polskie i angielskie, a lista ikon jest wyższa.
+- **Większa biblioteka ikon**: 223 ikony zamiast 103 (narzędzia i budowa, dom, przyroda, transport, biuro i finanse, urządzenia, jedzenie, zdrowie, strzałki i inne). Wyszukiwarka rozumie nazwy polskie i angielskie, a lista ikon jest wyższa.
 
 ### Zmieniono
 - **Pasek narzędzi bez przycisku „Ikona”**: element jest w lewym panelu (Tekst i media), a skrót E nadal działa.

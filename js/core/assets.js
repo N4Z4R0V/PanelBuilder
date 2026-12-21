@@ -345,6 +345,24 @@ ICON.link = '<path d="M10 14a4 4 0 0 0 5.700 0l3-3a4 4 0 0 0-5.700-5.700l-1 1"/>
 ICON.time = '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>';
 ICON.shapes = '<path d="M8 3 3 11h10z"/><circle cx="17" cy="8" r="4"/><rect x="4" y="14" width="8" height="7" rx="1"/><path d="m16 14 5 7h-10z" stroke-dasharray="0"/>';
 ICONLIB.forEach(([k, , d]) => { if (d && !ICON[k]) ICON[k] = d; });
+/* Kategorie biblioteki ikon: [nazwa, klucze]; każda ikona jest dokładnie w jednej (pilnuje tego test) */
+const ICON_CATS = [
+  ['Interfejs', 'home settings gear search bell link external menu more plus pluscircle minus minuscircle x filter sliders refresh save download upload pencil trash copy cut layers pin bullets tiles login logout zoomin zoomout eye eyeoff lock unlock key shield power hash at sparkles colorpick puzzle'],
+  ['Strzałki', 'arrowleft arrowright arrowup arrowdown chevleft chevright chevup chevdown'],
+  ['Statusy i oceny', 'check checkcircle xcircle info alert help ban star heart bookmark flag tag thumbs thumbsdown smile frown meh crown trophy award target bulb'],
+  ['Ludzie i komunikacja', 'user users userplus usercheck idcard mail phone message send share megaphone quote inbox globe news'],
+  ['Biuro i finanse', 'folder filetext file archive clipboard briefcase calculator receipt wallet coins dollar euro zloty percent card cart bag store ticket gift package presentation scale paperclip signature calendar clock alarm timer hourglass chartbar chartline pie trendup trenddown printer book graduation barcode qrcode'],
+  ['Urządzenia i media', 'image camera video music play pause stop volume mic wifi battery bluetooth monitor laptop smartphone tablet mouse keyboard headphones tv gamepad robot database server cpu code terminal bug'],
+  ['Budowa i narzędzia', 'wrench hammer screwdriver ruler setsquare brush paintroller bucket ladder helmet nut plug socket crane factory warehouse building thermometer'],
+  ['Wyposażenie domu', 'door windowpane sofa bed chair lamp bath'],
+  ['Przyroda i pogoda', 'sun moon cloud zap flame droplet leaf tree flower umbrella snowflake rain wind mountain paw'],
+  ['Transport i miejsca', 'truck car bike bus train plane ship rocket fuel parking map mappin compass navigation signpost'],
+  ['Zdrowie, jedzenie i sport', 'medkit pulse pill utensils pizza apple wine cake coffee ball dumbbell']
+].map(([n, k]) => [n, k.split(' ')]);
+const ICON_CAT = Object.fromEntries(ICON_CATS.flatMap(([, ks], i) => ks.map(k => [k, i])));
+/* Własna ikona (el.iconSvg + el.iconVb) może pochodzić z cudzego projektu, więc do panelu trafiają tylko proste figury z dozwolonymi atrybutami */
+const ICON_SAFE = /^(?:<(?:path|rect|circle|ellipse|line|polyline|polygon)(?: (?:d|x|y|width|height|rx|ry|cx|cy|r|x1|y1|x2|y2|points|transform|fill|fill-rule|stroke|stroke-width|stroke-linecap|stroke-linejoin|stroke-dasharray|opacity)="[\w#.,()\s%+-]*")+\/>)+$/;
+const iconSafe = (s, vb) => typeof s === 'string' && ICON_SAFE.test(s) && /^-?[\d.]+(?: -?[\d.]+){3}$/.test(vb || '');
 const EMOJI = ['⚙','🏠','👤','🔍','🔔','✉','📞','💬','✔','✖','❤','⭐','🔒','🔓','🔑','📁','📄','🖼','📷','🎵','▶','⏸','⏹','🔊','📶','🔋','⚡','🔥','💧','🌿','☀','🌙','☁','❄','📅','⏰','📍','🌍','🔗','🛒','💳','💰','🎁','🏆','🎯','💡','🔧','🛠','📊','📈','📉','💾','🖨','💻','📱','🖥','🔄','➕','➖','❗','❓','⚠','ℹ','✏','🗑','📌','📎','👍','👎','😀','😎','🚀','🚗','✈','🏢','☕','📚'];
 /* Kształty (ścieżki w układzie 100 × 100, skalowane do rozmiaru elementu) */
 const SHAPE_LIST = [['rect','Prostokąt'],['ellipse','Elipsa'],['triangle','Trójkąt'],['rtriangle','Trójkąt prostokątny'],['diamond','Romb'],['parallelogram','Równoległobok'],['trapezoid','Trapez'],['pentagon','Pięciokąt'],['hexagon','Sześciokąt'],['octagon','Ośmiokąt'],['star4','Gwiazda 4-ramienna'],['star5','Gwiazda 5-ramienna'],['star6','Gwiazda 6-ramienna'],['cross','Krzyż'],['arrowr','Strzałka w prawo'],['arrowl','Strzałka w lewo'],['arrowu','Strzałka w górę'],['arrowd','Strzałka w dół'],['chevron','Szewron'],['pentarrow','Pięciokątna strzałka'],['heart','Serce'],['bolt','Błyskawica'],['cloud','Chmura'],['moon','Księżyc'],['donut','Pierścień'],['bubble','Dymek (prostokątny)'],['bubbleo','Dymek (owalny)'],['banner','Wstęga'],['cylinder','Baza danych (cylinder)']];

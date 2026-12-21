@@ -88,6 +88,50 @@ function svgToElements(text) {
   } finally { fr.remove(); }
   return { els, skipped };
 }
+/* Zamienia plik SVG na ikonę: { s: płaskie figury z atrybutami, vb: viewBox, skipped }. Style z klas i transformacje grup są wliczone w figury,
+   więc rysunek nie zależy od arkuszy ani identyfikatorów. Jeden kolor → „currentColor” (ikona przyjmuje kolor tekstu), kilka kolorów zostaje. */
+const ICON_MAX = 60000;
+function svgToIcon(text) {
+  const doc = new DOMParser().parseFromString(text, 'image/svg+xml');
+  if (doc.querySelector('parsererror') || !doc.documentElement || doc.documentElement.localName !== 'svg') throw new Error('To nie jest poprawny plik SVG');
+  const fr = document.createElement('iframe'); fr.setAttribute('sandbox', 'allow-same-origin'); fr.setAttribute('aria-hidden', 'true'); fr.tabIndex = -1;
+  fr.style.cssText = 'position:absolute;left:-99999px;top:0;width:2400px;height:2400px;border:0;';
+  document.body.appendChild(fr);
+  try {
+    const idoc = fr.contentDocument, getCS = e => fr.contentWindow.getComputedStyle(e), svg = idoc.importNode(doc.documentElement, true); svgSanitize(svg);
+    const f3 = v => +(+v).toFixed(3), raw = (svg.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number);
+    const vb = raw.length === 4 && raw.every(isFinite) && raw[2] > 0 && raw[3] > 0 ? raw : [0, 0, parseFloat(svg.getAttribute('width')) || 100, parseFloat(svg.getAttribute('height')) || 100];
+    svg.setAttribute('viewBox', vb.join(' ')); svg.setAttribute('width', vb[2]); svg.setAttribute('height', vb[3]); svg.removeAttribute('style'); svg.removeAttribute('transform');
+    idoc.body.style.margin = '0'; idoc.body.appendChild(svg);
+    const inv = svg.getScreenCTM().inverse(), shapes = [], colors = new Set();
+    const GEO = { path:['d'], rect:['x', 'y', 'width', 'height', 'rx', 'ry'], circle:['cx', 'cy', 'r'], ellipse:['cx', 'cy', 'rx', 'ry'], line:['x1', 'y1', 'x2', 'y2'], polyline:['points'], polygon:['points'] };
+    svg.querySelectorAll(Object.keys(GEO).join(',')).forEach(g => {
+      if (g.closest('defs, clipPath, mask, symbol, pattern, marker')) return;
+      const cs = getCS(g); if (cs.visibility === 'hidden') return;
+      let op = 1; for (let n = g; n && n !== svg.parentNode; n = n.parentNode) { const c = getCS(n); if (c.display === 'none') return; op *= +c.opacity; }
+      const fill = svgColor(cs, 'fill', svg, getCS), sw = parseFloat(cs.getPropertyValue('stroke-width')) || 0, stroke = sw > 0 ? svgColor(cs, 'stroke', svg, getCS) : null;
+      if ((!fill && !stroke) || !(op > 0)) return;
+      [fill, stroke].forEach(c => c && colors.add(c));
+      const M = inv.multiply(g.getScreenCTM()), m = [M.a, M.b, M.c, M.d, M.e, M.f].map(f3), a = [];
+      GEO[g.localName].forEach(k => { const v = g.getAttribute(k); if (v) a.push([k, v.trim().replace(/\s+/g, ' ')]); });
+      if (m.join() !== '1,0,0,1,0,0') a.push(['transform', `matrix(${m.join(' ')})`]);
+      a.push(['fill', fill || 'none']); if (cs.getPropertyValue('fill-rule') === 'evenodd') a.push(['fill-rule', 'evenodd']);
+      a.push(['stroke', stroke || 'none']);
+      if (stroke) {
+        a.push(['stroke-width', f3(sw)], ['stroke-linecap', cs.getPropertyValue('stroke-linecap')], ['stroke-linejoin', cs.getPropertyValue('stroke-linejoin')]);
+        const da = cs.getPropertyValue('stroke-dasharray'); if (da && da !== 'none') a.push(['stroke-dasharray', da.replace(/px/g, '')]);
+      }
+      if (op < 1) a.push(['opacity', f3(op)]);
+      shapes.push([g.localName, a]);
+    });
+    if (!shapes.length) throw new Error('W pliku SVG nie znaleziono figur do wczytania');
+    const one = colors.size === 1;
+    const s = shapes.map(([t, a]) => `<${t}${a.map(([k, v]) => ` ${k}="${one && (k === 'fill' || k === 'stroke') && v !== 'none' ? 'currentColor' : v}"`).join('')}/>`).join(''), box = vb.map(f3).join(' ');
+    if (s.length > ICON_MAX) throw new Error('Rysunek jest zbyt złożony na ikonę – wczytaj go przez „Wczytaj → SVG” albo jako obraz');
+    if (!iconSafe(s, box)) throw new Error('Nie udało się wczytać SVG');
+    return { s, vb:box, skipped:!!doc.querySelector('image, foreignObject, text, use, clipPath, mask') };
+  } finally { fr.remove(); }
+}
 function importSvgText(text) {
   let r; try { r = svgToElements(text); } catch (err) { return toast(err.message || 'Nie udało się wczytać SVG'); }
   if (!r.els.length) return toast('W pliku SVG nie znaleziono figur do wczytania');

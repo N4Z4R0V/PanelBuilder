@@ -268,7 +268,7 @@ function renderSetupMenu() {
     '<div class="my-1 border-t border-ink-700"></div>' +
     item('help', '<span class="w-4 text-center font-bold">?</span>', 'Przewodnik: jak zacząć') +
     '<div class="my-1 border-t border-ink-700"></div>' +
-    `<button type="button" role="menuitem" class="${row} !text-red-400" data-setup="reset" title="Usuwa wszystkie dane programu z tej przeglądarki (karty, własne szablony i komponenty, ustawienia) oraz pamięć podręczną aplikacji">${ic('trash', 'w-4 h-4')}<span class="flex-1">Zresetuj program</span></button>`;
+    `<button type="button" role="menuitem" class="${row} !text-red-400" data-setup="reset" title="Usuwa wszystkie dane programu z tej przeglądarki (karty, własne szablony, komponenty i ikony, ustawienia) oraz pamięć podręczną aplikacji">${ic('trash', 'w-4 h-4')}<span class="flex-1">Zresetuj program</span></button>`;
 }
 if (setupBtn) {
   setupBtn.addEventListener('click', e => {
