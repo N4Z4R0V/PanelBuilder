@@ -1,5 +1,12 @@
 # Historia zmian
 
+## 1.27.0 – 2026-12-22
+
+### Zmieniono
+- **Zdjęcia w większej pamięci przeglądarki**: zdjęcia, zrzuty ekranu i strony PDF z otwartych kart są zapisywane w IndexedDB (zwykle setki MB) zamiast we wspólnym limicie ok. 5 MB. Dotychczasowe projekty przenoszą się same przy pierwszym uruchomieniu, a zdjęcie znika ze starego miejsca dopiero po potwierdzeniu zapisu w nowym. Gdy przeglądarka nie udostępnia IndexedDB, program działa jak dotąd.
+- Menu ustawień pokazuje osobno miejsce zajęte przez zdjęcia, a „Zresetuj program” usuwa także je.
+- Pliki projektów (.json, .html) bez zmian – nadal zawierają wszystkie zdjęcia.
+
 ## 1.26.0 – 2026-12-22
 
 ### Dodano

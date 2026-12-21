@@ -941,8 +941,8 @@ PB.i18n.register('en', 'English', {
     // zapis w przeglądarce
     'Zmiany nie zapisują się w przeglądarce – zapisz projekt do pliku': 'Changes are not being saved in the browser – save the project to a file', 'Autozapis znów działa': 'Autosave works again',
     'Kończy się miejsce w pamięci przeglądarki': 'Browser storage is running out', '⚠ Nie zapisano – zapisz do pliku': '⚠ Not saved – save to a file', '⚠ Kończy się miejsce – zapisz do pliku': '⚠ Storage running out – save to a file',
-    'Zapisz wszystkie karty do pliku .json. Miejsce zwolnisz, usuwając duże zdjęcia, karty, szablony lub komponenty.': 'Save all tabs to a .json file. Free up space by deleting large images, tabs, templates or components.',
-    'Pamięć przeglądarki': 'Browser storage', 'Karty i zdjęcia': 'Tabs and images', 'Moje szablony': 'My templates', 'Pozostałe': 'Other',
+    'Zapisz wszystkie karty do pliku .json. Miejsce zwolnisz, usuwając karty, szablony lub komponenty.': 'Save all tabs to a .json file. Free up space by deleting tabs, templates or components.',
+    'Pamięć przeglądarki': 'Browser storage', 'Karty': 'Tabs', 'Zdjęcia (osobna, większa pamięć)': 'Images (separate, larger storage)', 'Wczytywanie zdjęć…': 'Loading images…', 'Nie udało się wczytać części zdjęć z pamięci przeglądarki': 'Some images could not be loaded from browser storage', 'Moje szablony': 'My templates', 'Pozostałe': 'Other',
     // kategorie ikon, własne ikony i wypełnienie
     'Kategoria ikon': 'Icon category', 'Wszystkie kategorie': 'All categories', 'Ostatnio używane': 'Recently used', 'Brak pasujących ikon': 'No matching icons',
     'Interfejs': 'Interface', 'Strzałki': 'Arrows', 'Statusy i oceny': 'Status and ratings', 'Ludzie i komunikacja': 'People and communication', 'Biuro i finanse': 'Office and finance',

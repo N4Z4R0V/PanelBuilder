@@ -110,20 +110,25 @@ function saveStatus(fail, low) {
   b.classList.toggle('hidden', !fail && !low); b.classList.toggle('text-red-400', fail); b.classList.toggle('text-amber-400', !fail);
   b.textContent = fail ? '⚠ Nie zapisano – zapisz do pliku' : '⚠ Kończy się miejsce – zapisz do pliku';
 }
+let saveWait = false;   // localStorage nie przyjął zapisu, ale zdjęcia są w drodze do IndexedDB – po ich zapisaniu próbujemy jeszcze raz
 function saveNow() {
-  clearTimeout(saveT); saveT = 0;
+  clearTimeout(saveT); saveT = 0; let fail = false, rest = {};
   try {
     stashTab();
-    localStorage.setItem(KEY, JSON.stringify({ v:3, active:activeTab, tabs:tabs.map(t => ({ id:t.id, panel:t.panel, elements:t.elements, nextId:t.nextId })), images:usedImgs(tabs.flatMap(t => t.elements)) }));
-  } catch { return saveStatus(true, false); }
-  saveStatus(false, storageLow());
+    rest = usedImgs(tabs.flatMap(t => t.elements)); Object.keys(rest).forEach(k => { if (imgSaved.has(k)) delete rest[k]; });   // zostają zdjęcia, których baza jeszcze nie potwierdziła
+    localStorage.setItem(KEY, JSON.stringify({ v:3, active:activeTab, tabs:tabs.map(t => ({ id:t.id, panel:t.panel, elements:t.elements, nextId:t.nextId })), images:rest }));
+  } catch { fail = true; }
+  const keys = Object.keys(rest), add = keys.filter(k => !imgBusy.has(k));
+  saveWait = fail && keys.length > 0;
+  if (add.length) imgStore(add).then(saveNow, () => { if (saveWait) { saveWait = false; saveStatus(true, false); } });
+  if (!saveWait) saveStatus(fail, !fail && storageLow());
 }
 function autosave() { clearTimeout(saveT); saveT = setTimeout(saveNow, 400); }
 // zamknięcie lub ukrycie karty tuż po zmianie: nie czekamy na opóźniony zapis
 const saveFlush = () => { if (saveT) saveNow(); };
 document.addEventListener('visibilitychange', () => { if (document.hidden) saveFlush(); });
 window.addEventListener('pagehide', saveFlush);
-window.addEventListener('beforeunload', e => { saveFlush(); if (saveFail && !saveExported) { e.preventDefault(); e.returnValue = ''; } });
+window.addEventListener('beforeunload', e => { saveFlush(); if ((saveFail || saveWait) && !saveExported) { e.preventDefault(); e.returnValue = ''; } });
 document.addEventListener('click', () => { if (saveFail) autosave(); });   // miejsce mogło się zwolnić (np. usunięty szablon), choć projekt się nie zmienił
 function commit() {
   const s = snapshot();

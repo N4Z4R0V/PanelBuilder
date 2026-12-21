@@ -259,12 +259,12 @@ if (setupBtn) setupBtn.innerHTML = ic('gear');
 const closeSetup = () => { setupMenu.classList.add('hidden'); if (setupBtn) setupBtn.setAttribute('aria-expanded', 'false'); };
 // zajęte miejsce w pamięci przeglądarki z podziałem na to, co je zajmuje
 function storageInfo() {
-  const u = storageUse(), mb = n => { const s = (n / 1048576).toFixed(1); return PB.i18n.lang === 'en' ? s : s.replace('.', ','); }, lim = 5;   // 5 MB to typowy limit; powyżej niego przeglądarka ma widocznie większy
+  const photos = Object.entries(usedImgs(allElements())).reduce((a, [k, v]) => a + (imgSaved.has(k) ? v.length : 0), 0), u = storageUse(), mb = n => { const s = (n / 1048576).toFixed(1); return PB.i18n.lang === 'en' ? s : s.replace('.', ','); }, lim = 5;   // 5 MB to typowy limit; powyżej niego przeglądarka ma widocznie większy
   const over = u.total > lim * 1048576, pct = Math.min(100, Math.round(u.total / (lim * 1048576) * 100)), col = saveFail ? 'bg-red-500' : saveLow || (!over && pct >= 80) ? 'bg-amber-400' : 'bg-emerald-500';
-  const rows = [['tabs', 'Karty i zdjęcia'], ['templates', 'Moje szablony'], ['components', 'Komponenty'], ['icons', 'Moje ikony'], ['other', 'Pozostałe']].filter(([k]) => u[k] >= 52429);
+  const rows = [['tabs', 'Karty'], ['templates', 'Moje szablony'], ['components', 'Komponenty'], ['icons', 'Moje ikony'], ['other', 'Pozostałe']].filter(([k]) => u[k] >= 52429);
   return `<div class="px-2.5 py-1.5 text-[11px] text-ink-400" id="storage-info"><div class="flex justify-between gap-2"><span>Pamięć przeglądarki</span><span>${over ? `${mb(u.total)} MB` : `${mb(u.total)} z ok. ${lim} MB`}</span></div>` +
     (over ? '' : `<div class="my-1 h-1.5 overflow-hidden rounded bg-ink-700"><div class="h-full ${col}" style="width:${Math.max(1, pct)}%"></div></div>`) +
-    rows.map(([k, n]) => `<div class="flex justify-between gap-2 text-ink-500"><span>${n}</span><span>${mb(u[k])} MB</span></div>`).join('') + '</div>';
+    rows.map(([k, n]) => `<div class="flex justify-between gap-2 text-ink-500"><span>${n}</span><span>${mb(u[k])} MB</span></div>`).join('') + (photos >= 52429 ? `<div class="mt-1 flex justify-between gap-2 border-t border-ink-700 pt-1"><span>Zdjęcia (osobna, większa pamięć)</span><span>${mb(photos)} MB</span></div>` : '') + '</div>';
 }
 function renderSetupMenu() {
   const light = document.documentElement.classList.contains('theme-light'), compact = $('#toolbar').classList.contains('compact');

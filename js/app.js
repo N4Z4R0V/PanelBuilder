@@ -29,5 +29,5 @@ try {
 } catch {}
 if (!tabs.length) tabs.push(newTabRec());
 { const a = tabs.find(t => t.id === savedActive) || tabs[0]; activeTab = a.id; applyTab(a); }
-commit(); refresh(); fitZoom();
+commit(); refresh(); fitZoom(); imgBoot();
 window.addEventListener('resize', () => { if (selIds.length) positionFtb(); });
