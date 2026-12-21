@@ -1,4 +1,4 @@
-# CLAUDE.md – PanelBuilder (v1.25.1)
+# CLAUDE.md – PanelBuilder (v1.26.0)
 
 Wizualny kreator paneli HTML działający w całości w przeglądarce (drag & drop, eksport do HTML/obrazu/SVG/PDF). Szczegóły funkcji: `README.md`, historia: `CHANGELOG.md`. Repo: https://github.com/N4Z4R0V/PanelBuilder (demo: GitHub Pages z `main`).
 
@@ -21,13 +21,13 @@ Wizualny kreator paneli HTML działający w całości w przeglądarce (drag & dr
 - `index.html` – układ UI, konfiguracja Tailwind, **kolejność skryptów**, rejestracja SW.
 - `js/app.js` – start, API `PB.*`, autozapis, pierwszy render.
 - `js/core/` – `registry.js` (`PB.register`), `state.js` (stan, historia), `render.js`, `utils.js`, `assets.js` (ikony `ICON`, `TOOLS`), `effects.js`.
-- `js/widgets/` – elementy (`basic`, `extra`, `annotations`, `dimension`, `formula`, `table`, `chart`, `calendar`, `web`) i silnik animacji `flow.js`.
+- `js/widgets/` – elementy (`basic`, `extra`, `annotations`, `dimension`, `formula`, `table`, `chart`, `calendar`, `web`, `codes`) i silnik animacji `flow.js`.
 - `js/ui/` – `actions.js` (delegowane akcje), `inspector*.js` (prawy panel w czterech zakładkach: Właściwości / Efekty / Animacja / Akcje; gradient obrysu jest we Właściwościach), `styles.js` (style i malarz formatów), `a11y.js` (audyt dostępności), `toolbar.js`, `topbar.js`, `layers.js` (wyszukiwarka i grupy), `welcome.js` (`PB_VERSION`) i inne.
 - `js/tools/` – `interact`, `draw`, `boolean` (Suma / Różnica / Część wspólna), `canvas-nav`, `region`, `screenshot`.
 - `js/io/` – `export-import.js`, `svg-export.js` (wektorowy SVG: natywne rect/text/image/svg, pola formularzy, tabele i cienie; filtry i rozmycia w foreignObject), `svg-import.js` (SVG jako edytowalne kształty i teksty), `raster.js`, `pdf-import.js`, `templates.js`.
 - `js/i18n/` – `i18n.js` (rdzeń), `en.js`, `en-examples.js`.
 - `examples/` – szablony (`manifest.js`, `more.js`, `more2.js`, `drawing.js`; `index.json` – opcjonalny, celowo pusty).
-- `tests/index.html` – testy automatyczne (91).
+- `tests/index.html` – testy automatyczne (92).
 
 ## Uruchamianie i testy
 - Aplikacja: otwórz `index.html` w przeglądarce (`file://` działa).

@@ -1,5 +1,12 @@
 # Historia zmian
 
+## 1.26.0 – 2026-12-22
+
+### Dodano
+- **Kod QR** (Dane i obliczenia): adres www lub tekst, telefon, sieć Wi-Fi albo wizytówka, cztery poziomy odporności na uszkodzenia, własny kolor.
+- **Kod kreskowy**: EAN-13 (cyfra kontrolna dolicza się sama, a błędna jest zgłaszana) i Code 128 (litery i cyfry), z treścią pod kodem lub bez niej.
+- Oba kody powstają bez internetu, są wektorowe w eksporcie HTML, SVG i PDF, a program ostrzega, gdy skaner może ich nie odczytać (mały kontrast, zbyt gęsty kod, za wąskie kreski).
+
 ## 1.25.1 – 2026-12-22
 
 ### Dodano
