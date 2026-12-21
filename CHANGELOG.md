@@ -1,5 +1,13 @@
 # Historia zmian
 
+## 1.24.0 – 2026-12-22
+
+### Dodano
+- **Większa biblioteka ikon**: 223 ikon zamiast 103 (narzędzia i budowa, dom, przyroda, transport, biuro i finanse, urządzenia, jedzenie, zdrowie, strzałki i inne). Wyszukiwarka rozumie nazwy polskie i angielskie, a lista ikon jest wyższa.
+
+### Zmieniono
+- **Pasek narzędzi bez przycisku „Ikona”**: element jest w lewym panelu (Tekst i media), a skrót E nadal działa.
+
 ## 1.23.1 – 2026-12-20
 
 ### Zmieniono

@@ -504,6 +504,9 @@ document.getElementById('app').addEventListener('load', async () => {
       return r;
     })()`);
     t('suwaki: zakres od 0 do maksimum elementu, liczba w px, przeliczenie po zmianie rozmiaru, obrót −360…360', sl.stroke && sl.radius && sl.rot && sl.resize && sl.font && sl.box && sl.tri && sl.ell && sl.custom && sl.flow && sl.fx, sl);
+    // biblioteka ikon: unikalne klucze, każda ikona ma rysunek i tłumaczenie; przycisk „Ikona” jest tylko w lewym panelu
+    const il = ev('(() => { const K = ICONLIB.map(i => i[0]), D = PB.i18n.langs.en.dict; return { n: K.length, dup: K.filter((k, i) => K.indexOf(k) !== i), empty: K.filter(k => !ICON[k]), untr: ICONLIB.filter(i => !(i[1] in D)).map(i => i[1]), bar: !!document.querySelector("#toolbar [data-act$=iconEl]") || !document.querySelector("#toolbar [data-act$=shapes]"), pal: !!document.querySelector("[data-type=icon]"), key: TOOL_KEYS.e, label: PB.i18n.t("Biblioteka ikon (" + K.length + ") – kolor ikony = „Kolor tekstu”") }; })()');
+    t('biblioteka ikon: unikalne klucze, rysunki, tłumaczenia; bez przycisku na pasku (skrót E działa)', il.n > 200 && !il.dup.length && !il.empty.length && !il.untr.length && !il.bar && il.pal && il.key === 'iconEl' && il.label.startsWith('Icon library (' + il.n + ')'), il);
     // eksport: fragment nie wycieka globalnych
     t('eksport zawiera ochronę (CSP-niezależny) i lang', /<html lang="en"/.test(ev('exportHtml()')));
   } catch (e) { t('wyjątek w testach: ' + e, false); }

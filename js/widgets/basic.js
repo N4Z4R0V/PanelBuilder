@@ -4,12 +4,12 @@
    (+ stemple – gotowe „boxy” do oznaczania zmian na zrzutach)
    ===================================================================== */
 function iconPicker(e) {
-  const lib = ICONLIB.map(([k, n]) => `<button class="ib !h-8 !w-full ${e.iconName === k ? 'on' : ''}" data-act="iconset:${k}" data-n="${esc((k + ' ' + n).toLowerCase())}" title="${esc(n)}">${ic(k, 'w-5 h-5')}</button>`).join('');
+  const lib = ICONLIB.map(([k, n]) => `<button class="ib !h-8 !w-full ${e.iconName === k ? 'on' : ''}" data-act="iconset:${k}" data-n="${esc((k + ' ' + n + ' ' + PB.i18n.t(n)).toLowerCase())}" title="${esc(n)}">${ic(k, 'w-5 h-5')}</button>`).join('');
   const emo = EMOJI.map(m => `<button class="ib !h-8 !w-full !text-base" data-act="emoji:${m}" title="Emoji">${m}</button>`).join('');
   return `<div class="fld"><span class="lbl">Styl tła ikony</span><div class="grid grid-cols-3 gap-1.5"><button class="btn !px-1 !text-[11px]" data-act="iconstyle:plain" title="Tylko ikona (przezroczyste tło)">Sama ikona</button><button class="btn !px-1 !text-[11px]" data-act="iconstyle:circle" title="Ikona w kółku z tłem">Kółko</button><button class="btn !px-1 !text-[11px]" data-act="iconstyle:square" title="Ikona w zaokrąglonym kwadracie">Kwadrat</button></div></div>
     <div class="fld"><span class="lbl">Biblioteka ikon (${ICONLIB.length}) – kolor ikony = „Kolor tekstu”</span>
       <input class="field" id="icon-search" placeholder="Szukaj ikony (np. dom, kosz, wykres)…" autocomplete="off">
-      <div id="icon-grid" class="grid max-h-44 grid-cols-6 gap-1 overflow-y-auto rounded-md border border-ink-700 bg-ink-950 p-1.5">${lib}</div></div>
+      <div id="icon-grid" class="grid max-h-64 grid-cols-6 gap-1 overflow-y-auto rounded-md border border-ink-700 bg-ink-950 p-1.5">${lib}</div></div>
     ${e.iconName ? F.num('Grubość linii ikony', 'iconStroke', e.iconStroke || 1.8, { min:.5, max:20, step:.1 }) : ''}
     <div class="fld"><span class="lbl">Emoji (zamiast ikony)</span><div class="grid max-h-28 grid-cols-8 gap-1 overflow-y-auto rounded-md border border-ink-700 bg-ink-950 p-1.5">${emo}</div></div>
     ${e.iconName ? '' : F.text('Symbol tekstowy', 'label', e.label)}`;

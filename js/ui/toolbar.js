@@ -29,7 +29,8 @@ function groupBtn(g) {
   return `<div class="tsplit"><button class="tool" data-grp="${g.id}" title="${groupTitle(t)}"><span class="contents" data-grpicon data-cur="${groupCurId(g)}">${ic(t.icon, 'w-5 h-5')}</span><span>${g.name}</span></button>${caretBtn(`data-grpcaret="${g.id}"`, g.list)}</div>`;
 }
 function buildToolbar() {
-  const items = [['select', 'cursor', 'Wybierz', 'V'], ...Object.entries(TOOLS).filter(([id]) => id !== 'ellipse' && id !== 'rect' && !groupOf(id)).map(([id, t]) => [id, t.icon, t.name, t.key.toUpperCase()])];
+  // „Ikona” jest w lewym panelu, więc na pasku byłaby powtórzeniem (skrót E zostaje)
+  const items = [['select', 'cursor', 'Wybierz', 'V'], ...Object.entries(TOOLS).filter(([id]) => id !== 'ellipse' && id !== 'rect' && id !== 'iconEl' && !groupOf(id)).map(([id, t]) => [id, t.icon, t.name, t.key.toUpperCase()])];
   $('#toolbar').innerHTML =
     `<div class="tsplit"><button class="tool" data-act="insertimg" title="Wstaw zdjęcie lub zrzut ekranu (albo wklej Ctrl+V / przeciągnij plik na płótno)">${ic('camera', 'w-5 h-5')}<span>Zdjęcie</span></button>${caretBtn('data-imgcaret', 'Zdjęcie i zrzut ekranu')}</div><div class="sep mx-1.5 !h-9"></div>` +
     items.map(([id, icon, name, key]) => (id === 'shapes' ? '<div class="tsplit">' : '') + `<button class="tool" data-act="tool:${id}" title="${name} (${key})">${id === 'shapes' ? shapeIconSvg() : ic(icon, 'w-5 h-5')}<span>${name}</span></button>` + (id === 'shapes' ? caretBtn('data-shcaret', 'Lista kształtów') + '</div>' : '') + TOOL_GROUPS.filter(g => g.after === id).map(groupBtn).join('')).join('') +
