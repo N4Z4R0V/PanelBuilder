@@ -3,7 +3,7 @@
    PRZEWODNIK PIERWSZEGO URUCHOMIENIA (raz, potem w menu ustawień (zębatka u góry)) oraz komunikat o nowej wersji aplikacji
    ===================================================================== */
 const WELCOME_KEY = 'panelbuilder_welcome';
-const PB_VERSION = '1.25.0';   // ta sama wartość co VERSION w sw.js (pilnuje tego test) – podbij oba przy wydaniu
+const PB_VERSION = '1.25.1';   // ta sama wartość co VERSION w sw.js (pilnuje tego test) – podbij oba przy wydaniu
 const WELCOME_STEPS = [
   ['sparkles', 'Zacznij od szablonu', 'Kliknij „Szablony” i wybierz gotowy układ: formularz, kalkulator, CV, dashboard, cennik, sklep lub arkusz A4. Możesz też zacząć od pustego panelu.'],
   ['sliders', 'Dopasuj elementy', 'Kliknij element na płótnie, aby zmienić go w prawym panelu. Dwuklik edytuje tekst, strzałki przesuwają, a „Motywy kolorystyczne” zmieniają kolory całego panelu.'],
@@ -52,7 +52,7 @@ window.pbShowUpdateBar = showUpdateBar;
 /* Zresetuj program: usuwa dane i ustawienia z tej przeglądarki oraz pamięć podręczną aplikacji (service worker, cache) i ładuje program od nowa */
 async function resetProgram() {
   if (!confirm('Zresetować program? Zostaną usunięte wszystkie karty, własne szablony, komponenty i ikony, ustawienia oraz pamięć podręczna aplikacji z tej przeglądarki. Tego nie da się cofnąć – zapisz wcześniej projekt (Zapisz → JSON).')) return;
-  try { autosave = () => {}; } catch {}   // żeby autozapis nie zapisał stanu na nowo przed przeładowaniem
+  try { autosave = () => {}; clearTimeout(saveT); saveT = 0; saveFail = false; } catch {}   // żeby autozapis nie zapisał stanu na nowo przed przeładowaniem (ani nie pytał o wyjście)
   try { Object.keys(localStorage).filter(k => /^panelbuilder_/i.test(k)).forEach(k => localStorage.removeItem(k)); localStorage.removeItem(KEY); localStorage.removeItem(OLD_KEY); } catch {}
   try { if (navigator.serviceWorker) (await navigator.serviceWorker.getRegistrations()).forEach(r => r.unregister()); } catch {}
   try { if (window.caches) (await caches.keys()).filter(k => /^panelbuilder/i.test(k)).forEach(k => caches.delete(k)); } catch {}

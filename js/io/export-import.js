@@ -239,7 +239,7 @@ function projectAllJson() {
 }
 function saveAllJson() {
   const n = tabs.length;
-  saveBlob(new Blob([projectAllJson()], { type:'application/json' }), fileBase() + '-karty.json').then(ok => ok && toast(`Zapisano projekt: ${n} kart.`));
+  saveBlob(new Blob([projectAllJson()], { type:'application/json' }), fileBase() + '-karty.json').then(ok => { if (ok) { saveExported = true; toast(`Zapisano projekt: ${n} kart.`); } });
 }
 /* wczytanie projektu z wieloma kartami: zastępuje obecne karty albo dodaje je do otwartych */
 function loadTabsProject(d) {

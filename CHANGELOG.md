@@ -1,5 +1,14 @@
 # Historia zmian
 
+## 1.25.1 – 2026-12-22
+
+### Dodano
+- **Zajęte miejsce w przeglądarce**: menu ustawień (zębatka) pokazuje, ile pamięci zajmują karty ze zdjęciami, szablony, komponenty i ikony. Gdy miejsce się kończy, na dolnym pasku pojawia się żółte ostrzeżenie.
+
+### Naprawiono
+- **Ciche gubienie zmian przy braku miejsca**: komunikat pojawiał się tylko raz, a kolejne zmiany nie zapisywały się bez żadnego sygnału. Teraz na dolnym pasku widać stałe czerwone ostrzeżenie (kliknięcie zapisuje wszystkie karty do pliku), zamknięcie strony pyta o potwierdzenie, a po zwolnieniu miejsca zapis wraca sam.
+- **Zmiana tuż przed zamknięciem karty** jest zapisywana od razu, a nie z opóźnieniem 0,4 s.
+
 ## 1.25.0 – 2026-12-22
 
 ### Dodano

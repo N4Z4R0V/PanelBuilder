@@ -789,7 +789,6 @@ PB.i18n.register('en', 'English', {
     'Pokaż cały oryginał – potem możesz przyciąć od nowa': 'Show the whole original – then you can crop again',
 
     /* --- komunikaty --- */
-    'Obraz jest za duży na autozapis – użyj Eksport → JSON, aby zapisać projekt': 'The image is too large for autosave – use Export → JSON to save the project',
     'Wczytano projekt JSON': 'JSON project loaded',
     'projekt': 'project', 'Wszystkie otwarte karty w jednym pliku .json – do dalszej edycji': 'All open tabs in one .json file – for further editing', 'Tylko bieżąca karta jako plik .json': 'Only the current tab as a .json file', 'Ta karta': 'This tab',
     'Wczytano zapisany projekt HTML': 'Saved HTML project loaded',
@@ -928,6 +927,11 @@ PB.i18n.register('en', 'English', {
     'Pomoc': 'Help', 'Prezent': 'Gift', 'Procesor': 'Processor', 'Profil': 'Profile', 'Przejdź do strony': 'Go to page', 'Samochód': 'Car', 'Serwer': 'Server',
     'Stop': 'Stop', 'Świat': 'World', 'Tarcza': 'Shield', 'Terminal': 'Terminal', 'Torba': 'Bag', 'Udostępnij': 'Share', 'Ustawienia': 'Settings',
     'Uśmiech': 'Smile', 'Użytkownik': 'User', 'Użytkownicy': 'Users', 'Więcej': 'More', 'Wideo': 'Video', 'Wi-Fi': 'Wi-Fi', 'Zasilanie': 'Power', 'Zegar': 'Clock', 'Żarówka': 'Light bulb',
+    // zapis w przeglądarce
+    'Zmiany nie zapisują się w przeglądarce – zapisz projekt do pliku': 'Changes are not being saved in the browser – save the project to a file', 'Autozapis znów działa': 'Autosave works again',
+    'Kończy się miejsce w pamięci przeglądarki': 'Browser storage is running out', '⚠ Nie zapisano – zapisz do pliku': '⚠ Not saved – save to a file', '⚠ Kończy się miejsce – zapisz do pliku': '⚠ Storage running out – save to a file',
+    'Zapisz wszystkie karty do pliku .json. Miejsce zwolnisz, usuwając duże zdjęcia, karty, szablony lub komponenty.': 'Save all tabs to a .json file. Free up space by deleting large images, tabs, templates or components.',
+    'Pamięć przeglądarki': 'Browser storage', 'Karty i zdjęcia': 'Tabs and images', 'Moje szablony': 'My templates', 'Pozostałe': 'Other',
     // kategorie ikon, własne ikony i wypełnienie
     'Kategoria ikon': 'Icon category', 'Wszystkie kategorie': 'All categories', 'Ostatnio używane': 'Recently used', 'Brak pasujących ikon': 'No matching icons',
     'Interfejs': 'Interface', 'Strzałki': 'Arrows', 'Statusy i oceny': 'Status and ratings', 'Ludzie i komunikacja': 'People and communication', 'Biuro i finanse': 'Office and finance',
@@ -1076,6 +1080,7 @@ PB.i18n.register('en', 'English', {
     ['^Zmieniono nazwę stylu na „(.+)”$', 'Style renamed to “{1}”'],
     ['^Wczytano SVG: (\\d+)$', 'SVG loaded: {1}'], ['^Wczytano SVG: (\\d+) \\(pominięto obrazy lub nadmiar figur\\)$', 'SVG loaded: {1} (skipped images or excess figures)'],
     ['^Biblioteka ikon \\((\\d+)\\) – kolor ikony = „Kolor tekstu”$', 'Icon library ({1}) – icon color = “Text color”'],
+    ['^(\\S+) z ok\\. (\\d+) MB$', '{1} of about {2} MB'],
     ['^Po naprawie: ciemny tekst, kontrast (\\S+)$', 'After fix: dark text, contrast {1}'], ['^Po naprawie: jasny tekst, kontrast (\\S+)$', 'After fix: light text, contrast {1}'], ['^Po naprawie: tekst (\\d+) px$', 'After fix: text {1} px'],
     ['^Niski kontrast tekstu: (\\S+) \\(wymagane (\\S+)\\)$', 'Low text contrast: {1} (required {2})'], ['^Bardzo mały tekst \\((\\S+) px\\)$', 'Very small text ({1} px)'], ['^Znaleziono uwag: (\\d+)$', 'Issues found: {1}'], ['^Naprawiono uwag: (\\d+)$', 'Issues fixed: {1}'], ['^Napraw automatycznie \\((\\d+)\\)$', 'Fix automatically ({1})'],
     ['^Grupa \\((\\d+)\\)$', 'Group ({1})'],

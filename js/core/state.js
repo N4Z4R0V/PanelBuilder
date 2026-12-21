@@ -81,30 +81,63 @@ function loadProject(d) {
    HISTORIA I AUTOZAPIS
    ===================================================================== */
 const snapshot = () => JSON.stringify({ panel, elements, nextId });
-let saveT, saveWarned = false;
-function autosave() {
-  clearTimeout(saveT);
-  saveT = setTimeout(() => {
-    try {
-      stashTab();
-      localStorage.setItem(KEY, JSON.stringify({ v:3, active:activeTab, tabs:tabs.map(t => ({ id:t.id, panel:t.panel, elements:t.elements, nextId:t.nextId })), images:usedImgs(tabs.flatMap(t => t.elements)) }));
+let saveT = 0, saveFail = false, saveLow = false, saveExported = false, probedAt = -1;
+/* Zajęte miejsce liczymy w znakach (tak liczą je przeglądarki). Limit bywa różny, więc nie zakładamy go z góry – o tym, że miejsce się kończy, mówi próbny zapis. */
+const LS_PROBE = 512 * 1024, LS_CHECK_FROM = 2 * 1024 * 1024;
+function storageUse() {
+  const g = { tabs:0, templates:0, components:0, icons:0, other:0 }; let total = 0;
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i), n = k.length + localStorage.getItem(k).length;
+      total += n; g[k === KEY || k === OLD_KEY ? 'tabs' : ({ panelbuilder_templates:'templates', panelbuilder_components:'components', panelbuilder_icons:'icons' })[k] || 'other'] += n;
     }
-    catch { if (!saveWarned) { saveWarned = true; toast('Obraz jest za duży na autozapis – użyj Eksport → JSON, aby zapisać projekt'); } }
-  }, 400);
+  } catch {}
+  return { total, ...g };
 }
+function storageLow() {
+  const n = storageUse().total;
+  if (n < LS_CHECK_FROM) { probedAt = -1; return false; }
+  if (probedAt >= 0 && Math.abs(n - probedAt) < 50000) return saveLow;   // próbny zapis jest kosztowny – powtarzamy go dopiero po większej zmianie
+  probedAt = n;
+  try { localStorage.setItem('panelbuilder_probe', 'x'.repeat(LS_PROBE)); return false; } catch { return true; } finally { try { localStorage.removeItem('panelbuilder_probe'); } catch {} }
+}
+function saveStatus(fail, low) {
+  if (fail && !saveFail) toast('Zmiany nie zapisują się w przeglądarce – zapisz projekt do pliku');
+  else if (!fail && saveFail) toast('Autozapis znów działa');
+  else if (low && !saveLow) toast('Kończy się miejsce w pamięci przeglądarki');
+  saveFail = fail; saveLow = low;
+  const b = $('#save-warn'); if (!b) return;
+  b.classList.toggle('hidden', !fail && !low); b.classList.toggle('text-red-400', fail); b.classList.toggle('text-amber-400', !fail);
+  b.textContent = fail ? '⚠ Nie zapisano – zapisz do pliku' : '⚠ Kończy się miejsce – zapisz do pliku';
+}
+function saveNow() {
+  clearTimeout(saveT); saveT = 0;
+  try {
+    stashTab();
+    localStorage.setItem(KEY, JSON.stringify({ v:3, active:activeTab, tabs:tabs.map(t => ({ id:t.id, panel:t.panel, elements:t.elements, nextId:t.nextId })), images:usedImgs(tabs.flatMap(t => t.elements)) }));
+  } catch { return saveStatus(true, false); }
+  saveStatus(false, storageLow());
+}
+function autosave() { clearTimeout(saveT); saveT = setTimeout(saveNow, 400); }
+// zamknięcie lub ukrycie karty tuż po zmianie: nie czekamy na opóźniony zapis
+const saveFlush = () => { if (saveT) saveNow(); };
+document.addEventListener('visibilitychange', () => { if (document.hidden) saveFlush(); });
+window.addEventListener('pagehide', saveFlush);
+window.addEventListener('beforeunload', e => { saveFlush(); if (saveFail && !saveExported) { e.preventDefault(); e.returnValue = ''; } });
+document.addEventListener('click', () => { if (saveFail) autosave(); });   // miejsce mogło się zwolnić (np. usunięty szablon), choć projekt się nie zmienił
 function commit() {
   const s = snapshot();
   if (hist[hi] === s) return;
   hist = hist.slice(0, hi + 1); hist.push(s);
   if (hist.length > 100) hist.shift();
   hi = hist.length - 1;
-  autosave(); renderTop();
+  saveExported = false; autosave(); renderTop();
 }
 function restore(i) {
   const d = JSON.parse(hist[i]);
   panel = d.panel; elements = d.elements; nextId = d.nextId;
   selIds = selIds.filter(id => byId(id));
-  hi = i; autosave(); refresh();
+  hi = i; saveExported = false; autosave(); refresh();
 }
 /* =====================================================================
    KARTY (wiele paneli naraz) – każda ma własny stan i historię cofania
@@ -179,3 +212,4 @@ function toast(msg) {
 /* wiele kart: kółko myszy przewija pasek kart w poziomie (pasek przewijania jest ukryty, żeby nie podnosił kart) */
 $('#tabbar').addEventListener('wheel', e => { const bar = e.currentTarget; if (bar.scrollWidth > bar.clientWidth && Math.abs(e.deltaY) > Math.abs(e.deltaX)) { e.preventDefault(); bar.scrollLeft += e.deltaY; } }, { passive: false });
 ['#toolbar', '#topbar-main'].forEach(s => $(s).addEventListener('wheel', e => { const bar = e.currentTarget; if (bar.scrollWidth > bar.clientWidth && Math.abs(e.deltaY) > Math.abs(e.deltaX)) { e.preventDefault(); bar.scrollLeft += e.deltaY; } }, { passive: false }));
+$('#save-warn').addEventListener('click', () => saveAllJson());
