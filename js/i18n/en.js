@@ -1037,6 +1037,10 @@ PB.i18n.register('en', 'English', {
     'Zwiń lub rozwiń lewy panel / prawy panel / oba naraz': 'Collapse or expand the left panel / right panel / both', 'Alt + 1 / Alt + 2 / Alt + 0': 'Alt + 1 / Alt + 2 / Alt + 0',
     'Napraw': 'Fix', 'Napraw tę uwagę': 'Fix this issue', 'Poprawia kontrast (czarny lub biały tekst) i zbyt mały tekst; opisów nie da się wymyślić automatycznie': 'Fixes contrast (black or white text) and text that is too small; descriptions cannot be invented automatically',
     'Nie ma czego naprawić automatycznie': 'Nothing to fix automatically',
+    'Znajdź i zamień': 'Find and replace', 'Znajdź i zamień…': 'Find and replace…', 'Znajdź i zamień (Ctrl+F)': 'Find and replace (Ctrl+F)', 'Znajdź i zamień tekst': 'Find and replace text',
+    'Znajdź': 'Find', 'Zamień na': 'Replace with', 'Wielkość liter': 'Match case', 'Całe słowa': 'Whole words', 'We wszystkich kartach': 'In all tabs', 'Poprzedni (Shift+Enter)': 'Previous (Shift+Enter)', 'Następny (Enter)': 'Next (Enter)',
+    'Zamień': 'Replace', 'Zamień wszystko': 'Replace all', 'Zamień w wybranym miejscu i przejdź dalej': 'Replace in the selected place and move on', 'Brak wyników': 'No results',
+    'Pokazano pierwsze 200 miejsc. „Zamień wszystko” obejmuje wszystkie.': 'Showing the first 200 places. “Replace all” covers all of them.', 'Komórka': 'Cell', 'Adres strony': 'Page address', 'Adres odbiorcy': 'Recipient address', 'Imię i nazwisko': 'Full name', 'Adres e-mail': 'E-mail address',
     'Wpisz opis i naciśnij Enter': 'Type a description and press Enter', 'Opis dla czytników ekranu': 'Description for screen readers', 'Wpisz opis': 'Enter a description', 'Zapisano opis': 'Description saved',
     'Zapisano SVG – rozmycie tła (szkło) nie ma odpowiednika w SVG i zostało pominięte': 'SVG saved – background blur (glass) has no SVG equivalent and was skipped',
     'Operacja na kształtach (na żywo)': 'Shape operation (live)', 'Łączy oba kształty źródłowe w jeden': 'Merges both source shapes into one', 'Rozdziel na kształty': 'Split into shapes', 'Zamienia wynik z powrotem w dwa oryginalne kształty': 'Turns the result back into the two original shapes', 'Rozdzielono na dwa kształty': 'Split into two shapes',
@@ -1085,6 +1089,10 @@ PB.i18n.register('en', 'English', {
     'Pobierz ': 'Download'
   },
   rules: [
+    ['^Znaleziono: (\\d+)$', 'Found: {1}'],
+    ['^Zablokowane \\(zamiana je pomija\\): (\\d+)$', 'Locked (skipped when replacing): {1}'],
+    ['^Zamieniono: (\\d+) \\(Ctrl\\+Z cofa\\)$', 'Replaced: {1} (Ctrl+Z undoes)'],
+    ['^Zamieniono: (\\d+) \\(Ctrl\\+Z cofa w każdej karcie osobno\\)$', 'Replaced: {1} (Ctrl+Z undoes in each tab separately)'],
     ['^Wyeksportowano style: (\\d+)$', 'Exported styles: {1}'],
     ['^Zaimportowano style: (\\d+)$', 'Imported styles: {1}'],
     ['^Zapisano SVG – wektorowo: (\\d+) z (\\d+) elementów$', 'SVG saved – vector: {1} of {2} elements'],

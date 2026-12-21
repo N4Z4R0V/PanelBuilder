@@ -293,7 +293,7 @@ function renderLeftTabs() {
     b.classList.toggle('border-transparent', !on); b.classList.toggle('text-ink-400', !on);
   });
 }
-function refresh() { renderBoard(); renderInspector(); renderLayers(); renderFtb(); renderRegionBar(); renderStatus(); renderTop(); syncToolbar(); }
+function refresh() { renderBoard(); renderInspector(); renderLayers(); renderFtb(); renderRegionBar(); renderStatus(); renderTop(); syncToolbar(); fndRefresh(); }
 const CASES = [['lower','lower case'],['upper','UPPER CASE'],['title','Title Case'],['sentence','Sentence case'],['camel','lowerCamelCase'],['pascal','UpperCamelCase'],['snake','snake_case'],['kebab','kebab-case'],['constant','CONSTANT_CASE']];
 function caseConv(kind, s) {
   s = String(s ?? '');

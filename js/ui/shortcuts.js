@@ -12,7 +12,7 @@ const SHORTCUTS = [
     ['F / I', 'Wypełnij (kolor aktualny) / selektor kolorów']]],
   ['Edycja', [
     ['Ctrl + Z / Ctrl + Y', 'Cofnij / ponów (przycisk Historia – skok do dowolnego kroku)'], ['Ctrl + C / X / V', 'Kopiuj / wytnij / wklej'], ['Ctrl + D', 'Duplikuj (powtarza przesunięcie)'],
-    ['Ctrl + A', 'Zaznacz wszystko'], ['Delete', 'Usuń zaznaczone'], ['Strzałki (Shift = siatka)', 'Przesuń zaznaczone']]],
+    ['Ctrl + A', 'Zaznacz wszystko'], ['Ctrl + F', 'Znajdź i zamień tekst'], ['Delete', 'Usuń zaznaczone'], ['Strzałki (Shift = siatka)', 'Przesuń zaznaczone']]],
   ['Układ', [
     ['Ctrl + G / Ctrl + Shift + G', 'Grupuj / rozgrupuj'], ['Ctrl + L', 'Połącz dwa elementy strzałką'], ['Tab', 'Nowy połączony blok potomny (mapa myśli)'],
     ['Ctrl + B', 'Pogrubienie'], ['Dwuklik na punkcie / klik w punkt', 'Linia łamana i splajn: usuń punkt / pokaż uchwyty stycznych'], ['Esc', 'Odznacz / wróć do narzędzia zaznaczania'], ['Alt przy przeciąganiu', 'Wyłącza przyciąganie do siatki']]]

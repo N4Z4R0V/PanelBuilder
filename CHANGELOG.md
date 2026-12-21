@@ -1,5 +1,11 @@
 # Historia zmian
 
+## 1.28.0 – 2026-12-22
+
+### Dodano
+- **Znajdź i zamień tekst** (`Ctrl + F`, przycisk lupy na górnym pasku, menu pod prawym przyciskiem na pustym płótnie): w bieżącej karcie albo we wszystkich otwartych, z opcjami „Wielkość liter” i „Całe słowa”. Lista pokazuje każde miejsce, a kliknięcie zaznacza element na płótnie.
+- Obejmuje teksty, podpowiedzi pól, komórki tabel, nazwy na wykresach, treść kodów QR i kreskowych, adresy, komunikaty formularza i nazwę panelu. Formatowanie hipertekstu zostaje. Elementy zablokowane, formuły, identyfikatory i własny kod HTML nie są zmieniane.
+
 ## 1.27.0 – 2026-12-22
 
 ### Zmieniono

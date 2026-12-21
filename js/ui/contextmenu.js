@@ -23,7 +23,7 @@ function showCtx(t, cx, cy) {
   if (!els.length) {
     openCtx(cx, cy, [
       { t:'Wklej', k:'Ctrl+V', icon:'paste', act:'cbpaste' }, { t:'Wstaw zdjęcie…', icon:'camera', act:'insertimg' }, '-',
-      { t:'Zaznacz wszystko', k:'Ctrl+A', ctx:'selall' }, { t:'Dopasuj do okna', icon:'fit', ctx:'fit' }, '-',
+      { t:'Zaznacz wszystko', k:'Ctrl+A', ctx:'selall' }, { t:'Dopasuj do okna', icon:'fit', ctx:'fit' }, { t:'Znajdź i zamień…', k:'Ctrl+F', icon:'search', ctx:'find' }, '-',
       { t:ui.multi ? 'Zaznaczanie wielu: wyłącz' : 'Zaznaczanie wielu: włącz', ctx:'multi' }
     ]);
     return true;
@@ -70,6 +70,7 @@ document.addEventListener('click', e => {
     const k = c.dataset.ctx;
     if (k === 'selall') setSel(elements.filter(x => !isHid(x)).map(x => x.id));
     else if (k === 'fit') fitZoom();
+    else if (k === 'find') openFind();
     else if (k === 'copy') doCopy(false, false);
     else if (k === 'multi') setMulti(!ui.multi);
   }
