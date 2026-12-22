@@ -260,6 +260,10 @@ function panelInspector() {
     sec('p-card', 'Strona z kilku kart', `
       <label class="chk"><input type="checkbox" data-prop="inMenu" data-scope="panel" ${panel.inMenu !== false ? 'checked' : ''}> Pokaż tę kartę w menu strony</label>
       <p class="text-[10px] leading-snug text-ink-500">Dotyczy eksportu wszystkich kart do jednej strony („Zapisz” → HTML → „Wszystkie karty – strona z menu”). Nazwa w menu to nazwa karty, a kolejność jest taka jak na pasku kart. Menu pojawia się od dwóch kart; do karty spoza menu prowadzi przycisk z akcją „Przejdź do karty”.</p>`) +
+    sec('p-pdf', 'Stopka w PDF', `
+      <label class="fld"><span class="lbl">Tekst stopki</span><input class="field" type="text" data-prop="pdfFoot" data-scope="panel" value="${esc(panel.pdfFoot || '')}" placeholder="np. nazwa firmy"></label>
+      <label class="chk"><input type="checkbox" data-prop="pdfNum" data-scope="panel" ${panel.pdfNum === true ? 'checked' : ''}> Numer strony („Strona 2 z 5”)</label>
+      <p class="text-[10px] leading-snug text-ink-500">Na dole każdej strony przy „Zapisz” → PDF → „Wszystkie karty”. Ustawienie jest wspólne dla wszystkich otwartych kart. Pod stopką panel jest odrobinę zmniejszany, żeby nic nie zasłaniała.</p>`) +
     sec('p-form', 'Dane formularza', `
       <label class="chk"><input type="checkbox" data-prop="remember" data-scope="panel" ${panel.remember === true ? 'checked' : ''}> Pamiętaj wpisane dane po odświeżeniu strony</label>
       <p class="text-[10px] leading-snug text-ink-500">Dotyczy wyeksportowanego HTML. Dane zostają tylko w przeglądarce osoby, która je wpisała, i znikają po wysłaniu formularza albo po kliknięciu przycisku z akcją „Wyczyść pola formularza”. Hasła, pliki i podpisy nigdy nie są zapisywane. Nie włączaj na wspólnym komputerze: następna osoba zobaczy wpisane dane. Kilka paneli na jednej stronie musi mieć różne nazwy.</p>`) +

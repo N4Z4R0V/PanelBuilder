@@ -562,14 +562,15 @@ function exportPdf(fit) {
 function exportPdfAll(fit) {
   const F = fit === 'A4' ? [210, 297] : [297, 420], PN = fit === 'A4' ? 'A4' : 'A3';
   stashTab();
-  const keep = { panel, elements }; let css = '', body = '', cal = false;
+  const keep = { panel, elements }, foot = String(panel.pdfFoot || '').trim(), num = panel.pdfNum === true, FH = foot || num ? 12 * 96 / 25.4 : 0; let css = '', body = '', cal = false;   // FH: pas na stopkę, 12 mm
+  if (FH) css = `.pf{position:absolute;left:10mm;right:10mm;bottom:5mm;display:flex;justify-content:space-between;gap:10mm;font:9pt/1.3 'Segoe UI',Arial,sans-serif;color:#475569;white-space:nowrap}.pf span:first-child{overflow:hidden;text-overflow:ellipsis}.pf span:last-child{flex:none}`;
   try {
     tabs.forEach((t, i) => {
       panel = t.panel; elements = t.elements;
       const last = i === tabs.length - 1;
-      const mm = 96 / 25.4, land = panel.width >= panel.height, pw = (land ? F[1] : F[0]) * mm, ph = (land ? F[0] : F[1]) * mm, k = Math.min(pw / panel.width, ph / panel.height) * .998;   // każda karta skalowana na jedną stronę A3 lub A4 (poziomo/pionowo wg proporcji karty)
-      css += `@page pg${i}{size:${PN} ${land ? 'landscape' : 'portrait'};margin:0}.pw${i}{page:pg${i};position:relative;overflow:hidden;contain:strict;width:${panel.width * k}px;height:${panel.height * k}px;${last ? '' : 'break-after:page;page-break-after:always;'}}.pp${i}{${pdfScale(k)}width:${panel.width}px;height:${panel.height}px;background:${safeColor(panel.bgColor, '#fff')}}`;
-      body += `<div class="pw${i}">${panelContainerHtml('', true).replace('class="panel-container"', `class="panel-container pp${i}"`)}</div>\n`;
+      const mm = 96 / 25.4, land = panel.width >= panel.height, pw = (land ? F[1] : F[0]) * mm, ph = (land ? F[0] : F[1]) * mm, k = Math.min(pw / panel.width, (ph - FH) / panel.height) * .998;   // każda karta skalowana na jedną stronę A3 lub A4 (poziomo/pionowo wg proporcji karty)
+      css += `@page pg${i}{size:${PN} ${land ? 'landscape' : 'portrait'};margin:0}.pw${i}{page:pg${i};position:relative;overflow:hidden;contain:strict;width:${FH ? pw * .998 : panel.width * k}px;height:${FH ? ph * .998 : panel.height * k}px;${last ? '' : 'break-after:page;page-break-after:always;'}}.pp${i}{${pdfScale(k)}${FH ? `left:${(pw * .998 - panel.width * k) / 2}px;` : ''}width:${panel.width}px;height:${panel.height}px;background:${safeColor(panel.bgColor, '#fff')}}`;
+      body += `<div class="pw${i}">${panelContainerHtml('', true).replace('class="panel-container"', `class="panel-container pp${i}"`)}${FH ? `<div class="pf"><span>${esc(foot)}</span><span>${num ? esc(pxt('page').replace('{n}', i + 1).replace('{N}', tabs.length)) : ''}</span></div>` : ''}</div>\n`;
       if (elements.some(e => e.type === 'calendar' && !isHid(e) && inPanel(e))) cal = true;
     });
   } finally { panel = keep.panel; elements = keep.elements; }

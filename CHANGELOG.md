@@ -1,5 +1,10 @@
 # Historia zmian
 
+## 1.53.0 – 2026-12-22
+
+### Dodano
+- PDF ze wszystkich kart: wspólny tekst stopki i numer strony („Strona 2 z 5”) na dole każdej strony (panel → „Stopka w PDF”). Domyślnie wyłączone, numer w języku panelu.
+
 ## 1.52.0 – 2026-12-22
 
 ### Dodano

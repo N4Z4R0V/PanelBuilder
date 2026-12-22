@@ -198,6 +198,7 @@ function applyField(t, final) {
   if (typeof v === 'string' && targets.some(x => typeof x[prop] === 'string' && x[prop] !== v && (isGradient(x[prop]) || isGradient(v)))) clrDirty = true;   // próbka koloru w inspektorze pokazuje gradient
   if (prop === 'stroke' && !t.dataset.scope) targets.forEach(x => { if (x.sgOn) { x.sgOn = false; clrDirty = true; } });   // wybór jednego koloru wyłącza gradient, tak jak przy wypełnieniu
   if (prop === 'strokeWidth' && !isPanel) targets.forEach(x => setStrokeWidth(x, v)); else targets.forEach(x => x[prop] = v);
+  if (isPanel && /^pdf(Foot|Num)$/.test(prop)) tabs.forEach(x => { x.panel[prop] = v; });   // stopka PDF jest wspólna dla wszystkich kart
   if (t.dataset.scope === 'draw') { if (prop === 'color' && ui.draw.grad) { ui.draw.grad = null; clrDirty = true; } syncToolbar(); }
   if (t.dataset.scope === 'ui') renderRegionBar();
   if (prop === 'tabOf' && final) tabShow(targets[0]);   // treść od razu widać w jej zakładce

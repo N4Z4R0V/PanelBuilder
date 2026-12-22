@@ -166,7 +166,7 @@ function activate(t) {
 }
 function switchTab(id) { const t = tabs.find(x => x.id === id); if (!t || id === activeTab) return; stashTab(); activate(t); }
 function newTab() {
-  stashTab(); const t = newTabRec(); t.panel.title = 'Panel ' + (tabs.length + 1); clrJoin(t.panel);
+  stashTab(); const t = newTabRec(); t.panel.title = 'Panel ' + (tabs.length + 1); clrJoin(t.panel); ['pdfFoot', 'pdfNum'].forEach(k => { if (panel[k]) t.panel[k] = panel[k]; });
   tabs.push(t); activate(t); return t;
 }
 function closeTab(id, force) {
