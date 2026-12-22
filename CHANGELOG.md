@@ -1,5 +1,10 @@
 # Historia zmian
 
+## 1.38.0 – 2026-12-22
+
+### Dodano
+- **Motyw dla wszystkich kart:** po zaznaczeniu „Zmieniaj wszystkie otwarte karty” motyw, „Bez motywu” i „Zmieniaj też rysunki” działają we wszystkich otwartych kartach. Jedno Ctrl+Z cofa zmianę we wszystkich kartach, w których nic się potem nie zmieniło.
+
 ## 1.37.0 – 2026-12-22
 
 ### Dodano

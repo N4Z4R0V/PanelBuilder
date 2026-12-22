@@ -88,8 +88,46 @@ function themeTrack(owners, fn) {
   });
   return n;
 }
+/* Zmiana w bieżącej karcie albo (ui.themeAll) we wszystkich. Dla pozostałych kart podstawiamy na chwilę ich stan pod zmienne globalne, żeby działał ten sam kod co w bieżącej. */
+let themeSteps = [];   // zmiany obejmujące kilka kart: { idKarty: [krok przed, krok po] } – Ctrl+Z cofa je razem
+function themeRun(fn) {
+  if (!ui.themeAll || tabs.length < 2) { const n = fn(); commit(); refresh(); return { n, cards:1 }; }
+  const step = {}, was = hist[hi]; let cards = 0;
+  const n = fn(); if (n !== null) cards++;
+  commit(); if (hist[hi] !== was) step[activeTab] = [was, hist[hi]];
+  stashTab();
+  const cur = { panel, elements, nextId, activeTab };
+  try {
+    tabs.filter(t => t.id !== cur.activeTab).forEach(t => {
+      panel = t.panel; elements = t.elements; nextId = t.nextId; activeTab = t.id;
+      if (!t.hist.length) { t.hist = [snapshot()]; t.hi = 0; }
+      if (fn() !== null) cards++;
+      clrSync(); t.panel = panel; t.elements = elements;
+      const s = snapshot(), before = t.hist[t.hi]; if (s === before) return;
+      t.hist = t.hist.slice(0, t.hi + 1).concat(s).slice(-100); t.hi = t.hist.length - 1; step[t.id] = [before, s];   // zawsze nowy krok, także gdy wynik jest równy wcześniejszemu
+    });
+  } finally { panel = cur.panel; elements = cur.elements; nextId = cur.nextId; activeTab = cur.activeTab; }
+  if (Object.keys(step).length > 1) themeSteps = themeSteps.concat(step).slice(-20);
+  autosave(); refresh(); return { n, cards };
+}
+// cofnięcie lub ponowienie w bieżącej karcie: pozostałe karty idą razem z nią, o ile nic się w nich potem nie zmieniło
+function themeRestored(from, to) {
+  themeSteps.forEach(s => {
+    const me = s[activeTab]; if (!me) return;
+    const d = me[1] === from && me[0] === to ? 0 : me[0] === from && me[1] === to ? 1 : -1; if (d < 0) return;
+    tabs.forEach(t => {
+      const o = s[t.id], i = t.hi + (d ? 1 : -1); if (!o || t.id === activeTab || t.hist[t.hi] !== o[1 - d] || t.hist[i] !== o[d]) return;
+      const x = JSON.parse(t.hist[i]); Object.assign(t, { panel:x.panel, elements:x.elements, nextId:x.nextId, hi:i });
+    });
+  });
+}
 function themeReset() {
-  if (!panel.theme) return;
+  if (!panel.theme && !ui.themeAll) return;
+  const r = themeRun(themeResetCard);
+  toast(r.cards > 1 ? 'Przywrócono kolory sprzed motywu w kartach: ' + r.cards : r.n || r.n === null ? 'Przywrócono kolory sprzed motywu' : 'Motyw wyłączony – ten panel nie ma zapamiętanych wcześniejszych kolorów');
+}
+function themeResetCard() {
+  if (!panel.theme) return null;
   let n = 0;
   const own = clrOwners();
   own.forEach(o => {
@@ -103,11 +141,15 @@ function themeReset() {
     delete o.ln0;
   });
   delete panel.clr0; delete panel.theme;
-  commit(); refresh(); toast(n ? 'Przywrócono kolory sprzed motywu' : 'Motyw wyłączony – ten panel nie ma zapamiętanych wcześniejszych kolorów');
+  return n;
 }
 function applyPanelTheme(id, was) {   // was: poprzednia wersja właśnie zmienionego motywu
   const th = themeById(id); if (!th) return;
-  const prev = was || themeById(panel.theme);
+  const ann = !!panel.themeAnn, r = themeRun(() => { if (!!panel.themeAnn !== ann) panel.themeAnn = ann; return themeCard(th, was); });
+  toast(r.cards > 1 ? 'Zastosowano motyw „' + (/^own_/.test(th.id) ? th.name : PB.i18n.t(th.name)) + '” w kartach: ' + r.cards : 'Zastosowano motyw: ' + th.name + ' (przemalowano ' + r.n + ' kolorów)');
+}
+function themeCard(th, was) {
+  const prev = was && was.id === panel.theme ? was : themeById(panel.theme);
   panel.theme = th.id;   // motyw zostaje zapamiętany: nowo dodawane elementy dostają jego kolory
   const list = clrList(), rec = { ...panel.clr0 };
   const n = themeTrack(clrOwners(), () => {
@@ -117,15 +159,17 @@ function applyPanelTheme(id, was) {   // was: poprzednia wersja właśnie zmieni
   clrOwners().forEach(o => Object.entries(o.clr || {}).forEach(([k, id]) => { const c = clrById(id); if (c && clrGet(o, k) !== c.c) o.ln0 = { ...o.ln0, [k]:id }; }));
   list.forEach(c => { const now = clrById(c.id); if (now && now.c !== c.c) rec[c.id] = [rec[c.id] && rec[c.id][1] === c.c ? rec[c.id][0] : c.c, now.c]; });
   if (Object.keys(rec).length) panel.clr0 = rec;
-  commit(); refresh(); toast('Zastosowano motyw: ' + th.name + ' (przemalowano ' + n + ' kolorów)');
+  return n;
 }
 /* elementy rysowania (strzałki, kształty, pióro, dymki, kroki…) zostają bez zmian, chyba że włączono „Zmieniaj też rysunki” */
 const themeSkip = e => e.type === 'qrcode' || e.type === 'barcode' /* skaner wymaga ciemnego kodu na jasnym tle */ || !panel.themeAnn && !!((PB.widgets[e.type] || {}).caps || {}).ann;
 function toggleThemeAnn() {
-  panel.themeAnn = !panel.themeAnn;
-  const th = themeById(panel.theme);
-  if (panel.themeAnn && th) { let n = 0; themeTrack(clrOwners(), () => elements.forEach(e => { if (((PB.widgets[e.type] || {}).caps || {}).ann) n += themeElement(e, th, th); })); toast('Przemalowano rysunki: ' + n + ' kolorów'); }
-  commit(); refresh();
+  const on = !panel.themeAnn; let sum = 0;
+  themeRun(() => {
+    panel.themeAnn = on; const th = themeById(panel.theme);
+    if (on && th) themeTrack(clrOwners(), () => elements.forEach(e => { if (((PB.widgets[e.type] || {}).caps || {}).ann) sum += themeElement(e, th, th); }));
+  });
+  if (on && themeById(panel.theme)) toast('Przemalowano rysunki: ' + sum + ' kolorów');
 }
 
 /* ---------- Własne motywy ---------- */
@@ -162,7 +206,7 @@ function themeSave() {
   const own = themesOwn(), old = own.find(x => x.id === t.id), n = { id:old ? old.id : 'own_' + Date.now().toString(36), name:t.name.trim() || PB.i18n.t('Mój motyw') };
   THEME_COLS.forEach(([k]) => { n[k] = clrHex(t[k]); });
   if (!themesStore(old ? own.map(x => x === old ? n : x) : [...own, n])) return;
-  ui.thEdit = null; applyPanelTheme(n.id, old && panel.theme === old.id ? old : null);
+  ui.thEdit = null; applyPanelTheme(n.id, old);
 }
 function themeDel(id) {
   if (!confirm('Usunąć ten motyw?')) return;

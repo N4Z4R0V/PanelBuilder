@@ -29,6 +29,7 @@ document.addEventListener('click', e => {
     case 'theme': applyPanelTheme(p); return;
     case 'themeann': toggleThemeAnn(); return;
     case 'themeoff': themeReset(); return;
+    case 'themeall': ui.themeAll = !ui.themeAll; renderInspector(); return;
     case 'themeedit': themeEdit(p); return;
     case 'themesave': themeSave(); return;
     case 'themecancel': ui.thEdit = null; renderInspector(); return;
