@@ -139,12 +139,14 @@ PB.register('button', {
       /* akcja „wyślij formularz”: w eksporcie dane trafiają pod adres odbiorcy lub do wiadomości e-mail, w Podglądzie jest tylko komunikat */
       const act = ['post', 'json', 'mailto'].includes(el.action) ? el.action : '';
       const actA = !act ? '' : exp ? ` data-pbact="${act}" data-pburl="${esc(String(el.actionUrl || '').trim())}" data-pbsubj="${esc(el.actionSubject || panel.title || '')}" data-pbok="${esc(el.okMsg || pxt('ok'))}" data-pberr="${esc(el.errMsg || pxt('err'))}"${act !== 'mailto' && ['reset', 'redirect'].includes(el.afterSend) ? ` data-pbafter="${el.afterSend}" data-pbafterurl="${esc(String(el.afterUrl || '').trim())}"` : ''}` : live ? ' data-pbdemo="1"' : '';
-      return `<button type="button"${attrs}${actA}${ti} ${live ? `onclick="this.animate([{transform:'scale(.96)'},{transform:'scale(1)'}],{duration:150})"` : ''} style="${common}${flex}${T}${frame}padding:0 10px;cursor:pointer;">${labg}</button>`;
+      const to = !visAct(el) || !(live || exp) || c.o.snap || c.o.seal ? '' : el.action === 'tab' ? (tabRef(el.actTo) ? tabRef(el.actTo).T.id + ':' + tabRef(el.actTo).n : '') : visIds(el.actTo).join(' ');
+      return `<button type="button"${attrs}${actA}${to ? ` data-pbvis="${el.action}" data-pbto="${esc(to)}"` : ''}${ti} ${live ? `onclick="this.animate([{transform:'scale(.96)'},{transform:'scale(1)'}],{duration:150})"` : ''} style="${common}${flex}${T}${frame}padding:0 10px;cursor:pointer;">${labg}</button>`;
 }
   },
   inspector: (e, F) => textOnly(e, F) +
-    F.select('Po kliknięciu (wysyłka formularza)', 'action', e.action || '', [['', 'Nic – tylko wygląd'], ['post', 'Wyślij pola formularza (POST)'], ['json', 'Wyślij pola jako JSON (POST)'], ['mailto', 'Otwórz wiadomość e-mail']]) +
-    (!e.action ? '' :
+    F.select('Po kliknięciu', 'action', e.action || '', [['', 'Nic – tylko wygląd'], ['toggle', 'Pokaż lub ukryj element'], ['show', 'Pokaż element / otwórz okno'], ['hide', 'Ukryj element / zamknij okno'], ['tab', 'Przejdź do zakładki'], ['post', 'Wyślij pola formularza (POST)'], ['json', 'Wyślij pola jako JSON (POST)'], ['mailto', 'Otwórz wiadomość e-mail']]) +
+    visBtnFields(e, F) +
+    (!['post', 'json', 'mailto'].includes(e.action) ? '' :
       F.text(e.action === 'mailto' ? 'Adres e-mail odbiorcy' : 'Adres odbiorcy (https://…)', 'actionUrl', e.actionUrl, { ph: e.action === 'mailto' ? 'kontakt@twojadomena.pl' : 'https://formspree.io/f/…' }) +
       (e.action === 'mailto' ? F.text('Temat wiadomości', 'actionSubject', e.actionSubject, { ph: panel.title }) :
         F.text('Komunikat po wysłaniu', 'okMsg', e.okMsg, { ph: pxt('ok') }) + F.text('Komunikat o błędzie', 'errMsg', e.errMsg, { ph: pxt('err') }) +
@@ -158,7 +160,9 @@ PB.register('button', {
         '<li>Zaznacz pola, które mają zostać wysłane, i nadaj im czytelne „Identyfikatory” – to nazwy pól w wiadomości.</li>' +
         '<li>Wyeksportuj panel („Zapisz” → HTML) i otwórz go z serwera lub strony WWW. Wysyłka nie działa w trybie „Podgląd”.</li>' +
         '<li>Wypełnij formularz i kliknij przycisk – pierwsza wiadomość zwykle wymaga potwierdzenia adresu w panelu usługi.</li></ol>' +
-        '<p class="mt-1.5 text-ink-400">Bez konta możesz wybrać „Otwórz wiadomość e-mail” – otworzy się program pocztowy z gotową treścią. Własny serwer musi zezwalać na CORS.</p></details>')
+        '<p class="mt-1.5 text-ink-400">Bez konta możesz wybrać „Otwórz wiadomość e-mail” – otworzy się program pocztowy z gotową treścią. Własny serwer musi zezwalać na CORS.</p></details>'),
+  acts:['visoff'],
+  onAction(els) { const L = visIds(els[0].actTo).map(byId), off = !L.every(x => x.startOff); L.forEach(x => { if (off) x.startOff = true; else delete x.startOff; }); return !!L.length; }
 });
 document.addEventListener('click', e => { if (ui.live && e.target.closest && e.target.closest('[data-pbdemo]')) toast('Podgląd: formularz nie jest wysyłany – dane wyśle dopiero wyeksportowany plik'); });
 PB.register('input', {

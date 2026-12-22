@@ -66,7 +66,7 @@ PB.ctx = function (el, o) {
   const frame = `background-color:${grad ? 'transparent' : bg};${crossBg}border:${el.borderWidth}px ${bst} ${fr && fr.ring ? 'transparent' : bc};border-radius:${el.radius}px;${frCss}`;   // border-image musi stać po „border”, które je kasuje; stałe id „f” (osobny dokument) = ten sam adres obrazka przy każdym odświeżeniu, bez migania
   // pasek z boku lub u dołu (alert, zakładki): border-image zastępuje całą ramkę CSS, więc przy poświacie z gradientem pasek rysuje tło
   const edge = (side, px, col) => fr ? `linear-gradient(${col},${col}) ${side}/${side === 'left' ? `${px}px 100%` : `100% ${px}px`} no-repeat border-box,` : '';
-  const c = { o, pos, live, exp, bg, bc, ac, edge, attrs, sc, T, common, frame, flex: 'display:flex;align-items:center;', ti: live ? '' : ' tabindex="-1"', lab: esc(el.label), labg: textGradSpan(el.textColor, esc(el.label)) };
+  const c = { o, pos, live, exp, bg, bc, ac, edge, attrs, sc, T, common, frame, flex: 'display:flex;align-items:center;', ti: live || (exp && !o.snap && !o.seal) ? '' : ' tabindex="-1"', lab: esc(el.label), labg: textGradSpan(el.textColor, esc(el.label)) };
   if (isAnn) {   // dodatki dla adnotacji (SVG)
     c.col = safeColor(el.stroke, '#ef4444'); c.fill = bg === 'transparent' ? 'none' : bg; c.defs = '';
     const sg = grad ? svgGradient(bg, 'gr-' + (PB._gid = (PB._gid || 0) + 1)) : null; if (sg) { c.fill = sg.fill; c.defs = sg.defs; }

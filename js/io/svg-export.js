@@ -347,8 +347,21 @@ function pdfSafe(html, e) {
       sp.style.backgroundImage = 'none';
     });
     if (text) root.insertAdjacentHTML('beforeend', wrap(text, 1, 1, 'left:0;top:0;'));
+    // cień wewnętrzny: rozmyta ramka wokół elementu przycięta do jego środka, nad tłem, a pod treścią (pole i obraz nie mają wnętrza, więc zostają przy CSS)
+    const parts = cs.boxShadow.split(/,\s*(?=rgba?\()/), ins = parts.filter(p => /inset/.test(p)), outer = parts.filter(p => !/inset/.test(p)).join(', ') || 'none';
+    if (ins.some(p => /px [1-9][\d.]*px -?[\d.]+px inset/.test(p)) && !/^(INPUT|TEXTAREA|SELECT|IMG|TABLE)$/.test(root.tagName)) {
+      svgxDefs = []; const w = root.clientWidth, h = root.clientHeight, bw = parseFloat(cs.borderLeftWidth) || 0, rad = Math.max(0, Math.min(parseFloat(cs.borderTopLeftRadius) || 0, r0.width / 2, r0.height / 2) - bw), id = 'si' + (++svgxUid);
+      svgxDefs.push(`<clipPath id="${id}"><rect width="${w}" height="${h}" rx="${svgxNum(rad)}"/></clipPath>`);
+      const body = ins.reverse().map((p, i) => {
+        const col = /rgba?\([^)]*\)/.exec(p)[0], [dx, dy, b] = p.replace(col, '').trim().split(/\s+/).map(parseFloat), m = 2 * b + Math.abs(dx) + Math.abs(dy) + 10, area = `x="${-m}" y="${-m}" width="${w + 2 * m}" height="${h + 2 * m}"`;
+        if (b) svgxDefs.push(`<filter id="${id}b${i}" filterUnits="userSpaceOnUse" ${area}><feGaussianBlur stdDeviation="${svgxNum(b / 2)}"/></filter>`);
+        return `<path fill-rule="evenodd" transform="translate(${dx} ${dy})" d="M${-2 * m} ${-2 * m}H${w + 2 * m}V${h + 2 * m}H${-2 * m}Z${outlinePath({ type:'box', radius:rad }, w, h, 0)}"${svgxFill(col, 'fill')}${b ? ` filter="url(#${id}b${i})"` : ''}/>`;
+      }).join('');
+      root.insertAdjacentHTML('afterbegin', wrap(`<g clip-path="url(#${id})">${body}</g>`, w, h, 'left:0;top:0;z-index:-1;'));
+      root.style.isolation = 'isolate'; root.style.boxShadow = outer;
+    }
     // cień elementu z filtrem, maską, mieszaniem lub przechyleniem zostaje w CSS, bo te efekty obejmują go razem z elementem
-    if (/px [1-9][\d.]*px -?[\d.]+px/.test(cs.boxShadow) && cs.filter === 'none' && cs.mixBlendMode === 'normal' && cs.maskImage === 'none' && !e.tiltX && !e.tiltY) {
+    if (/px [1-9][\d.]*px -?[\d.]+px/.test(outer) && cs.filter === 'none' && cs.mixBlendMode === 'normal' && cs.maskImage === 'none' && !e.tiltX && !e.tiltY) {
       svgxDefs = []; const w = r0.width, h = r0.height, rad = Math.min(parseFloat(cs.borderTopLeftRadius) || 0, w / 2, h / 2), s = svgxShadows(cs, 0, 0, w, h, rad);
       if (s) {
         const id = 'sc' + (++svgxUid), m = 2000;

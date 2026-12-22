@@ -171,6 +171,7 @@
 #board.drop { outline: 2px solid #3b82f6; }
 #area { touch-action:pan-x pan-y; }   /* jeden palec przewija, szczypnięcie obsługuje canvas-nav (nie zoom strony) */
 .el { position:absolute; z-index:1; cursor:move; touch-action:none; }
+#board [data-pbo] { display:none !important; }
 .el.locked { cursor:default; }
 #board:not(.live) .el:hover { outline: calc(1px * var(--iz)) dashed rgba(59,130,246,.85); }
 #board:not(.live) .el:has(.dimbox):hover { outline:none; }
@@ -384,6 +385,7 @@
 <script src="js/widgets/calendar.js"></script>
 <script src="js/widgets/table.js"></script>
 <script src="js/widgets/web.js"></script>
+<script src="js/widgets/visibility.js"></script>
 <script src="js/widgets/flow.js"></script>
 <script src="js/widgets/annotations.js"></script>
 <script src="js/widgets/dimension.js"></script>

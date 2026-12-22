@@ -188,6 +188,7 @@ function endDrag() {
   }
   let attached = false;
   if (d.mode === 'resize' && (d.dir === 'p1' || d.dir === 'p2') && d.moved && d.ctrl) attached = attachEnd(d.items[0].el, d.dir);   // Ctrl przy puszczeniu = połącz z elementem pod końcem
+  if (!d.moved && d.mode === 'move' && d.items.length === 1 && d.items[0].el.type === 'tabs' && tabClick(d.items[0].el, d.sx, d.sy)) return;
   if (d.moved) { commit(); if (attached) refresh(); else { renderFtb(); renderInspector(); } }
 }
 document.addEventListener('pointerup', endDrag);

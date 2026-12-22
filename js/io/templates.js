@@ -29,7 +29,7 @@ function tplThumb(t, boxW, boxH) {
   try {
     panel = { ...DEFAULT_PANEL(), ...t.panel }; selIds = [];
     elements = (t.elements || []).map((e, i) => normalize({ id:'el_' + (i + 1), ...JSON.parse(JSON.stringify(e)) }));
-    inner = elements.filter(e => !isHid(e)).map(e => controlHtml(e, { exp:true, snap:true, pos:`position:absolute;left:${e.x}px;top:${e.y}px;width:${e.w}px;height:${e.h}px;${e.rot ? `transform:rotate(${e.rot}deg);` : ''}` })).join('');
+    inner = startVisible(elements.filter(e => !isOut(e))).map(e => controlHtml(e, { exp:true, snap:true, pos:`position:absolute;left:${e.x}px;top:${e.y}px;width:${e.w}px;height:${e.h}px;${e.rot ? `transform:rotate(${e.rot}deg);` : ''}` })).join('');
   } catch (err) { console.error(err); }
   finally { panel = keep.panel; elements = keep.elements; selIds = keep.selIds; }
   const html = `<div style="width:${boxW}px;height:${boxH}px;display:flex;align-items:center;justify-content:center;overflow:hidden"><div style="width:${W * s}px;height:${H * s}px;position:relative;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.25);flex:none;color-scheme:light"><div style="position:absolute;left:0;top:0;width:${W}px;height:${H}px;transform:scale(${s});transform-origin:0 0;background:${safeColor(t.panel.bgColor, '#fff')};font-family:'Segoe UI',Arial,sans-serif;pointer-events:none">${inner}</div></div></div>`;

@@ -427,7 +427,7 @@ headBg:'#1e293b', headColor:'#ffffff', colBg:'#eef2f7', stripeColor:'#f8fafc' },
         return l.length ? `box-shadow:${l.join(',')};` : '';
       };
       // sortowanie i szukanie: tylko Podgląd i strona, nie obrazy ani druk
-      const web = (exp || live) && !o.snap && !o.seal, sorts = web && el.sortable && hr, finds = web && el.searchBy && elements.some(x => x.aiId === el.searchBy && !isHid(x));
+      const web = (exp || live) && !o.snap && !o.seal, sorts = web && el.sortable && hr, finds = web && el.searchBy && elements.some(x => x.aiId === el.searchBy && !isOut(x));
       let hEnd = 1; for (let r = 0; r < hEnd; r++) ms.forEach(m => { if (m.r === r) hEnd = Math.max(hEnd, r + m.rs); });   // nagłówek może mieć kilka wierszy
       const sortCell = (ri, ci) => { const m = tblSpan(ms, ri, ci); return sorts && m.cs === 1 && m.r + m.rs === hEnd; };
       const body = rows.map((r, ri) => {

@@ -8,17 +8,18 @@ const PB_FAVICON = pbIconUri(false);
 /* stack = tryb mobilny „jedna kolumna”: kolejność wizualna (CSS order) wg y, potem x; znaczniki data-pbs: t = tekst (wysokość auto),
    x = adnotacje / strzałki, d = dekoracyjny kontener bez tekstu – ukrywane w CSS tylko na wąskim ekranie */
 function panelContainerHtml(mode, seal) {   // seal: druk do PDF – tabele bez prześwitów między komórkami
-  const list = elements.filter(e => !isHid(e) && inPanel(e)), stack = mode === 'stack';
+  const all = elements.filter(e => !isOut(e) && inPanel(e)), list = seal ? startVisible(all) : all, V = !seal && visNeeded() ? visMap(all) : null, stack = mode === 'stack';
   const rank = stack ? new Map([...list].sort((a, b) => a.y - b.y || a.x - b.x).map((e, i) => [e, i])) : null;
   const kind = e => (PB.widgets[e.type].caps || {}).ann ? 'x' : e.type === 'box' && !String(e.label || '').trim() ? 'd' : ['heading', 'text'].includes(e.type) ? 't' : '';
   const body = list.map(e => {
     let h = controlHtml(e, { exp:true, seal, pos:`position:absolute;left:${e.x}px;top:${e.y}px;width:${e.w}px;height:${e.h}px;${e.rot ? `transform:rotate(${e.rot}deg);` : ''}${stack ? `order:${rank.get(e)};` : ''}` });
     if (seal) h = pdfSafe(h, e);
+    if (V) h = h.replace(/^<([a-z0-9]+)/i, m => m + V.attr(e));
     if (stack && kind(e)) h = h.replace(/^<([a-z0-9]+)/i, `<$1 data-pbs="${kind(e)}"`);
     return '  ' + h;
   }).join('\n');
   /* ochrona przed spamem: ukryte pole-pułapka (boty wypełniają je, ludzie nie widzą) – wypełnione = formularz nie jest wysyłany */
-  const trap = elements.some(e => e.type === 'button' && ['post', 'json'].includes(e.action) && e.honeypot !== false && !isHid(e) && inPanel(e))
+  const trap = elements.some(e => e.type === 'button' && ['post', 'json'].includes(e.action) && e.honeypot !== false && !isOut(e) && inPanel(e))
     ? `\n  <div data-pbhp aria-hidden="true" style="position:absolute!important;left:-9999px!important;top:auto!important;width:1px!important;height:1px!important;overflow:hidden;opacity:0"><input type="text" name="website" tabindex="-1" autocomplete="off"></div>` : '';
   return `<div class="panel-container${stack ? ' pb-stack' + (panel.stackHideDecor === true ? ' pb-nodecor' : '') : ''}">\n${body}\n${trap}\n</div>`;
 }
@@ -103,9 +104,12 @@ function pbSubmit(e) {
       }
       if (!ok) msg = n.getAttribute('data-pbfmsg');
     }
-    if (msg) bad.push([n, msg]);
+    // pole ukryte przyciskiem nie blokuje wysyłki; pole z innej zakładki sprawdzamy jak każde
+    if (msg && !(typeof pbVis === 'function' && pbVis.state && pbVis.state(topOf(n)) === 'own')) bad.push([n, msg]);
   });
   if (bad.length) {
+    if (typeof pbVis === 'function' && pbVis.state && pbVis.state(topOf(bad[0][0])) === 'tab') pbVis.open(topOf(bad[0][0]));
+    if (typeof pbVis === 'function' && pbVis.state) bad = bad.filter(function (x) { return !pbVis.state(topOf(x[0])); });   // komunikaty tylko przy polach, które widać
     bad.forEach(function (x) {
       var t = topOf(x[0]), st = t.style, d = document.createElement('div');
       d.className = 'pb-err'; d.setAttribute('role', 'alert'); d.setAttribute('data-pbfor', keyOf(x[0])); d.textContent = x[1];
@@ -134,7 +138,7 @@ function pbSubmit(e) {
     var after = b.getAttribute('data-pbafter'), go = (b.getAttribute('data-pbafterurl') || '').trim();
     if (after === 'reset' && pbSubmit.s) {
       var last;
-      pbSubmit.s.forEach(function (p) { var d = document.createElement('div'); d.innerHTML = p[1]; var nn = d.firstChild; if (p[0].parentNode) { p[0].parentNode.replaceChild(nn, p[0]); p[0] = nn; last = nn; } });
+      pbSubmit.s.forEach(function (p) { var d = document.createElement('div'); d.innerHTML = p[1]; var nn = d.firstChild; ['data-pbh', 'data-pbo'].forEach(function (a) { if (p[0].hasAttribute(a)) nn.setAttribute(a, ''); else nn.removeAttribute(a); }); if (p[0].parentNode) { p[0].parentNode.replaceChild(nn, p[0]); p[0] = nn; last = nn; } });
       if (last) last.dispatchEvent(new Event('change', { bubbles: true }));   // formuły i wykresy przeliczają się na nowo
     } else if (after === 'redirect' && /^(https?:\/\/|\.{0,2}\/)/i.test(go)) {
       setTimeout(function () { try { window.top.location.href = go; } catch (er) { location.href = go; } }, 1500);
@@ -142,7 +146,7 @@ function pbSubmit(e) {
   }
   fetch(url, { method: 'POST', body: body, headers: headers }).then(function (r) { done(r.ok); }, function () { done(false); });
 }
-const submitNeeded = () => elements.some(e => e.type === 'button' && ['post', 'json', 'mailto'].includes(e.action) && !isHid(e) && inPanel(e));
+const submitNeeded = () => elements.some(e => e.type === 'button' && ['post', 'json', 'mailto'].includes(e.action) && !isOut(e) && inPanel(e));
 const submitInner = () => `${pbSnap}\n${pbSubmit}\npbSubmit.s = pbSnap();\n['click', 'input', 'change'].forEach(function (n) { document.addEventListener(n, pbSubmit); });`;
 const submitScript = () => submitNeeded() ? `<script>\n${submitInner()}\n<\/script>\n` : '';
 function exportHtml(noMobile) {
@@ -157,7 +161,7 @@ function exportHtml(noMobile) {
     .pb-stack > [data-pbs="x"], .pb-stack.pb-nodecor > [data-pbs="d"] { display:none !important; }
   }` : '';
   const cont = mode === 'scale' ? `<div class="pb-fit" data-w="${panel.width}" data-h="${panel.height}" style="position:relative;width:${panel.width}px;height:${panel.height}px;">${panelContainerHtml()}</div>` : panelContainerHtml(mode, noMobile);
-  const hiddenImgs = usedImgs(elements.filter(e => isHid(e) || !inPanel(e)));
+  const hiddenImgs = usedImgs(elements.filter(e => isOut(e) || !inPanel(e)));
   const data = JSON.stringify({ panel, elements, nextId, ...(Object.keys(hiddenImgs).length ? { images:hiddenImgs } : {}) }).replace(/</g, '\\u003c');
   return `<!DOCTYPE html>
 <html lang="${panelLoc().slice(0, 2)}">
@@ -168,12 +172,12 @@ function exportHtml(noMobile) {
 <link rel="icon" type="image/svg+xml" href="${PB_FAVICON}">
 <style>
   body { margin:0; font-family:'Segoe UI',Arial,sans-serif; background:#f0f2f5; display:flex; justify-content:center; align-items:center; min-height:100vh; }
-  .panel-container { position:relative; width:${panel.width}px; height:${panel.height}px; background:${safeColor(panel.bgColor, '#fff')}; box-shadow:0 8px 24px rgba(0,0,0,.12); border-radius:6px; overflow:hidden; }${mobCss}
+  .panel-container { position:relative; width:${panel.width}px; height:${panel.height}px; background:${safeColor(panel.bgColor, '#fff')}; box-shadow:0 8px 24px rgba(0,0,0,.12); border-radius:6px; overflow:hidden; }${!noMobile && visNeeded() ? '\n  [data-pbo] { display:none !important; }' : ''}${mobCss}
 </style>
 </head>
 <body>
 ${cont}
-${mode === 'scale' ? `<script>\n${pbFitPanel}\npbFitPanel();\n<\/script>\n` : ''}${elements.some(e => e.type === 'calendar' && !isHid(e) && inPanel(e)) ? `<script>\n${calInner}\n${pbCalClick}\ndocument.addEventListener('click', pbCalClick);\n<\/script>\n` : ''}${fxNeeded() ? fxScript() : ''}${submitScript()}<!-- Metadane PanelBuilder (pozwalają ponownie wczytać ten plik do edytora) -->
+${mode === 'scale' ? `<script>\n${pbFitPanel}\npbFitPanel();\n<\/script>\n` : ''}${elements.some(e => e.type === 'calendar' && !isOut(e) && inPanel(e)) ? `<script>\n${calInner}\n${pbCalClick}\ndocument.addEventListener('click', pbCalClick);\n<\/script>\n` : ''}${fxNeeded() ? fxScript() : ''}${!noMobile && visNeeded() ? `<script>\n${visInner()}\n<\/script>\n` : ''}${submitScript()}<!-- Metadane PanelBuilder (pozwalają ponownie wczytać ten plik do edytora) -->
 <script id="pb-project-data" type="application/json">${data}<\/script>
 </body>
 </html>`;
@@ -191,6 +195,7 @@ function exportFragment() {
     `${R}{all:initial;display:block;max-width:100%;overflow-x:auto;font-family:'Segoe UI',Arial,sans-serif;line-height:normal;text-align:left;color:#000}`,
     `${R} *,${R} *::before,${R} *::after{box-sizing:revert}`,
     `${R} .panel-container{position:relative;width:${panel.width}px;height:${panel.height}px;background:${safeColor(panel.bgColor, '#fff')};border-radius:6px;overflow:hidden}`,
+    ...(visNeeded() ? [`${R} [data-pbo]{display:none!important}`] : []),
     ...(mode === 'scale' ? [`@media screen and (max-width:639px){${R} .panel-container{border-radius:0}}`] : []),
     ...(mode === 'stack' ? [
       `@media screen and (max-width:639px){`,
@@ -202,8 +207,9 @@ function exportFragment() {
   ].join('\n');
   const code = [
     mode === 'scale' ? `${pbFitPanel}\npbFitPanel();` : '',
-    elements.some(e => e.type === 'calendar' && !isHid(e) && inPanel(e)) ? `${calInner}\n${pbCalClick}\ndocument.addEventListener('click', pbCalClick);` : '',
+    elements.some(e => e.type === 'calendar' && !isOut(e) && inPanel(e)) ? `${calInner}\n${pbCalClick}\ndocument.addEventListener('click', pbCalClick);` : '',
     fxNeeded() ? fxInner() : '',
+    visNeeded() ? visInner() : '',
     submitNeeded() ? submitInner() : ''
   ].filter(Boolean).join('\n');
   const js = !code ? '' : `\n<script>\n(function (D) {\n  var root = D.getElementById('${rid}'); if (!root) return;\n  /* zawężenie wyszukiwania i zdarzeń do tego panelu */\n  var document = { querySelector: function (s) { return root.querySelector(s); }, querySelectorAll: function (s) { return root.querySelectorAll(s); }, addEventListener: function (t, f, o) { root.addEventListener(t, f, o); }, getElementById: function (i) { return D.getElementById(i); }, createElement: function (t) { return D.createElement(t); }, createElementNS: function (n, t) { return D.createElementNS(n, t); }, body: D.body };\n${code}\n})(document);\n<\/script>`;
@@ -405,7 +411,7 @@ document.addEventListener('drop', e => {
 
 /* Zapis płótna z adnotacjami jako PNG (renderowanie przez SVG foreignObject) */
 const loadImg = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
-const visibleEls = () => elements.filter(e => !isHid(e) && inPanel(e));
+const visibleEls = () => startVisible(elements.filter(e => !isOut(e) && inPanel(e)));
 // rysuje wskazane elementy panelu na canvasie (SVG foreignObject); zwraca canvas i skalę
 // anim = { t, T } – klatka animacji w chwili t (s) pętli o długości T (animowany GIF); bez anim – obraz bez animacji
 function panelSvg(list, bgOn, anim, seal) {

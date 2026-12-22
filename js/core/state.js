@@ -33,7 +33,8 @@ const selected = () => elements.filter(e => selIds.includes(e.id));
 const todayIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 /* ---------- Warstwy (jak w Photoshopie): panel.layers = lista od GÓRNEJ do dolnej, element ma pole layer ---------- */
 const layerById = id => (panel.layers || []).find(l => l.id === id);
-const isHid = e => !!e.hidden || (layerById(e.layer) || {}).visible === false;
+const isOut = e => !!e.hidden || (layerById(e.layer) || {}).visible === false;   // schowany w edytorze: nie trafia na stronę
+const isHid = e => isOut(e) || (!ui.live && tabHid(e));   // niewidoczny na płótnie: także treść nieaktywnej zakładki (js/widgets/visibility.js)
 const isLock = e => !!e.locked || !!(layerById(e.layer) || {}).locked;
 function ensureLayers() {
   if (!Array.isArray(panel.layers) || !panel.layers.length) panel.layers = [{ id:'ly0', name:'Warstwa 1', visible:true, locked:false }];

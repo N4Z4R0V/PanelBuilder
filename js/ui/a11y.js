@@ -24,7 +24,7 @@ function a11yBg(e) {
   const clear = v => !v || v === 'transparent', cx = e.x + e.w / 2, cy = e.y + e.h / 2;
   if (!clear(e.bgColor)) return a11yCols(e.bgColor);
   for (let i = elements.indexOf(e) - 1; i >= 0; i--) {
-    const b = elements[i]; if (isHid(b) || isLine(b) || cx < b.x || cx > b.x + b.w || cy < b.y || cy > b.y + b.h) continue;
+    const b = elements[i]; if (isOut(b) || (b.tabOf && b.tabOf !== e.tabOf) || isLine(b) || cx < b.x || cx > b.x + b.w || cy < b.y || cy > b.y + b.h) continue;
     if (b.type === 'image' && b.src) return [];
     if (!clear(b.bgColor)) return a11yCols(b.bgColor);
   }
@@ -33,7 +33,7 @@ function a11yBg(e) {
 // najgorszy kontrast w całym gradiencie – tekst ma być czytelny na każdym jego końcu
 const a11yWorst = (fg, bg) => { const r = a11yCols(fg).flatMap(f => bg.map(b => a11yRatio(f, b))); return r.length ? Math.min(...r) : null; };
 function a11yAudit() {
-  const out = [], list = elements.filter(e => !isHid(e) && inPanel(e));
+  const out = [], list = elements.filter(e => !isOut(e) && inPanel(e));
   list.forEach(e => {
     const add = (msg, fix) => out.push({ id:e.id, name:layerName(e), msg, fix });   // fix: 'contrast' | 'size' | 'rows' – to, co da się naprawić automatycznie
     if (e.type === 'image' && e.src && !e.ariaLabel) add('Obraz bez opisu alternatywnego (alt) – wpisz „Opis dla czytników ekranu”', 'desc');

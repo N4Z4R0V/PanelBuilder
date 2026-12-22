@@ -10,11 +10,13 @@ PB.register('window', {
     {
 {   // okno przeglądarki / modal: belka tytułu, przyciski okna, opcjonalny pasek adresu
       const hb = safeColor(el.headBg, '#e2e8f0'), win = el.winStyle === 'win', bar = 'flex:0 0 auto;display:flex;align-items:center;gap:6px;box-sizing:border-box;';
-      const dots = ['#ef4444', '#f59e0b', '#22c55e'].map(c => `<span style="width:12px;height:12px;border-radius:50%;background:${c};display:block;"></span>`).join('');
-      const glyphs = ['–', '☐', '✕'].map(g => `<span style="width:26px;text-align:center;opacity:.7;">${g}</span>`).join('');
+      // na stronie zamyka się tylko okno, które da się pokazać przyciskiem lub jest ukryte na starcie; inaczej zniknęłoby na dobre
+      const cl = (c.live || c.exp) && !c.o.snap && !c.o.seal && visTarget(el) ? ` data-pbclose role="button" tabindex="0" aria-label="${esc(pxt('close'))}" title="${esc(pxt('close'))}"` : '', ccur = cl ? 'cursor:pointer;' : '';
+      const dots = ['#ef4444', '#f59e0b', '#22c55e'].map((c, i) => `<span${i ? '' : cl} style="width:12px;height:12px;border-radius:50%;background:${c};display:block;${i ? '' : ccur}"></span>`).join('');
+      const glyphs = ['–', '☐', '✕'].map((g, i) => `<span${i < 2 ? '' : cl} style="width:26px;text-align:center;opacity:.7;${i < 2 ? '' : ccur}">${g}</span>`).join('');
       const title = `<span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:${el.textAlign === 'center' || el.textAlign === 'right' ? el.textAlign : win ? 'left' : 'center'};">${lab}</span>`;
       const addr = el.showUrl !== false ? `<div style="${bar}height:34px;padding:0 10px;background:#f8fafc;border-bottom:1px solid rgba(0,0,0,.08);color:#94a3b8;font-size:14px;"><span>‹</span><span>›</span><span style="flex:1;height:22px;margin-left:6px;border-radius:11px;background:#fff;border:1px solid #e2e8f0;padding:0 10px;font-size:11px;line-height:20px;color:#64748b;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:400;">${esc(el.url || '')}</span></div>` : '';
-      return `<div${attrs} style="${common}${T}justify-content:flex-start;${frame}display:flex;flex-direction:column;overflow:hidden;"><div style="${bar}height:34px;padding:${win ? '0 0 0 12px' : '0 12px'};background:${hb};border-bottom:1px solid rgba(0,0,0,.08);">${win ? title + glyphs : dots + title + '<span style="width:42px;"></span>'}</div>${addr}</div>`;
+      return `<div${attrs}${cl ? ` role="dialog"${el.ariaLabel ? '' : ` aria-label="${lab}"`}` : ''} style="${common}${T}justify-content:flex-start;${frame}display:flex;flex-direction:column;overflow:hidden;"><div style="${bar}height:34px;padding:${win ? '0 0 0 12px' : '0 12px'};background:${hb};border-bottom:1px solid rgba(0,0,0,.08);">${win ? title + glyphs : dots + title + '<span style="width:42px;"></span>'}</div>${addr}</div>`;
     }
 }
   },
@@ -29,10 +31,11 @@ PB.register('tabs', {
       const items = String(el.label).split(',').map(s => s.trim()).filter(Boolean), n = items.length || 1, a = clamp(Math.round(+el.active || 1), 1, n);
       const click = live || (exp && !o.snap) ? ` onclick="var p=this.parentNode,i,c;for(i=0;i<p.children.length;i++){c=p.children[i];c.style.borderBottomColor=c===this?'${ac}':'transparent';c.style.color=c===this?'${ac}':'inherit';c.style.fontWeight=c===this?'700':'500';c.style.opacity=c===this?1:.75;}"` : '';
       return `<div${attrs} role="tablist" style="${common}${T}display:flex;align-items:stretch;gap:2px;background:${c.edge('bottom', +el.borderWidth || 1, bc)}${bg};border-bottom:${+el.borderWidth || 1}px solid ${bc};overflow:hidden;">` +
-        items.map((s, i) => `<div role="tab" aria-selected="${i + 1 === a}"${click} style="padding:0 14px;display:flex;align-items:center;white-space:nowrap;cursor:pointer;margin-bottom:-1px;border-bottom:3px solid ${i + 1 === a ? ac : 'transparent'};font-weight:${i + 1 === a ? '700' : '500'};color:${i + 1 === a ? ac : 'inherit'};opacity:${i + 1 === a ? 1 : .75};">${esc(s)}</div>`).join('') + '</div>';
+        items.map((s, i) => `<div role="tab" aria-selected="${i + 1 === a}"${click ? ` tabindex="${i + 1 === a ? 0 : -1}"` : ''}${click} style="padding:0 14px;display:flex;align-items:center;white-space:nowrap;cursor:pointer;margin-bottom:-1px;border-bottom:3px solid ${i + 1 === a ? ac : 'transparent'};font-weight:${i + 1 === a ? '700' : '500'};color:${i + 1 === a ? ac : 'inherit'};opacity:${i + 1 === a ? 1 : .75};">${esc(s)}</div>`).join('') + '</div>';
     }
   },
-  inspector: (e, F) => F.text('Zakładki (po przecinku)', 'label', e.label) + F.num('Aktywna zakładka (nr)', 'active', e.active || 1, { min:1, max:99 })
+  inspector: (e, F) => F.text('Zakładki (po przecinku)', 'label', e.label) + F.num('Aktywna zakładka (nr)', 'active', e.active || 1, { min:1, max:99 }) +
+    '<p class="text-[10px] leading-snug text-ink-500">Treść zakładki: zaznacz elementy i w „Akcje” wybierz „Widoczny w zakładce”. Potem klikaj zakładki na płótnie, aby zobaczyć ich zawartość. Strona, obrazy i PDF zaczynają od aktywnej.</p>'
 });
 PB.register('alert', {
   name:'Alert', pl:'Alert / ramka informacji (info, sukces, ostrzeżenie, błąd)', group:'Przyciski i status',

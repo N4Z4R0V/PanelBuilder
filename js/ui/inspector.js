@@ -150,7 +150,7 @@ function renderInspector() {
   const tabBar = tabs.length > 1 ? `<div role="tablist" aria-label="Sekcje panelu" class="itabs">${tabs.map(([id, n]) => `<button type="button" role="tab" id="itb-${id}" data-itab="${id}" aria-selected="${cur === id}" aria-controls="itab-${id}" tabindex="${cur === id ? 0 : -1}">${n}</button>`).join('')}</div>` : '';
   const actions = `<div class="act-grid grid grid-cols-2 gap-2"><button class="btn" data-act="dup" title="Ctrl+D">${ic('copy')} Duplikuj</button><button class="btn btn-danger" data-act="del" title="Delete">${ic('trash')} Usuń</button>${more.join('')}</div>`;
   const title = multi ? `Zaznaczono ${els.length} elementy` : TYPES[t].name;
-  const body = id => `<div class="sec-body itab-body${id === 'act' ? ' itab-act' : ''}">${id === 'fx' ? fxFields(els, e) : id === 'anim' ? flowFields(e) : `<div class="flex flex-col gap-2">${stylesHtml(els)}</div><hr class="my-1 border-ink-700">${actions}`}</div>`;
+  const body = id => `<div class="sec-body itab-body${id === 'act' ? ' itab-act' : ''}">${id === 'fx' ? fxFields(els, e) : id === 'anim' ? flowFields(e) : `<div class="flex flex-col gap-2">${stylesHtml(els)}</div><hr class="my-1 border-ink-700">${visFields(els, F)}<hr class="my-1 border-ink-700">${actions}`}</div>`;
   const props = sec('pos', multi ? 'Wyrównanie' : 'Pozycja i rozmiar', pos) + (content ? sec('content', 'Treść', content) : '') + dimSec + radSec + ai + valid + font + sec('style', 'Wygląd', style);
   inspector.innerHTML = head(title, multi ? '' : esc(e.aiId), tabBar) + pane('props', props) + (fxHas ? pane('fx', body('fx')) : '') + (animHas ? pane('anim', body('anim')) : '') + pane('act', body('act'));
 }
@@ -321,6 +321,7 @@ function caseConv(kind, s) {
 function setSel(ids) {
   const old = selIds, tcId = ui.tc && ui.tc.id;
   ui.caseMenu = false; selIds = ids;
+  if (ids.length === 1 && byId(ids[0]) && tabHid(byId(ids[0]))) { tabShow(byId(ids[0])); return refresh(); }   // element z innej zakładki (lista warstw, wyszukiwanie)
   if (ui.tc && !(ids.length === 1 && ids[0] === ui.tc.id)) ui.tc = null;
   if (ui.live || ui.crop || ui.tc || tcId) return refresh();
   const was = new Set(old), now = new Set(ids), hit = new Set();
@@ -392,6 +393,7 @@ function cloneEls(list, off) {
     return c;
   });
   out.forEach(c => ['fromId', 'toId'].forEach(k => { if (c[k]) { if (idMap[c[k]]) c[k] = idMap[c[k]]; else delete c[k]; } }));   // połączenia tylko wewnątrz kopiowanego zestawu
+  out.forEach(c => visRemap(c, idMap, gMap));
   out.forEach(c => { if (c.searchBy && aMap[c.searchBy]) c.searchBy = aMap[c.searchBy]; });   // tabela skopiowana razem ze swoim polem szukania
   out.forEach(c => { if (c.an) { c.an = c.an.filter(a => idMap[a.id]).map(a => ({ ...a, id: idMap[a.id] })); if (!c.an.length) delete c.an; } });   // kotwice punktowe tak samo
   return out;

@@ -198,6 +198,7 @@ function applyField(t, final) {
   if (prop === 'strokeWidth' && !isPanel) targets.forEach(x => setStrokeWidth(x, v)); else targets.forEach(x => x[prop] = v);
   if (t.dataset.scope === 'draw') { if (prop === 'color' && ui.draw.grad) { ui.draw.grad = null; clrDirty = true; } syncToolbar(); }
   if (t.dataset.scope === 'ui') renderRegionBar();
+  if (prop === 'tabOf' && final) tabShow(targets[0]);   // treść od razu widać w jej zakładce
 
   // synchronizacja powiązanych pól (kolor ↔ tekst, pasek ↔ inspektor)
   $$(`[data-prop="${prop}"]`).forEach(o => {

@@ -1,5 +1,17 @@
 # Historia zmian
 
+## 1.48.0 – 2026-12-22
+
+### Dodano
+- Przycisk może pokazywać i ukrywać element, grupę lub okno („Po kliknięciu”). Razem z oknem lub kontenerem pokazuje się wszystko, co na nim leży.
+- Zakładki przełączają treść: elementy przypisuje się w „Akcje” → „Widoczny w zakładce”, a na płótnie widać zawartość aktywnej zakładki. Do zakładki może też prowadzić przycisk.
+- Element może być „Ukryty na starcie”. Okno, które się w ten sposób otwiera, zamyka jego czerwona kropka lub krzyżyk oraz klawisz Esc.
+- Działa to w Podglądzie i w eksporcie do HTML (strona, fragment, iframe). Obrazy, SVG i PDF pokazują stan początkowy.
+
+### Naprawiono
+- Eksport HTML: między polami i przyciskami można przechodzić klawiszem Tab.
+- PDF: cień wewnętrzny elementu nie jest za ciemny w czytnikach opartych na PDF.js.
+
 ## 1.47.2 – 2026-12-22
 
 ### Naprawiono
