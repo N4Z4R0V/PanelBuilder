@@ -1,5 +1,16 @@
 # Historia zmian
 
+## 1.41.0 – 2026-12-22
+
+### Dodano
+- **Kilka serii na wykresie:** wartości oddzielone średnikiem, np. „Sty: 120; 80” (do 8 serii). Serie mają nazwy, legendę i własne kolory. Działa w wykresach słupkowych i liniowym.
+- **Nowe rodzaje wykresów:** słupkowy poziomy, skumulowany i skumulowany poziomy.
+
+### Zmieniono
+- **Wartości ujemne** na wykresach słupkowych i liniowym są rysowane pod osią zera (wcześniej jak 0).
+- Oś wykresu robi miejsce na długie liczby i nie zostawia tyle pustego miejsca nad słupkami.
+- Wykres w szablonie „Dashboard finansowy” porównuje przychód i koszty.
+
 ## 1.40.0 – 2026-12-22
 
 ### Dodano

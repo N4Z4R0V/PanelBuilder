@@ -187,6 +187,7 @@
     (d.elements || []).forEach(e => {
       ['label', 'placeholder', 'ariaLabel', 'suffix'].forEach(k => { if (typeof e[k] === 'string' && e[k]) e[k] = t(e[k]); });
       if (Array.isArray(e.rows)) e.rows = e.rows.map(r => Array.isArray(r) ? r.map(c => typeof c === 'string' && !/^\s*=/.test(c) ? t(c) : c) : r);
+      if (typeof e.chartSeries === 'string') e.chartSeries = e.chartSeries.split(';').map(s => t(s.trim())).join('; ');
       if (typeof e.data === 'string') e.data = e.data.split('\n').map(l => { const m = /^(.*?)(:\s*.*)$/.exec(l); return m ? t(m[1]) + m[2] : t(l); }).join('\n');
       if (typeof e.formula === 'string') e.formula = e.formula.replace(/"([^"]+)"/g, (_, s) => '"' + t(s) + '"');
     });

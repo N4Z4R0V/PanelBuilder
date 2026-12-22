@@ -12,7 +12,9 @@ function pbChartSvg(type, items, o) {
   var MIX = ['#2563eb', '#f59e0b', '#10b981', '#ef4444', '#8b5cf6', '#06b6d4', '#ec4899', '#84cc16'];
   var ac = o.ac || '#2563eb', mix = o.pal !== 'accent', round = type === 'pie' || type === 'donut';
   var cols = o.cols || [], col = function (i) { return cols[i] || (mix ? MIX[i % MIX.length] : ac); };   // cols: gotowe kolory serii policzone w edytorze (paleta motywu, własne)
-  var op = function (i) { return round && !mix && !cols[i] && n > 1 ? (1 - .6 * i / (n - 1)).toFixed(2) : '1'; };
+  var ns = 1; if (!round) items.forEach(function (x) { if (x.vs) ns = Math.max(ns, x.vs.length); });   // ns: liczba serii (kołowe pokazują tylko pierwszą)
+  var serN = function (i) { return (o.ser || [])[i] || String(i + 1); };
+  var op = function (i) { var c = ns > 1 ? ns : n; return (round || ns > 1) && !mix && !cols[i] && c > 1 ? (1 - .6 * i / (c - 1)).toFixed(2) : '1'; };
   var head = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" height="100%" preserveAspectRatio="xMidYMid meet" style="display:block" role="img">';
   if (!n) return head + '<text x="' + W / 2 + '" y="' + H / 2 + '" text-anchor="middle" font-size="12" fill="currentColor" opacity=".5">Brak danych</text></svg>';
   var s = head, i, v = items.map(function (x) { return Math.max(0, x.v); });
@@ -39,33 +41,80 @@ function pbChartSvg(type, items, o) {
     }
     return s + '</svg>';
   }
-  var L = 38, Rr = 10, T = 14, B = 24, pw = W - L - Rr, ph = H - T - B;
-  var mx = Math.max.apply(null, v); if (!(mx > 0)) mx = 1;
-  var p = Math.pow(10, Math.floor(Math.log(mx) / Math.LN10)), f = mx / p, nm = (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p;
-  for (i = 0; i <= 4; i++) {
-    var gy = T + ph - ph * i / 4;
-    if (o.grid || i === 0) s += '<line x1="' + L + '" x2="' + (W - Rr) + '" y1="' + gy.toFixed(1) + '" y2="' + gy.toFixed(1) + '" stroke="currentColor" opacity="' + (i === 0 ? .35 : .13) + '"/>';
-    s += '<text x="' + (L - 5) + '" y="' + (gy + 3.5).toFixed(1) + '" text-anchor="end" font-size="10" fill="currentColor" opacity=".65">' + nf(nm * i / 4) + '</text>';
-  }
-  var band = pw / n, mc2 = Math.max(3, Math.floor(band / 6)), xs = [], ys = [];
-  for (i = 0; i < n; i++) { xs.push(L + band * i + band / 2); ys.push(T + ph - v[i] / nm * ph); }
-  if (type === 'line') {
-    var pts = xs.map(function (x, k) { return x.toFixed(1) + ',' + ys[k].toFixed(1); }).join(' ');
-    s += '<polygon points="' + xs[0].toFixed(1) + ',' + (T + ph) + ' ' + pts + ' ' + xs[n - 1].toFixed(1) + ',' + (T + ph) + '" fill="' + ac + '" fill-opacity=".12"/><polyline points="' + pts + '" fill="none" stroke="' + ac + '" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>';
-    for (i = 0; i < n; i++) s += '<circle cx="' + xs[i].toFixed(1) + '" cy="' + ys[i].toFixed(1) + '" r="3.5" fill="#fff" stroke="' + ac + '" stroke-width="2"/>';
-  } else {
-    var bw = Math.min(band * .62, 64);
-    for (i = 0; i < n; i++) s += '<rect x="' + (xs[i] - bw / 2).toFixed(1) + '" y="' + ys[i].toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(0, T + ph - ys[i]).toFixed(1) + '" rx="3" fill="' + col(i) + '"/>';
-  }
+  /* ---------- wykresy z osią: słupki (pionowe / poziome, obok siebie / skumulowane) i linie, jedna lub kilka serii ---------- */
+  var hor = type === 'barh' || type === 'stackh', stack = type === 'stack' || type === 'stackh', line = type === 'line', k, y;
+  var val = function (it, q) { return ns > 1 ? (it.vs && isFinite(it.vs[q]) ? it.vs[q] : 0) : it.v; };
+  var tw = function (t) { return String(t).length * 5.8; }, cut = function (t, m) { return t.length > m ? t.slice(0, Math.max(1, m - 1)) + '…' : t; };
+  var mx = 0, mn = 0, tot2 = [];
   for (i = 0; i < n; i++) {
-    if (band >= 28) s += '<text x="' + xs[i].toFixed(1) + '" y="' + (ys[i] - 6).toFixed(1) + '" text-anchor="middle" font-size="10" font-weight="600" fill="currentColor">' + nf(items[i].v) + '</text>';
-    s += '<text x="' + xs[i].toFixed(1) + '" y="' + (H - B + 14) + '" text-anchor="middle" font-size="10" fill="currentColor" opacity=".8">' + e(items[i].l.length > mc2 ? items[i].l.slice(0, mc2 - 1) + '…' : items[i].l) + '</text>';
+    var up = 0, dn = 0;
+    for (k = 0; k < ns; k++) { y = val(items[i], k); if (stack) { if (y > 0) up += y; else dn += y; } else { up = Math.max(up, y); dn = Math.min(dn, y); } }
+    tot2.push({ up: up, dn: dn }); mx = Math.max(mx, up); mn = Math.min(mn, dn);
   }
+  if (!(mx > mn)) mx = 1;
+  var nice = function (x, top) { var p = Math.pow(10, Math.floor(Math.log(x) / Math.LN10)), f = x / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : top && f > 2.5 && f <= 4 ? 4 : f <= 5 ? 5 : 10) * p; };   // 4 dzieli się na cztery równe kroki, więc nadaje się tylko na koniec osi
+  var st = mn < 0 ? nice((mx - mn) / 4) : nice(mx, true) / 4, lo = Math.floor(mn / st + 1e-9) * st, nt = mn < 0 ? Math.max(1, Math.ceil(mx / st - 1e-9) - Math.round(lo / st)) : 4, hi = lo + st * nt;
+  var tickW = 0, labW = 0, endW = 0;
+  for (i = 0; i <= nt; i++) tickW = Math.max(tickW, tw(nf(lo + st * i)));
+  for (i = 0; i < n; i++) { labW = Math.max(labW, tw(items[i].l)); for (k = 0; k < ns; k++) endW = Math.max(endW, tw(nf(stack ? tot2[i].up + tot2[i].dn : val(items[i], k)))); }
+  var legH = ns > 1 && o.leg ? 18 : 0, B = mn < 0 && !hor ? 34 : 24,   // pod słupkiem w dół mieści się jeszcze jego wartość
+    T = (hor ? 6 : 14) + legH;
+  var catW = hor ? Math.min(labW + 10, W * .35) : 0, L = hor ? catW + (mn < 0 ? endW + 4 : 0) : Math.max(38, Math.min(tickW + 9, W * .4)), Rr = hor ? Math.max(12, endW + 8) : 10;
+  var pw = Math.max(10, W - L - Rr), ph = Math.max(10, H - T - B);
+  var pos = function (x) { var r = (x - lo) / (hi - lo); return hor ? L + r * pw : T + ph - r * ph; }, p0 = pos(0), F = function (x) { return x.toFixed(1); };
+  for (i = 0; i <= nt; i++) {
+    var tv = lo + st * i, zero = Math.abs(tv) < st / 1e6, g = pos(tv);
+    if (o.grid || zero) s += '<line ' + (hor ? 'x1="' + F(g) + '" x2="' + F(g) + '" y1="' + F(T) + '" y2="' + F(T + ph) : 'x1="' + F(L) + '" x2="' + F(W - Rr) + '" y1="' + F(g) + '" y2="' + F(g)) + '" stroke="currentColor" opacity="' + (zero ? .35 : .13) + '"/>';
+    s += '<text x="' + F(hor ? g : L - 5) + '" y="' + F(hor ? H - 8 : g + 3.5) + '" text-anchor="' + (hor ? 'middle' : 'end') + '" font-size="10" fill="currentColor" opacity=".65">' + nf(tv) + '</text>';
+  }
+  if (legH) {
+    var slot = (W - 16) / ns, lx2 = 8;
+    for (k = 0; k < ns; k++) {
+      var nm = cut(serN(k), Math.max(2, Math.floor((slot - 20) / 5.8)));
+      s += '<rect x="' + F(lx2) + '" y="4" width="10" height="10" rx="2" fill="' + col(k) + '" fill-opacity="' + op(k) + '"/><text x="' + F(lx2 + 14) + '" y="13" font-size="10" fill="currentColor">' + e(nm) + '</text>';
+      lx2 += Math.min(slot, 14 + tw(nm) + 12);
+    }
+  }
+  var band = (hor ? ph : pw) / n, mid = [];
+  for (i = 0; i < n; i++) mid.push((hor ? T : L) + band * i + band / 2);
+  // podpis wartości przy końcu słupka: za końcem po stronie, w którą słupek rośnie
+  var tag = function (at, x, neg) {
+    var c = pos(x);
+    return '<text x="' + F(hor ? c + (neg ? -4 : 4) : at) + '" y="' + F(hor ? at + 3.5 : c + (neg ? 12 : -6)) + '" text-anchor="' + (hor ? (neg ? 'end' : 'start') : 'middle') + '" font-size="10" font-weight="600" fill="currentColor">';
+  };
+  if (line) {
+    for (k = 0; k < ns; k++) {
+      var lc = ns > 1 ? col(k) : ac, lo2 = ns > 1 ? ' stroke-opacity="' + op(k) + '"' : '', pts = [];
+      for (i = 0; i < n; i++) pts.push(F(mid[i]) + ',' + F(pos(val(items[i], k))));
+      if (ns < 2) s += '<polygon points="' + F(mid[0]) + ',' + F(p0) + ' ' + pts.join(' ') + ' ' + F(mid[n - 1]) + ',' + F(p0) + '" fill="' + lc + '" fill-opacity=".12"/>';
+      s += '<polyline points="' + pts.join(' ') + '" fill="none" stroke="' + lc + '"' + lo2 + ' stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>';
+      for (i = 0; i < n; i++) s += '<circle cx="' + F(mid[i]) + '" cy="' + F(pos(val(items[i], k))) + '" r="' + (ns > 1 ? 3 : 3.5) + '" fill="#fff" stroke="' + lc + '"' + lo2 + ' stroke-width="2"/>';
+      if (ns < 2 && band >= 28) for (i = 0; i < n; i++) s += tag(mid[i], items[i].v, false) + nf(items[i].v) + '</text>';
+    }
+  } else {
+    var gw = ns > 1 && !stack ? Math.min(band * .8, 40 * ns) : Math.min(band * .62, 64), one = ns > 1 && !stack ? gw / ns : gw, bw = ns > 1 && !stack ? one * .92 : gw;
+    for (i = 0; i < n; i++) {
+      var a = 0, z = 0;
+      for (k = 0; k < ns; k++) {
+        y = val(items[i], k); var from = 0;
+        if (stack) { if (y < 0) { from = z; z += y; } else { from = a; a += y; } }
+        var q1 = pos(from), q2 = pos(from + y), c0 = mid[i] - gw / 2 + (stack ? 0 : one * k) + (one - bw) / 2, w = Math.abs(q2 - q1), q = Math.min(q1, q2), ci = ns > 1 ? k : i;
+        s += '<rect x="' + F(hor ? q : c0) + '" y="' + F(hor ? c0 : q) + '" width="' + F(hor ? w : bw) + '" height="' + F(hor ? bw : w) + '" rx="' + (stack ? 0 : Math.min(3, F(bw / 4))) + '" fill="' + col(ci) + '"' + (ns > 1 && op(ci) !== '1' ? ' fill-opacity="' + op(ci) + '"' : '') + '/>';
+        if (!stack && (hor ? bw >= 9 : one >= (ns > 1 ? 22 : 17) && band >= 28)) s += tag(c0 + bw / 2, y, y < 0) + nf(y) + '</text>';
+      }
+      if (stack && band >= (hor ? 11 : 28)) { var sum = a + z, neg = !a && z < 0; s += tag(mid[i], neg ? z : a, neg) + nf(sum) + '</text>'; }
+    }
+  }
+  var every = hor ? Math.max(1, Math.ceil(11 / band)) : 1, mc2 = hor ? Math.max(2, Math.floor((catW - 8) / 5.8)) : Math.max(3, Math.floor(band / 6));
+  for (i = 0; i < n; i += every) s += '<text x="' + F(hor ? catW - 5 : mid[i]) + '" y="' + F(hor ? mid[i] + 3.5 : H - 10) + '" text-anchor="' + (hor ? 'end' : 'middle') + '" font-size="10" fill="currentColor" opacity=".8">' + e(cut(items[i].l, mc2)) + '</text>';
   return s + '</svg>';
 }
-/* lines: [[etykieta, wyrażenie], …] → [{l, v}] (błąd / dzielenie przez zero = 0) */
+/* lines: [[etykieta, wyrażenie, wyrażenie 2. serii, …], …] → [{ l, v, vs }] (błąd / dzielenie przez zero = 0); v = pierwsza seria */
 function pbChartItems(L, lines, val) {
-  return lines.map(function (r) { var v = L.eval(r[1], { v: val }); return { l: String(r[0]), v: isFinite(v) ? v : 0 }; });
+  return lines.map(function (r) {
+    var vs = r.slice(1).map(function (x) { var v = L.eval(x, { v: val }); return isFinite(v) ? v : 0; });
+    return { l: String(r[0]), v: vs[0] || 0, vs: vs };
+  });
 }
 /* karta KPI: o = { v, t, prec, pre, suf, grp, tsuf } → { v, vt (tekst wartości), t, tt (tekst trendu), up } */
 function pbKpiCalc(L, o, val) {
@@ -80,9 +129,10 @@ function pbKpiCalc(L, o, val) {
 function pbVizHook(L, val) {
   var all = function (sel, fn) { Array.prototype.forEach.call(document.querySelectorAll(sel), fn); }, g = function (n, k) { return n.getAttribute('data-' + k); };
   all('[data-pbchart]', function (n) {
-    var lines, cols; try { lines = JSON.parse(g(n, 'lines') || '[]'); } catch (e) { lines = []; }
+    var lines, cols, ser; try { lines = JSON.parse(g(n, 'lines') || '[]'); } catch (e) { lines = []; }
     try { cols = JSON.parse(g(n, 'cols') || '[]'); } catch (e) { cols = []; }
-    n.innerHTML = pbChartSvg(g(n, 'ct'), pbChartItems(L, lines, val), { w: +g(n, 'w'), h: +g(n, 'h'), grid: g(n, 'grid') === '1', leg: g(n, 'leg') === '1', pal: g(n, 'pal'), ac: g(n, 'ac'), cols: cols });
+    try { ser = JSON.parse(g(n, 'ser') || '[]'); } catch (e) { ser = []; }
+    n.innerHTML = pbChartSvg(g(n, 'ct'), pbChartItems(L, lines, val), { w: +g(n, 'w'), h: +g(n, 'h'), grid: g(n, 'grid') === '1', leg: g(n, 'leg') === '1', pal: g(n, 'pal'), ac: g(n, 'ac'), cols: cols, ser: ser });
   });
   all('[data-pbkpi]', function (n) {
     var r = pbKpiCalc(L, { v: g(n, 'v'), t: g(n, 't'), prec: g(n, 'prec'), pre: g(n, 'pre'), suf: g(n, 'suf'), grp: g(n, 'grp') === '1', tsuf: g(n, 'tsuf') }, val);
@@ -94,8 +144,23 @@ function pbVizHook(L, val) {
 }
 PBFX.hooks.push(pbVizHook);
 
-/* dane wykresu: „Etykieta: wartość” w liniach → [[etykieta, wyrażenie]] */
-const chartLines = txt => String(txt || '').split('\n').map(s => s.trim()).filter(Boolean).slice(0, 40).map(s => { const i = s.indexOf(':'); return i < 0 ? [s, '0'] : [s.slice(0, i).trim(), s.slice(i + 1).trim() || '0']; });
+/* dane wykresu: „Etykieta: wartość; wartość 2. serii” w liniach → [[etykieta, wyrażenie, …]] */
+const chartLines = txt => String(txt || '').split('\n').map(s => s.trim()).filter(Boolean).slice(0, 40).map(s => { const i = s.indexOf(':'); return i < 0 ? [s, '0'] : [s.slice(0, i).trim(), ...chartVals(s.slice(i + 1))]; });
+const CHART_NS = 8;
+// średnik w nawiasie lub w cudzysłowie należy do formuły, np. if(a; b; c), więc serie dzieli tylko średnik poza nimi
+function chartVals(s) {
+  const out = ['']; let d = 0, q = '';
+  for (const ch of s) {
+    if (q) { if (ch === q) q = ''; } else if (ch === '"' || ch === '\'') q = ch; else if (ch === '(') d++; else if (ch === ')') d--;
+    if (ch === ';' && !q && d <= 0) out.push(''); else out[out.length - 1] += ch;
+  }
+  while (out.length > 1 && !out[out.length - 1].trim()) out.pop();
+  return out.slice(0, CHART_NS).map(x => x.trim() || '0');
+}
+const CHART_TYPES = [['bar', 'Słupkowy'], ['barh', 'Słupkowy poziomy'], ['stack', 'Skumulowany'], ['stackh', 'Skumulowany poziomy'], ['line', 'Liniowy'], ['pie', 'Kołowy'], ['donut', 'Pierścieniowy']];
+const chartRound = e => e.chartType === 'pie' || e.chartType === 'donut';
+const chartNs = (e, lines) => chartRound(e) ? 1 : Math.max(1, ...lines.map(r => r.length - 1));
+const chartSer = e => String(e.chartSeries || '').split(';').map(s => s.trim());
 
 /* odcienie jednego koloru: na przemian jaśniejsze i ciemniejsze oraz lekko przesunięte w barwie, żeby sąsiednie słupki się różniły; pierwszy to sam akcent */
 function chartShades(accent) {
@@ -115,10 +180,11 @@ function chartCols(e, n) {
   return out.some(Boolean) ? out : [];
 }
 function chartColFields(e, F) {
-  if (e.chartType === 'line') return '<p class="text-[10px] leading-snug text-ink-500">Wykres liniowy ma jeden kolor: kolor akcentu.</p>';
-  const L = chartLines(e.data).slice(0, CHART_SER); if (!L.length) return '';
+  const all = chartLines(e.data), ns = chartNs(e, all); if (!all.length) return '';
+  if (e.chartType === 'line' && ns < 2) return '<p class="text-[10px] leading-snug text-ink-500">Wykres liniowy z jedną serią ma kolor akcentu.</p>';
+  const names = chartSer(e), L = ns > 1 ? Array.from({ length:ns }, (_, i) => [names[i]]) : all.slice(0, CHART_SER);   // przy kilku seriach kolor należy do serii
   const MIX = ['#2563eb', '#f59e0b', '#10b981', '#ef4444', '#8b5cf6', '#06b6d4', '#ec4899', '#84cc16'], cols = chartCols(e, L.length), pal = chartPal(e);
-  return `<details class="space-y-1.5" ${ui.chartCols ? 'open' : ''} data-chart-cols><summary class="cursor-pointer text-[11px] text-ink-300">Własne kolory pozycji</summary>${L.map(([l], i) => {
+  return `<details class="space-y-1.5" ${ui.chartCols ? 'open' : ''} data-chart-cols><summary class="cursor-pointer text-[11px] text-ink-300">${ns > 1 ? 'Własne kolory serii' : 'Własne kolory pozycji'}</summary>${L.map(([l], i) => {
     const p = 'serC' + (i + 1), own = !!clrHex(e[p]);
     return F.color(`<span data-no-i18n>${esc(l || String(i + 1))}</span>`, p, cols[i] || (pal === 'accent' ? toHex(e.accent) : MIX[i % MIX.length]), { before: own ? `<button type="button" class="ib ib-sm" data-act="chartcol:${p}" title="Wróć do koloru z palety">${ic('x', 'w-3.5 h-3.5')}</button>` : '' });
   }).join('')}</details>`;
@@ -126,19 +192,21 @@ function chartColFields(e, F) {
 document.addEventListener('toggle', e => { if (e.target.matches && e.target.matches('[data-chart-cols]')) ui.chartCols = e.target.open; }, true);   // lista zostaje rozwinięta po odświeżeniu inspektora
 
 PB.register('chart', {
-  name:'Wykres', pl:'Wykres (słupkowy, liniowy, kołowy)', group:'Dane i obliczenia',
+  name:'Wykres', pl:'Wykres (słupkowy, liniowy, kołowy)',   // jedna lub kilka serii group:'Dane i obliczenia',
   caps:{ text:1, frame:1, accent:1, editable:false, linkable:1 },
   defaults: { w:320, h:220, chartType:'bar', data:'Sty: 120\nLut: 180\nMar: 90\nKwi: 210\nMaj: 150', grid:true, legend:true, palette:'mix', fontSize:12, bgColor:'#ffffff', borderWidth:1, radius:10, accent:'#2563eb' },
   render(el, c) { const { attrs, common, T, frame, ac } = c;
-    const ct = ['bar', 'line', 'pie', 'donut'].includes(el.chartType) ? el.chartType : 'bar', lines = chartLines(el.data), pal = chartPal(el) === 'accent' ? 'accent' : 'mix', cols = chartCols(el, lines.length);
-    const svg = pbChartSvg(ct, pbChartItems(PBFX, lines, id => fxModelVal(id)), { w: el.w, h: el.h, grid: el.grid !== false, leg: el.legend !== false, pal, ac, cols });
-    return `<div${attrs} data-pbchart data-ct="${ct}" data-w="${el.w}" data-h="${el.h}" data-grid="${el.grid !== false ? 1 : 0}" data-leg="${el.legend !== false ? 1 : 0}" data-pal="${pal}" data-ac="${esc(ac)}"${cols.length ? ` data-cols="${esc(JSON.stringify(cols))}"` : ''} data-lines="${esc(JSON.stringify(lines))}" style="${common}${frame}${T}overflow:hidden;padding:4px;">${svg}</div>`;
+    const ct = CHART_TYPES.some(t => t[0] === el.chartType) ? el.chartType : 'bar', lines = chartLines(el.data), pal = chartPal(el) === 'accent' ? 'accent' : 'mix', ns = chartNs(el, lines), cols = chartCols(el, ns > 1 ? ns : lines.length), ser = ns > 1 ? chartSer(el).slice(0, ns) : [];
+    const svg = pbChartSvg(ct, pbChartItems(PBFX, lines, id => fxModelVal(id)), { w: el.w, h: el.h, grid: el.grid !== false, leg: el.legend !== false, pal, ac, cols, ser });
+    return `<div${attrs} data-pbchart data-ct="${ct}" data-w="${el.w}" data-h="${el.h}" data-grid="${el.grid !== false ? 1 : 0}" data-leg="${el.legend !== false ? 1 : 0}" data-pal="${pal}" data-ac="${esc(ac)}"${cols.length ? ` data-cols="${esc(JSON.stringify(cols))}"` : ''}${ser.some(Boolean) ? ` data-ser="${esc(JSON.stringify(ser))}"` : ''} data-lines="${esc(JSON.stringify(lines))}" style="${common}${frame}${T}overflow:hidden;padding:4px;">${svg}</div>`;
   },
-  inspector: (e, F) => F.select('Typ wykresu', 'chartType', e.chartType, [['bar', 'Słupkowy'], ['line', 'Liniowy'], ['pie', 'Kołowy'], ['donut', 'Pierścieniowy']]) +
-    F.area('Dane (linie „Etykieta: wartość”)', 'data', e.data, { rows:6, ph:'Styczeń: 120\nLuty: {input_1} * 2' }) + fxChips(e, 'data') +
-    F.check('Siatka (słupki i linie)', 'grid', e.grid !== false) + F.check('Legenda (kołowy i pierścieniowy)', 'legend', e.legend !== false) +
+  inspector: (e, F) => F.select('Typ wykresu', 'chartType', e.chartType, CHART_TYPES) +
+    F.area('Dane (linie „Etykieta: wartość”)', 'data', e.data, { rows:6, ph:'Styczeń: 120\nLuty: {input_1} * 2' }) +
+    '<p class="text-[10px] leading-snug text-ink-500">Kilka serii: oddziel wartości średnikiem, np. „Sty: 120; 80”.</p>' +
+    (chartRound(e) ? '' : F.text('Nazwy serii (oddziel średnikiem)', 'chartSeries', e.chartSeries || '', { ph:'Przychód; Koszty' })) + fxChips(e, 'data') +
+    F.check('Siatka (słupki i linie)', 'grid', e.grid !== false) + F.check('Legenda (kołowe i kilka serii)', 'legend', e.legend !== false) +
     F.select('Kolory', 'palette', e.palette, [['mix', 'Paleta wielokolorowa'], ['theme', 'Odcienie motywu (od koloru akcentu)'], ['accent', 'Tylko kolor akcentu']]) + chartColFields(e, F) +
-    '<p class="text-[10px] leading-snug text-ink-500">Wartość może być liczbą, formułą lub {id} elementu. Wykres przelicza się w Podglądzie i w wyeksportowanym HTML. Wartości ujemne są traktowane jak 0.</p>',
+    '<p class="text-[10px] leading-snug text-ink-500">Wartość może być liczbą, formułą lub {id} elementu. Wykres przelicza się w Podglądzie i w wyeksportowanym HTML. Wykresy kołowe pokazują tylko pierwszą serię, a wartości ujemne traktują jak 0.</p>',
   acts:['chartcol'],
   onAction(els, k, p) { els.forEach(x => { delete x[p]; }); return true; }
 });

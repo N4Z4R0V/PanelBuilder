@@ -52,7 +52,7 @@
     kpi('k_rev', 268, 72, 160, 96, T('Przychód', 'Revenue'), sumM, '#059669', { suffix:T(' tys.', ' k'), precision:0 }),
     kpi('k_cost', 440, 72, 160, 96, T('Koszty', 'Costs'), '(' + sumM + ') * {cost} / 100', '#dc2626', { suffix:T(' tys.', ' k'), precision:0 }),
     kpi('k_profit', 612, 72, 172, 96, T('Zysk', 'Profit'), '(' + sumM + ') * (100 - {cost}) / 100', '#2563eb', { suffix:T(' tys.', ' k'), precision:0 }),
-    chart('ch_rev', 268, 184, 340, 320, 'bar', months.map((m, i) => m + ': {m' + (i + 1) + '}').join('\n'), '#059669'),
+    chart('ch_rev', 268, 184, 340, 320, 'bar', months.map((m, i) => m + ': {m' + (i + 1) + '}; {m' + (i + 1) + '} * {cost} / 100').join('\n'), '#059669', { chartSeries:T('Przychód', 'Revenue') + '; ' + T('Koszty', 'Costs'), palette:'theme' }),
     chart('ch_split', 620, 184, 164, 320, 'donut', T('Koszty', 'Costs') + ': {cost}\n' + T('Zysk', 'Profit') + ': 100 - {cost}', '#2563eb', { fontSize:10 })
   ];
   out.push({ id:'dash-finance', cat:'Dashboardy', name:T('Dashboard finansowy', 'Finance dashboard'), desc:T('Sześć suwaków przychodu i udział kosztów: suma, koszty, zysk i podział na wykresach.', 'Six revenue sliders and a cost share: total, costs, profit and a split on charts.'), panel:P(T('Dashboard finansowy', 'Finance dashboard'), 800, 520, '#f0fdf4', 'Dashboard finansów firmy.'), elements:d2 });
