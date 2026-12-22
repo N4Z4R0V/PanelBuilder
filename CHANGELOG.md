@@ -1,5 +1,17 @@
 # Historia zmian
 
+## 1.33.0 – 2026-12-22
+
+### Dodano
+- **Gradient obrysu dla dymków, numerów kroków i wymiarów** (liniowych, kąta i promienia). W wymiarach gradient obejmuje linie, groty i napis.
+- **Wypełnienie i kolor tekstu** mają te same tryby co obrys: linearny, radialny ze środkiem i promieniem, lustrzany i powtarzany, do 5 kolorów.
+- **Obrys** ma teraz położenie każdego koloru w procentach, tak jak wypełnienie.
+
+### Zmieniono
+- Wypełnienie i obrys korzystają z jednego okna gradientu i jednego kodu. Kąt liczy się wszędzie tak samo (90° = w prawo), a gotowe gradienty są wspólne.
+- Próbka koloru w panelu Właściwości pokazuje gradient także przy wypełnieniu i tekście.
+- Eksport SVG zapisuje natywnie także tekst z gradientem radialnym, lustrzanym i powtarzanym.
+
 ## 1.32.0 – 2026-12-22
 
 ### Zmieniono

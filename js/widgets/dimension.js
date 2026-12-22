@@ -118,7 +118,7 @@ PB.register('dim', {
   acts: ['dimflip'],
   onAction(els, act) { if (act === 'dimflip') els.forEach(x => { x.side = x.side === -1 ? 1 : -1; }); },
   render(el, c) {
-    const { wrap, svg, col, sw } = c, g = lineGeo(el), L = Math.hypot(g.x2 - g.x1, g.y2 - g.y1);
+    const { wrap, svg, sw } = c, sp = dimPaint(el, c), col = sp.paint, g = lineGeo(el), L = Math.hypot(g.x2 - g.x1, g.y2 - g.y1);
     if (L < 1) return wrap(svg(''));
     /* Końce elementu = mierzone punkty (uchwyty i zaznaczenie leżą na detalu). Linia wymiarowa jest odsunięta o „ext” px w bok
        (prostopadle do mierzonego odcinka, jak w CAD), a linie pomocnicze łączą mierzone punkty z linią wymiarową – także dla kątów. */
@@ -138,7 +138,7 @@ PB.register('dim', {
     const fs = Math.max(6, +el.fontSize || 14), toff = fs * .7 + sw, mx = (ax + bx2) / 2 + nx * toff, my = (ay + by2) / 2 + ny * toff;
     out += `<text x="${f(mx)}" y="${f(my)}" text-anchor="middle" dominant-baseline="central" transform="rotate(${f(ang)} ${f(mx)} ${f(my)})" fill="${col}" style="font-family:${esc(el.fontFamily || 'Arial')},sans-serif;font-size:${fs}px;font-weight:${el.fontWeight === '700' ? 700 : 400}">${esc(dimText(el))}</text>`;
     const tw = dimText(el).length * fs * .6 / 2;
-    return wrap(svg(dimBox(c, [[g.x1, g.y1], [g.x2, g.y2], [ax, ay], [bx2, by2], [mx - tw, my - fs], [mx + tw, my + fs]], true) + out));
+    return wrap(svg(sp.defs([[g.x1, g.y1], [g.x2, g.y2], [ax, ay], [bx2, by2]]) + dimBox(c, [[g.x1, g.y1], [g.x2, g.y2], [ax, ay], [bx2, by2], [mx - tw, my - fs], [mx + tw, my + fs]], true) + out));
   }
 });
 
@@ -167,7 +167,7 @@ PB.register('dimang', {
     if (act === 'dimmanual') els.forEach(x => { if (x.q3x === undefined) return; x.ang = +(angA(x) * 180 / Math.PI).toFixed(1); delete x.q3x; delete x.q3y; delete x.refl; setAnchor(x, 2, null); });
   },
   render(el, c) {
-    const { wrap, svg, col, sw } = c, g = lineGeo(el), L = Math.hypot(g.x2 - g.x1, g.y2 - g.y1);
+    const { wrap, svg, sw } = c, sp = dimPaint(el, c), col = sp.paint, g = lineGeo(el), L = Math.hypot(g.x2 - g.x1, g.y2 - g.y1);
     if (L < 1) return wrap(svg(''));
     const f = n => +n.toFixed(2), a1 = Math.atan2(g.y2 - g.y1, g.x2 - g.x1), A = angA(el), a2 = a1 + A, s = A >= 0 ? 1 : -1;
     const R = clamp(+el.ext || 60, 10, 3000), arm = Math.max(L, R + 8), vx = g.x1, vy = g.y1;
@@ -184,7 +184,7 @@ PB.register('dimang', {
     const fs = Math.max(6, +el.fontSize || 14), am = a1 + A / 2, [tx, ty] = pt(am, R + fs * 1.1 + sw);
     out += `<text x="${f(tx)}" y="${f(ty)}" text-anchor="middle" dominant-baseline="central" fill="${col}" style="font-family:${esc(el.fontFamily || 'Arial')},sans-serif;font-size:${fs}px">${esc(angText(el))}</text>`;
     const atw = angText(el).length * fs * .6 / 2, arcPts = [0, .25, .5, .75, 1].map(k => pt(a1 + A * k, R));
-    return wrap(svg(dimBox(c, [[vx, vy], [e1x, e1y], [e2x, e2y], [tx - atw, ty - fs], [tx + atw, ty + fs], ...arcPts], true) + out));
+    return wrap(svg(sp.defs([...arcPts, [tx - atw, ty], [tx + atw, ty], ...(el.arms ? [[vx, vy], [e1x, e1y], [e2x, e2y]] : [])]) + dimBox(c, [[vx, vy], [e1x, e1y], [e2x, e2y], [tx - atw, ty - fs], [tx + atw, ty + fs], ...arcPts], true) + out));
   }
 });
 
@@ -194,7 +194,7 @@ PB.register('dimrad', {
   caps:{ ann:1, editable:false },
   defaults: { w:100, h:60, fx:false, fy:false, stroke:'#111827', strokeWidth:1.5, dash:'solid', fontSize:14, fontFamily:'Arial', ext:40, ah:10, dia:false, dec:0 },
   render(el, c) {
-    const { wrap, svg, col, sw } = c, g = lineGeo(el), L = Math.hypot(g.x2 - g.x1, g.y2 - g.y1);
+    const { wrap, svg, sw } = c, sp = dimPaint(el, c), col = sp.paint, g = lineGeo(el), L = Math.hypot(g.x2 - g.x1, g.y2 - g.y1);
     if (L < 1) return wrap(svg(''));
     const f = n => +n.toFixed(2), ux = (g.x2 - g.x1) / L, uy = (g.y2 - g.y1) / L, ext = clamp(+el.ext || 0, 0, 2000), ah = Math.min(Math.max(4, +el.ah || 10, sw * 4), L);
     const ex = g.x2 + ux * ext, ey = g.y2 + uy * ext, fs = Math.max(6, +el.fontSize || 14), nx = -uy, ny = ux;
@@ -206,9 +206,19 @@ PB.register('dimrad', {
     let ang = Math.atan2(uy, ux) * 180 / Math.PI; if (ang > 90) ang -= 180; else if (ang <= -90) ang += 180;
     out += `<text x="${f(tx)}" y="${f(ty)}" text-anchor="middle" dominant-baseline="central" transform="rotate(${f(ang)} ${f(tx)} ${f(ty)})" fill="${col}" style="font-family:${esc(el.fontFamily || 'Arial')},sans-serif;font-size:${fs}px;font-weight:${el.fontWeight === '700' ? 700 : 400}">${esc(txt)}</text>`;
     const r2 = tw / 2 + fs;
-    return wrap(svg(dimBox(c, [[g.x1, g.y1], [g.x2, g.y2], [ex, ey], [tx - r2, ty - r2], [tx + r2, ty + r2]], true) + out));
+    return wrap(svg(sp.defs([[g.x2, g.y2], [ex, ey], [tx + ux * tw / 2, ty + uy * tw / 2]]) + dimBox(c, [[g.x1, g.y1], [g.x2, g.y2], [ex, ey], [tx - r2, ty - r2], [tx + r2, ty + r2]], true) + out));
   }
 });
+
+// linie, groty i napis wymiaru mają jeden kolor albo jeden gradient; rozpina się on na tym, co widać (pts), bo linie i napis leżą poza ramką elementu
+function dimPaint(el, c) {
+  if (!el.sgOn) return { paint:c.col, defs:() => '' };
+  const id = fxId(el) + 'g';
+  return { paint:`url(#${id})`, defs:pts => {
+    const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), x = Math.min(...xs), y = Math.min(...ys);
+    return `<defs>${gradSvg(gradOf(el), id, { box:{ x, y, w:Math.max(...xs) - x, h:Math.max(...ys) - y } })}</defs>`;
+  } };
+}
 
 /* Ramka zaznaczenia / najechania obejmuje cały wymiar (linia odsunięta, groty, napis), nie tylko mierzone punkty;
    jest też przezroczystym polem klikania. W eksporcie jej nie ma. */

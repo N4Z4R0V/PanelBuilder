@@ -132,13 +132,11 @@ function svgxField(node, tag, cs, r, base) {
   return out;
 }
 
-// liniowy gradient CSS → <linearGradient> w układzie współrzędnych panelu (rozpięty na prostokącie elementu); zwraca „url(#id)” albo null
+// gradient CSS liter → definicja w układzie współrzędnych panelu (rozpięta na prostokącie elementu); zwraca „url(#id)” albo null
 function svgxTextGrad(css, r, base) {
-  const g = parseGradient(css); if (!g || g.type !== 'linear') return null;
-  const a = g.angle * Math.PI / 180, dx = Math.sin(a), dy = -Math.cos(a), L = Math.abs(r.width * dx) + Math.abs(r.height * dy);
-  const cx = r.left - base.x + r.width / 2, cy = r.top - base.y + r.height / 2, id = 'tg' + (++svgxUid);
-  const stops = g.stops.map(s => { const k = svgxColor(s.c); return k ? `<stop offset="${s.p}%" stop-color="${k[0]}"${k[1] < 1 ? ` stop-opacity="${svgxNum(k[1])}"` : ''}/>` : `<stop offset="${s.p}%" stop-color="#000" stop-opacity="0"/>`; }).join('');
-  svgxDefs.push(`<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${svgxNum(cx - dx * L / 2)}" y1="${svgxNum(cy - dy * L / 2)}" x2="${svgxNum(cx + dx * L / 2)}" y2="${svgxNum(cy + dy * L / 2)}">${stops}</linearGradient>`);
+  const g = parseGradient(css); if (!g) return null;
+  const id = 'tg' + (++svgxUid), stop = (c, p) => { const k = svgxColor(c); return k ? `<stop offset="${p}%" stop-color="${k[0]}"${k[1] < 1 ? ` stop-opacity="${svgxNum(k[1])}"` : ''}/>` : `<stop offset="${p}%" stop-color="#000" stop-opacity="0"/>`; };
+  svgxDefs.push(gradSvg(g, id, { box:{ x:r.left - base.x, y:r.top - base.y, w:r.width, h:r.height }, css:true, stop }));
   return `url(#${id})`;
 }
 

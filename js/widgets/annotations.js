@@ -242,7 +242,8 @@ PB.register('callout', {
   render(el, c) { const { wrap, svg, w, h, sw, col, fill } = c;
     {
       const d = bubblePath(w, h, +el.radius || 0, +el.tx || 0, +el.ty || 0, clamp(h * .25, 8, 14));
-      return wrap(svg(c.defs + `<path d="${d}" fill="${fill}" stroke="${sw ? col : 'none'}" stroke-width="${sw}" stroke-linejoin="${+el.radius > 0 ? 'round' : 'miter'}"/>`) +
+      const paint = el.sgOn ? strokePaint(el, w, h, true) : { defs:'', paint:col };
+      return wrap(svg(c.defs + paint.defs + `<path d="${d}" fill="${fill}" stroke="${sw ? paint.paint : 'none'}" stroke-width="${sw}" stroke-linejoin="${+el.radius > 0 ? 'round' : 'miter'}"/>`) +
         `<div style="position:absolute;inset:0;box-sizing:border-box;display:flex;align-items:center;${textCss(el)}padding:4px 12px;white-space:pre-wrap;overflow:hidden;">${esc(el.label)}</div>`);
     }
   },
@@ -252,9 +253,12 @@ PB.register('step', {
   name:'Krok', pl:'Numerowany znacznik kroku (adnotacja)', icon:'step',
   caps:{ ann:1, text:1, linkable:1 },
   defaults: { w:34, h:34, label:'1', bgColor:'#ef4444', stroke:'#ffffff', strokeWidth:2, textColor:'#ffffff', fontSize:18, fontWeight:'700', textAlign:'center', boxShadow:true },
-  render(el, c) { const { attrs, base, bg, col, sw } = c;
+  render(el, c) { const { attrs, base, bg, col, sw, w, h } = c;
     {
-      return `<div${attrs} style="${base}display:flex;align-items:center;${textCss(el)}justify-content:center;background:${bg};border:${sw}px solid ${col};border-radius:50%;line-height:1;">${esc(el.label)}</div>`;
+      // ramka CSS nie przyjmuje gradientu na okręgu, więc wtedy obrys rysuje SVG dokładnie w miejscu ramki
+      const sp = el.sgOn && sw > 0 ? strokePaint(el, w, h, false) : null;
+      const ring = sp ? `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="position:absolute;left:${-sw}px;top:${-sw}px;pointer-events:none">${sp.defs}<ellipse cx="${w / 2}" cy="${h / 2}" rx="${Math.max(0, (w - sw) / 2)}" ry="${Math.max(0, (h - sw) / 2)}" fill="none" stroke="${sp.paint}" stroke-width="${sw}"/></svg>` : '';
+      return `<div${attrs} style="${base}display:flex;align-items:center;${textCss(el)}justify-content:center;background:${bg};border:${sw}px solid ${sp ? 'transparent' : col};border-radius:50%;line-height:1;">${ring}${esc(el.label)}</div>`;
 }
   },
   inspector: (e, F) => F.text('Tekst', 'label', e.label)

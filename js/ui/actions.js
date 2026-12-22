@@ -184,6 +184,7 @@ function applyField(t, final) {
     if (final) t.value = v;
   } else v = t.value;
   if (prop === 'width' || prop === 'height') v = Math.round(v);
+  if (typeof v === 'string' && targets.some(x => typeof x[prop] === 'string' && x[prop] !== v && (isGradient(x[prop]) || isGradient(v)))) clrDirty = true;   // próbka koloru w inspektorze pokazuje gradient
   if (prop === 'stroke' && !t.dataset.scope) targets.forEach(x => { if (x.sgOn) { x.sgOn = false; clrDirty = true; } });   // wybór jednego koloru wyłącza gradient, tak jak przy wypełnieniu
   if (prop === 'strokeWidth' && !isPanel) targets.forEach(x => setStrokeWidth(x, v)); else targets.forEach(x => x[prop] = v);
   if (t.dataset.scope === 'draw') syncToolbar();

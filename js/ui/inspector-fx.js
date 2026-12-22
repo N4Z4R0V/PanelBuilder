@@ -48,20 +48,10 @@ const fxFields = (els, e) => {
     fxSl('Przechylenie 3D w osi X (°)', 'tiltX', e.tiltX ?? 0, 'tilt') + fxSl('Przechylenie 3D w osi Y (°)', 'tiltY', e.tiltY ?? 0, 'tilt') +
     fxSl('Perspektywa 3D (px)', 'tiltP', e.tiltP ?? 800, 'persp', 10);
 };
-// gradient obrysu (linie, strzałki, pióra, kształty) ustawia się w oknie koloru obrysu, w zakładce Gradient (colorpicker.js)
-const SG_FOR = ['arrow', 'line', 'pen', 'shape'];
-// komplet ustawień gradientu obrysu z wartościami domyślnymi – bez pierwszego koloru gradient zaczyna się od koloru obrysu
-const sgOf = e => ({ sgType:SG_TYPES.some(t => t[0] === e.sgType) ? e.sgType : 'linear', sgN:Math.round(Math.min(5, Math.max(2, +e.sgN || 2))),
-  sgC1:e.sgC1 || e.stroke || SG_DEF[0], sgC2:e.sgC2 || SG_DEF[1], sgC3:e.sgC3 || SG_DEF[2], sgC4:e.sgC4 || SG_DEF[3], sgC5:e.sgC5 || SG_DEF[4],
-  sgRev:!!e.sgRev, sgAngle:e.sgAngle ?? 0, sgCx:e.sgCx ?? 50, sgCy:e.sgCy ?? 50, sgR:e.sgR ?? 100, sgRep:e.sgRep ?? 3 });
-// ten sam gradient jako tło CSS (podgląd i próbka koloru); kąt 0 w SVG to kierunek w prawo, czyli 90° w CSS
-const sgCss = e => {
-  const g = sgOf(e), c = sgColors({ ...e, ...g }, SG_DEF[0]), a = (+g.sgAngle || 0) + 90;
-  if (g.sgType === 'radial') return `radial-gradient(circle at ${+g.sgCx || 0}% ${+g.sgCy || 0}%, ${c.join(', ')} ${+g.sgR || 100}%)`;
-  if (g.sgType === 'mirror') return `linear-gradient(${a}deg, ${c.concat(c.slice(0, -1).reverse()).join(', ')})`;
-  if (g.sgType === 'repeat') { const w = 100 / (+g.sgRep || 3); return `repeating-linear-gradient(${a}deg, ${c.map((x, i) => `${x} ${(i * w / (c.length - 1)).toFixed(1)}%`).join(', ')})`; }
-  return `linear-gradient(${a}deg, ${c.join(', ')})`;
-};
+// gradient obrysu (rysunki poza zamazaniem) ustawia się w oknie koloru obrysu, w zakładce Gradient (colorpicker.js); kod gradientów: core/gradient.js
+const SG_FOR = ['arrow', 'line', 'pen', 'shape', 'callout', 'step', 'dim', 'dimang', 'dimrad'];
+// czy główny kolor rysunku (pasek nad elementem, szybkie kolory) to obrys, który może być gradientem – w dymku i kroku jest nim wypełnienie
+const sgMain = e => SG_FOR.includes(e.type) && e.type !== 'callout' && e.type !== 'step' && (e.type !== 'shape' || +e.strokeWidth > 0);
 // pole koloru obrysu: przy włączonym gradiencie próbka pokazuje gradient, a wpisanie koloru wraca do jednolitego obrysu
-const strokeColor = (label, e) => F.color(label, 'stroke', e.stroke, { grad:e.sgOn ? sgCss(e) : '' });
+const strokeColor = (label, e) => F.color(label, 'stroke', e.stroke, { grad:e.sgOn ? gradStr(gradOf(e)) : '' });
 const isSvgFx = els => els.every(x => (PB.widgets[x.type] && PB.widgets[x.type].caps && PB.widgets[x.type].caps.ann) || x.stroke !== undefined);

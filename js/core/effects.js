@@ -59,36 +59,3 @@ PB.fx = function (el, svgType) {
       (glass ? `backdrop-filter:blur(${glass}px);-webkit-backdrop-filter:blur(${glass}px);` : '') + mask + fxBlendCss(el)
   };
 };
-/* Gradient obrysu: rodzaje, domyślne kolory 3–5 i gotowe zestawy kolorów (przyciski w inspektorze) */
-const SG_TYPES = [['linear', 'Gradient liniowy'], ['radial', 'Gradient radialny'], ['mirror', 'Gradient lustrzany'], ['repeat', 'Gradient powtarzany']];
-const SG_DEF = ['#ef4444', '#3b82f6', '#22c55e', '#eab308', '#a855f7'];
-const SG_PRESETS = [['Zachód słońca', ['#f97316', '#ec4899', '#8b5cf6']], ['Ocean', ['#06b6d4', '#3b82f6', '#1e3a8a']], ['Neon', ['#22d3ee', '#a855f7', '#ec4899']],
-  ['Złoto', ['#fde047', '#f59e0b', '#b45309']], ['Las', ['#bef264', '#22c55e', '#166534']], ['Ogień', ['#fde047', '#f97316', '#dc2626']],
-  ['Lód', ['#e0f2fe', '#7dd3fc', '#6366f1']], ['Tęcza', ['#ef4444', '#eab308', '#22c55e', '#3b82f6', '#a855f7']]];
-// kolory gradientu w kolejności (2–5, opcjonalnie odwrócone); sgC1 / sgC2 jak dawniej, więc stare projekty wyglądają tak samo
-function sgColors(el, col) {
-  const n = Math.round(fxNum(el.sgN, 2, 5, 2)), c = [safeColor(el.sgC1, col), safeColor(el.sgC2, SG_DEF[1])];
-  for (let i = 3; i <= n; i++) c.push(safeColor(el['sgC' + i], SG_DEF[i - 1]));
-  return el.sgRev ? c.reverse() : c;
-}
-/* Obrys z gradientem: { defs, paint } – paint to wartość atrybutu stroke. bbox = true dla kształtów (jednostki obwiedni), false dla linii i pióra (współrzędne elementu). */
-function strokePaint(el, w, h, bbox) {
-  const col = safeColor(el.stroke, '#ef4444');
-  if (!el.sgOn) return { defs: '', paint: col };
-  const id = fxId(el) + 'g', cols = sgColors(el, col), n = cols.length;
-  const stops = cols.map((c, i) => `<stop offset="${(i / (n - 1)).toFixed(3)}" stop-color="${c}"/>`).join('');
-  const type = el.sgType;
-  if (type === 'radial') {   // środek (sgCx / sgCy, % wymiaru) i promień (sgR, % przekątnej) ustawiane suwakami
-    const cx = fxNum(el.sgCx, -50, 150, 50) / 100, cy = fxNum(el.sgCy, -50, 150, 50) / 100, k = fxNum(el.sgR, 5, 300, 100) / 100;
-    const g = bbox ? `cx="${cx}" cy="${cy}" r="${(.707 * k).toFixed(3)}"` : `gradientUnits="userSpaceOnUse" cx="${(cx * w).toFixed(1)}" cy="${(cy * h).toFixed(1)}" r="${((Math.hypot(w, h) / 2 || 1) * k).toFixed(1)}"`;
-    return { defs: `<defs><radialGradient id="${id}" ${g}>${stops}</radialGradient></defs>`, paint: `url(#${id})` };
-  }
-  // liniowy / lustrzany (odbicie od środka – wektor skrócony o połowę + spreadMethod reflect) / powtarzany (wektor = 1 / liczba powtórzeń + spreadMethod repeat)
-  const rep = type === 'repeat' ? Math.round(fxNum(el.sgRep, 2, 20, 3)) : 1, L = type === 'mirror' ? .5 : 1 / rep;
-  const spread = type === 'mirror' ? ' spreadMethod="reflect"' : type === 'repeat' ? ' spreadMethod="repeat"' : '';
-  const a = fxNum(el.sgAngle, -360, 360, 0) * Math.PI / 180, dx = Math.cos(a), dy = Math.sin(a);
-  let g;
-  if (bbox) { const x1 = .5 - dx / 2, y1 = .5 - dy / 2; g = `x1="${x1.toFixed(3)}" y1="${y1.toFixed(3)}" x2="${(x1 + dx * L).toFixed(3)}" y2="${(y1 + dy * L).toFixed(3)}"`; }
-  else { const r = (Math.abs(w * dx) + Math.abs(h * dy)) / 2 || 1, x1 = w / 2 - dx * r, y1 = h / 2 - dy * r; g = `gradientUnits="userSpaceOnUse" x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${(x1 + 2 * dx * r * L).toFixed(1)}" y2="${(y1 + 2 * dy * r * L).toFixed(1)}"`; }
-  return { defs: `<defs><linearGradient id="${id}" ${g}${spread}>${stops}</linearGradient></defs>`, paint: `url(#${id})` };
-}

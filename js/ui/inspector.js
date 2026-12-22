@@ -39,7 +39,7 @@ const F = {
   },
   text: (label, prop, v, o = {}) => `<label class="fld"><span class="lbl">${label}</span><input class="field" type="text" data-prop="${prop}" ${o.scope ? `data-scope="${o.scope}"` : ''} value="${esc(v)}" placeholder="${esc(o.ph || '')}"></label>`,
   area: (label, prop, v, o = {}) => `<label class="fld"><span class="lbl">${label}</span><textarea class="field select-text" rows="${o.rows || 2}" data-prop="${prop}" ${o.scope ? `data-scope="${o.scope}"` : ''} placeholder="${esc(o.ph || '')}">${esc(v)}</textarea></label>`,
-  color: (label, prop, v, o = {}) => `<div class="fld fld-row"><span class="lbl">${label}</span><div class="flex shrink-0 items-center gap-1.5">${o.before || ''}${clrMark(prop, o.scope)}<input class="clr ${o.grad ? 'clr-g' : ''}" ${o.grad ? `style="background:${o.grad}"` : ''} type="color" data-prop="${prop}" ${o.scope ? `data-scope="${o.scope}"` : ''} value="${toHex(v)}"><input class="field" type="text" spellcheck="false" data-prop="${prop}" ${o.scope ? `data-scope="${o.scope}"` : ''} value="${o.grad ? '' : esc(v)}" ${o.grad ? 'placeholder="Gradient"' : ''}>${o.extra || ''}</div></div>`,
+  color: (label, prop, v, o = {}) => { const sw = o.grad || (isGradient(v) ? safeColor(v) : ''); return `<div class="fld fld-row"><span class="lbl">${label}</span><div class="flex shrink-0 items-center gap-1.5">${o.before || ''}${clrMark(prop, o.scope)}<input class="clr ${sw ? 'clr-g' : ''}" ${sw ? `style="background:${sw}"` : ''} type="color" data-prop="${prop}" ${o.scope ? `data-scope="${o.scope}"` : ''} value="${toHex(v)}"><input class="field" type="text" spellcheck="false" data-prop="${prop}" ${o.scope ? `data-scope="${o.scope}"` : ''} value="${o.grad ? '' : esc(v)}" ${o.grad ? 'placeholder="Gradient"' : ''}>${o.extra || ''}</div></div>`; },
   select: (label, prop, v, opts) => `<label class="fld"><span class="lbl">${label}</span><select class="field" data-prop="${prop}">${opts.map(([k, n]) => `<option value="${esc(k)}" ${String(v) === String(k) ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>`,
   check: (label, prop, v) => `<label class="chk"><input type="checkbox" data-prop="${prop}" ${v ? 'checked' : ''}> ${label}</label>`,
   seg: (items) => `<div class="seg">${items.map(([act, icon, title, on]) => `<button data-act="${act}" title="${title}" class="${on ? 'on' : ''}">${ic(icon, 'w-4 h-4')}</button>`).join('')}</div>`
@@ -164,7 +164,7 @@ function mainColor(e) {
 function applyMainColor(e, c) {
   if (['arrow','line','dim','dimang','dimrad','pen'].includes(e.type)) { e.stroke = c; if (e.sgOn) e.sgOn = false; }
   else if (e.type === 'shape') { if (+e.strokeWidth > 0) { e.stroke = c; if (e.sgOn) e.sgOn = false; } else e.bgColor = c; }
-  else if (e.type === 'callout') { e.bgColor = c; e.stroke = c; e.textColor = contrast(c); }
+  else if (e.type === 'callout') { e.bgColor = c; e.stroke = c; if (e.sgOn) e.sgOn = false; e.textColor = contrast(c); }
   else if (e.type === 'step') { e.bgColor = c; e.textColor = contrast(c); }
 }
 const QS = ['#ef4444','#f97316','#f59e0b','#eab308','#22c55e','#14b8a6','#3b82f6','#8b5cf6','#ec4899','#111827','#6b7280','#ffffff'];
@@ -200,11 +200,11 @@ function tanModes(els, e) {
 function annStyle(els, e) {
   const all = a => els.every(x => a.includes(x.type));
   const dash = F.select('Styl linii', 'dash', e.dash, [['solid','Ciągła'],['dashed','Kreskowana'],['dotted','Kropkowana']]);
-  let s = all(['blur']) ? '' : quickStyles(e.sgOn ? '' : mainColor(e));
+  let s = all(['blur']) ? '' : quickStyles(e.sgOn && sgMain(e) ? '' : mainColor(e));
   if (all(['arrow','line'])) s += strokeColor('Kolor linii', e) + F.num('Grubość (px)', 'strokeWidth', e.strokeWidth, { min:1, max:400 }) + dash +
     `<div class="grid grid-cols-2 gap-2">${F.select('Początek', 'headStart', e.headStart, HEADS)}${F.select('Koniec', 'headEnd', e.headEnd, HEADS)}</div><button class="btn" data-act="swapheads">Zamień końce</button>` +
     `<button class="btn" data-act="straighten" ${(+e.ox || +e.oy) ? '' : 'disabled'} title="Usuń krzywiznę (pomarańczowy punkt na środku linii wygina ją)">Wyprostuj linię</button>`;
-  else if (all(['dim', 'dimang', 'dimrad'])) s += F.color('Kolor linii', 'stroke', e.stroke) + F.num('Grubość', 'strokeWidth', e.strokeWidth, { min:1, max:20, step:.5 }) +
+  else if (all(['dim', 'dimang', 'dimrad'])) s += strokeColor('Kolor linii', e) + F.num('Grubość', 'strokeWidth', e.strokeWidth, { min:1, max:20, step:.5 }) +
     F.select('Styl linii', 'dash', e.dash, [['solid','Ciągła'],['dashed','Kreskowana'],['dotted','Kropkowana']]);
   else if (all(['shape'])) s += F.select('Kształt', 'shape', e.shape, e.shape === 'custom' ? [...SHAPE_LIST, ['custom', 'Własny kształt']] : SHAPE_LIST) +
     F.color('Wypełnienie', 'bgColor', e.bgColor) + strokeColor('Obrys', e) +
@@ -214,10 +214,10 @@ function annStyle(els, e) {
         : F.num('Zaokrąglenie', 'radius', e.radius, { min:0, max:2000, fit:'stroke' })}</div>` + dash +
     (all(['shape']) && els.every(x => starOf(x)) ? `<div class="grid grid-cols-2 gap-2">${F.num('Ramiona', 'starN', starOf(e).n, { min:3, max:12 })}${F.num('Głębokość (%)', 'starRi', starOf(e).ri, { min:10, max:95 })}</div><p class="text-[11px] leading-snug text-ink-500">Żółty punkt na płótnie ustawia głębokość gwiazdy.</p>` : '') +
     (all(['shape']) && els.every(x => !SHAPES[x.shape] && x.shape !== 'ellipse') ? '<p class="text-[11px] leading-snug text-ink-500">Żółty punkt w rogu ustawia zaokrąglenie narożników.</p>' : '');
-  else if (all(['callout'])) s += F.color('Wypełnienie', 'bgColor', e.bgColor) + F.color('Obrys', 'stroke', e.stroke) +
+  else if (all(['callout'])) s += F.color('Wypełnienie', 'bgColor', e.bgColor) + strokeColor('Obrys', e) +
     `<div class="grid grid-cols-2 gap-2">${F.num('Grubość obrysu', 'strokeWidth', e.strokeWidth, { min:0, max:200, fit:'half' })}${F.num('Zaokrąglenie', 'radius', e.radius, { min:0, max:2000, fit:'half' })}</div>` +
     `<p class="text-[11px] leading-snug text-ink-500">Pomarańczowy punkt na płótnie ustawia, gdzie wskazuje dymek.</p>`;
-  else if (all(['step'])) s += F.color('Wypełnienie', 'bgColor', e.bgColor) + F.color('Obrys', 'stroke', e.stroke) + F.num('Grubość obrysu', 'strokeWidth', e.strokeWidth, { min:0, max:200, fit:'half' });
+  else if (all(['step'])) s += F.color('Wypełnienie', 'bgColor', e.bgColor) + strokeColor('Obrys', e) + F.num('Grubość obrysu', 'strokeWidth', e.strokeWidth, { min:0, max:200, fit:'half' });
   else if (all(['pen'])) s += strokeColor('Kolor linii', e) + F.num('Grubość (px)', 'strokeWidth', e.strokeWidth, { min:1, max:400 }) + dash +
     (all(['pen']) && els.every(x => x.spline) ? F.num('Wygładzenie (%)', 'splT', e.splT ?? 100, { min:0, max:200 }) + F.check('Zamknij krzywą', 'splClosed', e.splClosed) :
       all(['pen']) && els.every(x => x.poly) ? F.check('Zamknij linię łamaną', 'splClosed', e.splClosed) : '') +
