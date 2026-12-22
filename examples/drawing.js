@@ -75,7 +75,7 @@
 
     const orient = W >= H;
     return {
-      id, cat:'Arkusze PDF',
+      id, cat:'Arkusze PDF', colors:[[T('Linie rysunku', 'Drawing lines'), INK], [T('Opisy', 'Captions'), '#64748b'], [T('Strefy arkusza', 'Sheet zones'), '#475569']],
       name:T(`Rysunek techniczny ${fmt} ${orient ? 'poziomo' : 'pionowo'}`, `Technical drawing ${fmt} ${orient ? 'landscape' : 'portrait'}`),
       desc:T(`Arkusz ${fmt} ${orient ? 'poziomo' : 'pionowo'}: ramka ze strefami, tabliczka rysunkowa oraz przykładowa płyta z wymiarami liniowymi, średnicą, promieniem i kątem w skali ${scale}.`,
         `${fmt} ${orient ? 'landscape' : 'portrait'} sheet: a frame with zones, a title block and a sample plate with linear dimensions, a diameter, a radius and an angle at ${scale}.`),

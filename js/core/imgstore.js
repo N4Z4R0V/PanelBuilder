@@ -50,6 +50,32 @@ const imgClean = used => imgTx('readwrite', (im, us) => {
 });
 const imgKeys = list => [...new Set(list.filter(e => e.type === 'image' && String(e.src).startsWith('pbimg:')).map(e => e.src.slice(6)))];
 const allElements = () => tabs.flatMap(t => t.id === activeTab ? elements : t.elements);
+/* Zdjęcia własnych szablonów i komponentów leżą w tej samej bazie. Zapis w localStorage trzyma pole „images” tylko dla zdjęć, których baza nie przyjęła;
+   starsze zapisy z kompletem zdjęć działają dalej i są odchudzane przy starcie (libMigrate). Pobierane pliki .json zawsze zawierają zdjęcia (libFull). */
+const LIB_KEYS = ['panelbuilder_templates', 'panelbuilder_components'];
+const libRead = key => { try { const l = JSON.parse(localStorage.getItem(key)); return Array.isArray(l) ? l : []; } catch { return []; } };
+const libImgKeys = recs => imgKeys(recs.flatMap(r => (r && r.elements) || []));
+const libReg = recs => recs.forEach(r => Object.entries(r.images || {}).forEach(([k, v]) => { if (!imgs[k]) regImg(k, v); }));
+// null = wszystkie zdjęcia są już w pamięci programu; inaczej obietnica z liczbą wczytanych
+function libLoad(recs) {
+  libReg(recs); const need = libImgKeys(recs).filter(k => !imgs[k]); if (!need.length) return null;
+  return imgLoad(need).catch(() => need.filter(k => !imgs[k])).then(miss => { if (miss.length) toast('Nie udało się wczytać części zdjęć z pamięci przeglądarki'); return need.length - miss.length; });
+}
+const libFull = r => { const all = { ...(r.images || {}), ...usedImgs(r.elements) }; return Object.keys(all).length ? { images:all } : {}; };
+// zapisuje zdjęcia do bazy i zwraca rekordy bez tych, których zapis baza potwierdziła
+async function libSlim(recs) {
+  libReg(recs); const add = [...new Set(recs.flatMap(r => Object.keys(r.images || {})))].filter(k => !imgSaved.has(k));
+  if (add.length) { try { await imgStore(add); } catch {} }
+  return recs.map(r => { const { images, ...o } = r, rest = Object.entries(images || {}).filter(([k]) => !imgSaved.has(k)); return rest.length ? { ...o, images:Object.fromEntries(rest) } : o; });
+}
+async function libMigrate() {
+  for (const key of LIB_KEYS) {
+    const old = libRead(key).filter(r => r && r.images); if (!old.length) continue;
+    const slim = new Map((await libSlim(old)).map(r => [r.id, r.images]));
+    // lista czytana jeszcze raz: w czasie zapisu do bazy użytkownik mógł coś dodać lub usunąć
+    try { localStorage.setItem(key, JSON.stringify(libRead(key).map(r => { if (!r || !r.images || !slim.has(r.id)) return r; const { images, ...o } = r, left = slim.get(r.id); return left ? { ...o, images:left } : o; }))); } catch {}
+  }
+}
 /* Start programu: zanim zdjęcia się wczytają, okno jest zasłonięte – inaczej można by zapisać plik bez zdjęć */
 async function imgBoot() {
   const used = imgKeys(allElements()), need = used.filter(k => !imgs[k]); let miss = [];
@@ -62,6 +88,7 @@ async function imgBoot() {
     ov.remove(); window.removeEventListener('keydown', stop, true); imgLoading = false; refresh();
     if (miss.length) toast('Nie udało się wczytać części zdjęć z pamięci przeglądarki');
   }
-  if (!miss.length) imgClean(used).catch(() => {});   // po błędzie odczytu niczego nie usuwamy
+  await libMigrate();
+  if (!miss.length) imgClean([...new Set([...used, ...LIB_KEYS.flatMap(k => libImgKeys(libRead(k)))])]).catch(() => {});   // po błędzie odczytu niczego nie usuwamy
 }
 const imgReset = () => new Promise(ok => { try { const r = indexedDB.deleteDatabase(IMG_DB); r.onsuccess = r.onerror = r.onblocked = ok; } catch { ok(); } setTimeout(ok, 3000); });

@@ -7,7 +7,7 @@ const COMP_KEY = 'panelbuilder_components';
 const compList = () => { try { const l = JSON.parse(localStorage.getItem(COMP_KEY)); return Array.isArray(l) ? l : []; } catch { return []; } };
 const compSave = l => { try { localStorage.setItem(COMP_KEY, JSON.stringify(l)); return true; } catch { toast('Brak miejsca w pamięci przeglądarki – komponent jest za duży'); return false; } };
 
-function saveComponent() {
+async function saveComponent() {
   const sel = selected();
   if (!sel.length) return toast('Zaznacz elementy, które mają stać się komponentem');
   const name = (prompt(PB.i18n.t('Nazwa komponentu:'), sel.length === 1 ? layerName(sel[0]) : 'Komponent ' + (compList().length + 1)) || '').trim().slice(0, 40);
@@ -16,13 +16,14 @@ function saveComponent() {
   els.forEach(e => { e.x = Math.round(e.x - b.x); e.y = Math.round(e.y - b.y); });   // współrzędne względem lewego górnego rogu zestawu
   const used = usedImgs(sel);
   const rec = { id: 'c_' + Date.now().toString(36), name, w: Math.round(b.w), h: Math.round(b.h), elements: els, ...(Object.keys(used).length ? { images: used } : {}) };
-  if (compSave([...compList(), rec])) { renderComponents(); toast('Zapisano komponent: ' + name); }
+  const slim = rec.images ? (await libSlim([rec]))[0] : rec;
+  if (compSave([...compList(), slim])) { renderComponents(); toast('Zapisano komponent: ' + name); }
 }
 
-function insertComponent(id) {
+async function insertComponent(id) {
   if (ui.live) return;
   const c = compList().find(x => x.id === id); if (!c) return;
-  Object.entries(c.images || {}).forEach(([k, v]) => { if (!imgs[k]) regImg(k, v); });
+  const wait = libLoad([c]); if (wait) await wait;
   /* wstawiamy na środek panelu; kolejne wstawienia przesuwają się, żeby nie leżały dokładnie jedno na drugim */
   compN = (compN + 1) % 6;
   const dx = Math.max(0, Math.round((panel.width - c.w) / 2)) + compN * 16, dy = Math.max(0, Math.round((panel.height - c.h) / 2)) + compN * 16;

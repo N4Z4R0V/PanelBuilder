@@ -161,13 +161,14 @@ function arrowHead(tx, ty, a, kind, col, sw, size) {
   return '';
 }
 function lineSvg(el, dash, o = {}) {
-  const sw = Math.max(1, +el.strokeWidth || 1), col = safeColor(el.stroke, '#ef4444');
+  const sw = Math.max(1, +el.strokeWidth || 1);
   const { x1, y1, x2, y2, curved, cx, cy } = lineGeo(el);
   const ang = Math.atan2(y2 - y1, x2 - x1), len = Math.hypot(x2 - x1, y2 - y1), size = Math.max(12, sw * 3.2);
   const route = el.route === 'elbow' || el.route === 'scurve' ? el.route : '', horiz = Math.abs(x2 - x1) >= Math.abs(y2 - y1);   // łączniki: łamany / zakrzywiony (poziomo-pionowo-poziomo albo odwrotnie)
   let a2 = curved ? Math.atan2(y2 - cy, x2 - cx) : ang, a1 = curved ? Math.atan2(y1 - cy, x1 - cx) : ang + Math.PI;   // kierunki „na zewnątrz” w obu końcach
   if (route) { a2 = horiz ? (x2 >= x1 ? 0 : Math.PI) : (y2 >= y1 ? Math.PI / 2 : -Math.PI / 2); a1 = a2 + Math.PI; }
-  const head = (tx, ty, a, kind) => arrowHead(tx, ty, a, kind, col, sw, size);
+  const sp = strokePaint(el, el.w, el.h, false);   // groty biorą kolor z tego samego gradientu co linia, w swoim miejscu
+  const head = (tx, ty, a, kind) => arrowHead(tx, ty, a, kind, sp.paint, sw, size);
   const cut = k => (k === 'triangle' && len > size * 1.6) ? size * .8 : 0;
   const cs = cut(el.headStart), ce = cut(el.headEnd);
   const sx = x1 - Math.cos(a1) * cs, sy = y1 - Math.sin(a1) * cs, ex = x2 - Math.cos(a2) * ce, ey = y2 - Math.sin(a2) * ce;
@@ -176,7 +177,6 @@ function lineSvg(el, dash, o = {}) {
     : route === 'scurve' ? (horiz ? `M${sx} ${sy}C${mx2} ${sy} ${mx2} ${ey} ${ex} ${ey}` : `M${sx} ${sy}C${sx} ${my2} ${ex} ${my2} ${ex} ${ey}`)
     : curved ? `M${sx} ${sy}Q${cx} ${cy} ${ex} ${ey}` : `M${sx} ${sy}L${ex} ${ey}`;
   const flow = pathFlow(el, d, sw, flowStill(o));
-  const sp = strokePaint(el, el.w, el.h, false);
   return sp.defs + `<path d="${d}" fill="none" stroke="${sp.paint}" stroke-width="${sw}" stroke-linecap="round"${dash}/>` +
     head(x2, y2, a2, el.headEnd) + head(x1, y1, a1, el.headStart) + flow;
 }
@@ -297,10 +297,10 @@ PB.register('pen', {
   name:'Pióro', pl:'Rysunek odręczny (adnotacja)', icon:'pen',
   caps:{ ann:1, editable:false },
   defaults: { w:80, h:30, pts:[[0,.5],[.25,0],[.5,.5],[.75,1],[1,.5]], stroke:'#ef4444', strokeWidth:4, dash:'solid' },
-  render(el, c) { const { wrap, svg, w, h, sw, col, fill, dash, o } = c;
+  render(el, c) { const { wrap, svg, w, h, sw, fill, dash, o } = c;
     {
       const P = (el.pts || []).map(([a, b]) => [+(a * w).toFixed(1), +(b * h).toFixed(1)]);
-      let d = '', heads = '';
+      const sp = strokePaint(el, w, h, false); let d = '', heads = '';
       if (P.length === 1) d = `M${P[0][0]} ${P[0][1]}h.01`;
       else if (el.poly && P.length > 1) {   // linia łamana (proste odcinki) albo splajn (gładka krzywa przez punkty); opcjonalnie domknięte i wypełnione, otwarte mogą mieć groty
         const n = P.length, closed = !!el.splClosed && n > 2, T = splineTn(el, w, h), tk = fxNum(el.splT, 0, 200, 100) / 100, size = Math.max(12, (+sw || 1) * 3.2);
@@ -314,14 +314,14 @@ PB.register('pen', {
         const cs = cut(kS, a1, P[0], P[1]), ce = cut(kE, a2, P[n - 1], P[n - 2]);
         const A = P.map(p => p.slice()); A[0] = [P[0][0] - Math.cos(a1) * cs, P[0][1] - Math.sin(a1) * cs]; A[n - 1] = [P[n - 1][0] - Math.cos(a2) * ce, P[n - 1][1] - Math.sin(a2) * ce];
         d = el.spline ? splinePath(A, closed, tk, T) : 'M' + A.map(p => p.join(' ')).join('L') + (closed ? 'Z' : '');
-        heads = arrowHead(P[n - 1][0], P[n - 1][1], a2, kE, col, sw || 1, size) + arrowHead(P[0][0], P[0][1], a1, kS, col, sw || 1, size);
+        heads = arrowHead(P[n - 1][0], P[n - 1][1], a2, kE, sp.paint, sw || 1, size) + arrowHead(P[0][0], P[0][1], a1, kS, sp.paint, sw || 1, size);
       }
       else if (P.length > 1) {
         d = `M${P[0][0]} ${P[0][1]}`;
         for (let i = 1; i < P.length - 1; i++) d += `Q${P[i][0]} ${P[i][1]} ${(P[i][0] + P[i + 1][0]) / 2} ${(P[i][1] + P[i + 1][1]) / 2}`;
         d += `L${P[P.length - 1][0]} ${P[P.length - 1][1]}`;
       }
-      const sp = strokePaint(el, w, h, false); return wrap(svg(sp.defs + (el.poly ? c.defs : '') + `<path d="${d}" fill="${el.poly ? fill : 'none'}" stroke="${sp.paint}" stroke-width="${sw || 1}" stroke-linecap="round" stroke-linejoin="round"${dash}/>` + heads + (d ? pathFlow(el, d, +sw || 1, flowStill(o)) : "")));
+      return wrap(svg(sp.defs + (el.poly ? c.defs : '') + `<path d="${d}" fill="${el.poly ? fill : 'none'}" stroke="${sp.paint}" stroke-width="${sw || 1}" stroke-linecap="round" stroke-linejoin="round"${dash}/>` + heads + (d ? pathFlow(el, d, +sw || 1, flowStill(o)) : "")));
     }
   }
 });

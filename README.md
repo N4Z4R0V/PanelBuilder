@@ -56,11 +56,11 @@ Nie wymaga instalacji ani budowania.
 - Otwórz `index.html` w przeglądarce (działa także z dysku, przez `file://`), albo
 - skorzystaj z wersji online pod adresem podanym wyżej.
 
-Dane (szablony, ustawienia, motyw) zapisują się w `localStorage` przeglądarki, osobno dla każdego adresu.
+Dane (szablony, ustawienia, motyw) zapisują się w `localStorage` przeglądarki, a zdjęcia w IndexedDB, osobno dla każdego adresu.
 
 ## Przykłady i szablony
 
-Galeria szablonów (przycisk „Szablony” na górnym pasku) zawiera gotowe projekty: rezerwację wizyty, formularz kontaktowy, ankietę satysfakcji, cennik, kartę produktu, nowoczesne CV A4, kalkulator wyceny, dashboard sprzedażowy, grafik urlopów A4 oraz fakturę / wycenę A4. Są zdefiniowane w `examples/manifest.js`.
+Galeria szablonów (przycisk „Szablony” na górnym pasku) zawiera gotowe projekty: rezerwację wizyty, formularz kontaktowy, ankietę satysfakcji, cennik, kartę produktu, nowoczesne CV A4, kalkulator wyceny, dashboard sprzedażowy, grafik urlopów A4 oraz fakturę / wycenę A4. Razem jest ich 38, także koszyk i karty sklepu, inne układy CV, dashboardy, kalkulatory i arkusze rysunkowe. Każdy ma własną listę kolorów projektu, więc zmiana jednego koloru przemalowuje cały szablon. Pliki szablonów są w folderze `examples/`.
 
 Własne szablony możesz dodać na dwa sposoby:
 - zapisać bieżący projekt do „Moich szablonów” w galerii (trafia do `localStorage`),

@@ -126,6 +126,7 @@ const cpx = (() => {
     const tab = (k, n) => `<button type="button" data-cp-tab="${k}" class="flex-1 rounded-md py-1 text-[12px] font-semibold ${st.tab === k ? 'bg-ink-600 text-ink-50' : 'text-ink-300 hover:text-ink-50'}">${n}</button>`;
     p.innerHTML = `<div class="flex items-center gap-2 p-2.5 pb-0"><div class="flex flex-1 gap-0.5 rounded-lg bg-ink-800 p-0.5">${tab('theme', 'Motyw')}${tab('custom', 'Własna')}${canGrad() ? tab('grad', 'Gradient') : ''}</div><button type="button" data-cp-close title="Zamknij" class="ib ib-sm">${ic('x', 'w-4 h-4')}</button></div>` +
       (st.tab === 'theme' ? paletteHtml() : st.tab === 'grad' ? gradHtml() : customHtml());
+    if (!canGrad()) p.insertAdjacentHTML('beforeend', '<p class="px-3 pb-3 text-[11px] leading-snug text-ink-400">Tutaj działa tylko jeden kolor, bez gradientu.</p>');
     if (st.tab === 'custom') sync();
   }
   function place() {

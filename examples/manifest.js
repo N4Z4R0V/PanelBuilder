@@ -13,11 +13,14 @@
   const box = (id, x, y, w, h, o) => E('box', id, '', x, y, w, h, '', { borderWidth:0, radius:0, ...o });
   const lab = (id, x, y, t, w) => E('text', id, 'Etykieta', x, y, w || 270, 20, t, { fontSize:12, fontWeight:'600', textColor:'#475569' });
 
+  const G = (a, b, deg) => `linear-gradient(${deg === undefined ? 90 : deg}deg, ${a} 0%, ${b} 100%)`;
+  const ico = (id, x, y, s, name, color) => E('icon', id, '', x, y, s, s, '', { iconName:name, fontSize:s, textColor:color });
+
   /* ---------- 1. Rezerwacja wizyty ---------- */
   const booking = [
-    box('header_bg', 0, 0, 640, 68, { bgColor:'#1e3a8a' }),
+    box('header_bg', 0, 0, 640, 68, { bgColor:G('#1e3a8a', '#2563eb') }),
     hd('title_booking', 24, 10, 400, 30, 'Rezerwacja wizyty', { fontSize:22, textColor:'#ffffff' }),
-    txt('subtitle', 24, 40, 400, 20, 'Wybierz termin i uzupełnij dane kontaktowe', { fontSize:12, textColor:'#bfdbfe' }),
+    txt('subtitle', 24, 40, 400, 20, 'Wybierz termin i uzupełnij dane kontaktowe', { fontSize:12, textColor:'#eff6ff' }),
     box('card_left', 16, 84, 296, 340, { bgColor:'#ffffff', borderWidth:1, borderColor:'#e2e8f0', radius:10, boxShadow:true }),
     box('card_right', 328, 84, 296, 340, { bgColor:'#ffffff', borderWidth:1, borderColor:'#e2e8f0', radius:10, boxShadow:true }),
     lab('lbl_name', 32, 96, 'Imię i nazwisko', 280),
@@ -31,33 +34,32 @@
     E('checkbox', 'chk_sms', 'Wysyłaj przypomnienie SMS dzień przed wizytą', 32, 342, 264, 28, 'Przypomnienie SMS', { checked:true }),
     E('switch', 'sw_email', 'Włącza powiadomienia e-mail o zmianach terminu', 32, 374, 264, 30, 'Powiadomienia e-mail', { checked:true }),
     lab('lbl_date', 344, 96, 'Data wizyty', 280),
-    E('date', 'date_visit', 'Wybrana data wizyty', 344, 118, 264, 34, '', { value:'2026-12-18' }),
+    E('date', 'date_visit', 'Wybrana data wizyty', 344, 118, 264, 34, '', { value:'2026-12-18', ariaLabel:'Data wizyty' }),
     E('calendar', 'calendar_visit', 'Kalendarz wyboru terminu', 344, 164, 264, 200, '', { value:'2026-12-18', accent:'#2563eb' }),
     E('button', 'btn_cancel', 'Czyści formularz', 344, 378, 110, 36, 'Anuluj', { bgColor:'#e2e8f0', textColor:'#334155', fontWeight:'600', textAlign:'center', radius:8 }),
-    E('button', 'btn_book', 'Waliduje formularz i wysyła rezerwację', 466, 378, 142, 36, 'Zarezerwuj', { bgColor:'#2563eb', textColor:'#ffffff', fontWeight:'700', textAlign:'center', radius:8 })
+    E('button', 'btn_book', 'Waliduje formularz i wysyła rezerwację', 466, 378, 142, 36, 'Zarezerwuj', { bgColor:G('#1e3a8a', '#2563eb'), textColor:'#ffffff', fontWeight:'700', textAlign:'center', radius:8 })
   ];
 
   /* ---------- 2. Nowoczesne CV A4 ---------- */
   const side = '#ffffff', cvH = (id, y, t) => hd(id, 290, y, 480, 28, t, { fontSize:17, textColor:'#1e3a8a' });
-  const cvLine = (id, y) => E('divider', id, '', 290, y - 5, 480, 12, '', { bgColor:'#e2e8f0', thickness:2 });
+  const cvLine = (id, y) => E('divider', id, '', 290, y - 5, 480, 12, '', { bgColor:G('#1e3a8a', '#93c5fd'), thickness:2 });
   const job = (n, y, t, m, d) => [txt('job_t' + n, 290, y, 480, 22, t, { fontSize:14, fontWeight:'700', textColor:'#0f172a' }), txt('job_m' + n, 290, y + 22, 480, 18, m, { fontSize:12, textColor:'#64748b' }), txt('job_d' + n, 290, y + 44, 480, 70, d, { fontSize:12.5, textColor:'#334155' })];
   const skills = ['Marketing cyfrowy', 'SEO / SEM', 'Analityka (GA4)', 'Copywriting', 'Zarządzanie projektami'];
   const skVals = [92, 85, 78, 88, 80];
   const cv = [
     box('sidebar', 0, 0, 260, 1123, { bgColor:'linear-gradient(180deg, #1e3a8a 0%, #0f172a 100%)' }),
-    E('image', 'avatar', 'Zdjęcie profilowe (użyj „Koło (Awatar)”)', 50, 40, 160, 160, 'Zdjęcie', { radius:999, borderWidth:4, borderColor:'#ffffff', bgColor:'#93c5fd', textColor:'#1e3a8a' }),
+    E('image', 'avatar', 'Zdjęcie profilowe (użyj „Koło (Awatar)”)', 50, 40, 160, 160, '', { radius:999, borderWidth:4, borderColor:'#ffffff', bgColor:'#93c5fd', textColor:'#1e3a8a' }),
     hd('cv_name', 24, 216, 212, 56, 'Anna Nowak', { fontSize:26, textColor:side }),
     txt('cv_role', 24, 276, 212, 22, 'Specjalistka ds. marketingu', { fontSize:13, textColor:'#93c5fd' }),
-    txt('lbl_contact', 24, 330, 212, 18, 'KONTAKT', { fontSize:11, fontWeight:'700', textColor:'#60a5fa' }),
-    txt('cv_mail', 24, 354, 212, 20, 'anna.nowak@example.com', { fontSize:12, textColor:side }),
-    txt('cv_phone', 24, 380, 212, 20, '+48 600 123 456', { fontSize:12, textColor:side }),
-    txt('cv_city', 24, 406, 212, 20, 'Poznań, Polska', { fontSize:12, textColor:side }),
-    txt('cv_www', 24, 432, 212, 20, 'linkedin.com/in/annanowak', { fontSize:12, textColor:side }),
-    txt('lbl_skills', 24, 486, 212, 18, 'UMIEJĘTNOŚCI', { fontSize:11, fontWeight:'700', textColor:'#60a5fa' }),
+    txt('lbl_contact', 24, 330, 212, 18, 'KONTAKT', { fontSize:11, fontWeight:'700', textColor:'#93c5fd' }),
+    ...[['mail', 'mail', 'anna.nowak@example.com'], ['phone', 'phone', '+48 600 123 456'], ['city', 'pin', 'Poznań, Polska'], ['www', 'link', 'linkedin.com/in/annanowak']].flatMap(([k, i, t], n) => [ico('ic_' + k, 24, 356 + n * 26, 16, i, '#60a5fa'), txt('cv_' + k, 48, 354 + n * 26, 188, 20, t, { fontSize:12, textColor:side })]),
+    txt('lbl_skills', 24, 486, 212, 18, 'UMIEJĘTNOŚCI', { fontSize:11, fontWeight:'700', textColor:'#93c5fd' }),
     ...skills.flatMap((s, i) => [txt('sk_l' + i, 24, 512 + i * 46, 212, 18, s, { fontSize:12, textColor:side }), E('progress', 'sk_p' + i, 'Poziom umiejętności', 24, 536 + i * 46, 212, 8, '', { value:skVals[i], bgColor:'#334155', accent:'#60a5fa', radius:4 })]),
-    txt('lbl_lang', 24, 760, 212, 18, 'JĘZYKI', { fontSize:11, fontWeight:'700', textColor:'#60a5fa' }),
+    txt('lbl_lang', 24, 760, 212, 18, 'JĘZYKI', { fontSize:11, fontWeight:'700', textColor:'#93c5fd' }),
     txt('lang1', 24, 786, 212, 20, 'Angielski – C1', { fontSize:12, textColor:side }),
     txt('lang2', 24, 812, 212, 20, 'Niemiecki – B1', { fontSize:12, textColor:side }),
+    E('qrcode', 'cv_qr', 'Wizytówka: telefon po zeskanowaniu zapisze kontakt', 70, 890, 120, 120, '', { qrKind:'vcard', qrName:'Anna Nowak', qrPhone:'+48 600 123 456', qrMail:'anna.nowak@example.com', codeColor:'#0f172a', radius:10 }),
+    txt('cv_qr_t', 24, 1018, 212, 20, 'Zeskanuj, aby zapisać kontakt', { fontSize:11, textColor:'#93c5fd', textAlign:'center' }),
     cvH('h_profile', 48, 'Profil'), cvLine('ln_profile', 82),
     txt('cv_profile', 290, 94, 480, 90, 'Marketerka z 7-letnim doświadczeniem w e-commerce i SaaS. Prowadzę kampanie płatne i organiczne, buduję lejki sprzedażowe oraz raporty oparte na danych. Szukam roli, w której połączę strategię z praktycznym działaniem.', { fontSize:12.5 }),
     cvH('h_exp', 206, 'Doświadczenie'), cvLine('ln_exp', 240),
@@ -69,12 +71,12 @@
     txt('edu2', 290, 768, 480, 40, 'Licencjat ekonomii – Uniwersytet Ekonomiczny w Poznaniu\n2011 – 2014', { fontSize:12.5 }),
     cvH('h_int', 836, 'Zainteresowania'), cvLine('ln_int', 870),
     txt('cv_int', 290, 884, 480, 50, 'Fotografia podróżnicza, bieganie, planszówki, wolontariat w schronisku.', { fontSize:12.5 }),
-    txt('cv_rodo', 290, 1060, 480, 40, 'Wyrażam zgodę na przetwarzanie moich danych osobowych dla potrzeb rekrutacji.', { fontSize:9, textColor:'#94a3b8' })
+    txt('cv_rodo', 290, 1060, 480, 40, 'Wyrażam zgodę na przetwarzanie moich danych osobowych dla potrzeb rekrutacji.', { fontSize:11, textColor:'#64748b' })
   ];
 
   /* ---------- 3. Kalkulator wyceny ---------- */
   const calc = [
-    box('hdr', 0, 0, 640, 64, { bgColor:'linear-gradient(90deg, #0ea5e9 0%, #6366f1 100%)' }),
+    box('hdr', 0, 0, 640, 64, { bgColor:'linear-gradient(90deg, #0284c7 0%, #6366f1 100%)' }),
     hd('title', 24, 14, 420, 34, 'Kalkulator wyceny', { fontSize:22, textColor:'#ffffff' }),
     box('card_l', 16, 80, 300, 344, { bgColor:'#ffffff', borderWidth:1, borderColor:'#e2e8f0', radius:10 }),
     box('card_r', 332, 80, 292, 344, { bgColor:'#ffffff', borderWidth:1, borderColor:'#e2e8f0', radius:10 }),
@@ -86,7 +88,7 @@
     E('slider', 'disc', 'Rabat 0–50%', 32, 258, 220, 24, '', { value:10, min:0, max:50 }),
     E('formula', 'disc_v', 'Wartość rabatu', 258, 254, 44, 30, '', { formula:'{disc}', precision:0, suffix:'%', fontSize:12, bgColor:'transparent', group:false }),
     E('switch', 'vat_sw', 'Czy doliczyć VAT 23%', 32, 304, 268, 30, 'Doliczyć VAT 23%', { checked:true }),
-    txt('hint', 32, 350, 268, 60, 'Zmieniaj wartości w trybie „Podgląd” – wyniki i wykres przeliczają się od razu.', { fontSize:11, textColor:'#94a3b8' }),
+    txt('hint', 32, 350, 268, 60, 'Zmieniaj wartości w trybie „Podgląd” – wyniki i wykres przeliczają się od razu.', { fontSize:11, textColor:'#64748b' }),
     lab('l_net', 348, 96, 'Netto', 100),
     E('formula', 'net', 'Cena netto', 460, 92, 148, 28, '', { formula:'{qty} * {plan} * (1 - {disc} / 100)', suffix:' zł', fontSize:15, textAlign:'right', bgColor:'transparent' }),
     lab('l_vat', 348, 130, 'VAT 23%', 100),
@@ -100,14 +102,14 @@
   const qs = ['Q1', 'Q2', 'Q3', 'Q4'], qv = [120, 180, 90, 210];
   const sum = '{q1} + {q2} + {q3} + {q4}';
   const dash = [
-    box('hdr', 0, 0, 760, 56, { bgColor:'#0f172a' }),
+    box('hdr', 0, 0, 760, 56, { bgColor:G('#0f172a', '#1d4ed8') }),
     hd('title', 20, 11, 500, 34, 'Sprzedaż – podsumowanie roku', { fontSize:20, textColor:'#ffffff' }),
     box('card_l', 16, 72, 230, 412, { bgColor:'#ffffff', borderWidth:1, borderColor:'#e2e8f0', radius:10 }),
     txt('l_head', 32, 84, 200, 20, 'Sprzedaż w kwartałach (tys. zł)', { fontSize:12, fontWeight:'700', textColor:'#0f172a' }),
     ...qs.flatMap((q, i) => [lab('l_' + q, 32, 116 + i * 58, q, 100), E('slider', q.toLowerCase(), 'Sprzedaż ' + q, 32, 138 + i * 58, 150, 24, '', { value:qv[i], min:0, max:300 }), E('formula', 'v_' + q.toLowerCase(), '', 188, 134 + i * 58, 46, 30, '', { formula:'{' + q.toLowerCase() + '}', precision:0, fontSize:12, bgColor:'transparent', group:false })]),
     lab('l_target', 32, 352, 'Cel roczny (tys. zł)'),
     E('input', 'target', 'Cel roczny', 32, 374, 198, 34, '600', { inputType:'number' }),
-    txt('hint', 32, 424, 198, 50, 'Przesuń suwaki w trybie „Podgląd” – KPI i wykresy aktualizują się na żywo.', { fontSize:11, textColor:'#94a3b8' }),
+    txt('hint', 32, 424, 198, 50, 'Przesuń suwaki w trybie „Podgląd” – KPI i wykresy aktualizują się na żywo.', { fontSize:11, textColor:'#64748b' }),
     E('kpi', 'k_total', 'Suma roczna', 262, 72, 160, 96, 'Razem', { kpiValue:sum, trend:'8.4', suffix:' tys.', accent:'#2563eb' }),
     E('kpi', 'k_avg', 'Średnia kwartalna', 434, 72, 160, 96, 'Średnia / kwartał', { kpiValue:'(' + sum + ') / 4', trend:'', suffix:' tys.', precision:1, accent:'#10b981' }),
     E('kpi', 'k_goal', 'Realizacja celu', 606, 72, 138, 96, 'Realizacja celu', { kpiValue:'(' + sum + ') / {target} * 100', trend:'', suffix:'%', precision:0, accent:'#f59e0b' }),
@@ -124,13 +126,13 @@
     E('divider', 'accent_bar', '', 40, 102, 120, 12, '', { bgColor:'linear-gradient(90deg, #6366f1 0%, #0ea5e9 100%)', thickness:4, radius:2 }),
     E('calendar', 'cal_dec', 'Kalendarz: grudzień 2026', 40, 130, 350, 330, '', { value:'2026-12-21', accent:'#6366f1' }),
     E('calendar', 'cal_jan', 'Kalendarz: styczeń 2027', 404, 130, 350, 330, '', { value:'2027-01-11', accent:'#0ea5e9' }),
-    E('table', 'leave_tbl', 'Lista urlopów; „Razem” liczone formułą', 40, 490, 714, 280, '', { rows, colAlign:['left', 'center', 'center', 'center', 'left'], headBg:'linear-gradient(90deg, #1e293b 0%, #334155 100%)', striped:true, fontSize:13, cellPad:9, borderWidth:1 }),
-    txt('note', 40, 800, 714, 60, 'Uwaga: wnioski urlopowe należy składać z co najmniej 14-dniowym wyprzedzeniem. Zastępstwa uzgadnia kierownik działu.', { fontSize:11, textColor:'#94a3b8' })
+    E('table', 'leave_tbl', 'Lista urlopów; „Razem” liczone formułą', 40, 490, 714, 280, '', { rows, colW:[160, 110, 110, 90, 244], colAlign:['left', 'center', 'center', 'center', 'left'], headBg:G('#334155', '#1e293b', 180), striped:true, fontSize:13, cellPad:9, borderWidth:1 }),
+    txt('note', 40, 800, 714, 60, 'Uwaga: wnioski urlopowe należy składać z co najmniej 14-dniowym wyprzedzeniem. Zastępstwa uzgadnia kierownik działu.', { fontSize:11, textColor:'#64748b' })
   ];
 
   /* ---------- 6. Formularz kontaktowy ---------- */
   const contact = [
-    box('hdr', 0, 0, 560, 72, { bgColor:'#0f766e' }),
+    box('hdr', 0, 0, 560, 72, { bgColor:G('#0f766e', '#0e7490') }),
     hd('title', 24, 12, 400, 32, 'Skontaktuj się z nami', { fontSize:22, textColor:'#ffffff' }),
     txt('sub', 24, 44, 460, 20, 'Odpowiemy w ciągu jednego dnia roboczego', { fontSize:12, textColor:'#ccfbf1' }),
     box('card', 16, 88, 528, 396, { bgColor:'#ffffff', borderWidth:1, borderColor:'#e2e8f0', radius:10, boxShadow:true }),
@@ -145,17 +147,17 @@
     lab('l_msg', 36, 238, 'Wiadomość', 490),
     E('textarea', 'message', 'Treść wiadomości', 36, 260, 492, 120, '', { placeholder:'Opisz, w czym możemy pomóc…' }),
     E('checkbox', 'consent', 'Zgoda na kontakt', 36, 394, 492, 28, 'Wyrażam zgodę na kontakt w sprawie mojego zapytania', { checked:false, fontSize:12 }),
-    E('button', 'send', 'Wyślij wiadomość', 36, 432, 150, 38, 'Wyślij wiadomość', { bgColor:'#0f766e' }),
-    txt('priv', 200, 440, 330, 24, 'Twoje dane wykorzystamy wyłącznie do odpowiedzi.', { fontSize:11, textColor:'#94a3b8' })
+    E('button', 'send', 'Wyślij wiadomość', 36, 432, 150, 38, 'Wyślij wiadomość', { bgColor:G('#0f766e', '#0e7490') }),
+    txt('priv', 200, 440, 330, 24, 'Twoje dane wykorzystamy wyłącznie do odpowiedzi.', { fontSize:11, textColor:'#64748b' })
   ];
 
   /* ---------- 7. Ankieta satysfakcji ---------- */
   const survey = [
-    box('hdr', 0, 0, 560, 64, { bgColor:'#7c3aed' }),
+    box('hdr', 0, 0, 560, 64, { bgColor:G('#7c3aed', '#be185d') }),
     hd('title', 24, 14, 480, 34, 'Jak oceniasz naszą obsługę?', { fontSize:21, textColor:'#ffffff' }),
-    box('card', 16, 80, 528, 440, { bgColor:'#ffffff', borderWidth:1, borderColor:'#e2e8f0', radius:10, boxShadow:true }),
+    box('card', 16, 80, 528, 456, { bgColor:'#ffffff', borderWidth:1, borderColor:'#e2e8f0', radius:10, boxShadow:true }),
     lab('l_rate', 36, 96, 'Ogólna ocena', 400),
-    E('rating', 'rate', 'Ocena ogólna 1–5', 36, 120, 200, 36, '', { value:4, max:5, accent:'#f59e0b' }),
+    E('rating', 'rate', 'Ocena ogólna 1–5', 36, 120, 200, 36, '', { ariaLabel:'Ogólna ocena', value:4, max:5, accent:'#f59e0b' }),
     E('formula', 'rate_v', 'Ocena liczbowa', 250, 122, 120, 32, '', { formula:'{rate}', precision:0, suffix:' / 5', fontSize:15, bgColor:'transparent', group:false }),
     lab('l_how', 36, 172, 'Jak się o nas dowiedziałeś(-aś)?', 400),
     E('radiogroup', 'source', 'Źródło informacji', 36, 196, 240, 92, '', { label:'Polecenie znajomych, Wyszukiwarka, Media społecznościowe', value:'1' }),
@@ -167,41 +169,41 @@
     E('formula', 'nps_t', 'Komentarz do oceny', 36, 364, 484, 30, '', { formula:'if({nps}>=9;"Dziękujemy – jesteś naszym ambasadorem!";if({nps}>=7;"Dziękujemy za dobrą ocenę.";"Przykro nam – napisz, co poprawić."))', fontSize:13, bgColor:'transparent', group:false, textColor:'#6d28d9' }),
     lab('l_cmt', 36, 404, 'Uwagi', 400),
     E('textarea', 'comment', 'Dodatkowe uwagi', 36, 426, 484, 56, '', { placeholder:'Twoja opinia…' }),
-    E('button', 'send', 'Wyślij ankietę', 36, 474, 150, 36, 'Wyślij ankietę', { bgColor:'#7c3aed' })
+    E('button', 'send', 'Wyślij ankietę', 36, 490, 150, 36, 'Wyślij ankietę', { bgColor:G('#7c3aed', '#be185d') })
   ];
 
   /* ---------- 8. Cennik ---------- */
   const tier = (key, x, name, price, feats, color, hot) => [
-    box('card_' + key, x, 84, 232, 340, { bgColor:'#ffffff', borderWidth:hot ? 2 : 1, borderColor:hot ? color : '#e2e8f0', radius:12, boxShadow:true }),
+    box('card_' + key, x, 84, 232, 340, { bgColor:'#ffffff', borderWidth:hot ? 2 : 1, borderColor:hot ? G(color, '#db2777', 135) : '#e2e8f0', radius:12, ...(hot ? { glow:true, glowC:G(color, '#db2777', 135), glowB:18, glowA:45 } : { boxShadow:true }) }),
     E('text', 'name_' + key, '', x + 20, 102, 192, 24, name, { fontSize:15, fontWeight:'700', textColor:color }),
     E('text', 'price_' + key, '', x + 20, 130, 192, 44, price, { fontSize:32, fontWeight:'700', textColor:'#0f172a' }),
-    txt('per_' + key, x + 20, 176, 192, 20, 'za stanowisko / miesiąc', { fontSize:11, textColor:'#94a3b8' }),
+    txt('per_' + key, x + 20, 176, 192, 20, 'za stanowisko / miesiąc', { fontSize:11, textColor:'#64748b' }),
     E('divider', 'sep_' + key, '', x + 20, 204, 192, 10, '', { bgColor:'#e2e8f0', thickness:1, radius:0 }),
     txt('feat_' + key, x + 20, 220, 192, 120, feats, { fontSize:13, textColor:'#334155', lineHeight:180 }),
-    E('button', 'btn_' + key, 'Wybierz plan ' + name, x + 20, 366, 192, 40, 'Wybierz ' + name, { bgColor:hot ? color : '#334155' })
+    E('button', 'btn_' + key, 'Wybierz plan ' + name, x + 20, 366, 192, 40, 'Wybierz ' + name, { bgColor:hot ? G(color, '#db2777') : '#334155' })
   ];
   const pricing = [
-    hd('title', 24, 14, 640, 36, 'Wybierz plan dla swojego zespołu', { fontSize:24, textAlign:'center' }),
-    ...tier('a', 24, 'Basic', '29 zł', '✓ do 5 użytkowników\n✓ 10 GB miejsca\n✓ wsparcie e-mail', '#0ea5e9', false),
-    ...tier('b', 272, 'Pro', '79 zł', '✓ do 25 użytkowników\n✓ 100 GB miejsca\n✓ wsparcie priorytetowe', '#6366f1', true),
+    hd('title', 184, 14, 408, 36, 'Wybierz plan dla swojego zespołu', { fontSize:24, textAlign:'center', textColor:G('#4f46e5', '#db2777') }),
+    ...tier('a', 24, 'Basic', '29 zł', '✓ do 5 użytkowników\n✓ 10 GB miejsca\n✓ wsparcie e-mail', '#0369a1', false),
+    ...tier('b', 272, 'Pro', '79 zł', '✓ do 25 użytkowników\n✓ 100 GB miejsca\n✓ wsparcie priorytetowe', '#4f46e5', true),
     ...tier('c', 520, 'Business', '199 zł', '✓ bez limitu użytkowników\n✓ 1 TB miejsca\n✓ opiekun konta', '#0f766e', false),
-    E('badge', 'hot', 'Wyróżnienie planu', 346, 72, 84, 24, 'Polecany', { bgColor:'#6366f1', textColor:'#ffffff', radius:12 })
+    E('badge', 'hot', 'Wyróżnienie planu', 338, 72, 100, 24, 'Polecany', { bgColor:G('#4f46e5', '#db2777'), textColor:'#ffffff', radius:12 })
   ];
 
   /* ---------- 9. Karta produktu ---------- */
   const product = [
     box('card', 0, 0, 360, 470, { bgColor:'#ffffff', borderWidth:1, borderColor:'#e2e8f0', radius:14, boxShadow:true }),
     E('image', 'photo', 'Zdjęcie produktu (wstaw własne)', 12, 12, 336, 190, '', { radius:10 }),
-    E('badge', 'tag', 'Etykieta promocji', 24, 24, 70, 24, '-20%', { bgColor:'#ef4444', textColor:'#ffffff', radius:12 }),
+    E('badge', 'tag', 'Etykieta promocji', 24, 24, 70, 24, '-20%', { bgColor:G('#dc2626', '#be123c'), textColor:'#ffffff', radius:12 }),
     hd('name', 20, 216, 320, 30, 'Słuchawki bezprzewodowe', { fontSize:19 }),
-    E('rating', 'stars', 'Ocena produktu', 20, 250, 120, 22, '', { value:4, max:5, accent:'#f59e0b' }),
+    E('rating', 'stars', 'Ocena produktu', 20, 250, 120, 22, '', { ariaLabel:'Ocena produktu', value:4, max:5, accent:'#f59e0b' }),
     txt('reviews', 146, 251, 160, 20, '4,0 (128 opinii)', { fontSize:12, textColor:'#64748b' }),
     lab('l_color', 20, 284, 'Kolor', 160),
     E('radiogroup', 'color', 'Wariant kolorystyczny', 20, 306, 320, 28, '', { label:'Czarny, Biały, Niebieski', value:'1', horizontal:true, fontSize:13 }),
     lab('l_qty', 20, 344, 'Ilość', 100),
     E('input', 'qty', 'Liczba sztuk', 20, 366, 90, 34, '1', { inputType:'number' }),
     E('formula', 'price', 'Cena do zapłaty', 130, 362, 210, 42, '', { formula:'{qty} * 239', suffix:' zł', fontSize:24, fontWeight:'700', textAlign:'right', bgColor:'transparent', textColor:'#0f172a' }),
-    E('button', 'buy', 'Dodaj do koszyka', 20, 418, 320, 40, 'Dodaj do koszyka', { bgColor:'#2563eb' })
+    E('button', 'buy', 'Dodaj do koszyka', 20, 418, 320, 40, 'Dodaj do koszyka', { bgColor:G('#2563eb', '#7c3aed') })
   ];
 
   /* ---------- 10. Faktura / wycena A4 ---------- */
@@ -211,7 +213,7 @@
     ['3', 'Szkolenie zespołu', '2', '400,00', '=C4*D4'],
     ['', 'Razem netto', '', '', '=SUM(E2:E4)']];
   const invoice = [
-    box('top', 0, 0, 794, 10, { bgColor:'#0f172a' }),
+    box('top', 0, 0, 794, 10, { bgColor:G('#0f172a', '#2563eb') }),
     hd('title', 40, 36, 400, 44, 'Faktura / wycena', { fontSize:32 }),
     txt('nr', 40, 84, 300, 22, 'Nr dokumentu: 2026/12/001', { fontSize:13, textColor:'#64748b' }),
     txt('date', 534, 44, 220, 22, 'Data wystawienia: 12.12.2026', { fontSize:13, textColor:'#64748b', textAlign:'right' }),
@@ -220,7 +222,9 @@
     E('text', 'seller_t', '', 56, 142, 310, 92, 'Sprzedawca\nFirma Przykładowa Sp. z o.o.\nul. Główna 1, 00-001 Warszawa\nNIP 000-000-00-00', { fontSize:13, textColor:'#334155', lineHeight:160 }),
     box('buyer', 414, 130, 340, 110, { bgColor:'#f8fafc', borderWidth:1, borderColor:'#e2e8f0', radius:8 }),
     E('text', 'buyer_t', '', 430, 142, 310, 92, 'Nabywca\nKlient Testowy S.A.\nul. Polna 5, 60-001 Poznań\nNIP 111-111-11-11', { fontSize:13, textColor:'#334155', lineHeight:160 }),
-    E('table', 'items', 'Pozycje faktury; wartości liczone formułą', 40, 270, 714, 220, '', { rows:irows, colAlign:['center', 'left', 'center', 'right', 'right'], headBg:'#0f172a', striped:true, fontSize:13, cellPad:9, borderWidth:1 }),
+    E('table', 'items', 'Pozycje faktury; wartości liczone formułą', 40, 270, 714, 220, '', { rows:irows, colW:[60, 324, 80, 120, 130], colAlign:['center', 'left', 'center', 'right', 'right'], headBg:G('#334155', '#0f172a', 180), cells:{ '4,1':{ b:true }, '4,4':{ b:true } }, striped:true, fontSize:13, cellPad:9, borderWidth:1 }),
+    E('qrcode', 'qr', 'Adres faktury online – wpisz własny', 40, 520, 130, 130, '', { qrText:'https://example.com/faktura/2026-12-001', codeColor:'#0f172a' }),
+    txt('qr_t', 184, 520, 220, 130, 'Zeskanuj kod, aby otworzyć dokument w telefonie.', { fontSize:12, textColor:'#64748b', lineHeight:150 }),
     lab('l_vat', 440, 520, 'Stawka VAT', 120),
     E('select', 'vat', 'Stawka VAT; wartość = procent', 560, 514, 194, 34, '23%=23, 8%=8, 0%=0'),
     E('formula', 'vat_v', 'Kwota VAT', 560, 560, 194, 30, '', { formula:'{net} * {vat} / 100', suffix:' zł', fontSize:14, textAlign:'right', bgColor:'transparent' }),
@@ -228,7 +232,7 @@
     E('formula', 'net', 'Suma netto', 560, 600, 194, 30, '', { formula:'1200 + 8 * 150 + 2 * 400', suffix:' zł', fontSize:14, textAlign:'right', bgColor:'transparent' }),
     lab('l_nn', 440, 602, 'Netto', 120),
     E('kpi', 'gross', 'Do zapłaty brutto', 440, 650, 314, 90, 'Do zapłaty (brutto)', { kpiValue:'{net} + {vat_v}', trend:'', suffix:' zł', accent:'#0f172a' }),
-    txt('foot', 40, 1040, 714, 40, 'Dziękujemy za współpracę. Numer konta: 00 0000 0000 0000 0000 0000 0000', { fontSize:11, textColor:'#94a3b8' })
+    txt('foot', 40, 1040, 714, 40, 'Dziękujemy za współpracę. Numer konta: 00 0000 0000 0000 0000 0000 0000', { fontSize:11, textColor:'#64748b' })
   ];
   const P = (title, w, h, bg, ai) => ({ title, width:w, height:h, bgColor:bg, aiDescription:ai || '' });
   PB.examples = [
@@ -238,7 +242,7 @@
     { id:'dash', cat:'Dashboardy', name:'Dashboard sprzedażowy', desc:'Karty KPI i trzy wykresy sterowane suwakami i polem celu.', panel:P('Dashboard sprzedażowy', 760, 500, '#f1f5f9', 'Dashboard sprzedaży: suwaki kwartałów sterują kartami KPI i wykresami.'), elements:dash },
     { id:'leave', cat:'Arkusze PDF', name:'Grafik urlopów A4', desc:'Dwa kalendarze i tabela z sumą liczoną formułą – gotowe do „PDF”.', panel:P('Grafik urlopów', 794, 1123, '#ffffff', 'Arkusz A4 z grafikiem urlopów zespołu.'), elements:plan },
     { id:'contact', cat:'Formularze', name:'Formularz kontaktowy', desc:'Dane nadawcy, temat, wiadomość, zgoda i przycisk wysyłki.', panel:P('Formularz kontaktowy', 560, 500, '#f1f5f9', 'Formularz kontaktowy z polami imienia, e-maila, tematu i wiadomości.'), elements:contact },
-    { id:'survey', cat:'Formularze', name:'Ankieta satysfakcji', desc:'Ocena gwiazdkami, grupa opcji, lista pól, skala 0–10 i komentarz zależny od wyniku.', panel:P('Ankieta satysfakcji', 560, 540, '#f5f3ff', 'Ankieta z oceną gwiazdkami, wyborem źródła i skalą polecenia.'), elements:survey },
+    { id:'survey', cat:'Formularze', name:'Ankieta satysfakcji', desc:'Ocena gwiazdkami, grupa opcji, lista pól, skala 0–10 i komentarz zależny od wyniku.', panel:P('Ankieta satysfakcji', 560, 552, '#f5f3ff', 'Ankieta z oceną gwiazdkami, wyborem źródła i skalą polecenia.'), elements:survey },
     { id:'pricing', cat:'Cenniki i produkty', name:'Cennik – trzy plany', desc:'Trzy karty planów z cechami i wyróżnionym planem Pro.', panel:P('Cennik', 768, 450, '#f8fafc', 'Cennik z trzema planami: Basic, Pro i Business.'), elements:pricing },
     { id:'product', cat:'Cenniki i produkty', name:'Karta produktu', desc:'Zdjęcie, ocena, wybór wariantu, ilość i cena liczona na żywo.', panel:P('Karta produktu', 360, 470, '#f1f5f9', 'Karta produktu ze zdjęciem, oceną, wariantem i ceną zależną od ilości.'), elements:product },
     { id:'invoice', cat:'Arkusze PDF', name:'Faktura / wycena A4', desc:'Dane stron, tabela pozycji z formułami, stawka VAT i kwota brutto – gotowe do „PDF”.', panel:P('Faktura / wycena', 794, 1123, '#ffffff', 'Arkusz A4: faktura lub wycena z tabelą pozycji i podsumowaniem.'), elements:invoice }

@@ -264,7 +264,7 @@ function storageInfo() {
   const rows = [['tabs', 'Karty'], ['templates', 'Moje szablony'], ['components', 'Komponenty'], ['icons', 'Moje ikony'], ['other', 'Pozostałe']].filter(([k]) => u[k] >= 52429);
   return `<div class="px-2.5 py-1.5 text-[11px] text-ink-400" id="storage-info"><div class="flex justify-between gap-2"><span>Pamięć przeglądarki</span><span>${over ? `${mb(u.total)} MB` : `${mb(u.total)} z ok. ${lim} MB`}</span></div>` +
     (over ? '' : `<div class="my-1 h-1.5 overflow-hidden rounded bg-ink-700"><div class="h-full ${col}" style="width:${Math.max(1, pct)}%"></div></div>`) +
-    rows.map(([k, n]) => `<div class="flex justify-between gap-2 text-ink-500"><span>${n}</span><span>${mb(u[k])} MB</span></div>`).join('') + (photos >= 52429 ? `<div class="mt-1 flex justify-between gap-2 border-t border-ink-700 pt-1"><span>Zdjęcia (osobna, większa pamięć)</span><span>${mb(photos)} MB</span></div>` : '') + '</div>';
+    rows.map(([k, n]) => `<div class="flex justify-between gap-2 text-ink-500"><span>${n}</span><span>${mb(u[k])} MB</span></div>`).join('') + (photos >= 52429 ? `<div class="mt-1 flex justify-between gap-2 border-t border-ink-700 pt-1"><span>Zdjęcia kart (osobna, większa pamięć)</span><span>${mb(photos)} MB</span></div>` : '') + '</div>';
 }
 function renderSetupMenu() {
   const light = document.documentElement.classList.contains('theme-light'), compact = $('#toolbar').classList.contains('compact');

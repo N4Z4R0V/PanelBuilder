@@ -1,5 +1,23 @@
 # Historia zmian
 
+## 1.35.0 – 2026-12-22
+
+### Dodano
+- **Dopasowanie wysokości tabeli:** gdy dolne wiersze się nie mieszczą, panel właściwości tabeli pokazuje ostrzeżenie i przycisk „Dopasuj wysokość”. Za niskie tabele wykrywa i naprawia też „Sprawdź dostępność”.
+- **Szablony z kolorami projektu:** każdy z 38 szablonów ma gotową listę nazwanych kolorów (np. Główny, Akcent, Etykiety, Ramki) powiązanych z elementami. Zmiana jednego koloru przemalowuje cały szablon.
+- Okno koloru informuje, że w danym miejscu działa tylko jeden kolor, bez gradientu (np. cień, kolory projektu).
+
+### Zmieniono
+- **Odświeżone szablony:** gradienty w nagłówkach, przyciskach, ramkach i tytułach, kody QR w CV, fakturze, ofercie i liście kontrolnej, ikony przy danych kontaktowych, wyróżnione wiersze i kolumny w tabelach oraz czytelniejsze kolory tekstu.
+- Zdjęcia własnych szablonów i komponentów leżą w osobnej, większej pamięci przeglądarki (IndexedDB), a nie w `localStorage`. Dotychczasowe szablony i komponenty przenoszą się same przy starcie; pliki .json nadal zawierają zdjęcia. Starsza wersja programu pokaże przeniesione szablony i komponenty bez zdjęć.
+- Groty linii, strzałek i splajnów mają ten sam gradient co linia.
+
+### Naprawiono
+- Karty KPI w eksporcie, podglądzie szablonu i na wydruku stoją tam, gdzie w edytorze. Wcześniej kolejne karty zsuwały się w dół i chowały pod wykresami.
+- „Sprawdź dostępność” liczy kontrast na tle, na którym naprawdę leży tekst (kolorowy pasek, gradient), a nie zawsze na tle panelu. Automatyczna naprawa nie przyciemnia już białych tytułów na kolorowych nagłówkach.
+- Miniatury szablonów mają jasne pola formularzy także przy ciemnym motywie.
+- Szablony „Oferta handlowa”, „Faktura / wycena” i „Grafik urlopów”: ostatnie wiersze tabel nie są już ucięte.
+
 ## 1.34.1 – 2026-12-22
 
 ### Zmieniono

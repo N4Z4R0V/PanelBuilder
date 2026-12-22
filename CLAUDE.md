@@ -1,4 +1,4 @@
-# CLAUDE.md – PanelBuilder (v1.34.1)
+# CLAUDE.md – PanelBuilder (v1.35.0)
 
 Wizualny kreator paneli HTML działający w całości w przeglądarce (drag & drop, eksport do HTML/obrazu/SVG/PDF). Szczegóły funkcji: `README.md`, historia: `CHANGELOG.md`. Repo: https://github.com/N4Z4R0V/PanelBuilder (demo: GitHub Pages z `main`).
 
@@ -15,7 +15,7 @@ Wizualny kreator paneli HTML działający w całości w przeglądarce (drag & dr
 - Tailwind 3.4.17 (lokalny `tailwind.js`, konfiguracja w `<style type="text/tailwindcss">` w `index.html`).
 - PDF.js 3.11.174 w `lib/pdfjs/` (ładowany leniwie). Własne kodery BMP/GIF/ICO w `js/io/raster.js`.
 - PWA: `sw.js` + `manifest.webmanifest` (na localhost wyłączone, chyba że adres ma `?pwa`).
-- Dane w `localStorage`, klucze `panelbuilder_*`; zdjęcia kart w IndexedDB (baza `panelbuilder`), w autozapisie zostają odnośniki `pbimg:klucz`.
+- Dane w `localStorage`, klucze `panelbuilder_*`; zdjęcia kart, własnych szablonów i komponentów w IndexedDB (baza `panelbuilder`), w autozapisie i na listach zostają odnośniki `pbimg:klucz`.
 
 ## Struktura
 - `index.html` – układ UI, konfiguracja Tailwind, **kolejność skryptów**, rejestracja SW.
@@ -27,7 +27,7 @@ Wizualny kreator paneli HTML działający w całości w przeglądarce (drag & dr
 - `js/io/` – `export-import.js`, `svg-export.js` (wektorowy SVG: natywne rect/text/image/svg, pola formularzy, tabele i cienie; filtry i rozmycia w foreignObject), `svg-import.js` (SVG jako edytowalne kształty i teksty), `raster.js`, `pdf-import.js`, `templates.js`.
 - `js/i18n/` – `i18n.js` (rdzeń), `en.js`, `en-examples.js`.
 - `examples/` – szablony (`manifest.js`, `more.js`, `more2.js`, `drawing.js`; `index.json` – opcjonalny, celowo pusty).
-- `tests/index.html` – testy automatyczne (101).
+- `tests/index.html` – testy automatyczne (107).
 
 ## Uruchamianie i testy
 - Aplikacja: otwórz `index.html` w przeglądarce (`file://` działa).

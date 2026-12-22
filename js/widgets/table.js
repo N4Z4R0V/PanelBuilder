@@ -68,8 +68,28 @@ function tblOp(x, op, i) {
   else if (op === 'align') al[i] = { left:'center', center:'right', right:'left' }[al[i] || 'left'];
   else if (op === 'eqcols') cw.fill(x.w / nc);
   else if (op === 'eqrows') rh.fill(x.h / nr);
+  else if (op === 'fith') rh.splice(0, nr, ...tblFit(x).rh);
   x.rows = rows; x.colAlign = al; tblSetDims(x, cw, rh);
 }
+/* Czy wszystkie wiersze się mieszczą: wysokości wierszy w CSS są tylko najmniejsze, więc przy za niskiej tabeli przeglądarka je powiększa, a ramka ucina dół.
+   Mierzymy wersję z eksportu (z wyliczonymi formułami), wstawioną na chwilę na planszę, żeby miała te same style. Zwraca wysokości wierszy z miejscem na treść. */
+function tblFit(el) {
+  const host = document.createElement('div'); host.style.cssText = 'position:absolute;left:0;top:0;visibility:hidden';
+  host.innerHTML = controlHtml(el, { exp:true, snap:true, pos:`position:absolute;left:0;top:0;width:${el.w}px;height:${el.h}px;` });
+  board.appendChild(host);
+  const t = host.querySelector('table'), rh = t ? [...t.rows].map(r => r.getBoundingClientRect().height / ui.zoom) : [];
+  host.remove();
+  const sum = rh.reduce((s, v) => s + v, 0);
+  if (rh.length) rh[rh.length - 1] += Math.ceil(sum) - sum;   // wysokość tabeli jest całkowita – zaokrąglamy w górę
+  return { rh, low:sum - el.h > Math.max(2, +el.cellPad || 0) };   // ucięty sam odstęp pod tekstem nikomu nie przeszkadza
+}
+const tblLow = el => el.type === 'table' && tblFit(el).low;
+const tblFitHtml = el => tblLow(el) ? `<div class="flex flex-col gap-1.5 rounded-md border border-amber-500 p-2 text-[11px] leading-snug text-ink-200" role="status"><span>⚠ Tabela jest za niska – dolne wiersze są ucięte.</span><button class="btn btn-sm justify-center" data-act="tbl:fith" title="Powiększa wiersze, w których tekst się nie mieści, i całą tabelę">Dopasuj wysokość</button></div>` : '';
+// pole w panelu właściwości zmienia tabelę bez przerysowania panelu – ostrzeżenie odświeżamy osobno
+document.addEventListener('change', e => {
+  if (!e.target.closest || !e.target.closest('#inspector')) return;
+  setTimeout(() => { const n = $('#tbl-fit'), x = selected()[0]; if (n && x && x.type === 'table') n.innerHTML = tblFitHtml(x); }, 0);
+});
 function tablePicker(e) {
   const rows = tblRows(e), nr = rows.length, nc = rows[0].length, AL = { left:'aL', center:'aC', right:'aR' };
   const { cw, rh } = tblDims(e);
@@ -81,7 +101,7 @@ function tablePicker(e) {
   }).join('') + '<span></span><span></span>';
   const grid = rows.map((r, ri) => r.map((v, ci) => `<input class="field !h-7 !px-1.5 !text-[11px] ${e.headerRow !== false && ri === 0 ? '!font-bold' : ''}" data-cell="${ri},${ci}" value="${esc(v)}">`).join('') +
     `<button class="ib ib-sm self-center" data-act="tbl:delrow:${ri}" title="Usuń wiersz ${ri + 1}" ${nr < 2 ? 'disabled' : ''}>${ic('x')}</button><input class="field !h-6 !px-1 text-center !text-[10px] self-center" type="number" min="16" data-rowh="${ri}" value="${Math.round(rh[ri])}" title="Wysokość wiersza ${ri + 1} (px)">`).join('');
-  return `<div class="fld"><span class="lbl">Dane tabeli (${nr} × ${nc})</span>
+  return `<div id="tbl-fit" class="empty:hidden">${tblFitHtml(e)}</div><div class="fld"><span class="lbl">Dane tabeli (${nr} × ${nc})</span>
       <div class="max-h-72 overflow-auto rounded-md border border-ink-700 bg-ink-950 p-1.5"><div class="grid min-w-max gap-1" style="${cols}">${colHead}${wRow}${grid}</div></div></div>
     <div class="grid grid-cols-2 gap-2"><button class="btn" data-act="tbl:addrow">${ic('plus')} Wiersz</button><button class="btn" data-act="tbl:addcol">${ic('plus')} Kolumna</button><button class="btn" data-act="tbl:eqcols" title="Wyrównaj szerokości wszystkich kolumn">Równe kolumny</button><button class="btn" data-act="tbl:eqrows" title="Wyrównaj wysokości wszystkich wierszy">Równe wiersze</button></div>
     <p class="text-[10px] leading-snug text-ink-500">Szerokość kolumny i wysokość wiersza zmienisz w polach pod numerami kolumn i po prawej stronie wierszy albo przeciągając granice na zaznaczonej tabeli.</p>
@@ -296,7 +316,11 @@ headBg:'#1e293b', headColor:'#ffffff', colBg:'#eef2f7', stripeColor:'#f8fafc' },
   },
   acts: ['tbl', 'tc'],
   onAction(els, k, p, v) {
-    if (k === 'tbl') { els.forEach(x => tblOp(x, p, +v)); return true; }
+    if (k === 'tbl') {
+      els.forEach(x => tblOp(x, p, +v));
+      if (p === 'fith' && els.some(x => x.y + x.h > panel.height)) toast('Tabela sięga teraz poza dolną krawędź panelu');
+      return true;
+    }
     return !!(els[0] && tcAction(els[0], p, v));
   }
 });

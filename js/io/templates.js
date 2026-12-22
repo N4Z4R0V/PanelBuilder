@@ -32,27 +32,35 @@ function tplThumb(t, boxW, boxH) {
     inner = elements.filter(e => !isHid(e)).map(e => controlHtml(e, { exp:true, snap:true, pos:`position:absolute;left:${e.x}px;top:${e.y}px;width:${e.w}px;height:${e.h}px;${e.rot ? `transform:rotate(${e.rot}deg);` : ''}` })).join('');
   } catch (err) { console.error(err); }
   finally { panel = keep.panel; elements = keep.elements; selIds = keep.selIds; }
-  const html = `<div style="width:${boxW}px;height:${boxH}px;display:flex;align-items:center;justify-content:center;overflow:hidden"><div style="width:${W * s}px;height:${H * s}px;position:relative;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.25);flex:none"><div style="position:absolute;left:0;top:0;width:${W}px;height:${H}px;transform:scale(${s});transform-origin:0 0;background:${safeColor(t.panel.bgColor, '#fff')};font-family:'Segoe UI',Arial,sans-serif;pointer-events:none">${inner}</div></div></div>`;
+  const html = `<div style="width:${boxW}px;height:${boxH}px;display:flex;align-items:center;justify-content:center;overflow:hidden"><div style="width:${W * s}px;height:${H * s}px;position:relative;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.25);flex:none;color-scheme:light"><div style="position:absolute;left:0;top:0;width:${W}px;height:${H}px;transform:scale(${s});transform-origin:0 0;background:${safeColor(t.panel.bgColor, '#fff')};font-family:'Segoe UI',Arial,sans-serif;pointer-events:none">${inner}</div></div></div>`;
   if (!t.mine) tplThumbCache.set(key, html);
   return html;
 }
 
-function useTemplate(t) {
+function useTemplate(t) { const wait = libLoad([t]); if (wait) wait.then(() => tplInsert(t)); else tplInsert(t); }
+function tplInsert(t) {
   const d = PB.i18n.tpl(JSON.parse(JSON.stringify({ panel:t.panel, elements:t.elements, images:t.images })));
   if (elements.length) newTab();
   nextId = 1;
   d.elements = d.elements.map((e, i) => ({ id:'el_' + (i + 1), ...e }));
   d.nextId = d.elements.length + 1;
-  delete d.panel.colorSet; loadProject(d); commit(); refresh(); fitZoom();
+  delete d.panel.colorSet; loadProject(d); tplColors(t.colors); commit(); refresh(); fitZoom();
   closeTplModal(); toast('Załadowano szablon: ' + t.name);
+}
+// kolory projektu gotowego szablonu: [nazwa, kolor] – wszystkie miejsca z tym kolorem od razu są powiązane, więc szablon przemalowuje się jedną zmianą
+function tplColors(list) {
+  if (!Array.isArray(list)) return;
+  list.forEach(([name, hex]) => { const c = clrNew(clrHex(hex), PB.i18n.t(name)); panel.colors = [...clrList(), c]; clrAct('clrall', c.id); });
 }
 function closeTplModal() { const m = $('#tpl-modal'); if (m) m.remove(); }
 function openTplModal() {
   closeTplModal(); tplFetchExtra();
   const m = document.createElement('div'); m.id = 'tpl-modal';
   m.className = 'fixed inset-0 z-[180] flex items-center justify-center bg-black/60 p-4';
-  document.body.appendChild(m); renderTplModal();
+  document.body.appendChild(m); renderTplModal(); tplThumbImgs();
 }
+// miniatury własnych szablonów potrzebują zdjęć z bazy – najpierw pokazujemy galerię, potem je dorysowujemy
+function tplThumbImgs() { const w = libLoad(tplMine()); if (w) w.then(n => { if (n) { const i = $('#tpl-name'), v = i && i.value; renderTplModal(); if (i) $('#tpl-name').value = v; } }); }
 function renderTplModal() {
   const m = $('#tpl-modal'); if (!m) return;
   const all = tplAll(), cats = ['Wszystkie', ...new Set([...(PB.exampleCats || []), ...all.map(t => t.cat)])].filter(c => c === 'Wszystkie' || all.some(t => t.cat === c));
@@ -77,20 +85,21 @@ function renderTplModal() {
     </div></div>`;
 }
 /* import szablonów z pliku: pojedynczy projekt {panel, elements}, paczka {templates:[…]} albo tablica; zwraca liczbę dodanych */
-function tplImportJson(text, fname) {
+async function tplImportJson(text, fname) {
   let j; try { j = JSON.parse(text); } catch { return 0; }
   const arr = Array.isArray(j) ? j : j && Array.isArray(j.templates) ? j.templates : [j];
   const ok = arr.filter(t => t && typeof t === 'object' && t.panel && Array.isArray(t.elements));
   if (!ok.length) return 0;
-  const mine = tplMine(), base = String(fname || 'szablon').replace(/\.json$/i, '');
+  const add = [], base = String(fname || 'szablon').replace(/\.json$/i, '');
   ok.forEach((t, i) => {
     const els = JSON.parse(JSON.stringify(t.elements)).filter(x => x && typeof x === 'object' && x.type).map(x => { delete x.id; return x; });
     const name = String(t.name || (t.panel && t.panel.title) || base).slice(0, 60);
-    mine.push({ id: 'my_' + Date.now().toString(36) + i, name, desc: String(t.desc || 'Zaimportowany z pliku ' + (fname || '')).slice(0, 200), panel: { ...t.panel, title: name }, elements: els, ...(t.images && typeof t.images === 'object' ? { images: t.images } : {}) });
+    add.push({ id: 'my_' + Date.now().toString(36) + i, name, desc: String(t.desc || 'Zaimportowany z pliku ' + (fname || '')).slice(0, 200), panel: { ...t.panel, title: name }, elements: els, ...(t.images && typeof t.images === 'object' ? { images: t.images } : {}) });
   });
-  return tplSaveMine(mine) ? ok.length : 0;
+  const slim = await libSlim(add);
+  return tplSaveMine([...tplMine(), ...slim]) ? ok.length : 0;
 }
-document.addEventListener('click', e => {
+document.addEventListener('click', async e => {
   const m = $('#tpl-modal'); if (!m) return;
   const t = e.target, q = s => t.closest && t.closest(s);
   if (t === m || q('[data-tpl-close]')) return closeTplModal();
@@ -99,17 +108,19 @@ document.addEventListener('click', e => {
   const del = q('[data-tpl-del]'); if (del) { if (confirm('Usunąć ten szablon z „Moje”?')) { tplSaveMine(tplMine().filter(x => x.id !== del.dataset.tplDel)); renderTplModal(); } return; }
   const dl = q('[data-tpl-dl]'); if (dl) {
     const tp = tplMine().find(x => x.id === dl.dataset.tplDl); if (!tp) return;
-    saveBlob(new Blob([JSON.stringify({ panel:tp.panel, elements:tp.elements, nextId:tp.elements.length + 1, ...(tp.images ? { images:tp.images } : {}) }, null, 2)], { type:'application/json' }), (tp.name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'szablon') + '.json');
+    await libLoad([tp]);
+    saveBlob(new Blob([JSON.stringify({ panel:tp.panel, elements:tp.elements, nextId:tp.elements.length + 1, ...libFull(tp) }, null, 2)], { type:'application/json' }), (tp.name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'szablon') + '.json');
     return;
   }
   if (q('[data-tpl-dlall]')) {
     const l = tplMine(); if (!l.length) return;
-    saveBlob(new Blob([JSON.stringify({ panelbuilderTemplates: 1, templates: l.map(({ id, name, desc, panel: p, elements: els, images }) => ({ id, name, desc, panel: p, elements: els, ...(images ? { images } : {}) })) }, null, 2)], { type: 'application/json' }), 'moje-szablony.json');
+    await libLoad(l);
+    saveBlob(new Blob([JSON.stringify({ panelbuilderTemplates: 1, templates: l.map(r => ({ id: r.id, name: r.name, desc: r.desc, panel: r.panel, elements: r.elements, ...libFull(r) })) }, null, 2)], { type: 'application/json' }), 'moje-szablony.json');
     return;
   }
   if (q('[data-tpl-import]')) {
     const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json'; inp.multiple = true;
-    inp.onchange = async () => { let n = 0; for (const f of inp.files) n += tplImportJson(await f.text(), f.name); if (n) { tplCat = 'Moje'; renderTplModal(); toast('Zaimportowano szablony: ' + n); } else toast('W pliku nie ma szablonu panelu'); };
+    inp.onchange = async () => { let n = 0; for (const f of inp.files) n += await tplImportJson(await f.text(), f.name); if (n) { tplCat = 'Moje'; renderTplModal(); toast('Zaimportowano szablony: ' + n); } else toast('W pliku nie ma szablonu panelu'); };
     inp.click(); return;
   }
   if (q('[data-tpl-save]')) {
@@ -117,7 +128,8 @@ document.addEventListener('click', e => {
     const snap = JSON.parse(JSON.stringify({ panel, elements }));
     snap.elements.forEach(el => { delete el.id; });
     const imgsUsed = usedImgs(elements), rec = { id:'my_' + Date.now().toString(36), name, desc:'Zapisany z edytora ' + new Date().toLocaleDateString('pl-PL'), panel:{ ...snap.panel, title:name }, elements:snap.elements, ...(Object.keys(imgsUsed).length ? { images:imgsUsed } : {}) };
-    if (tplSaveMine([...tplMine(), rec])) { tplCat = 'Moje'; renderTplModal(); toast('Zapisano szablon: ' + name); }
+    const [slim] = await libSlim([rec]);
+    if (tplSaveMine([...tplMine(), slim])) { tplCat = 'Moje'; renderTplModal(); toast('Zapisano szablon: ' + name); }
   }
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#tpl-modal')) { closeTplModal(); e.stopPropagation(); } }, true);

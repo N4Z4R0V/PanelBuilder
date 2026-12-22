@@ -9,6 +9,8 @@ PB.i18n.register('en', 'English', {
     'Dashboardy': 'Dashboards',
     'Arkusze PDF': 'PDF sheets',
     'CV': 'CV',
+    'Ocena produktu': 'Product rating',
+    'Zeskanuj kod, aby otworzyć dokument w telefonie.': 'Scan the code to open the document on your phone.',
     /* nazwy i opisy szablonów */
     'Rezerwacja wizyty': 'Appointment booking',
     'Formularz z kalendarzem, listą usług i przełącznikami powiadomień.': 'A form with a calendar, a service list and notification switches.',
