@@ -1,5 +1,16 @@
 # Historia zmian
 
+## 1.29.0 – 2026-12-22
+
+### Dodano
+- **Kolory projektu (powiązane)**: zmiana koloru na liście zmienia go wszędzie, gdzie jest użyty – w tle, tekście, ramkach, liniach, cieniach i tle panelu. Listę znajdziesz w ustawieniach panelu, a kolor powiążesz w oknie wyboru koloru.
+- W gotowym projekcie „Z kolorów panelu” tworzy listę z najczęściej użytych kolorów i od razu je wiąże, a „Powiąż takie same” dołącza pozostałe miejsca z identycznym kolorem.
+- Ręczna zmiana koloru elementu odłącza go od listy. Element skopiowany do innej karty zabiera swój kolor projektu ze sobą.
+- Powiązania są zapisywane w pliku projektu. Starsze projekty otwierają się bez zmian, a starsze wersje programu pokazują te same kolory.
+
+### Naprawiono
+- Okno wyboru koloru nie wystaje już poza ekran przy pierwszym otwarciu.
+
 ## 1.28.0 – 2026-12-22
 
 ### Dodano

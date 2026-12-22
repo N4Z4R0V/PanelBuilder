@@ -131,6 +131,7 @@ window.addEventListener('pagehide', saveFlush);
 window.addEventListener('beforeunload', e => { saveFlush(); if ((saveFail || saveWait) && !saveExported) { e.preventDefault(); e.returnValue = ''; } });
 document.addEventListener('click', () => { if (saveFail) autosave(); });   // miejsce mogło się zwolnić (np. usunięty szablon), choć projekt się nie zmienił
 function commit() {
+  clrSync();
   const s = snapshot();
   if (hist[hi] === s) return;
   hist = hist.slice(0, hi + 1); hist.push(s);

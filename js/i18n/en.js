@@ -1037,6 +1037,11 @@ PB.i18n.register('en', 'English', {
     'Zwiń lub rozwiń lewy panel / prawy panel / oba naraz': 'Collapse or expand the left panel / right panel / both', 'Alt + 1 / Alt + 2 / Alt + 0': 'Alt + 1 / Alt + 2 / Alt + 0',
     'Napraw': 'Fix', 'Napraw tę uwagę': 'Fix this issue', 'Poprawia kontrast (czarny lub biały tekst) i zbyt mały tekst; opisów nie da się wymyślić automatycznie': 'Fixes contrast (black or white text) and text that is too small; descriptions cannot be invented automatically',
     'Nie ma czego naprawić automatycznie': 'Nothing to fix automatically',
+    'Kolory projektu': 'Project colors', 'Lista kolorów projektu jest pełna': 'The project color list is full', 'Panel nie ma jeszcze kolorów do powiązania': 'The panel has no colors to link yet', 'Dodaj kolor': 'Add color', 'Nazwa koloru': 'Color name',
+    'Zmień kolor wszędzie, gdzie jest użyty': 'Change the color everywhere it is used', 'Liczba powiązanych miejsc': 'Number of linked places', 'Usuń z listy (elementy zachowują kolor)': 'Remove from the list (elements keep their color)',
+    'Powiąż wszystkie miejsca, które mają dokładnie ten sam kolor': 'Link all places that have exactly the same color', 'Z kolorów panelu': 'From panel colors', 'Dodaje najczęstsze kolory panelu i od razu je wiąże': 'Adds the most common panel colors and links them right away',
+    'Dodaj ten kolor do kolorów projektu i powiąż': 'Add this color to the project colors and link it',
+    'Zmień kolor raz, a zmieni się wszędzie, gdzie jest powiązany. Kolor powiążesz w oknie wyboru koloru („Kolory projektu”).': 'Change a color once and it changes everywhere it is linked. Link a color in the color picker (“Project colors”).',
     'Znajdź i zamień': 'Find and replace', 'Znajdź i zamień…': 'Find and replace…', 'Znajdź i zamień (Ctrl+F)': 'Find and replace (Ctrl+F)', 'Znajdź i zamień tekst': 'Find and replace text',
     'Znajdź': 'Find', 'Zamień na': 'Replace with', 'Wielkość liter': 'Match case', 'Całe słowa': 'Whole words', 'We wszystkich kartach': 'In all tabs', 'Poprzedni (Shift+Enter)': 'Previous (Shift+Enter)', 'Następny (Enter)': 'Next (Enter)',
     'Zamień': 'Replace', 'Zamień wszystko': 'Replace all', 'Zamień w wybranym miejscu i przejdź dalej': 'Replace in the selected place and move on', 'Brak wyników': 'No results',
@@ -1089,6 +1094,8 @@ PB.i18n.register('en', 'English', {
     'Pobierz ': 'Download'
   },
   rules: [
+    ['^Kolor projektu: (.+) – kliknij, aby odłączyć$', 'Project color: {1} – click to unlink'],
+    ['^Powiąż takie same: (\\d+)$', 'Link identical ones: {1}'],
     ['^Znaleziono: (\\d+)$', 'Found: {1}'],
     ['^Zablokowane \\(zamiana je pomija\\): (\\d+)$', 'Locked (skipped when replacing): {1}'],
     ['^Zamieniono: (\\d+) \\(Ctrl\\+Z cofa\\)$', 'Replaced: {1} (Ctrl+Z undoes)'],

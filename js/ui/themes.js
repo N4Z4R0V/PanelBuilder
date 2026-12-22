@@ -47,7 +47,7 @@ function applyPanelTheme(id) {
   const th = THEMES.find(t => t.id === id); if (!th) return;
   const prev = THEMES.find(t => t.id === panel.theme) || null;
   panel.bgColor = th.bg; panel.theme = th.id;   // motyw zostaje zapamiętany: nowo dodawane elementy dostają jego kolory
-  let n = 0; elements.forEach(e => { if (themeSkip(e)) return; n += themeElement(e, th, prev); });
+  let n = 0; elements.forEach(e => { if (themeSkip(e)) return; n += themeElement(e, th, prev); }); clrTheme(th, prev);
   commit(); refresh(); toast('Zastosowano motyw: ' + th.name + ' (przemalowano ' + n + ' kolorów)');
 }
 /* elementy rysowania (strzałki, kształty, pióro, dymki, kroki…) zostają bez zmian, chyba że włączono „Zmieniaj też rysunki” */

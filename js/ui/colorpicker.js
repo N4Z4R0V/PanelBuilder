@@ -32,13 +32,25 @@ const cpx = (() => {
   }
   const canNone = () => { const a = st.anchor, t = a && a.parentElement && a.parentElement.querySelector('input[type=text][data-prop]'); return !!t && /^(bgColor|fill\w*|borderColor|headBg|colBg|stripeColor|accentColor)$/i.test(t.dataset.prop); };
   function setFrom(hex) { [st.h, st.s, st.v] = rgb2hsv(...hex2rgb(hex)); }
+  // kolory projektu: klik wiąże cechę zaznaczonych elementów z kolorem z listy
+  function linkHtml() {
+    const a = live(); if (!clrTargets(a).length) return '';
+    const on = clrLinkOf(a);
+    return `<div class="text-[12px] font-semibold text-ink-200">Kolory projektu</div>
+      <div class="mb-1.5 flex flex-wrap items-center gap-1.5">${clrList().map(c => `<button type="button" data-cp-link="${c.id}" title="${esc(c.name)}" aria-label="${esc(c.name)}" aria-pressed="${c.id === on}" data-no-i18n class="h-[22px] w-[22px] rounded-full border border-ink-600 hover:scale-110 ${c.id === on ? 'ring-2 ring-brand' : ''}" style="background:${c.c}"></button>`).join('')}
+        ${on ? '' : '<button type="button" data-cp-link="" title="Dodaj ten kolor do kolorów projektu i powiąż" class="flex h-[22px] w-[22px] items-center justify-center rounded-full border border-ink-500 text-[15px] leading-none text-ink-200 hover:border-ink-400 hover:text-ink-50">+</button>'}</div>`;
+  }
+  function linkTo(id) {
+    const a = live(), T = clrTargets(a), c = id ? clrById(id) : clrAdd(a && a.value); if (!c || !T.length) return;
+    T.forEach(o => clrTie(o, a.dataset.prop, c.id)); clrDirty = true; setFrom(c.c); apply(c.c, true);
+  }
   function paletteHtml() {
     const cols = [['#ffffff', ['#f2f2f2','#d9d9d9','#bfbfbf','#a6a6a6','#8c8c8c']], ['#000000', ['#7f7f7f','#595959','#404040','#262626','#0d0d0d']]];
     ['#4a86c8', '#e0525a', '#f2c21b', '#2cc8c0', '#b6c0cc'].forEach(c => cols.push([c, [mix(c, '#fff', .8), mix(c, '#fff', .6), mix(c, '#fff', .35), mix(c, '#000', .25), mix(c, '#000', .5)]]));
     const sw = c => `<button type="button" data-cp="${c}" title="${c}" class="h-[22px] w-[22px] rounded-[3px] border border-ink-600 hover:scale-110 hover:border-ink-400" style="background:${c}"></button>`;
     const grid = [0, 1, 2, 3, 4, 5].map(r => `<div class="flex gap-1">${cols.map(c => sw(r ? c[1][r - 1] : c[0])).join('')}</div>`).join('');
     const sv = saved();
-    return `<div class="flex flex-col gap-1.5 p-3">
+    return `<div class="flex flex-col gap-1.5 p-3">${linkHtml()}
       <button type="button" data-cp="#111827" class="flex items-center gap-2 rounded-md bg-ink-800 px-2 py-1.5 text-left text-[12px] font-medium text-ink-100 hover:bg-ink-700"><span class="h-5 w-5 rounded-[3px] border border-ink-600" style="background:#111827"></span>Tekst ciemny</button>
       <button type="button" data-cp="#ffffff" class="flex items-center gap-2 rounded-md bg-ink-800 px-2 py-1.5 text-left text-[12px] font-medium text-ink-100 hover:bg-ink-700"><span class="h-5 w-5 rounded-[3px] border border-ink-600" style="background:#fff"></span>Tekst jasny</button>
       <div class="mt-1.5 flex flex-col gap-1">${grid}</div>
@@ -104,11 +116,12 @@ const cpx = (() => {
   function open(a) {
     if (st.el && st.anchor === a) { close(); return; }
     close();
-    st.anchor = a; st.attrs = {}; ['data-prop', 'data-scope', 'data-qs', 'data-cellprop', 'id'].forEach(k => { if (a.hasAttribute(k)) st.attrs[k] = a.getAttribute(k); });
+    st.anchor = a; st.attrs = {}; ['data-prop', 'data-scope', 'data-qs', 'data-cellprop', 'data-clr-edit', 'id'].forEach(k => { if (a.hasAttribute(k)) st.attrs[k] = a.getAttribute(k); });
     st.grad = null; { const t = textInp(); st.tab = t && isGradient(t.value) && canGrad() ? 'grad' : 'theme'; } setFrom(a.value);
     const p = st.el = document.createElement('div');
+    p.style.cssText = 'position:fixed;width:232px';   // Tailwind dopisuje style z opóźnieniem, a place() mierzy okno od razu
     p.id = 'cp'; p.className = 'fixed z-[200] w-[232px] rounded-xl border border-ink-600 bg-ink-900 shadow-2xl';
-    document.body.appendChild(p); render(); place();
+    document.body.appendChild(p); render(); place(); requestAnimationFrame(place);
   }
   function dragSV(e, kind) {
     const box = e.currentTarget, rect = box.getBoundingClientRect(); box.setPointerCapture(e.pointerId);
@@ -145,6 +158,7 @@ const cpx = (() => {
     }
     const tb = q('[data-cp-tab]'); if (tb) { st.tab = tb.dataset.cpTab; render(); place(); return; }
     if (q('[data-cp-none]')) { setNone(); return close(); }
+    const lk = q('[data-cp-link]'); if (lk) { linkTo(lk.dataset.cpLink); return close(); }
     const sw = q('[data-cp]'); if (sw) { setFrom(sw.dataset.cp); apply(sw.dataset.cp, true); return close(); }
     if (q('[data-cp-save]')) { const l = saved().filter(c => c !== curHex()); l.unshift(curHex()); try { localStorage.setItem(SAVE, JSON.stringify(l.slice(0, 14))); } catch {} apply(curHex(), true); return close(); }
     if (q('[data-cp-eye]')) { try { const r = await new EyeDropper().open(); setFrom(r.sRGBHex); sync(); apply(curHex(), true); } catch {} }
