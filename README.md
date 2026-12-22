@@ -38,7 +38,7 @@ Wizualny kreator paneli HTML działający w całości w przeglądarce. Układasz
 - **Panel właściwości** w czterech zakładkach: Właściwości, Efekty, Animacja i Akcje (style i polecenia), z nagłówkiem przypiętym podczas przewijania.
 - **Linijki i prowadnice**, siatka, przyciąganie.
 - **Projekt ze wszystkimi kartami** – „Zapisz → JSON → Wszystkie karty” zapisuje wszystkie zakładki w jednym pliku .json do dalszej edycji.
-- **Zakładki** i wiele paneli w jednym projekcie (karty można duplikować i przestawiać przeciąganiem), **wspólne elementy** na wszystkich kartach (nagłówek, logo lub stopkę zmieniasz raz), galeria szablonów i presety.
+- **Zakładki** i wiele paneli w jednym projekcie (karty można duplikować i przestawiać przeciąganiem), **wspólne elementy** na wszystkich kartach (nagłówek, logo lub stopkę zmieniasz raz; można je przypiąć do dolnej lub prawej krawędzi albo rozciągnąć na szerokość, gdy karty mają różne rozmiary), galeria szablonów i presety.
 - **Wymiary panelu** od 1 do 3840 px (4K).
 - **Motyw** jasny i ciemny.
 - **Eksport**: HTML (samodzielny plik), **Fragment HTML** (blok do wklejenia w istniejącą stronę, bez `<html>`/`<head>`/`<body>`, kilka paneli na jednej stronie nie koliduje), **Iframe** (pełna izolacja od stylów i skryptów strony), obraz (PNG, JPEG, WebP, GIF – także animowany, BMP 24-bitowa / 256 / 16 kolorów / monochromatyczna – w skali 1x–3x, ikona ICO 16–256 px), **wektorowy SVG** (natywne kształty, teksty i obrazy – otwiera się w Inkscape, Illustratorze i Figmie; elementy bez wiernego odpowiednika zostają w `foreignObject`), PDF; tryby dla urządzeń mobilnych. Import wcześniej zapisanych paneli.

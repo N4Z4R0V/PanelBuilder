@@ -1,5 +1,10 @@
 # Historia zmian
 
+## 1.62.0 – 2026-12-22
+
+### Dodano
+- Wspólny element można przypiąć do dolnej lub prawej krawędzi albo rozciągnąć na szerokość panelu („Akcje” → „Kilka kart”). Stopka trzyma się dołu na kartach różnej wielkości i po zmianie rozmiaru panelu.
+
 ## 1.61.0 – 2026-12-22
 
 ### Dodano

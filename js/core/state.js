@@ -132,13 +132,13 @@ window.addEventListener('pagehide', saveFlush);
 window.addEventListener('beforeunload', e => { saveFlush(); if ((saveFail || saveWait) && !saveExported) { e.preventDefault(); e.returnValue = ''; } });
 document.addEventListener('click', () => { if (saveFail) autosave(); });   // miejsce mogło się zwolnić (np. usunięty szablon), choć projekt się nie zmienił
 function commit() {
-  clrSync(); shClean();
+  clrSync(); shClean(); const moved = shPins(hist[hi]);
   const s = snapshot(), from = hist[hi];
   if (from === s) return;
   hist = hist.slice(0, hi + 1); hist.push(s);
   if (hist.length > 100) hist.shift();
   hi = hist.length - 1;
-  clrShare(); shShare(from); saveExported = false; autosave(); renderTop();
+  clrShare(); shShare(from); saveExported = false; autosave(); renderTop(); if (moved) renderBoard();
 }
 function restore(i) {
   const d = JSON.parse(hist[i]), set = panel.colorSet, from = hist[hi], dir = i < hi ? -1 : 1;
