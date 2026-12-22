@@ -1,7 +1,7 @@
 /* PanelBuilder – service worker: pozwala używać edytora bez internetu po pierwszym otwarciu.
    Strategia: najpierw sieć (zawsze najnowsza wersja), a gdy sieci nie ma – pamięć podręczna.
    Przy wydaniu zmień VERSION (i PB_VERSION w js/ui/welcome.js – numer widać w przewodniku): stara pamięć zostanie usunięta, a otwarta karta dostanie komunikat „Dostępna nowa wersja”. */
-const VERSION = '1.38.0';
+const VERSION = '1.39.0';
 const CACHE = 'panelbuilder-' + VERSION;
 const CORE = ['./', 'index.html', 'tailwind.js', 'manifest.webmanifest', 'icon-light.svg', 'icon-dark.svg'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE).catch(() => {})).then(() => self.skipWaiting())); });

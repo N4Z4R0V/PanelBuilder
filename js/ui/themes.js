@@ -91,6 +91,7 @@ function themeTrack(owners, fn) {
 /* Zmiana w bieżącej karcie albo (ui.themeAll) we wszystkich. Dla pozostałych kart podstawiamy na chwilę ich stan pod zmienne globalne, żeby działał ten sam kod co w bieżącej. */
 let themeSteps = [];   // zmiany obejmujące kilka kart: { idKarty: [krok przed, krok po] } – Ctrl+Z cofa je razem
 function themeRun(fn) {
+  clearTimeout(themePeekT); themePeekOn = false;   // i tak zaraz rysujemy prawdziwy stan
   if (!ui.themeAll || tabs.length < 2) { const n = fn(); commit(); refresh(); return { n, cards:1 }; }
   const step = {}, was = hist[hi]; let cards = 0;
   const n = fn(); if (n !== null) cards++;
@@ -216,3 +217,35 @@ function themeDel(id) {
   const k = e.target.dataset && e.target.dataset.th; if (!k || !ui.thEdit) return;
   ui.thEdit[k] = e.target.value; const n = document.getElementById('th-note'); if (n) n.textContent = PB.i18n.t(themeNote(ui.thEdit));
 }));
+
+/* ---------- Podgląd motywu po najechaniu ----------
+   Motyw dostaje kopia panelu i tylko ona jest rysowana, więc autozapis, eksport i historia cofania nigdy nie widzą podglądu. */
+let themePeekT = 0, themePeekOn = false;
+function themePeek(act) {   // act: „theme:<id>” albo „themeoff”
+  const off = act === 'themeoff', th = off ? null : themeById(act.slice(6));
+  if (off ? !panel.theme : !th || th.id === panel.theme) return themePeekEnd();
+  if (ui.live || ui.crop || board.contains(document.activeElement)) return;   // trwa edycja na panelu – przerysowanie by ją przerwało
+  const cur = { panel, elements, clrDirty };
+  try {
+    panel = JSON.parse(JSON.stringify(panel)); elements = JSON.parse(JSON.stringify(elements));
+    if (off) themeResetCard(); else themeCard(th);
+    themePeekOn = true; renderBoard();
+  } finally { panel = cur.panel; elements = cur.elements; clrDirty = cur.clrDirty; }
+}
+function themePeekEnd() {
+  clearTimeout(themePeekT); themePeekT = 0;
+  if (themePeekOn) { themePeekOn = false; renderBoard(); }
+}
+const themePeekBtn = t => t && t.closest ? t.closest('#inspector [data-act^="theme:"], #inspector [data-act="themeoff"]') : null;
+let themePeekAt = null;
+function themePeekTo(b, wait) {
+  if (b === themePeekAt) return;
+  themePeekAt = b; clearTimeout(themePeekT);
+  // krótka zwłoka: przejazd myszą przez listę nie przerysowuje panelu przy każdym przycisku
+  themePeekT = setTimeout(() => { if (b && b.isConnected) themePeek(b.dataset.act); else themePeekEnd(); }, b ? wait : 60);
+}
+document.addEventListener('pointerover', e => { if (e.pointerType !== 'touch') themePeekTo(themePeekBtn(e.target), 120); });
+document.documentElement.addEventListener('pointerleave', () => themePeekTo(null));
+// klawiatura: to samo po przejściu Tabem
+document.addEventListener('focusin', e => { const b = themePeekBtn(e.target); if (b && b.matches(':focus-visible')) themePeekTo(b, 120); });
+document.addEventListener('focusout', e => { if (themePeekAt && e.target === themePeekAt) themePeekTo(null); });

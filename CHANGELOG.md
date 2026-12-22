@@ -1,5 +1,10 @@
 # Historia zmian
 
+## 1.39.0 – 2026-12-22
+
+### Dodano
+- **Podgląd motywu:** po najechaniu myszą na motyw (albo przejściu klawiszem Tab) panel od razu pokazuje się w jego kolorach. Projekt zmienia się dopiero po kliknięciu. Tak samo działa „Bez motywu”.
+
 ## 1.38.0 – 2026-12-22
 
 ### Dodano
