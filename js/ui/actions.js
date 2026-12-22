@@ -38,6 +38,7 @@ document.addEventListener('click', e => {
     case 'themeimp': pickJson(themeImportText); return;
     case 'themedel': themeDel(p); return;
     case 'clrun': case 'clradd': case 'clrdel': case 'clrall': case 'clrscan': case 'clrshare': if (clrAct(k, p, v)) break; return;
+    case 'shared': case 'sharedadd': case 'sharedel': shAct(k); return;
     case 'group': groupSel(); return;
     case 'ungroup': ungroupSel(); return;
     case 'connect': connectSel(); return;

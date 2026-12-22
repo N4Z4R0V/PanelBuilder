@@ -1,5 +1,10 @@
 # Historia zmian
 
+## 1.58.0 – 2026-12-22
+
+### Dodano
+- Wspólne elementy: nagłówek, logo lub stopkę można umieścić na wszystkich kartach i zmieniać raz („Akcje” → „Wspólny na wszystkich kartach”, także w menu pod prawym przyciskiem). Nowa karta dostaje je od razu. Element można ukryć albo usunąć tylko na jednej karcie.
+
 ## 1.57.0 – 2026-12-22
 
 ### Dodano

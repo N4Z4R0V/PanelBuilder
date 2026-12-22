@@ -29,6 +29,7 @@ function cmdBuild() {
     ['Duplikuj', 'copy', 'dup', 'powiel kopia copy', 'Ctrl + D'], ['Usuń zaznaczone', 'trash', 'del', 'skasuj remove', 'Delete'],
     ...(many ? [['Grupuj', 'layers', 'group', 'połącz razem', 'Ctrl + G']] : []), ...(sel.some(x => x.groupId) ? [['Rozgrupuj', 'layers', 'ungroup', 'rozdziel', 'Ctrl + Shift + G']] : []),
     ...(sel.length === 2 ? [['Połącz strzałką', 'arrow', 'connect', 'łącznik connector', 'Ctrl + L']] : []),
+    [sel.every(x => x.shared) ? 'Rozdziel wspólny element' : 'Wspólny na wszystkich kartach', 'layers', 'shared', 'nagłówek logo stopka header footer all tabs'],
     [sel[0].locked ? 'Odblokuj' : 'Zablokuj', 'lock', 'lock', 'blokada'], ['Na wierzch', 'front', 'z:front', 'kolejność warstwa order'], ['Na spód', 'back', 'z:back', 'kolejność warstwa order'],
     ['Powiel w siatce…', 'grid', 'grid', 'kopie rozmnóż'], ['Zapisz jako komponent…', 'copy', 'savecomp', 'własny element'],
     ['Efekty', 'sparkles', () => cmdTab('fx'), 'cień poświata szkło rozmycie shadow glow blur'], ['Animacja', 'play', () => cmdTab('anim'), 'ruch motion'], ['Akcje', 'bolt', () => cmdTab('act'), 'styl widoczność warunek pokaż ukryj visibility']

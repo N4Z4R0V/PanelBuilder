@@ -1,4 +1,4 @@
-# CLAUDE.md – PanelBuilder (v1.57.0)
+# CLAUDE.md – PanelBuilder (v1.58.0)
 
 Wizualny kreator paneli HTML działający w całości w przeglądarce (drag & drop, eksport do HTML/obrazu/SVG/PDF). Szczegóły funkcji: `README.md`, historia: `CHANGELOG.md`. Repo: https://github.com/N4Z4R0V/PanelBuilder (demo: GitHub Pages z `main`).
 
@@ -22,12 +22,12 @@ Wizualny kreator paneli HTML działający w całości w przeglądarce (drag & dr
 - `js/app.js` – start, API `PB.*`, autozapis, pierwszy render.
 - `js/core/` – `registry.js` (`PB.register`), `state.js` (stan, historia, autozapis), `imgstore.js` (zdjęcia kart w IndexedDB), `render.js`, `utils.js`, `gradient.js` (jedyne źródło gradientów: zapis, odczyt, SVG), `assets.js` (ikony `ICON`, `TOOLS`), `effects.js`.
 - `js/widgets/` – elementy (`basic`, `extra`, `annotations`, `dimension`, `formula`, `table`, `chart`, `calendar`, `web`, `codes`, `signature`), `visibility.js` (pokazywanie i ukrywanie na stronie, zakładki, okna) i silnik animacji `flow.js`.
-- `js/ui/` – `actions.js` (delegowane akcje), `inspector*.js` (prawy panel w czterech zakładkach: Właściwości / Efekty / Animacja / Akcje; gradient obrysu ustawia się w oknie koloru, `colorpicker.js`), `styles.js` (style i malarz formatów), `a11y.js` (audyt dostępności), `toolbar.js`, `topbar.js`, `layers.js` (wyszukiwarka i grupy), `find.js` (znajdź i zamień), `commands.js` (wyszukiwarka poleceń Ctrl+K), `colors.js` (kolory projektu), `welcome.js` (`PB_VERSION`) i inne.
+- `js/ui/` – `actions.js` (delegowane akcje), `inspector*.js` (prawy panel w czterech zakładkach: Właściwości / Efekty / Animacja / Akcje; gradient obrysu ustawia się w oknie koloru, `colorpicker.js`), `styles.js` (style i malarz formatów), `a11y.js` (audyt dostępności), `toolbar.js`, `topbar.js`, `layers.js` (wyszukiwarka i grupy), `find.js` (znajdź i zamień), `commands.js` (wyszukiwarka poleceń Ctrl+K), `colors.js` (kolory projektu), `shared.js` (wspólne elementy kart), `welcome.js` (`PB_VERSION`) i inne.
 - `js/tools/` – `interact`, `draw`, `boolean` (Suma / Różnica / Część wspólna), `canvas-nav`, `region`, `screenshot`.
 - `js/io/` – `export-import.js`, `svg-export.js` (wektorowy SVG: natywne rect/text/image/svg, pola formularzy, tabele i cienie; filtry i rozmycia w foreignObject), `svg-import.js` (SVG jako edytowalne kształty i teksty), `raster.js`, `site.js` (wszystkie karty jako jedna strona HTML z menu), `pdf-import.js`, `csv.js` (CSV do tabeli i wykresu), `templates.js`.
 - `js/i18n/` – `i18n.js` (rdzeń), `en.js`, `en-examples.js`.
 - `examples/` – szablony (`manifest.js`, `more.js`, `more2.js`, `more3.js`, `drawing.js`; `index.json` – opcjonalny, celowo pusty). Szablon z kilku kart: pierwsza w `panel` + `elements`, następne w `cards` = `[{ panel, elements }]`.
-- `tests/index.html` – testy automatyczne (153).
+- `tests/index.html` – testy automatyczne (156).
 
 ## Uruchamianie i testy
 - Aplikacja: otwórz `index.html` w przeglądarce (`file://` działa).
@@ -49,7 +49,7 @@ Wizualny kreator paneli HTML działający w całości w przeglądarce (drag & dr
 ## Nie zmieniaj bez zgody użytkownika
 - Architektury: zwykłe `<script>`, brak bundlera/npm/frameworków, praca z `file://` i offline.
 - Kolejności skryptów w `index.html`; publicznego API `PB.register` / `PB.i18n`.
-- Formatu danych: projekt `{ panel, elements, nextId }` (kolory projektu: `panel.colors`, zapamiętywanie danych na stronie: `panel.remember`, karta poza menu strony: `panel.inMenu` = false, stopka PDF wspólna dla kart: `panel.pdfFoot`, `panel.pdfNum`, przycisk do karty: `goTo` = `next`, `prev` lub id karty, wysyłka ze wszystkich kart: `allCards`, zapis odpowiedzi do pliku: `action` = `csv`, nazwa pliku w `actionSubject`, powiązania w `clr` elementu, wspólna lista kart: to samo `panel.colorSet`; scalone komórki tabeli: `merges` = `[[wiersz, kolumna, wierszy, kolumn]]`, jej sortowanie i szukanie: `sortable`, `searchBy` = `aiId` pola, `footRow`; widoczność: `startOff`, `tabOf` = `idZakładek:numer`, przycisk `actTo` = id elementu, `g:idGrupy` lub `idZakładek:numer`, warunek: `ifId` = id pola lub `fx`, `ifOp`, `ifVal`), wszystkie karty `{ tabs, active, images }`, kluczy `localStorage` – psuje to zapisane projekty użytkowników.
+- Formatu danych: projekt `{ panel, elements, nextId }` (kolory projektu: `panel.colors`, zapamiętywanie danych na stronie: `panel.remember`, karta poza menu strony: `panel.inMenu` = false, stopka PDF wspólna dla kart: `panel.pdfFoot`, `panel.pdfNum`, przycisk do karty: `goTo` = `next`, `prev` lub id karty, wysyłka ze wszystkich kart: `allCards`, zapis odpowiedzi do pliku: `action` = `csv`, nazwa pliku w `actionSubject`, powiązania w `clr` elementu, wspólna lista kart: to samo `panel.colorSet`; wspólny element wielu kart: ten sam `shared` w kopii na każdej karcie; scalone komórki tabeli: `merges` = `[[wiersz, kolumna, wierszy, kolumn]]`, jej sortowanie i szukanie: `sortable`, `searchBy` = `aiId` pola, `footRow`; widoczność: `startOff`, `tabOf` = `idZakładek:numer`, przycisk `actTo` = id elementu, `g:idGrupy` lub `idZakładek:numer`, warunek: `ifId` = id pola lub `fx`, `ifOp`, `ifVal`), wszystkie karty `{ tabs, active, images }`, kluczy `localStorage` – psuje to zapisane projekty użytkowników.
 - Polskich kluczy w słownikach i18n; domyślnego języka angielskiego (`defaultLang`).
 - Numeru wersji: `PB_VERSION` (`js/ui/welcome.js`) i `VERSION` (`sw.js`) muszą być równe (pilnuje tego test) i podbija się je przy wydaniu (+ sekcja w `CHANGELOG.md`) **tylko po zgodzie użytkownika**. **Zawsze proponuj numer wersji** (nowe funkcje = minor, poprawki = patch) po skończonej partii zmian i przy każdym pushu.
 - `lib/`, `tailwind.js`, `LICENSE` (MIT).

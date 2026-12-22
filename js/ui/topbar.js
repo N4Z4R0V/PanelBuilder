@@ -210,7 +210,7 @@ $('#zoom-label').addEventListener('click', () => setZoom(1));
 $('#zoom-fit').addEventListener('click', fitZoom);
 $('#btn-preview').addEventListener('click', () => setLive(!ui.live));
 $('#btn-clear').addEventListener('click', () => { if (ui.live) return; if (!elements.length) return toast('Panel jest już pusty'); const n = elements.length; elements = []; commit(); setSel([]); refresh(); toast('Wyczyszczono panel: usunięto ' + n + ' el. (Ctrl+Z cofa)'); });
-$('#btn-new').addEventListener('click', () => { if (elements.length || tabs.length > 1) newTab(); else toast('Ta karta jest już pusta'); });
+$('#btn-new').addEventListener('click', () => { if (elements.length || tabs.length > 1) newTab(true); else toast('Ta karta jest już pusta'); });
 $('#file-loader').addEventListener('change', e => {
   const f = e.target.files[0]; if (!f) return;
   const r = new FileReader();

@@ -150,7 +150,7 @@ function renderInspector() {
   const tabBar = tabs.length > 1 ? `<div role="tablist" aria-label="Sekcje panelu" class="itabs">${tabs.map(([id, n]) => `<button type="button" role="tab" id="itb-${id}" data-itab="${id}" aria-selected="${cur === id}" aria-controls="itab-${id}" tabindex="${cur === id ? 0 : -1}">${n}</button>`).join('')}</div>` : '';
   const actions = `<div class="act-grid grid grid-cols-2 gap-2"><button class="btn" data-act="dup" title="Ctrl+D">${ic('copy')} Duplikuj</button><button class="btn btn-danger" data-act="del" title="Delete">${ic('trash')} Usuń</button>${more.join('')}</div>`;
   const title = multi ? `Zaznaczono ${els.length} elementy` : TYPES[t].name;
-  const body = id => `<div class="sec-body itab-body${id === 'act' ? ' itab-act' : ''}">${id === 'fx' ? fxFields(els, e) : id === 'anim' ? flowFields(e) : `<div class="flex flex-col gap-2">${stylesHtml(els)}</div><hr class="my-1 border-ink-700">${visFields(els, F)}<hr class="my-1 border-ink-700">${actions}`}</div>`;
+  const body = id => `<div class="sec-body itab-body${id === 'act' ? ' itab-act' : ''}">${id === 'fx' ? fxFields(els, e) : id === 'anim' ? flowFields(e) : `<div class="flex flex-col gap-2">${stylesHtml(els)}</div><hr class="my-1 border-ink-700">${visFields(els, F)}<hr class="my-1 border-ink-700">${shFields(els)}${actions}`}</div>`;
   const props = sec('pos', multi ? 'Wyrównanie' : 'Pozycja i rozmiar', pos) + (content ? sec('content', 'Treść', content) : '') + dimSec + radSec + ai + valid + font + sec('style', 'Wygląd', style);
   inspector.innerHTML = head(title, multi ? '' : esc(e.aiId), tabBar) + pane('props', props) + (fxHas ? pane('fx', body('fx')) : '') + (animHas ? pane('anim', body('anim')) : '') + pane('act', body('act'));
 }
@@ -391,15 +391,16 @@ function addEl(id, x, y) {
 function deleteSel() {
   const ids = selIds.filter(id => byId(id) && !isLock(byId(id)));
   if (!ids.length) return;
+  const left = ids.some(id => byId(id).shared && shOthers().some(t => shIn(t.elements, byId(id).shared)));
   elements = elements.filter(e => !ids.includes(e.id));
-  commit(); setSel([]);
+  commit(); setSel([]); if (left) toast('Usunięto tylko z tej karty – na innych kartach element został');
 }
 function cloneEls(list, off) {
   const idMap = {}, gMap = {}, aMap = {};
   const out = list.map(src => {
     const c = JSON.parse(JSON.stringify(src)), n = nextId++;
     idMap[src.id] = 'el_' + n;
-    c.id = 'el_' + n; c.aiId = `${c.type}_${n}`; if (src.aiId) aMap[src.aiId] = c.aiId; c.x += typeof off === 'object' ? off.dx : off; c.y += typeof off === 'object' ? off.dy : off;
+    c.id = 'el_' + n; delete c.shared; c.aiId = `${c.type}_${n}`; if (src.aiId) aMap[src.aiId] = c.aiId; c.x += typeof off === 'object' ? off.dx : off; c.y += typeof off === 'object' ? off.dy : off;
     if (c.groupId) c.groupId = gMap[c.groupId] || (gMap[c.groupId] = 'g' + nextId++);   // kopie tworzą własną grupę
     return c;
   });

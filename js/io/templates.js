@@ -47,7 +47,7 @@ function tplInsert(t) {
     nextId = 1;
     d.elements = d.elements.map((e, i) => ({ id:'el_' + (i + 1), ...e }));
     d.nextId = d.elements.length + 1;
-    delete d.panel.colorSet; loadProject(d);
+    delete d.panel.colorSet; shStrip(d.elements); loadProject(d);
     if (!first) { first = activeTab; tplColors(t.colors); list = panel.colors; }
     else if (list) { clrPutList(panel, list); list.forEach(x => clrAct('clrall', x.id)); }
     if (set) panel.colorSet = set;   // karty jednego szablonu mają wspólne kolory: jedna zmiana przemalowuje całość

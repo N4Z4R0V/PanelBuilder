@@ -132,19 +132,19 @@ window.addEventListener('pagehide', saveFlush);
 window.addEventListener('beforeunload', e => { saveFlush(); if ((saveFail || saveWait) && !saveExported) { e.preventDefault(); e.returnValue = ''; } });
 document.addEventListener('click', () => { if (saveFail) autosave(); });   // miejsce mogło się zwolnić (np. usunięty szablon), choć projekt się nie zmienił
 function commit() {
-  clrSync();
-  const s = snapshot();
-  if (hist[hi] === s) return;
+  clrSync(); shClean();
+  const s = snapshot(), from = hist[hi];
+  if (from === s) return;
   hist = hist.slice(0, hi + 1); hist.push(s);
   if (hist.length > 100) hist.shift();
   hi = hist.length - 1;
-  clrShare(); saveExported = false; autosave(); renderTop();
+  clrShare(); shShare(from); saveExported = false; autosave(); renderTop();
 }
 function restore(i) {
-  const d = JSON.parse(hist[i]), set = panel.colorSet, from = hist[hi];
+  const d = JSON.parse(hist[i]), set = panel.colorSet, from = hist[hi], dir = i < hi ? -1 : 1;
   panel = d.panel; elements = d.elements; nextId = d.nextId;
   selIds = selIds.filter(id => byId(id));
-  hi = i; themeRestored(from, hist[i]); clrRestored(set); saveExported = false; autosave(); refresh();
+  hi = i; themeRestored(from, hist[i]); clrRestored(set); shRestored(from, dir); shShare(from); saveExported = false; autosave(); refresh();
 }
 /* =====================================================================
    KARTY (wiele paneli naraz) – każda ma własny stan i historię cofania
@@ -165,8 +165,9 @@ function activate(t) {
   autosave();
 }
 function switchTab(id) { const t = tabs.find(x => x.id === id); if (!t || id === activeTab) return; stashTab(); activate(t); }
-function newTab() {
+function newTab(withShared) {   // karta otwierana przez użytkownika dostaje wspólne elementy; karta pod wczytywany plik zostaje pusta
   stashTab(); const t = newTabRec(); t.panel.title = 'Panel ' + (tabs.length + 1); clrJoin(t.panel); ['pdfFoot', 'pdfNum'].forEach(k => { if (panel[k]) t.panel[k] = panel[k]; });
+  if (withShared) shJoin(t);
   tabs.push(t); activate(t); return t;
 }
 function closeTab(id, force) {
@@ -244,7 +245,7 @@ $('#tabbar').addEventListener('click', e => {
   if (e.detail && e.currentTarget.contains(document.activeElement)) document.activeElement.blur();   // po kliknięciu myszą klawisze mają działać na płótnie
   if (tabDragged) { tabDragged = false; return; }
   const c = e.target.closest('[data-tabclose]'); if (c) { closeTab(c.dataset.tabclose); return; }
-  if (e.target.closest('[data-tabnew]')) { newTab(); return; }
+  if (e.target.closest('[data-tabnew]')) { newTab(true); return; }
   const t = e.target.closest('[data-tab]'); if (t) switchTab(t.dataset.tab);
 });
 $('#tabbar').addEventListener('auxclick', e => { const t = e.target.closest('[data-tab]'); if (e.button === 1 && t) { e.preventDefault(); closeTab(t.dataset.tab); } });

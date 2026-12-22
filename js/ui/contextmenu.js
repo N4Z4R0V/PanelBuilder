@@ -47,6 +47,7 @@ function showCtx(t, cx, cy) {
     ...(els.length > 1 ? [{ t:'Grupuj', k:'Ctrl+G', act:'group' }] : []),
     ...(els.some(x => x.groupId) ? [{ t:'Rozgrupuj', k:'Ctrl+Shift+G', act:'ungroup' }] : []),
     { t:locked ? 'Odblokuj' : 'Zablokuj', act:'lock' },
+    ...(tabs.length > 1 ? [{ t:els.every(x => x.shared) ? 'Rozdziel wspólny element' : 'Wspólny na wszystkich kartach', act:'shared' }] : []),
     { t:'Powiel w siatce…', act:'grid' }, { t:'Zapisz jako komponent…', act:'savecomp' },
     ...(one && linkable(els[0]) ? [{ t:'Potomek', k:'Tab', icon:'plus', act:'addchild' }] : []), '-',
     { t:ui.multi ? 'Zaznaczanie wielu: wyłącz' : 'Zaznaczanie wielu: włącz', ctx:'multi' }, '-',
