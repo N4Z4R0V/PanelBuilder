@@ -49,9 +49,9 @@
     card('card_l', 16, 72, 236, 432), txt('l_head', 32, 84, 204, 20, T('Przychód miesięczny (tys. zł)', 'Monthly revenue (k PLN)'), { fontSize:12, fontWeight:'700', textColor:'#0f172a' }),
     ...months.flatMap((m, i) => sl('m' + (i + 1), 32, 108 + i * 52, 204, m, mv[i], 0, 200)),
     ...sl('cost', 32, 424, 204, T('Koszty (% przychodu)', 'Costs (% of revenue)'), 72, 0, 100, '%'),
-    kpi('k_rev', 268, 72, 160, 96, T('Przychód', 'Revenue'), sumM, '#059669', { suffix:' tys.', precision:0 }),
-    kpi('k_cost', 440, 72, 160, 96, T('Koszty', 'Costs'), '(' + sumM + ') * {cost} / 100', '#dc2626', { suffix:' tys.', precision:0 }),
-    kpi('k_profit', 612, 72, 172, 96, T('Zysk', 'Profit'), '(' + sumM + ') * (100 - {cost}) / 100', '#2563eb', { suffix:' tys.', precision:0 }),
+    kpi('k_rev', 268, 72, 160, 96, T('Przychód', 'Revenue'), sumM, '#059669', { suffix:T(' tys.', ' k'), precision:0 }),
+    kpi('k_cost', 440, 72, 160, 96, T('Koszty', 'Costs'), '(' + sumM + ') * {cost} / 100', '#dc2626', { suffix:T(' tys.', ' k'), precision:0 }),
+    kpi('k_profit', 612, 72, 172, 96, T('Zysk', 'Profit'), '(' + sumM + ') * (100 - {cost}) / 100', '#2563eb', { suffix:T(' tys.', ' k'), precision:0 }),
     chart('ch_rev', 268, 184, 340, 320, 'bar', months.map((m, i) => m + ': {m' + (i + 1) + '}').join('\n'), '#059669'),
     chart('ch_split', 620, 184, 164, 320, 'donut', T('Koszty', 'Costs') + ': {cost}\n' + T('Zysk', 'Profit') + ': 100 - {cost}', '#2563eb', { fontSize:10 })
   ];

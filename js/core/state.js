@@ -52,7 +52,7 @@ function mk(type, props = {}) {
   if ((type === 'date' || type === 'calendar') && !e.value) e.value = todayIso();
   if (type === 'table') { e.rows = tblRows(e); e.colAlign = [...(e.colAlign || [])]; }
   if (typeof panel === 'object' && panel && panel.theme && typeof themeElement === 'function' && !themeSkip(e)) {   // aktywny motyw kolorystyczny: nowy element od razu w jego barwach
-    const th = THEMES.find(t => t.id === panel.theme); if (th) themeElement(e, th, null, props);   // kolory podane wprost (np. wybrany kolor rysowania) zostają
+    const th = themeById(panel.theme); if (th) themeTrack(clrParts(e), () => themeElement(e, th, null, props));   // kolory podane wprost (np. wybrany kolor rysowania) zostają
   }
   return e;
 }

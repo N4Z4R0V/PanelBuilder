@@ -26,6 +26,11 @@ const THEMES = [
   { id:'ember',  name:'Żar',         bg:'#1c1210', surface:'#2e1d19', text:'#fef2ee', border:'#6b443a', accent:'#fb7a45' },
   { id:'neon',   name:'Neon',        bg:'#0a0a12', surface:'#1a1a2e', text:'#f5f3ff', border:'#4a4a6a', accent:'#ff4fd8' }
 ];
+/* własne motywy: ten sam zapis co wyżej, id „own_…”, lista w localStorage przeglądarki */
+const THEME_KEY = 'panelbuilder_themes', THEME_MAX = 24, THEME_COLS = [['bg', 'Tło'], ['surface', 'Karty i pola'], ['text', 'Tekst'], ['border', 'Obrys'], ['accent', 'Akcent']];
+const themesOwn = () => { try { const a = JSON.parse(localStorage.getItem(THEME_KEY) || '[]'); return Array.isArray(a) ? a.filter(t => t && /^own_\w+$/.test(t.id) && THEME_COLS.every(([k]) => clrHex(t[k]))) : []; } catch { return []; } };
+const themesStore = a => { try { localStorage.setItem(THEME_KEY, JSON.stringify(a)); return true; } catch { toast('Nie udało się zapisać motywu (brak miejsca w pamięci przeglądarki)'); return false; } };
+const themeById = id => id ? THEMES.find(t => t.id === id) || themesOwn().find(t => t.id === id) || null : null;
 const THEME_PROPS = ['textColor', 'accent', 'borderColor', 'bgColor', 'stroke', 'color', 'flowColor', 'headBg', 'headColor', 'colBg', 'stripeColor', 'trackColor', 'glowC'];
 const THEME_TEXT = /^(textColor|headColor|c)$/;   // „c” = tekst komórki tabeli
 
@@ -67,20 +72,103 @@ function themeElement(e, th, prev, skip) {
   const put = (o, p) => { if (typeof o[p] === 'string' && o[p]) { const c = themeValue(o[p], th, prev, THEME_TEXT.test(p)); if (c !== o[p]) { o[p] = c; n++; } } };
   THEME_PROPS.forEach(p => { if (!(skip && p in skip)) put(e, p); });
   if (e.type === 'table' && !(skip && 'cells' in skip)) Object.values(e.cells || {}).forEach(s => { if (s && typeof s === 'object') { put(s, 'c'); put(s, 'bg'); } });
+  if (e.type === 'chart' && !prev && (e.palette || 'mix') === 'mix' && !(skip && 'palette' in skip)) { e.palette = 'theme'; n++; }   // tylko przy pierwszym motywie – późniejszy wybór palety należy do użytkownika
   return n;
 }
-function applyPanelTheme(id) {
-  const th = THEMES.find(t => t.id === id); if (!th) return;
-  const prev = THEMES.find(t => t.id === panel.theme) || null;
-  panel.bgColor = th.bg; panel.theme = th.id;   // motyw zostaje zapamiętany: nowo dodawane elementy dostają jego kolory
-  let n = 0; elements.forEach(e => { if (themeSkip(e)) return; n += themeElement(e, th, prev); }); clrTheme(th, prev);
+/* Kolory sprzed motywu: th0 = { cecha: [pierwotna, z motywu] } przy panelu, elemencie i stylu komórki.
+   Cecha zmieniona potem ręcznie różni się od „z motywu”, więc „Bez motywu” jej nie rusza, a następny motyw bierze ją za nową pierwotną. */
+const themeKeys = o => Object.keys(o).filter(p => CLR_PROPS.test(p) || p === 'palette' || (!o.type && (p === 'c' || p === 'bg')));
+function themeTrack(owners, fn) {
+  const was = owners.map(o => Object.fromEntries(themeKeys(o).map(p => [p, o[p]])));
+  const n = fn();
+  owners.forEach((o, i) => {
+    const rec = { ...o.th0 };
+    themeKeys(o).forEach(p => { const a = was[i][p] === undefined ? null : was[i][p]; if (o[p] !== was[i][p]) rec[p] = [rec[p] && rec[p][1] === a ? rec[p][0] : a, o[p]]; });
+    if (Object.keys(rec).length) o.th0 = rec;
+  });
+  return n;
+}
+function themeReset() {
+  if (!panel.theme) return;
+  let n = 0;
+  const own = clrOwners();
+  own.forEach(o => {
+    Object.entries(o.th0 || {}).forEach(([p, r]) => { if (Array.isArray(r) && o[p] === r[1]) { if (r[0] === null) delete o[p]; else o[p] = r[0]; n++; } });
+    delete o.th0;
+  });
+  if (panel.clr0 && !clrMates().length) panel.colors = clrList().map(c => { const r = panel.clr0[c.id]; return Array.isArray(r) && r[1] === c.c ? { ...c, c:r[0] } : c; });   // wspólnej listy motyw nie zmieniał
+  own.forEach(o => Object.entries(o.clr || {}).forEach(([k, id]) => { const c = clrById(id); if (c) clrPut(o, k, c.c); }));   // o kolorze powiązanych miejsc decyduje lista
+  own.forEach(o => {
+    Object.entries(o.ln0 || {}).forEach(([k, id]) => { const c = clrById(id); if (c && !(o.clr || {})[k] && clrGet(o, k) === c.c) o.clr = { ...o.clr, [k]:id }; });
+    delete o.ln0;
+  });
+  delete panel.clr0; delete panel.theme;
+  commit(); refresh(); toast(n ? 'Przywrócono kolory sprzed motywu' : 'Motyw wyłączony – ten panel nie ma zapamiętanych wcześniejszych kolorów');
+}
+function applyPanelTheme(id, was) {   // was: poprzednia wersja właśnie zmienionego motywu
+  const th = themeById(id); if (!th) return;
+  const prev = was || themeById(panel.theme);
+  panel.theme = th.id;   // motyw zostaje zapamiętany: nowo dodawane elementy dostają jego kolory
+  const list = clrList(), rec = { ...panel.clr0 };
+  const n = themeTrack(clrOwners(), () => {
+    let k = 0; panel.bgColor = th.bg; elements.forEach(e => { if (!themeSkip(e)) k += themeElement(e, th, prev); }); clrTheme(th, prev); return k;
+  });
+  // powiązania, które motyw właśnie zrywa (kod QR albo rysunek zostaje przy swoim kolorze, a lista się zmienia) – „Bez motywu” je odtworzy
+  clrOwners().forEach(o => Object.entries(o.clr || {}).forEach(([k, id]) => { const c = clrById(id); if (c && clrGet(o, k) !== c.c) o.ln0 = { ...o.ln0, [k]:id }; }));
+  list.forEach(c => { const now = clrById(c.id); if (now && now.c !== c.c) rec[c.id] = [rec[c.id] && rec[c.id][1] === c.c ? rec[c.id][0] : c.c, now.c]; });
+  if (Object.keys(rec).length) panel.clr0 = rec;
   commit(); refresh(); toast('Zastosowano motyw: ' + th.name + ' (przemalowano ' + n + ' kolorów)');
 }
 /* elementy rysowania (strzałki, kształty, pióro, dymki, kroki…) zostają bez zmian, chyba że włączono „Zmieniaj też rysunki” */
 const themeSkip = e => e.type === 'qrcode' || e.type === 'barcode' /* skaner wymaga ciemnego kodu na jasnym tle */ || !panel.themeAnn && !!((PB.widgets[e.type] || {}).caps || {}).ann;
 function toggleThemeAnn() {
   panel.themeAnn = !panel.themeAnn;
-  const th = THEMES.find(t => t.id === panel.theme);
-  if (panel.themeAnn && th) { let n = 0; elements.forEach(e => { if (((PB.widgets[e.type] || {}).caps || {}).ann) n += themeElement(e, th, th); }); toast('Przemalowano rysunki: ' + n + ' kolorów'); }
+  const th = themeById(panel.theme);
+  if (panel.themeAnn && th) { let n = 0; themeTrack(clrOwners(), () => elements.forEach(e => { if (((PB.widgets[e.type] || {}).caps || {}).ann) n += themeElement(e, th, th); })); toast('Przemalowano rysunki: ' + n + ' kolorów'); }
   commit(); refresh();
 }
+
+/* ---------- Własne motywy ---------- */
+const themeBtn = (t, own) => `<button class="btn !justify-start !gap-1.5 !px-2${own ? ' min-w-0 flex-1' : ''}${panel.theme === t.id ? ' btn-on' : ''}" aria-pressed="${panel.theme === t.id}" data-act="theme:${t.id}" title="Przemalowuje cały panel na paletę „${esc(t.name)}” (Ctrl+Z cofa)"><span class="inline-flex shrink-0 overflow-hidden rounded border border-ink-600">${[t.bg, t.surface, t.accent, t.text].map(c => `<i style="display:block;width:7px;height:16px;background:${c}"></i>`).join('')}</span><span class="truncate"${own ? ' data-no-i18n' : ''}>${own ? esc(t.name) : t.name}</span></button>`;
+// ostrzeżenie zamiast blokady: wybór kolorów należy do użytkownika
+const themeNote = t => Math.min(a11yRatio(t.text, t.bg), a11yRatio(t.text, t.surface)) < 4.5 ? 'Tekst będzie słabo widoczny – zwiększ różnicę jasności między tekstem a tłem lub kartami.'
+  : a11yRatio(t.accent, t.bg) < 3 ? 'Napisy na przyciskach będą słabo widoczne – akcent i tło mają zbliżoną jasność.' : '';
+function themeOwnHtml() {
+  const own = themesOwn(), t = ui.thEdit;
+  const list = own.length ? `<div class="flex flex-col gap-1.5"><span class="lbl">Własne motywy</span>${own.map(x => `<div class="flex items-center gap-1">${themeBtn(x, true)}<button type="button" class="ib ib-sm" data-act="themeedit:${x.id}" title="Zmień motyw">${ic('pencil', 'w-3.5 h-3.5')}</button><button type="button" class="ib ib-sm" data-act="themedel:${x.id}" title="Usuń motyw">${ic('x', 'w-3.5 h-3.5')}</button></div>`).join('')}</div>` : '';
+  if (!t) return list + `<button type="button" class="btn" data-act="themeedit:new">${ic('plus')} Własny motyw</button>`;
+  return list + `<div class="flex flex-col gap-2 rounded-md border border-ink-700 p-2"><label class="fld"><span class="lbl">Nazwa motywu</span><input class="field" type="text" maxlength="30" data-th="name" value="${esc(t.name)}"></label>` +
+    THEME_COLS.map(([k, n]) => `<div class="fld fld-row"><span class="lbl">${n}</span><input class="clr" type="color" data-th="${k}" value="${t[k]}" aria-label="${n}"></div>`).join('') +
+    `<p id="th-note" class="text-[11px] leading-snug text-amber-400">${themeNote(t)}</p><div class="flex gap-2"><button type="button" class="btn flex-1" data-act="themesave">Zapisz i zastosuj</button><button type="button" class="btn" data-act="themecancel">Anuluj</button></div></div>`;
+}
+// nowy motyw zaczyna od obecnych kolorów panelu: aktywnego motywu albo najczęstszego koloru każdej roli
+function themeGuess() {
+  const base = themeById(panel.theme) || THEMES[0], out = {}; THEME_COLS.forEach(([k]) => { out[k] = base[k]; });
+  if (themeById(panel.theme)) return out;
+  const n = { accent:{}, text:{}, surface:{}, border:{} };
+  clrUses().forEach(u => { const r = themeRole(u.c); if (r && !(r === 'surface' && u.c === '#ffffff')) n[r][u.c] = (n[r][u.c] || 0) + 1; });
+  Object.keys(n).forEach(r => { const top = Object.entries(n[r]).sort((a, b) => b[1] - a[1])[0]; if (top) out[r] = top[0]; });
+  const bg = clrHex(panel.bgColor); if (bg && a11yRatio(bg, out.text) >= 4.5) out.bg = bg;
+  return out;
+}
+function themeEdit(id) {
+  const own = themesOwn(), t = own.find(x => x.id === id);
+  if (!t && own.length >= THEME_MAX) return toast('Lista własnych motywów jest pełna');
+  ui.thEdit = t ? { ...t } : { id:'', name:PB.i18n.t('Mój motyw') + (own.length ? ' ' + (own.length + 1) : ''), ...themeGuess() };
+  renderInspector(); const f = inspector.querySelector('[data-th=name]'); if (f) { f.focus(); f.select(); }
+}
+function themeSave() {
+  const t = ui.thEdit; if (!t) return;
+  const own = themesOwn(), old = own.find(x => x.id === t.id), n = { id:old ? old.id : 'own_' + Date.now().toString(36), name:t.name.trim() || PB.i18n.t('Mój motyw') };
+  THEME_COLS.forEach(([k]) => { n[k] = clrHex(t[k]); });
+  if (!themesStore(old ? own.map(x => x === old ? n : x) : [...own, n])) return;
+  ui.thEdit = null; applyPanelTheme(n.id, old && panel.theme === old.id ? old : null);
+}
+function themeDel(id) {
+  if (!confirm('Usunąć ten motyw?')) return;
+  if (themesStore(themesOwn().filter(t => t.id !== id))) { if (ui.thEdit && ui.thEdit.id === id) ui.thEdit = null; renderInspector(); }
+}
+['input', 'change'].forEach(ev => document.addEventListener(ev, e => {
+  const k = e.target.dataset && e.target.dataset.th; if (!k || !ui.thEdit) return;
+  ui.thEdit[k] = e.target.value; const n = document.getElementById('th-note'); if (n) n.textContent = PB.i18n.t(themeNote(ui.thEdit));
+}));

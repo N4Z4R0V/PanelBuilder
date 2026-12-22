@@ -11,8 +11,8 @@ function pbChartSvg(type, items, o) {
   var nf = function (v) { return String(Math.round(v * 100) / 100).replace('.', ','); };
   var MIX = ['#2563eb', '#f59e0b', '#10b981', '#ef4444', '#8b5cf6', '#06b6d4', '#ec4899', '#84cc16'];
   var ac = o.ac || '#2563eb', mix = o.pal !== 'accent', round = type === 'pie' || type === 'donut';
-  var col = function (i) { return mix ? MIX[i % MIX.length] : ac; };
-  var op = function (i) { return round && !mix && n > 1 ? (1 - .6 * i / (n - 1)).toFixed(2) : '1'; };
+  var cols = o.cols || [], col = function (i) { return cols[i] || (mix ? MIX[i % MIX.length] : ac); };   // cols: gotowe kolory serii policzone w edytorze (paleta motywu, własne)
+  var op = function (i) { return round && !mix && !cols[i] && n > 1 ? (1 - .6 * i / (n - 1)).toFixed(2) : '1'; };
   var head = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" height="100%" preserveAspectRatio="xMidYMid meet" style="display:block" role="img">';
   if (!n) return head + '<text x="' + W / 2 + '" y="' + H / 2 + '" text-anchor="middle" font-size="12" fill="currentColor" opacity=".5">Brak danych</text></svg>';
   var s = head, i, v = items.map(function (x) { return Math.max(0, x.v); });
@@ -80,8 +80,9 @@ function pbKpiCalc(L, o, val) {
 function pbVizHook(L, val) {
   var all = function (sel, fn) { Array.prototype.forEach.call(document.querySelectorAll(sel), fn); }, g = function (n, k) { return n.getAttribute('data-' + k); };
   all('[data-pbchart]', function (n) {
-    var lines; try { lines = JSON.parse(g(n, 'lines') || '[]'); } catch (e) { lines = []; }
-    n.innerHTML = pbChartSvg(g(n, 'ct'), pbChartItems(L, lines, val), { w: +g(n, 'w'), h: +g(n, 'h'), grid: g(n, 'grid') === '1', leg: g(n, 'leg') === '1', pal: g(n, 'pal'), ac: g(n, 'ac') });
+    var lines, cols; try { lines = JSON.parse(g(n, 'lines') || '[]'); } catch (e) { lines = []; }
+    try { cols = JSON.parse(g(n, 'cols') || '[]'); } catch (e) { cols = []; }
+    n.innerHTML = pbChartSvg(g(n, 'ct'), pbChartItems(L, lines, val), { w: +g(n, 'w'), h: +g(n, 'h'), grid: g(n, 'grid') === '1', leg: g(n, 'leg') === '1', pal: g(n, 'pal'), ac: g(n, 'ac'), cols: cols });
   });
   all('[data-pbkpi]', function (n) {
     var r = pbKpiCalc(L, { v: g(n, 'v'), t: g(n, 't'), prec: g(n, 'prec'), pre: g(n, 'pre'), suf: g(n, 'suf'), grp: g(n, 'grp') === '1', tsuf: g(n, 'tsuf') }, val);
@@ -96,20 +97,50 @@ PBFX.hooks.push(pbVizHook);
 /* dane wykresu: „Etykieta: wartość” w liniach → [[etykieta, wyrażenie]] */
 const chartLines = txt => String(txt || '').split('\n').map(s => s.trim()).filter(Boolean).slice(0, 40).map(s => { const i = s.indexOf(':'); return i < 0 ? [s, '0'] : [s.slice(0, i).trim(), s.slice(i + 1).trim() || '0']; });
 
+/* odcienie jednego koloru: na przemian jaśniejsze i ciemniejsze oraz lekko przesunięte w barwie, żeby sąsiednie słupki się różniły; pierwszy to sam akcent */
+function chartShades(accent) {
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(toHex(accent).slice(i, i + 2), 16) / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn, l = (mx + mn) / 2;
+  const s = d ? d / (1 - Math.abs(2 * l - 1)) : 0, h = !d ? 0 : mx === r ? ((g - b) / d + 6) % 6 * 60 : mx === g ? ((b - r) / d + 2) * 60 : ((r - g) / d + 4) * 60;
+  const hex = (H, L) => { const a = Math.min(s, .72) * Math.min(L, 1 - L);   /* bez jaskrawych barw obok spokojnego akcentu */ return '#' + [0, 8, 4].map(n => { const k = (n + H / 30) % 12; return Math.round(255 * (L - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, '0'); }).join(''); };
+  const way = l > .6 ? -1 : 1;   // jasny akcent (ciemne motywy) ma ciemniejsze odcienie, ciemny – jaśniejsze
+  const grey = d < .12, steps = grey ? [0, .34, .17, .42, .08, .26, .38, .12].map(x => [0, x]) : [[0, 0], [0, .2], [24, .05], [-24, .16], [24, .27], [-24, .02], [44, .13], [-44, .22]];
+  return steps.map(([dh, dl], i) => i ? hex((h + dh + 360) % 360, Math.max(way < 0 ? .42 : .2, Math.min(.85, l + way * dl))) : toHex(accent));
+}
+const CHART_SER = 12;   // tyle pierwszych pozycji może mieć własny kolor (cechy serC1…serC12, wiązane z kolorami projektu jak każda inna)
+const chartPal = e => ['theme', 'accent'].includes(e.palette) ? e.palette : 'mix';
+// kolory pozycji: własny albo z palety; puste miejsce = kolor liczy sam wykres
+function chartCols(e, n) {
+  const sh = chartPal(e) === 'theme' ? chartShades(e.accent) : null, out = [];
+  for (let i = 0; i < n; i++) out.push((i < CHART_SER && clrHex(e['serC' + (i + 1)])) || (sh ? sh[i % sh.length] : ''));
+  return out.some(Boolean) ? out : [];
+}
+function chartColFields(e, F) {
+  if (e.chartType === 'line') return '<p class="text-[10px] leading-snug text-ink-500">Wykres liniowy ma jeden kolor: kolor akcentu.</p>';
+  const L = chartLines(e.data).slice(0, CHART_SER); if (!L.length) return '';
+  const MIX = ['#2563eb', '#f59e0b', '#10b981', '#ef4444', '#8b5cf6', '#06b6d4', '#ec4899', '#84cc16'], cols = chartCols(e, L.length), pal = chartPal(e);
+  return `<details class="space-y-1.5" ${ui.chartCols ? 'open' : ''} data-chart-cols><summary class="cursor-pointer text-[11px] text-ink-300">Własne kolory pozycji</summary>${L.map(([l], i) => {
+    const p = 'serC' + (i + 1), own = !!clrHex(e[p]);
+    return F.color(`<span data-no-i18n>${esc(l || String(i + 1))}</span>`, p, cols[i] || (pal === 'accent' ? toHex(e.accent) : MIX[i % MIX.length]), { before: own ? `<button type="button" class="ib ib-sm" data-act="chartcol:${p}" title="Wróć do koloru z palety">${ic('x', 'w-3.5 h-3.5')}</button>` : '' });
+  }).join('')}</details>`;
+}
+document.addEventListener('toggle', e => { if (e.target.matches && e.target.matches('[data-chart-cols]')) ui.chartCols = e.target.open; }, true);   // lista zostaje rozwinięta po odświeżeniu inspektora
+
 PB.register('chart', {
   name:'Wykres', pl:'Wykres (słupkowy, liniowy, kołowy)', group:'Dane i obliczenia',
   caps:{ text:1, frame:1, accent:1, editable:false, linkable:1 },
   defaults: { w:320, h:220, chartType:'bar', data:'Sty: 120\nLut: 180\nMar: 90\nKwi: 210\nMaj: 150', grid:true, legend:true, palette:'mix', fontSize:12, bgColor:'#ffffff', borderWidth:1, radius:10, accent:'#2563eb' },
   render(el, c) { const { attrs, common, T, frame, ac } = c;
-    const ct = ['bar', 'line', 'pie', 'donut'].includes(el.chartType) ? el.chartType : 'bar', lines = chartLines(el.data), pal = el.palette === 'accent' ? 'accent' : 'mix';
-    const svg = pbChartSvg(ct, pbChartItems(PBFX, lines, id => fxModelVal(id)), { w: el.w, h: el.h, grid: el.grid !== false, leg: el.legend !== false, pal, ac });
-    return `<div${attrs} data-pbchart data-ct="${ct}" data-w="${el.w}" data-h="${el.h}" data-grid="${el.grid !== false ? 1 : 0}" data-leg="${el.legend !== false ? 1 : 0}" data-pal="${pal}" data-ac="${esc(ac)}" data-lines="${esc(JSON.stringify(lines))}" style="${common}${frame}${T}overflow:hidden;padding:4px;">${svg}</div>`;
+    const ct = ['bar', 'line', 'pie', 'donut'].includes(el.chartType) ? el.chartType : 'bar', lines = chartLines(el.data), pal = chartPal(el) === 'accent' ? 'accent' : 'mix', cols = chartCols(el, lines.length);
+    const svg = pbChartSvg(ct, pbChartItems(PBFX, lines, id => fxModelVal(id)), { w: el.w, h: el.h, grid: el.grid !== false, leg: el.legend !== false, pal, ac, cols });
+    return `<div${attrs} data-pbchart data-ct="${ct}" data-w="${el.w}" data-h="${el.h}" data-grid="${el.grid !== false ? 1 : 0}" data-leg="${el.legend !== false ? 1 : 0}" data-pal="${pal}" data-ac="${esc(ac)}"${cols.length ? ` data-cols="${esc(JSON.stringify(cols))}"` : ''} data-lines="${esc(JSON.stringify(lines))}" style="${common}${frame}${T}overflow:hidden;padding:4px;">${svg}</div>`;
   },
   inspector: (e, F) => F.select('Typ wykresu', 'chartType', e.chartType, [['bar', 'Słupkowy'], ['line', 'Liniowy'], ['pie', 'Kołowy'], ['donut', 'Pierścieniowy']]) +
     F.area('Dane (linie „Etykieta: wartość”)', 'data', e.data, { rows:6, ph:'Styczeń: 120\nLuty: {input_1} * 2' }) + fxChips(e, 'data') +
     F.check('Siatka (słupki i linie)', 'grid', e.grid !== false) + F.check('Legenda (kołowy i pierścieniowy)', 'legend', e.legend !== false) +
-    F.select('Kolory', 'palette', e.palette, [['mix', 'Paleta wielokolorowa'], ['accent', 'Tylko kolor akcentu']]) +
-    '<p class="text-[10px] leading-snug text-ink-500">Wartość może być liczbą, formułą lub {id} elementu. Wykres przelicza się w Podglądzie i w wyeksportowanym HTML. Wartości ujemne są traktowane jak 0.</p>'
+    F.select('Kolory', 'palette', e.palette, [['mix', 'Paleta wielokolorowa'], ['theme', 'Odcienie motywu (od koloru akcentu)'], ['accent', 'Tylko kolor akcentu']]) + chartColFields(e, F) +
+    '<p class="text-[10px] leading-snug text-ink-500">Wartość może być liczbą, formułą lub {id} elementu. Wykres przelicza się w Podglądzie i w wyeksportowanym HTML. Wartości ujemne są traktowane jak 0.</p>',
+  acts:['chartcol'],
+  onAction(els, k, p) { els.forEach(x => { delete x[p]; }); return true; }
 });
 
 PB.register('kpi', {

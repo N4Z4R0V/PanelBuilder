@@ -52,7 +52,7 @@ function clrSync() {
   });
 }
 // miejsca, w których kolor naprawdę widać (cecha bez wpływu na wygląd, np. akcent nagłówka, nie jest liczona)
-const CLR_PROPS = /^(textColor|accent|borderColor|bgColor|stroke|color|flowColor2?|flowStroke|headBg|headColor|colBg|stripeColor|trackColor|sh[12]C|ishC|glowC|codeColor|maskColor|iconFill|sgC[1-5])$/;
+const CLR_PROPS = /^(textColor|accent|borderColor|bgColor|stroke|color|flowColor2?|flowStroke|headBg|headColor|colBg|stripeColor|trackColor|sh[12]C|ishC|glowC|codeColor|maskColor|iconFill|sgC[1-5]|serC\d+)$/;
 function clrUses() {
   const out = [], add = (o, p, c) => { if (c) out.push({ o, p, c, id:(o.clr || {})[p] }); };
   clrOwners().forEach(o => Object.keys(o).forEach(p => {

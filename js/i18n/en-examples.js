@@ -9,7 +9,7 @@ PB.i18n.register('en', 'English', {
     'Dashboardy': 'Dashboards',
     'Arkusze PDF': 'PDF sheets',
     'CV': 'CV',
-    'Ocena produktu': 'Product rating',
+    ' tys.': ' k', 'Ocena produktu': 'Product rating',
     'Zeskanuj kod, aby otworzyć dokument w telefonie.': 'Scan the code to open the document on your phone.',
     /* nazwy i opisy szablonów */
     'Rezerwacja wizyty': 'Appointment booking',

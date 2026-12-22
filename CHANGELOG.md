@@ -1,5 +1,16 @@
 # Historia zmian
 
+## 1.37.0 – 2026-12-22
+
+### Dodano
+- **Wykresy w barwach motywu:** paleta „Odcienie motywu” dobiera kolory słupków i kawałków do koloru akcentu. Pierwszy motyw zastosowany do panelu włącza ją sam w wykresach z paletą wielokolorową.
+- **Własne kolory pozycji wykresu:** każdy słupek lub kawałek (pierwsze 12) może mieć swój kolor, także powiązany z kolorem projektu.
+- **„Bez motywu”:** przywraca kolory sprzed pierwszego motywu, także po kilku zmianach i po ponownym otwarciu projektu. Kolory zmienione potem ręcznie zostają. Aktywny motyw jest zaznaczony na liście.
+- **Własne motywy:** ustawiasz nazwę i pięć kolorów, a motyw trafia na listę obok gotowych. Można go potem zmienić lub usunąć. Program ostrzega, gdy tekst byłby słabo widoczny.
+
+### Poprawiono
+- Skrót „tys.” w szablonach jest tłumaczony w angielskiej wersji programu.
+
 ## 1.36.0 – 2026-12-22
 
 ### Dodano

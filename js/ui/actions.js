@@ -28,6 +28,11 @@ document.addEventListener('click', e => {
     case 'elmv': if (moveElOrder(p, v)) break; return;
     case 'theme': applyPanelTheme(p); return;
     case 'themeann': toggleThemeAnn(); return;
+    case 'themeoff': themeReset(); return;
+    case 'themeedit': themeEdit(p); return;
+    case 'themesave': themeSave(); return;
+    case 'themecancel': ui.thEdit = null; renderInspector(); return;
+    case 'themedel': themeDel(p); return;
     case 'clrun': case 'clradd': case 'clrdel': case 'clrall': case 'clrscan': case 'clrshare': if (clrAct(k, p, v)) break; return;
     case 'group': groupSel(); return;
     case 'ungroup': ungroupSel(); return;
