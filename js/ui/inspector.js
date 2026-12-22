@@ -39,7 +39,7 @@ const F = {
   },
   text: (label, prop, v, o = {}) => `<label class="fld"><span class="lbl">${label}</span><input class="field" type="text" data-prop="${prop}" ${o.scope ? `data-scope="${o.scope}"` : ''} value="${esc(v)}" placeholder="${esc(o.ph || '')}"></label>`,
   area: (label, prop, v, o = {}) => `<label class="fld"><span class="lbl">${label}</span><textarea class="field select-text" rows="${o.rows || 2}" data-prop="${prop}" ${o.scope ? `data-scope="${o.scope}"` : ''} placeholder="${esc(o.ph || '')}">${esc(v)}</textarea></label>`,
-  color: (label, prop, v, o = {}) => `<div class="fld fld-row"><span class="lbl">${label}</span><div class="flex shrink-0 items-center gap-1.5">${o.before || ''}${clrMark(prop, o.scope)}<input class="clr" type="color" data-prop="${prop}" ${o.scope ? `data-scope="${o.scope}"` : ''} value="${toHex(v)}"><input class="field" type="text" spellcheck="false" data-prop="${prop}" ${o.scope ? `data-scope="${o.scope}"` : ''} value="${esc(v)}">${o.extra || ''}</div></div>`,
+  color: (label, prop, v, o = {}) => `<div class="fld fld-row"><span class="lbl">${label}</span><div class="flex shrink-0 items-center gap-1.5">${o.before || ''}${clrMark(prop, o.scope)}<input class="clr ${o.grad ? 'clr-g' : ''}" ${o.grad ? `style="background:${o.grad}"` : ''} type="color" data-prop="${prop}" ${o.scope ? `data-scope="${o.scope}"` : ''} value="${toHex(v)}"><input class="field" type="text" spellcheck="false" data-prop="${prop}" ${o.scope ? `data-scope="${o.scope}"` : ''} value="${o.grad ? '' : esc(v)}" ${o.grad ? 'placeholder="Gradient"' : ''}>${o.extra || ''}</div></div>`,
   select: (label, prop, v, opts) => `<label class="fld"><span class="lbl">${label}</span><select class="field" data-prop="${prop}">${opts.map(([k, n]) => `<option value="${esc(k)}" ${String(v) === String(k) ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>`,
   check: (label, prop, v) => `<label class="chk"><input type="checkbox" data-prop="${prop}" ${v ? 'checked' : ''}> ${label}</label>`,
   seg: (items) => `<div class="seg">${items.map(([act, icon, title, on]) => `<button data-act="${act}" title="${title}" class="${on ? 'on' : ''}">${ic(icon, 'w-4 h-4')}</button>`).join('')}</div>`
@@ -106,7 +106,6 @@ function renderInspector() {
   if (els.some(x => FX_NO.includes(x.type))) style += F.check('Cień elementu', 'boxShadow', e.boxShadow);   // reszta ma ten przełącznik w zakładce Efekty
 
   if (all(ANN)) { if (!all(['callout','step'])) content = ''; style = annStyle(els, e); }
-  style += strokeGradHtml(els, e);
   const g2 = (a, b) => `<div class="grid grid-cols-2 gap-2">${a}${b}</div>`;
   const dimSec = all(['dim']) ? sec('dim', 'Wymiar', `<div class="rounded-md border border-ink-700 bg-ink-800 px-2.5 py-2 text-[11px] text-ink-300">Wartość: <b class="text-ink-50" data-no-i18n>${esc(dimText(e))}</b> <span class="text-ink-500">${panel.drawScale ? 'skala ' + esc(panel.drawScale) : '1 px = 1 jednostka'}</span></div>` +
     F.text('Własny tekst (zamiast zmierzonego)', 'text', e.text, { ph: dimValue(e) }) +
@@ -163,8 +162,8 @@ function mainColor(e) {
   return e.bgColor;
 }
 function applyMainColor(e, c) {
-  if (['arrow','line','dim','dimang','dimrad','pen'].includes(e.type)) e.stroke = c;
-  else if (e.type === 'shape') { if (+e.strokeWidth > 0) e.stroke = c; else e.bgColor = c; }
+  if (['arrow','line','dim','dimang','dimrad','pen'].includes(e.type)) { e.stroke = c; if (e.sgOn) e.sgOn = false; }
+  else if (e.type === 'shape') { if (+e.strokeWidth > 0) { e.stroke = c; if (e.sgOn) e.sgOn = false; } else e.bgColor = c; }
   else if (e.type === 'callout') { e.bgColor = c; e.stroke = c; e.textColor = contrast(c); }
   else if (e.type === 'step') { e.bgColor = c; e.textColor = contrast(c); }
 }
@@ -201,14 +200,14 @@ function tanModes(els, e) {
 function annStyle(els, e) {
   const all = a => els.every(x => a.includes(x.type));
   const dash = F.select('Styl linii', 'dash', e.dash, [['solid','Ciągła'],['dashed','Kreskowana'],['dotted','Kropkowana']]);
-  let s = all(['blur']) ? '' : quickStyles(mainColor(e));
-  if (all(['arrow','line'])) s += F.color('Kolor linii', 'stroke', e.stroke) + F.num('Grubość (px)', 'strokeWidth', e.strokeWidth, { min:1, max:400 }) + dash +
+  let s = all(['blur']) ? '' : quickStyles(e.sgOn ? '' : mainColor(e));
+  if (all(['arrow','line'])) s += strokeColor('Kolor linii', e) + F.num('Grubość (px)', 'strokeWidth', e.strokeWidth, { min:1, max:400 }) + dash +
     `<div class="grid grid-cols-2 gap-2">${F.select('Początek', 'headStart', e.headStart, HEADS)}${F.select('Koniec', 'headEnd', e.headEnd, HEADS)}</div><button class="btn" data-act="swapheads">Zamień końce</button>` +
     `<button class="btn" data-act="straighten" ${(+e.ox || +e.oy) ? '' : 'disabled'} title="Usuń krzywiznę (pomarańczowy punkt na środku linii wygina ją)">Wyprostuj linię</button>`;
   else if (all(['dim', 'dimang', 'dimrad'])) s += F.color('Kolor linii', 'stroke', e.stroke) + F.num('Grubość', 'strokeWidth', e.strokeWidth, { min:1, max:20, step:.5 }) +
     F.select('Styl linii', 'dash', e.dash, [['solid','Ciągła'],['dashed','Kreskowana'],['dotted','Kropkowana']]);
   else if (all(['shape'])) s += F.select('Kształt', 'shape', e.shape, e.shape === 'custom' ? [...SHAPE_LIST, ['custom', 'Własny kształt']] : SHAPE_LIST) +
-    F.color('Wypełnienie', 'bgColor', e.bgColor) + F.color('Obrys', 'stroke', e.stroke) +
+    F.color('Wypełnienie', 'bgColor', e.bgColor) + strokeColor('Obrys', e) +
     // zaokrąglenie: prostokąt / trójkąt / romb – promień narożnika do pełnego zaokrąglenia; elipsa – brak narożników; kształty z listy – narożniki ostre lub zaokrąglone
     `<div class="grid grid-cols-2 gap-2">${F.num('Grubość obrysu', 'strokeWidth', e.strokeWidth, { min:0, max:400, fit:'stroke' })}${
       e.shape === 'ellipse' ? '' : SHAPES[e.shape] ? F.select('Narożniki', 'radius', +e.radius > 0 ? String(e.radius) : '0', [['0', 'Ostre'], [String(+e.radius > 0 ? e.radius : 6), 'Zaokrąglone']])
@@ -219,7 +218,7 @@ function annStyle(els, e) {
     `<div class="grid grid-cols-2 gap-2">${F.num('Grubość obrysu', 'strokeWidth', e.strokeWidth, { min:0, max:200, fit:'half' })}${F.num('Zaokrąglenie', 'radius', e.radius, { min:0, max:2000, fit:'half' })}</div>` +
     `<p class="text-[11px] leading-snug text-ink-500">Pomarańczowy punkt na płótnie ustawia, gdzie wskazuje dymek.</p>`;
   else if (all(['step'])) s += F.color('Wypełnienie', 'bgColor', e.bgColor) + F.color('Obrys', 'stroke', e.stroke) + F.num('Grubość obrysu', 'strokeWidth', e.strokeWidth, { min:0, max:200, fit:'half' });
-  else if (all(['pen'])) s += F.color('Kolor linii', 'stroke', e.stroke) + F.num('Grubość (px)', 'strokeWidth', e.strokeWidth, { min:1, max:400 }) + dash +
+  else if (all(['pen'])) s += strokeColor('Kolor linii', e) + F.num('Grubość (px)', 'strokeWidth', e.strokeWidth, { min:1, max:400 }) + dash +
     (all(['pen']) && els.every(x => x.spline) ? F.num('Wygładzenie (%)', 'splT', e.splT ?? 100, { min:0, max:200 }) + F.check('Zamknij krzywą', 'splClosed', e.splClosed) :
       all(['pen']) && els.every(x => x.poly) ? F.check('Zamknij linię łamaną', 'splClosed', e.splClosed) : '') +
     (all(['pen']) && els.every(x => x.poly) ? F.color('Wypełnienie', 'bgColor', e.bgColor ?? 'transparent') + (e.splClosed ? '' :
@@ -229,6 +228,7 @@ function annStyle(els, e) {
       `<button class="btn" data-act="tanreset" ${els.some(x => ['tn', 'ti', 'tm'].some(k => (x[k] || []).some(Boolean))) ? '' : 'disabled'}>Przywróć automatyczną krzywiznę</button>` : '') +
     (all(['pen']) && els.every(x => !x.poly) ? '<button class="btn" data-act="pensimp" title="Zamienia odręczny rysunek na splajn z kilkoma punktami, które można przesuwać">Uprość do splajnu (edycja punktów)</button>' : '') +
     (all(['pen']) && els.every(x => x.poly) ? '<p class="text-[11px] leading-snug text-ink-500">Przeciągnij punkt, aby go przesunąć (Shift = kąt co 45°). Kropka na środku odcinka dodaje punkt, dwuklik na punkcie usuwa go.</p>' : '');
+  else if (all(SG_FOR)) s += strokeColor('Obrys', e);   // kształty i linie zaznaczone razem: wspólny kolor lub gradient
   else if (all(['blur'])) s += F.select('Tryb ukrywania', 'mode', e.mode || 'gauss', BLUR_MODES.map(m => [m[0], m[1]])) +
     ((e.mode || 'gauss') === 'solid' ? F.color('Kolor zamazania', 'maskColor', e.maskColor || '#000000') : F.num('Siła efektu (%) – skaluje się z wysokością', 'power', e.power ?? 100, { min:1, max:1000 })) +
     F.num('Zaokrąglenie', 'radius', e.radius, { min:0, max:2000, fit:'half' }) + `<p class="text-[10px] text-ink-500">Obszar jest automatycznie powiększany o ${BLUR_PAD} px z każdej strony.</p>`;

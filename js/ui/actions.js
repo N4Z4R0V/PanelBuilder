@@ -70,11 +70,6 @@ document.addEventListener('click', e => {
     case 'cropend': if (p === 'full') cropFull(); else endCrop(p === 'ok'); return;
     case 'qs': qsColor(p, true); return;
     case 'insertimg': pickImage(null); return;
-    case 'sgpre': {   // gotowy zestaw kolorów gradientu obrysu: ustawia liczbę kolorów i same kolory
-      const pr = SG_PRESETS[+p]; if (!pr) return;
-      els.forEach(x => { x.sgN = pr[1].length; pr[1].forEach((c, i) => { x['sgC' + (i + 1)] = c; }); x.sgRev = false; });
-      break;
-    }
     case 'shot': takeScreenshot(+p || 0); return;
     case 'panelcopy': copyPanelImage(); return;
     case 'tblabels': setToolbarCompact(!$('#toolbar').classList.contains('compact')); return;
@@ -189,6 +184,7 @@ function applyField(t, final) {
     if (final) t.value = v;
   } else v = t.value;
   if (prop === 'width' || prop === 'height') v = Math.round(v);
+  if (prop === 'stroke' && !t.dataset.scope) targets.forEach(x => { if (x.sgOn) { x.sgOn = false; clrDirty = true; } });   // wybór jednego koloru wyłącza gradient, tak jak przy wypełnieniu
   if (prop === 'strokeWidth' && !isPanel) targets.forEach(x => setStrokeWidth(x, v)); else targets.forEach(x => x[prop] = v);
   if (t.dataset.scope === 'draw') syncToolbar();
   if (t.dataset.scope === 'ui') renderRegionBar();

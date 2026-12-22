@@ -48,20 +48,20 @@ const fxFields = (els, e) => {
     fxSl('Przechylenie 3D w osi X (°)', 'tiltX', e.tiltX ?? 0, 'tilt') + fxSl('Przechylenie 3D w osi Y (°)', 'tiltY', e.tiltY ?? 0, 'tilt') +
     fxSl('Perspektywa 3D (px)', 'tiltP', e.tiltP ?? 800, 'persp', 10);
 };
-// gradient obrysu: rodzaj, 2–5 kolorów, gotowe zestawy, odwrócenie oraz parametry zależne od rodzaju (kąt / środek i promień / liczba powtórzeń)
-const sgFields = e => {
-  const type = SG_TYPES.some(t => t[0] === e.sgType) ? e.sgType : 'linear', n = Math.round(Math.min(5, Math.max(2, +e.sgN || 2)));
-  const cur = [e.sgC1 || e.stroke || SG_DEF[0], e.sgC2 || SG_DEF[1], e.sgC3 || SG_DEF[2], e.sgC4 || SG_DEF[3], e.sgC5 || SG_DEF[4]];
-  const presets = SG_PRESETS.map(([name, c], i) => `<button type="button" class="sg-pre" data-act="sgpre:${i}" title="${esc(name)}" aria-label="${esc(name)}" style="width:28px;height:20px;border-radius:5px;border:1px solid #475569;cursor:pointer;background:linear-gradient(90deg,${c.join(',')})"></button>`).join('');
-  let h = F.select('Rodzaj gradientu', 'sgType', type, SG_TYPES) +
-    `<div class="fld"><span class="lbl">Gotowe zestawy kolorów</span><div class="flex flex-wrap gap-1.5 pt-1">${presets}</div></div>` +
-    F.select('Liczba kolorów', 'sgN', n, [[2, '2'], [3, '3'], [4, '4'], [5, '5']]);
-  for (let i = 0; i < n; i++) h += F.color(n === 2 ? (i ? 'Kolor końcowy' : 'Kolor początkowy') : 'Kolor ' + (i + 1), 'sgC' + (i + 1), cur[i]);
-  h += F.check('Odwróć kolejność kolorów', 'sgRev', e.sgRev);
-  if (type === 'radial') h += fxSl('Środek X (%)', 'sgCx', e.sgCx ?? 50, 'cpos') + fxSl('Środek Y (%)', 'sgCy', e.sgCy ?? 50, 'cpos') + fxSl('Promień (%)', 'sgR', e.sgR ?? 100, 'rad');
-  else h += fxSl('Kąt gradientu (°)', 'sgAngle', e.sgAngle ?? 0, 'ang') + (type === 'repeat' ? fxSl('Liczba powtórzeń', 'sgRep', e.sgRep ?? 3, 'rep') : '');
-  return h;
+// gradient obrysu (linie, strzałki, pióra, kształty) ustawia się w oknie koloru obrysu, w zakładce Gradient (colorpicker.js)
+const SG_FOR = ['arrow', 'line', 'pen', 'shape'];
+// komplet ustawień gradientu obrysu z wartościami domyślnymi – bez pierwszego koloru gradient zaczyna się od koloru obrysu
+const sgOf = e => ({ sgType:SG_TYPES.some(t => t[0] === e.sgType) ? e.sgType : 'linear', sgN:Math.round(Math.min(5, Math.max(2, +e.sgN || 2))),
+  sgC1:e.sgC1 || e.stroke || SG_DEF[0], sgC2:e.sgC2 || SG_DEF[1], sgC3:e.sgC3 || SG_DEF[2], sgC4:e.sgC4 || SG_DEF[3], sgC5:e.sgC5 || SG_DEF[4],
+  sgRev:!!e.sgRev, sgAngle:e.sgAngle ?? 0, sgCx:e.sgCx ?? 50, sgCy:e.sgCy ?? 50, sgR:e.sgR ?? 100, sgRep:e.sgRep ?? 3 });
+// ten sam gradient jako tło CSS (podgląd i próbka koloru); kąt 0 w SVG to kierunek w prawo, czyli 90° w CSS
+const sgCss = e => {
+  const g = sgOf(e), c = sgColors({ ...e, ...g }, SG_DEF[0]), a = (+g.sgAngle || 0) + 90;
+  if (g.sgType === 'radial') return `radial-gradient(circle at ${+g.sgCx || 0}% ${+g.sgCy || 0}%, ${c.join(', ')} ${+g.sgR || 100}%)`;
+  if (g.sgType === 'mirror') return `linear-gradient(${a}deg, ${c.concat(c.slice(0, -1).reverse()).join(', ')})`;
+  if (g.sgType === 'repeat') { const w = 100 / (+g.sgRep || 3); return `repeating-linear-gradient(${a}deg, ${c.map((x, i) => `${x} ${(i * w / (c.length - 1)).toFixed(1)}%`).join(', ')})`; }
+  return `linear-gradient(${a}deg, ${c.join(', ')})`;
 };
-// gradient obrysu mieszka w zakładce Właściwości (sekcja Wygląd) – tylko dla linii, strzałek, piór i kształtów
-const strokeGradHtml = (els, e) => els.every(x => ['arrow', 'line', 'pen', 'shape'].includes(x.type)) ? F.check('Gradient obrysu', 'sgOn', e.sgOn) + (e.sgOn ? sgFields(e) : '') : '';
+// pole koloru obrysu: przy włączonym gradiencie próbka pokazuje gradient, a wpisanie koloru wraca do jednolitego obrysu
+const strokeColor = (label, e) => F.color(label, 'stroke', e.stroke, { grad:e.sgOn ? sgCss(e) : '' });
 const isSvgFx = els => els.every(x => (PB.widgets[x.type] && PB.widgets[x.type].caps && PB.widgets[x.type].caps.ann) || x.stroke !== undefined);

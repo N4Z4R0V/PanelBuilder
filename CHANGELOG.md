@@ -1,5 +1,14 @@
 # Historia zmian
 
+## 1.32.0 – 2026-12-22
+
+### Zmieniono
+- **Gradient obrysu** ustawia się teraz tak samo jak gradient wypełnienia: w oknie koloru „Obrys” (lub „Kolor linii”), w zakładce **Gradient**. Osobny przełącznik „Gradient obrysu” zniknął. Zostały wszystkie rodzaje, do 5 kolorów, gotowe zestawy i kąt, a kolory można wiązać z kolorami projektu.
+- Gradient obrysu jest też dostępny pod kolorem na pasku nad rysunkiem. Wybór jednego koloru wyłącza gradient, a próbka koloru pokazuje włączony gradient.
+
+### Naprawiono
+- Okno wyboru koloru w wersji angielskiej miało część napisów po polsku.
+
 ## 1.31.0 – 2026-12-22
 
 ### Dodano

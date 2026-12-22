@@ -57,7 +57,7 @@ function clrUses() {
   const out = [], add = (o, p, c) => { if (c) out.push({ o, p, c, id:(o.clr || {})[p] }); };
   clrOwners().forEach(o => Object.keys(o).forEach(p => {
     if (o !== panel && !o.type) { if (p === 'c' || p === 'bg') add(o, p, clrGet(o, p)); return; }   // styl komórki
-    if (!CLR_PROPS.test(p)) return;
+    if (!CLR_PROPS.test(p) || (o.type && (o.sgOn ? p === 'stroke' : p.startsWith('sgC')))) return;   // widać albo obrys, albo jego gradient
     if (o !== panel && ((p === 'accent' && !HAS_ACCENT.includes(o.type)) || (p === 'textColor' && !HAS_TEXT.includes(o.type)) || (p === 'borderColor' && !(+o.borderWidth > 0)))) return;
     const g = typeof o[p] === 'string' && o[p].includes('gradient(') ? parseGradient(o[p]) : null;
     if (g) g.stops.forEach((s, i) => add(o, p + '@' + i, clrHex(s.c))); else add(o, p, clrGet(o, p));
