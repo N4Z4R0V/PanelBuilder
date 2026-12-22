@@ -1,5 +1,10 @@
 # Historia zmian
 
+## 1.60.1 – 2026-12-22
+
+### Zmieniono
+- Przewodnik „Jak zacząć” opisuje też kilka kart, wspólne elementy, „Otwórz stronę”, zapis odpowiedzi do pliku CSV i wyszukiwarkę poleceń (Ctrl+K).
+
 ## 1.60.0 – 2026-12-22
 
 ### Dodano
