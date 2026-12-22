@@ -1,5 +1,13 @@
 # Historia zmian
 
+## 1.52.0 – 2026-12-22
+
+### Dodano
+- „Zapisz” → HTML → „Wszystkie karty – strona z menu”: wszystkie otwarte karty w jednym pliku HTML, z menu u góry, działającym przyciskiem „Wstecz” i osobnym adresem każdej karty. Plik można wczytać z powrotem do programu razem ze wszystkimi kartami.
+- Przycisk: akcja „Przejdź do karty” (następna, poprzednia albo wybrana), także w Podglądzie.
+- Formularz na kilka kroków: przycisk wysyłający lub czyszczący może objąć pola ze wszystkich kart; przy błędzie otwiera się karta z tym polem.
+- Panel → „Strona z kilku kart”: kartę można ukryć w menu.
+
 ## 1.51.0 – 2026-12-22
 
 ### Dodano

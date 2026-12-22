@@ -25,7 +25,8 @@ function panelContainerHtml(mode, seal) {   // seal: druk do PDF – tabele bez 
 }
 /* skalowanie panelu do szerokości ekranu (tryb „scale”) – trafia do eksportu przez toString */
 function pbFitPanel() {
-  var f = document.querySelector('.pb-fit'), c = f && f.firstElementChild; if (!c) return;
+  Array.prototype.forEach.call(document.querySelectorAll('.pb-fit'), function (f) {
+  var c = f.firstElementChild; if (!c) return;
   var W = +f.getAttribute('data-w'), H = +f.getAttribute('data-h');
   function fit() {
     var w = window.innerWidth, s = w >= 200 && w < 640 ? w / W : 1;
@@ -33,6 +34,7 @@ function pbFitPanel() {
     f.style.width = s < 1 ? '100%' : W + 'px'; f.style.height = Math.ceil(H * s) + 'px'; f.style.overflow = s < 1 ? 'hidden' : '';
   }
   fit(); window.addEventListener('resize', fit);
+  });
 }
 /* wysyłka formularza: przycisk z atrybutem data-pbact zbiera wartości pól (data-pbtype) z tego samego panelu, sprawdza wymagane pola i format
    (data-pbreq / data-pbfmt), wysyła dane pod adres odbiorcy (POST jako formularz lub JSON) albo otwiera wiadomość e-mail; po udanej wysyłce
@@ -49,9 +51,10 @@ function pbSnap() {
   return out;
 }
 /* przywraca pola do stanu początkowego ze zdjęcia pbSnap; ukrycie elementów (js/widgets/visibility.js) zostaje bez zmian */
-function pbReset() {
+function pbReset(root) {   // root: tylko pola tej karty
   var last;
   pbSubmit.s.forEach(function (p) {
+    if (root && !root.contains(p[0])) return;
     var d = document.createElement('div'); d.innerHTML = p[1]; var nn = d.firstChild;
     ['data-pbh', 'data-pbn', 'data-pbo'].forEach(function (a) { if (p[0].hasAttribute(a)) nn.setAttribute(a, ''); else nn.removeAttribute(a); });
     if (p[0].parentNode) { p[0].parentNode.replaceChild(nn, p[0]); p[0] = nn; last = nn; }
@@ -61,7 +64,7 @@ function pbReset() {
 /* zapamiętywanie wpisanych danych w przeglądarce (ustawienie panelu): zapis tylko tego, co różni się od stanu początkowego;
    hasła, pliki i podpisy nigdy nie są zapisywane; po wysłaniu albo wyczyszczeniu pól zapis znika */
 function pbKeep(name) {
-  var st, path = location.pathname, key, skip = {}, init = {}, sent = null;
+  var st, path = location.pathname, key, skip = {}, init = {}, sent = {};
   if (location.protocol === 'about:') { try { path = window.parent.location.pathname; } catch (e) { } }   // panel w ramce iframe: adres strony, na której leży
   key = 'pb-form:' + path + ':' + name;
   try { st = window.localStorage; st.getItem(key); } catch (e) { return; }   // przeglądarka blokuje pamięć: strona działa jak bez tej opcji
@@ -91,15 +94,15 @@ function pbKeep(name) {
     else if (t === 'range') { p = String(v).split(':'); L = boxes(n); L[0].value = p[0]; L[1].value = p[1]; fire(L[0]); }
     else { p = n.value; n.value = v; if (n.options && n.selectedIndex < 0) n.value = p; fire(n); }
   }
-  function now() { var o = {}; each(function (n, k, t) { var v = read(n, t); if (v !== init[k]) o[k] = v; }); return JSON.stringify(o); }
-  function save() { var s = now(); if (s === sent) return; sent = null; try { if (s === '{}') st.removeItem(key); else st.setItem(key, s); } catch (e) { } }
-  each(function (n, k, t) { if (t === 'password' || t === 'fileinput' || t === 'signature' || t === 'formula' || n.type === 'password') skip[k] = 1; });
+  function now() { var o = {}; each(function (n, k, t) { var v = read(n, t); if (k in sent) { if (sent[k] === v) return; delete sent[k]; } if (v !== init[k]) o[k] = v; }); return JSON.stringify(o); }
+  function save() { var s = now(); try { if (s === '{}') st.removeItem(key); else st.setItem(key, s); } catch (e) { } }
+  each(function (n, k, t) { if (t === 'password' || t === 'fileinput' || t === 'signature' || t === 'formula' || n.type === 'password' || n.closest('[data-pbnokeep]')) skip[k] = 1; });
   each(function (n, k, t) { init[k] = read(n, t, true); });
   var old = {}; try { old = JSON.parse(st.getItem(key)) || {}; } catch (e) { }
   each(function (n, k, t) { if (Object.prototype.hasOwnProperty.call(old, k)) write(n, t, old[k]); });
   ['input', 'change', 'click'].forEach(function (n) { document.addEventListener(n, save); });
   // po wysłaniu pola mogą zostać wypełnione, ale nie wracają po odświeżeniu, dopóki ktoś ich znowu nie zmieni
-  pbKeep.clear = function () { sent = now(); try { st.removeItem(key); } catch (e) { } };
+  pbKeep.clear = function (root) { each(function (n, k, t) { if (root.contains(n)) sent[k] = read(n, t); }); save(); };
 }
 function pbSubmit(e) {
   var tg = e.target, k;
@@ -116,7 +119,7 @@ function pbSubmit(e) {
   if (e.type !== 'click') { var fld = tg.closest && tg.closest('[data-pbtype]'); if (fld) clearErr(keyOf(fld)); return; }
   var b = tg.closest && tg.closest('[data-pbact]'); if (!b || b.disabled) return;
   var act = b.getAttribute('data-pbact'), url = (b.getAttribute('data-pburl') || '').trim();
-  var root = b.closest('.panel-container') || document, data = {}, files = {}, nodes = [];
+  var root = (b.hasAttribute('data-pball') && b.closest('.pb-cards')) || b.closest('.panel-container') || document.body, data = {}, files = {}, nodes = [];
   Array.prototype.forEach.call(root.querySelectorAll('[data-pbtype]'), function (n) {
     var key = keyOf(n), t = n.getAttribute('data-pbtype'), a, v, i, k; if (!key) return;
     if (typeof pbVis === 'function' && pbVis.state && pbVis.state(topOf(n)) === 'cond') return;   // np. NIP, gdy faktura nie jest zaznaczona
@@ -147,7 +150,7 @@ function pbSubmit(e) {
   }
   var hp = root.querySelector('[data-pbhp] input');
   if (hp && hp.value) { say(b.getAttribute('data-pbok'), true); return; }   // pułapka na boty: udajemy sukces, niczego nie wysyłamy
-  if (act === 'reset') { clearErr(null); pbReset(); if (typeof pbKeep === 'function' && pbKeep.clear) pbKeep.clear(); return; }
+  if (act === 'reset') { clearErr(null); pbReset(root); return; }   // zapamiętane dane znikają same: pola wracają do wartości początkowych
   /* walidacja: wymagane pola i format; błąd pojawia się pod polem, pierwsze błędne pole dostaje fokus */
   clearErr(null);
   var bad = [];
@@ -170,6 +173,7 @@ function pbSubmit(e) {
     if (msg && !(typeof pbVis === 'function' && pbVis.state && pbVis.state(topOf(n)) === 'own')) bad.push([n, msg]);
   });
   if (bad.length) {
+    if (typeof pbCards === 'function' && pbCards.open) pbCards.open(bad[0][0]);
     if (typeof pbVis === 'function' && pbVis.state && pbVis.state(topOf(bad[0][0])) === 'tab') pbVis.open(topOf(bad[0][0]));
     if (typeof pbVis === 'function' && pbVis.state) bad = bad.filter(function (x) { return !pbVis.state(topOf(x[0])); });   // komunikaty tylko przy polach, które widać
     bad.forEach(function (x) {
@@ -197,15 +201,25 @@ function pbSubmit(e) {
   function done(good) {
     b.disabled = false; say(b.getAttribute(good ? 'data-pbok' : 'data-pberr'), good);
     if (!good) return;
-    if (typeof pbKeep === 'function' && pbKeep.clear) pbKeep.clear();
+    if (typeof pbKeep === 'function' && pbKeep.clear) pbKeep.clear(root);
     var after = b.getAttribute('data-pbafter'), go = (b.getAttribute('data-pbafterurl') || '').trim();
-    if (after === 'reset' && pbSubmit.s) pbReset();
+    if (after === 'reset' && pbSubmit.s) pbReset(root);
     else if (after === 'redirect' && /^(https?:\/\/|\.{0,2}\/)/i.test(go)) {
       setTimeout(function () { try { window.top.location.href = go; } catch (er) { location.href = go; } }, 1500);
     }
   }
   fetch(url, { method: 'POST', body: body, headers: headers }).then(function (r) { done(r.ok); }, function () { done(false); });
 }
+const calNeeded = () => elements.some(e => e.type === 'calendar' && !isOut(e) && inPanel(e));
+const calScript = () => `${calInner}\n${pbCalClick}\ndocument.addEventListener('click', pbCalClick);`;
+/* układ jednokolumnowy na telefonie dla panelu w elemencie R */
+const stackCss = R => [
+  `@media screen and (max-width:639px){`,
+  `${R} .panel-container.pb-stack{width:100%;height:auto;display:flex;flex-direction:column;gap:12px;padding:12px;box-sizing:border-box;border-radius:0;overflow:visible}`,
+  `${R} .pb-stack>*{position:relative!important;left:auto!important;top:auto!important;width:100%!important;max-width:100%;transform:none!important;flex:none}`,
+  `${R} .pb-stack>[data-pbs="t"]{height:auto!important;min-height:1.6em}`,
+  `${R} .pb-stack>[data-pbs="x"],${R} .pb-stack.pb-nodecor>[data-pbs="d"]{display:none!important}`,
+  `}`];
 const submitNeeded = () => elements.some(e => e.type === 'button' && ['post', 'json', 'mailto', 'reset'].includes(e.action) && !isOut(e) && inPanel(e));
 const keepNeeded = () => panel.remember === true && elements.some(e => SUBMIT_TYPES.has(e.type) && !['password', 'fileinput', 'signature', 'formula'].includes(e.type) && !isOut(e) && inPanel(e));
 const keepInner = () => `${pbKeep}\npbKeep(${JSON.stringify(String(panel.title || 'panel')).replace(/</g, '\\u003c')});`;   // po pbSnap, żeby „stan początkowy” był sprzed wczytania zapisu
@@ -259,17 +273,11 @@ function exportFragment() {
     `${R} .panel-container{position:relative;width:${panel.width}px;height:${panel.height}px;background:${safeColor(panel.bgColor, '#fff')};border-radius:6px;overflow:hidden}`,
     ...(visNeeded() ? [`${R} [data-pbo]{display:none!important}`] : []),
     ...(mode === 'scale' ? [`@media screen and (max-width:639px){${R} .panel-container{border-radius:0}}`] : []),
-    ...(mode === 'stack' ? [
-      `@media screen and (max-width:639px){`,
-      `${R} .panel-container.pb-stack{width:100%;height:auto;display:flex;flex-direction:column;gap:12px;padding:12px;box-sizing:border-box;border-radius:0;overflow:visible}`,
-      `${R} .pb-stack>*{position:relative!important;left:auto!important;top:auto!important;width:100%!important;max-width:100%;transform:none!important;flex:none}`,
-      `${R} .pb-stack>[data-pbs="t"]{height:auto!important;min-height:1.6em}`,
-      `${R} .pb-stack>[data-pbs="x"],${R} .pb-stack.pb-nodecor>[data-pbs="d"]{display:none!important}`,
-      `}`] : [])
+    ...(mode === 'stack' ? stackCss(R) : [])
   ].join('\n');
   const code = [
     mode === 'scale' ? `${pbFitPanel}\npbFitPanel();` : '',
-    elements.some(e => e.type === 'calendar' && !isOut(e) && inPanel(e)) ? `${calInner}\n${pbCalClick}\ndocument.addEventListener('click', pbCalClick);` : '',
+    calNeeded() ? calScript() : '',
     sigNeeded() ? sigInner() : '',
     fxNeeded() ? fxInner() : '',
     visNeeded() ? visInner() : '',
@@ -321,12 +329,14 @@ function loadTabsProject(d) {
   stashTab();
   if (replace) tabs.length = 0;
   Object.entries(d.images || {}).forEach(([k, v]) => { if (!imgs[k]) regImg(k, v); });
-  const added = []; clrNewSets(list.map(td => td.panel));
+  const added = [], moved = {}; clrNewSets(list.map(td => td.panel));
   list.forEach(td => {
     loadProject(td); const t = newTabRec();
     if (td.id && !tabs.some(x => x.id === String(td.id))) t.id = String(td.id);
+    if (td.id) moved[td.id] = t.id;
     Object.assign(t, { panel, elements, nextId }); tabs.push(t); added.push(t);
   });
+  added.forEach(t => t.elements.forEach(e => { if (moved[e.goTo]) e.goTo = moved[e.goTo]; }));   // przyciski „Przejdź do karty” po zmianie identyfikatorów kart
   activate(added.find(t => t.id === d.active) || added[0]);
   toast(`Wczytano projekt: ${list.length} kart.`);
 }
@@ -342,8 +352,10 @@ function importText(raw) {
   if (emb) {
     const d = JSON.parse(emb.textContent);
     Object.entries(d.images || {}).forEach(([k, v]) => { if (!imgs[k]) regImg(k, v); });
-    (d.elements || []).forEach(el => { if (String(el.src).startsWith('pbimg:')) { const im0 = doc.getElementById(el.aiId), im = im0 && (im0.tagName === 'IMG' ? im0 : im0.querySelector('img')), s = im && im.getAttribute('src'); if (s) regImg(el.src.slice(6), s); } });
-    if (d.panel) delete d.panel.colorSet;
+    // zdjęcia widocznych elementów są w treści strony, a nie w danych projektu
+    const pics = (els, names = {}) => (els || []).forEach(el => { if (String(el.src).startsWith('pbimg:')) { const im0 = doc.getElementById(names[el.aiId] || el.aiId), im = im0 && (im0.tagName === 'IMG' ? im0 : im0.querySelector('img')), s = im && im.getAttribute('src'); if (s) regImg(el.src.slice(6), s); } });
+    if (Array.isArray(d.tabs) && !d.panel) { d.tabs.forEach(t => pics(t.elements, t.names)); return loadTabsProject(d); }
+    pics(d.elements); if (d.panel) delete d.panel.colorSet;
     loadProject(d); commit(); refresh(); fitZoom(); return toast('Wczytano zapisany projekt HTML'); }
 
   // dowolny HTML – parsowanie stylów inline

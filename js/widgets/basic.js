@@ -138,15 +138,17 @@ PB.register('button', {
     {
       /* akcja „wyślij formularz”: w eksporcie dane trafiają pod adres odbiorcy lub do wiadomości e-mail, w Podglądzie jest tylko komunikat */
       const act = ['post', 'json', 'mailto', 'reset'].includes(el.action) ? el.action : '';
-      const actA = !act ? '' : act === 'reset' ? (exp ? ' data-pbact="reset"' : live ? ' data-pbreset="1"' : '') : exp ? ` data-pbact="${act}" data-pburl="${esc(String(el.actionUrl || '').trim())}" data-pbsubj="${esc(el.actionSubject || panel.title || '')}" data-pbok="${esc(el.okMsg || pxt('ok'))}" data-pberr="${esc(el.errMsg || pxt('err'))}"${act !== 'mailto' && ['reset', 'redirect'].includes(el.afterSend) ? ` data-pbafter="${el.afterSend}" data-pbafterurl="${esc(String(el.afterUrl || '').trim())}"` : ''}` : live ? ' data-pbdemo="1"' : '';
+      const actA = !act ? '' : act === 'reset' ? (exp ? ` data-pbact="reset"${el.allCards ? ' data-pball' : ''}` : live ? ' data-pbreset="1"' : '') : exp ? ` data-pbact="${act}"${el.allCards ? ' data-pball' : ''} data-pburl="${esc(String(el.actionUrl || '').trim())}" data-pbsubj="${esc(el.actionSubject || panel.title || '')}" data-pbok="${esc(el.okMsg || pxt('ok'))}" data-pberr="${esc(el.errMsg || pxt('err'))}"${act !== 'mailto' && ['reset', 'redirect'].includes(el.afterSend) ? ` data-pbafter="${el.afterSend}" data-pbafterurl="${esc(String(el.afterUrl || '').trim())}"` : ''}` : live ? ' data-pbdemo="1"' : '';
+      const goA = el.action === 'card' && (exp || live) && !c.o.snap && !c.o.seal && el.goTo !== '' ? ` data-pbgo="${esc(el.goTo || 'next')}"` : '';
       const to = !visAct(el) || !(live || exp) || c.o.snap || c.o.seal ? '' : el.action === 'tab' ? (tabRef(el.actTo) ? tabRef(el.actTo).T.id + ':' + tabRef(el.actTo).n : '') : visIds(el.actTo).join(' ');
-      return `<button type="button"${attrs}${actA}${to ? ` data-pbvis="${el.action}" data-pbto="${esc(to)}"` : ''}${ti} ${live ? `onclick="this.animate([{transform:'scale(.96)'},{transform:'scale(1)'}],{duration:150})"` : ''} style="${common}${flex}${T}${frame}padding:0 10px;cursor:pointer;">${labg}</button>`;
+      return `<button type="button"${attrs}${actA}${goA}${to ? ` data-pbvis="${el.action}" data-pbto="${esc(to)}"` : ''}${ti} ${live ? `onclick="this.animate([{transform:'scale(.96)'},{transform:'scale(1)'}],{duration:150})"` : ''} style="${common}${flex}${T}${frame}padding:0 10px;cursor:pointer;">${labg}</button>`;
 }
   },
   inspector: (e, F) => textOnly(e, F) +
-    F.select('Po kliknięciu', 'action', e.action || '', [['', 'Nic – tylko wygląd'], ['toggle', 'Pokaż lub ukryj element'], ['show', 'Pokaż element / otwórz okno'], ['hide', 'Ukryj element / zamknij okno'], ['tab', 'Przejdź do zakładki'], ['post', 'Wyślij pola formularza (POST)'], ['json', 'Wyślij pola jako JSON (POST)'], ['mailto', 'Otwórz wiadomość e-mail'], ['reset', 'Wyczyść pola formularza']]) +
+    F.select('Po kliknięciu', 'action', e.action || '', [['', 'Nic – tylko wygląd'], ['toggle', 'Pokaż lub ukryj element'], ['show', 'Pokaż element / otwórz okno'], ['hide', 'Ukryj element / zamknij okno'], ['tab', 'Przejdź do zakładki'], ['card', 'Przejdź do karty'], ['post', 'Wyślij pola formularza (POST)'], ['json', 'Wyślij pola jako JSON (POST)'], ['mailto', 'Otwórz wiadomość e-mail'], ['reset', 'Wyczyść pola formularza']]) +
     (e.action === 'reset' ? '<p class="text-[10px] leading-snug text-ink-500">Przywraca wszystkim polom tego panelu wartości początkowe i usuwa dane zapamiętane w przeglądarce.</p>' : '') +
-    visBtnFields(e, F) +
+    visBtnFields(e, F) + goFields(e, F) +
+    (['post', 'json', 'mailto', 'reset'].includes(e.action) && (tabs.length > 1 || e.allCards) ? F.check('Obejmij pola ze wszystkich kart (strona z menu)', 'allCards', e.allCards) : '') +
     (!['post', 'json', 'mailto'].includes(e.action) ? '' :
       F.text(e.action === 'mailto' ? 'Adres e-mail odbiorcy' : 'Adres odbiorcy (https://…)', 'actionUrl', e.actionUrl, { ph: e.action === 'mailto' ? 'kontakt@twojadomena.pl' : 'https://formspree.io/f/…' }) +
       (e.action === 'mailto' ? F.text('Temat wiadomości', 'actionSubject', e.actionSubject, { ph: panel.title }) :

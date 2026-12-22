@@ -148,7 +148,7 @@ function pbVis(live) {
     if (live && !live()) return;
     var t = near(e, '[role="tab"],[data-pbclose]'), k = e.key;
     if (k === 'Escape') {
-      scan(); var w = all('[data-pbclose]').map(function (x) { return x.closest('[data-pbe]'); }).filter(function (n) { return n && !off(n, 0); }).pop();
+      scan(); var w = all('[data-pbclose]').map(function (x) { return x.closest('[data-pbe]'); }).filter(function (n) { return n && !off(n, 0) && !n.closest('[hidden]'); }).pop();
       if (w) { e.stopImmediatePropagation(); close(w); }
       return;
     }
@@ -175,7 +175,7 @@ function pbVis(live) {
   if (!live) sync();
 }
 pbVis(() => ui.live);
-const visInner = () => `${pbVis}\npbVis();${condNeeded() ? `\n${pbCond}\nPBFX.hooks.push(pbVis.cond);\nPBFX.run();` : ''}`;
+const visInner = (cond = condNeeded()) => `${pbVis}\npbVis();${cond ? `\n${pbCond}\nPBFX.hooks.push(pbVis.cond);\nPBFX.run();` : ''}`;
 
 /* ---------- pola w prawym panelu ---------- */
 // napis elementu albo przetłumaczona nazwa typu (w opcji listy stoi obok ID, więc słownik sam by jej nie rozpoznał)
