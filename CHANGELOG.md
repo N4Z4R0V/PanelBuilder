@@ -1,5 +1,18 @@
 # Historia zmian
 
+## 1.36.0 – 2026-12-22
+
+### Dodano
+- **12 nowych motywów kolorystycznych** (razem 20). Jasne: Róż, Turkus, Indygo, Limonka, Miód, Kawa, Wino, Stal. Ciemne: Granat, Szmaragd, Żar, Neon.
+
+### Zmieniono
+- Motyw przemalowuje też gradienty i kolory pojedynczych komórek tabel. Gradient z dwóch odcieni nie robi się przy tym płaski.
+- Motywy Ocean, Las i Zachód słońca mają nieco ciemniejszy akcent, żeby biały tekst na przyciskach był czytelny.
+
+### Naprawiono
+- Szare napisy (np. etykiety pól) po zastosowaniu motywu nie dostają już koloru obrysu, przez który były nieczytelne.
+- Kody QR i kreskowe zachowują przy zmianie motywu ciemny kod na jasnym tle, więc nadal da się je zeskanować.
+
 ## 1.35.0 – 2026-12-22
 
 ### Dodano

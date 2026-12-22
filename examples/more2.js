@@ -212,7 +212,7 @@
 
   PB.examples = (PB.examples || []).concat(out);
   /* kolory projektu szablonów: główny, akcent, etykiety, ramki (puste = szablon takiego nie ma); kalkulatory i rysunki mają je w swoich generatorach */
-  const CLR = { booking:['#1e3a8a', '#2563eb', '#475569', '#e2e8f0'], cv:['#1e3a8a', '#60a5fa', '#334155', '#93c5fd'], calc:['#6366f1', '#0284c7', '#475569', '#e2e8f0'], dash:['#0f172a', '#2563eb', '#475569', '#e2e8f0'],
+  const CLR = { booking:['#1e3a8a', '#2563eb', '#475569', '#e2e8f0'], cv:['#1e3a8a', '#dbeafe', '#334155', '#93c5fd'], calc:['#6366f1', '#0284c7', '#475569', '#e2e8f0'], dash:['#0f172a', '#2563eb', '#475569', '#e2e8f0'],
     leave:['#6366f1', '#0ea5e9'], contact:['#0f766e', '#0e7490', '#475569', '#e2e8f0'], survey:['#7c3aed', '#be185d', '#475569', '#e2e8f0'], pricing:['#4f46e5', '#db2777', '#334155', '#e2e8f0'], product:['#2563eb', '#7c3aed', '#475569'],
     invoice:['#0f172a', '#2563eb', '#64748b', '#e2e8f0'], 'shop-grid':['#222222', '#b91c1c', '', '#bdbdbd'], 'shop-gallery':['#111111', '#b91c1c'], 'calc-budget':['#4f46e5', '#9333ea', '#475569', '#e2e8f0'],
     'cv-classic':['#111827', '#4b5563'], 'cv-banner':['#0f766e', '#99f6e4', '#334155'], 'cv-creative':['#c2410c', '#7c2d12', '#431407'], 'cv-timeline':['#111827', '#6b7280', '#334155'],

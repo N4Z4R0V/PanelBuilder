@@ -152,7 +152,7 @@
   const cvPanel = (n, d) => P(T('CV – ', 'CV – ') + NAME, 794, 1123, '#ffffff', d);
 
   // wizytówka w kodzie QR: telefon po zeskanowaniu proponuje zapisanie kontaktu
-  const cvQr = (x, y, s, color, o) => E('qrcode', 'qr', 'Wizytówka: telefon po zeskanowaniu zapisze kontakt', x, y, s, s, '', { qrKind:'vcard', qrName:NAME, qrPhone:CONT[1], qrMail:CONT[0], codeColor:color, bgColor:'transparent', ...o });
+  const cvQr = (x, y, s, color, o) => E('qrcode', 'qr', 'Wizytówka: telefon po zeskanowaniu zapisze kontakt', x, y, s, s, '', { qrKind:'vcard', qrName:NAME, qrPhone:CONT[1], qrMail:CONT[0], codeColor:color, radius:8, ...o });
   const QR_T = T('Zeskanuj, aby zapisać kontakt', 'Scan to save the contact');
 
   /* wariant 2: klasyczne, jedna kolumna, szeryfowe */
