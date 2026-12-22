@@ -137,14 +137,15 @@ PB.register('button', {
   render(el, c) { const { attrs, common, T, frame, flex, lab, labg, ti, live, exp } = c;
     {
       /* akcja „wyślij formularz”: w eksporcie dane trafiają pod adres odbiorcy lub do wiadomości e-mail, w Podglądzie jest tylko komunikat */
-      const act = ['post', 'json', 'mailto'].includes(el.action) ? el.action : '';
-      const actA = !act ? '' : exp ? ` data-pbact="${act}" data-pburl="${esc(String(el.actionUrl || '').trim())}" data-pbsubj="${esc(el.actionSubject || panel.title || '')}" data-pbok="${esc(el.okMsg || pxt('ok'))}" data-pberr="${esc(el.errMsg || pxt('err'))}"${act !== 'mailto' && ['reset', 'redirect'].includes(el.afterSend) ? ` data-pbafter="${el.afterSend}" data-pbafterurl="${esc(String(el.afterUrl || '').trim())}"` : ''}` : live ? ' data-pbdemo="1"' : '';
+      const act = ['post', 'json', 'mailto', 'reset'].includes(el.action) ? el.action : '';
+      const actA = !act ? '' : act === 'reset' ? (exp ? ' data-pbact="reset"' : live ? ' data-pbreset="1"' : '') : exp ? ` data-pbact="${act}" data-pburl="${esc(String(el.actionUrl || '').trim())}" data-pbsubj="${esc(el.actionSubject || panel.title || '')}" data-pbok="${esc(el.okMsg || pxt('ok'))}" data-pberr="${esc(el.errMsg || pxt('err'))}"${act !== 'mailto' && ['reset', 'redirect'].includes(el.afterSend) ? ` data-pbafter="${el.afterSend}" data-pbafterurl="${esc(String(el.afterUrl || '').trim())}"` : ''}` : live ? ' data-pbdemo="1"' : '';
       const to = !visAct(el) || !(live || exp) || c.o.snap || c.o.seal ? '' : el.action === 'tab' ? (tabRef(el.actTo) ? tabRef(el.actTo).T.id + ':' + tabRef(el.actTo).n : '') : visIds(el.actTo).join(' ');
       return `<button type="button"${attrs}${actA}${to ? ` data-pbvis="${el.action}" data-pbto="${esc(to)}"` : ''}${ti} ${live ? `onclick="this.animate([{transform:'scale(.96)'},{transform:'scale(1)'}],{duration:150})"` : ''} style="${common}${flex}${T}${frame}padding:0 10px;cursor:pointer;">${labg}</button>`;
 }
   },
   inspector: (e, F) => textOnly(e, F) +
-    F.select('Po kliknięciu', 'action', e.action || '', [['', 'Nic – tylko wygląd'], ['toggle', 'Pokaż lub ukryj element'], ['show', 'Pokaż element / otwórz okno'], ['hide', 'Ukryj element / zamknij okno'], ['tab', 'Przejdź do zakładki'], ['post', 'Wyślij pola formularza (POST)'], ['json', 'Wyślij pola jako JSON (POST)'], ['mailto', 'Otwórz wiadomość e-mail']]) +
+    F.select('Po kliknięciu', 'action', e.action || '', [['', 'Nic – tylko wygląd'], ['toggle', 'Pokaż lub ukryj element'], ['show', 'Pokaż element / otwórz okno'], ['hide', 'Ukryj element / zamknij okno'], ['tab', 'Przejdź do zakładki'], ['post', 'Wyślij pola formularza (POST)'], ['json', 'Wyślij pola jako JSON (POST)'], ['mailto', 'Otwórz wiadomość e-mail'], ['reset', 'Wyczyść pola formularza']]) +
+    (e.action === 'reset' ? '<p class="text-[10px] leading-snug text-ink-500">Przywraca wszystkim polom tego panelu wartości początkowe i usuwa dane zapamiętane w przeglądarce.</p>' : '') +
     visBtnFields(e, F) +
     (!['post', 'json', 'mailto'].includes(e.action) ? '' :
       F.text(e.action === 'mailto' ? 'Adres e-mail odbiorcy' : 'Adres odbiorcy (https://…)', 'actionUrl', e.actionUrl, { ph: e.action === 'mailto' ? 'kontakt@twojadomena.pl' : 'https://formspree.io/f/…' }) +
@@ -164,6 +165,7 @@ PB.register('button', {
   acts:['visoff'],
   onAction(els) { const L = visIds(els[0].actTo).map(byId), off = !L.every(x => x.startOff); L.forEach(x => { if (off) x.startOff = true; else delete x.startOff; }); return !!L.length; }
 });
+document.addEventListener('click', e => { if (ui.live && e.target.closest && e.target.closest('#board [data-pbreset]')) renderBoard(); });
 document.addEventListener('click', e => { if (ui.live && e.target.closest && e.target.closest('[data-pbdemo]')) toast('Podgląd: formularz nie jest wysyłany – dane wyśle dopiero wyeksportowany plik'); });
 PB.register('input', {
   name:'Pole', pl:'Pole tekstowe / liczbowe', group:'Pola formularza',

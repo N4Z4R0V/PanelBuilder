@@ -1,5 +1,11 @@
 # Historia zmian
 
+## 1.50.0 – 2026-12-22
+
+### Dodano
+- Zapamiętywanie wpisanych danych (panel → „Dane formularza”): po odświeżeniu wyeksportowanej strony pola nie są puste. Dane zostają tylko w przeglądarce osoby, która je wpisała, i znikają po wysłaniu formularza. Hasła i pliki nie są zapisywane. Domyślnie wyłączone.
+- Przycisk: akcja „Wyczyść pola formularza” przywraca wartości początkowe (Podgląd i eksport HTML).
+
 ## 1.49.0 – 2026-12-22
 
 ### Dodano
