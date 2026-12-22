@@ -1115,7 +1115,8 @@ PB.i18n.register('en', 'English', {
     'Treść zakładki: zaznacz elementy i w „Akcje” wybierz „Widoczny w zakładce”. Potem klikaj zakładki na płótnie, aby zobaczyć ich zawartość. Strona, obrazy i PDF zaczynają od aktywnej.': 'Tab content: select elements and choose “Visible in tab” under “Actions”. Then click the tabs on the canvas to see their content. The page, images and PDF start with the active one.', 'Nic – tylko wygląd': 'Nothing – appearance only',
     'Wyślij pola formularza (POST)': 'Send the form fields (POST)', 'Wyślij pola jako JSON (POST)': 'Send the fields as JSON (POST)', 'Otwórz wiadomość e-mail': 'Open an e-mail message',
     'Adres e-mail odbiorcy': 'Recipient e-mail address', 'Adres odbiorcy (https://…)': 'Recipient address (https://…)', 'Temat wiadomości': 'Message subject',
-    'Kilka kart': 'Several tabs', 'Wspólny na wszystkich kartach': 'Shared on all tabs', 'Rozdziel wspólny element': 'Unlink the shared element', 'Dodaj do brakujących kart': 'Add to the tabs without it', 'Usuń ze wszystkich kart': 'Delete from all tabs',
+    'Szablon otworzy wszystkie karty naraz, razem ze wspólnymi elementami i kolorami': 'The template will open all tabs at once, together with the shared elements and colours',
+    'Wszystkie karty': 'All tabs', 'Kilka kart': 'Several tabs', 'Wspólny na wszystkich kartach': 'Shared on all tabs', 'Rozdziel wspólny element': 'Unlink the shared element', 'Dodaj do brakujących kart': 'Add to the tabs without it', 'Usuń ze wszystkich kart': 'Delete from all tabs',
     'Wstawia element na karty, na których go nie ma': 'Inserts the element on tabs that do not have it', 'Rozdzielono – na każdej karcie został osobny element': 'Unlinked – each tab keeps its own separate element', 'Usunięto ze wszystkich kart': 'Deleted from all tabs',
     'Element jest teraz na wszystkich kartach': 'The element is now on all tabs', 'Element pojawi się na każdej nowej karcie': 'The element will appear on every new tab', 'Usunięto tylko z tej karty – na innych kartach element został': 'Deleted from this tab only – the element stays on the other tabs',
     'Zmiana na jednej karcie poprawia element na wszystkich. Na każdej karcie osobno działa ukrycie elementu, kolejność na liście warstw i numer kroku w pasku kroków. Klawisz Delete usuwa element tylko z tej karty.':
@@ -1191,6 +1192,7 @@ PB.i18n.register('en', 'English', {
     ['^Kolor projektu: (.+) – kliknij, aby odłączyć$', 'Project color: {1} – click to unlink'],
     ['^Powiąż takie same: (\\d+)$', 'Link identical ones: {1}'],
     ['^Znaleziono: (\\d+)$', 'Found: {1}'],
+    ['^Karty: (\\d+)$', 'Tabs: {1}'],
     ['^Zablokowane \\(zamiana je pomija\\): (\\d+)$', 'Locked (skipped when replacing): {1}'],
     ['^Zamieniono: (\\d+) \\(Ctrl\\+Z cofa\\)$', 'Replaced: {1} (Ctrl+Z undoes)'],
     ['^Zamieniono: (\\d+) \\(Ctrl\\+Z cofa w każdej karcie osobno\\)$', 'Replaced: {1} (Ctrl+Z undoes in each tab separately)'],

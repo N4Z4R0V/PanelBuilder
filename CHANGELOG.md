@@ -1,5 +1,14 @@
 # Historia zmian
 
+## 1.59.0 – 2026-12-22
+
+### Dodano
+- Własny szablon może zapisać wszystkie karty naraz, razem ze wspólnymi elementami, wspólnymi kolorami i przejściami między kartami. Projekt ze wszystkimi kartami (.json) można też zaimportować jako szablon.
+- Galeria pokazuje, ile kart ma szablon.
+
+### Naprawiono
+- Własne i importowane szablony gubiły połączenia: strzałki, warunki widoczności, zakładki i przyciski „pokaż / ukryj” wskazywały złe elementy. Starsze szablony odzyskują połączenia przy wczytaniu, o ile elementy mają identyfikatory nadane przez program.
+
 ## 1.58.0 – 2026-12-22
 
 ### Dodano
