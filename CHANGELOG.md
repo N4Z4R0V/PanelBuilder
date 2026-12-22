@@ -1,5 +1,10 @@
 # Historia zmian
 
+## 1.47.2 – 2026-12-22
+
+### Naprawiono
+- Paleta elementów: wraca „Wykres” w grupie „Dane i obliczenia”. Od wersji 1.41.0 nie było go na liście, choć wykresy z szablonów i zapisanych paneli działały.
+
 ## 1.47.1 – 2026-12-22
 
 ### Naprawiono

@@ -255,7 +255,7 @@ function chartColFields(e, F) {
 document.addEventListener('toggle', e => { if (e.target.matches && e.target.matches('[data-chart-cols]')) ui.chartCols = e.target.open; }, true);   // lista zostaje rozwinięta po odświeżeniu inspektora
 
 PB.register('chart', {
-  name:'Wykres', pl:'Wykres (słupkowy, liniowy, kołowy)',   // jedna lub kilka serii group:'Dane i obliczenia',
+  name:'Wykres', pl:'Wykres (słupkowy, liniowy, kołowy)', group:'Dane i obliczenia',
   caps:{ text:1, frame:1, accent:1, editable:false, linkable:1 },
   defaults: { w:320, h:220, chartType:'bar', data:'Sty: 120\nLut: 180\nMar: 90\nKwi: 210\nMaj: 150', grid:true, legend:true, palette:'mix', fontSize:12, bgColor:'#ffffff', borderWidth:1, radius:10, accent:'#2563eb' },
   render(el, c) { const { attrs, common, T, frame, ac, live } = c;
