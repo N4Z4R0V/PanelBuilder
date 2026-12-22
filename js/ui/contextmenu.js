@@ -4,6 +4,7 @@ const ctxMenu = document.createElement('div');
 ctxMenu.id = 'ctx-menu'; ctxMenu.className = 'fixed z-[200] hidden min-w-[210px] rounded-lg border border-ink-600 bg-ink-900 p-1 shadow-2xl';
 document.body.appendChild(ctxMenu);
 const closeCtx = () => ctxMenu.classList.add('hidden');
+let ctxTab = null;   // karta, której dotyczy otwarte menu
 function openCtx(x, y, items) {
   const row = 'flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-xs text-ink-100 hover:bg-ink-800';
   ctxMenu.innerHTML = items.map(i => i === '-' ? '<div class="my-1 border-t border-ink-700"></div>'
@@ -15,6 +16,17 @@ function openCtx(x, y, items) {
 function showCtx(t, cx, cy) {
   if (ui.live || !t.closest) return false;
   if (t.closest('input, textarea, select, [contenteditable="true"], #ctx-menu')) return t.closest('#ctx-menu') ? true : false;
+  const card = t.closest('[data-tab]');
+  if (card) {
+    const i = tabs.findIndex(x => x.id === card.dataset.tab); if (i < 0) return false;
+    ctxTab = tabs[i].id;
+    openCtx(cx, cy, [
+      { t:'Duplikuj kartę', icon:'copy', ctx:'tabdup' }, { t:'Zmień nazwę', icon:'pencil', ctx:'tabren' },
+      ...(i > 0 ? [{ t:'Przesuń kartę w lewo', ctx:'tableft' }] : []), ...(i < tabs.length - 1 ? [{ t:'Przesuń kartę w prawo', ctx:'tabright' }] : []), '-',
+      { t:'Zamknij kartę', icon:'x', ctx:'tabclose', danger:true }
+    ]);
+    return true;
+  }
   if (!t.closest('#area, #board')) return false;
   if (ui.tool !== 'select') { closeCtx(); return true; }
   const n = t.closest('.el'), el = n && byId(n.dataset.id);
@@ -73,6 +85,11 @@ document.addEventListener('click', e => {
     else if (k === 'find') openFind();
     else if (k === 'copy') doCopy(false, false);
     else if (k === 'multi') setMulti(!ui.multi);
+    else if (k === 'tabdup') dupTab(ctxTab);
+    else if (k === 'tabren') { closeCtx(); renameTab(ctxTab); }
+    else if (k === 'tableft') moveTabBy(ctxTab, -1);
+    else if (k === 'tabright') moveTabBy(ctxTab, 1);
+    else if (k === 'tabclose') { closeCtx(); closeTab(ctxTab); }
   }
   if (e.target.closest('#ctx-menu')) closeCtx();
 });

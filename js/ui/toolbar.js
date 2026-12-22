@@ -79,10 +79,10 @@ function setTool(id) {
 }
 /* listy rozwijane przycisków dzielonych: kształty i grupy narzędzi (menu z obsługą klawiatury) */
 const POP_ROW = 'flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-xs text-ink-100 hover:bg-ink-800 focus:bg-ink-800 focus:outline-none aria-[current=true]:text-blue-400';
-const makePop = (id, cls) => { const p = document.createElement('div'); p.id = id; p.setAttribute('role', 'menu'); p.className = 'fixed z-[150] hidden rounded-lg border border-ink-600 bg-ink-900 p-1 shadow-2xl ' + cls; document.body.appendChild(p); return p; };
-const shapePop = makePop('shape-pop', 'max-h-[72vh] w-56 overflow-y-auto');
+const makePop = (id, cls) => { const p = document.createElement('div'); p.id = id; p.setAttribute('role', 'menu'); p.className = 'fixed z-[150] hidden w-[216px] rounded-lg border border-ink-600 bg-ink-900 p-1 shadow-2xl ' + cls; document.body.appendChild(p); return p; };
+const shapePop = makePop('shape-pop', 'max-h-[72vh] overflow-y-auto');   // wspólna szerokość list mieści najdłuższe nazwy w obu językach
 shapePop.innerHTML = SHAPE_LIST.map(([id, n]) => `<button type="button" role="menuitem" class="${POP_ROW}" data-shape="${id}"><svg viewBox="-6 -6 112 112" class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="7" stroke-linejoin="round">${shapePreview(id)}</svg><span class="flex-1">${n}</span><span class="text-[10px] text-ink-500">${SHAPE_KEYS[id] ? 'K · ' + SHAPE_KEYS[id] : ''}</span></button>`).join('');
-const grpPop = makePop('grp-pop', 'w-44');
+const grpPop = makePop('grp-pop', '');
 let popCaret = null;   // strzałka, która otworzyła listę
 function closePops(focusBack) {
   const c = popCaret; popCaret = null;
@@ -101,9 +101,8 @@ function openPop(pop, caret, kb) {
 const popTools = ids => ids.map(id => { const t = toolDef(id), tip = TOOL_HINT[id] || (t.tip ? groupTitle(t) : ''); return `<button type="button" role="menuitem" class="${POP_ROW}" data-gtool="${id}"${tip ? ` title="${tip}"` : ''}>${ic(t.icon, 'w-4 h-4')}<span class="flex-1">${t.name}</span><span class="text-[10px] text-ink-500">${t.key.toUpperCase()}</span></button>`; }).join('');
 const grpPopFill = g => { grpPop.innerHTML = popTools(g.tools); };
 const popRow = (act, icon, name, hint, extra = '') => `<button type="button" role="menuitem" class="${POP_ROW} disabled:opacity-40 disabled:hover:bg-transparent" data-act="${act}"${extra}>${ic(icon, 'w-4 h-4')}<span class="flex-1">${name}</span><span class="text-[10px] text-ink-500">${hint}</span></button>`;
-const POP_SEP = '<div class="my-1 h-px bg-ink-700"></div>';
 /* lista przycisku „Tekst”: samo narzędzie oraz szukanie w tekstach całego panelu */
-function txtPopFill() { grpPop.innerHTML = popTools(['annText']) + POP_SEP + popRow('find', 'search', 'Znajdź i zamień…', 'Ctrl+F'); }
+function txtPopFill() { grpPop.innerHTML = popTools(['annText']) + popRow('find', 'search', 'Znajdź i zamień…', 'Ctrl+F'); }
 /* lista przycisku „Zdjęcie”: plik, zrzut ekranu (od razu / za 3 s), schowek, kopia panelu jako obrazu (pozycje to zwykłe akcje data-act) */
 function imgPopFill() {
   const no = shotSupported() ? '' : ' disabled title="Ta przeglądarka nie obsługuje zrzutów ekranu – zrób zrzut systemowy (Win+Shift+S) i wklej go Ctrl+V"';
@@ -112,16 +111,15 @@ function imgPopFill() {
     row('shot:0', 'screen', 'Zrzut ekranu…', '', no || ' title="Wybierz ekran, okno lub kartę, potem zaznacz fragment"') +
     row('shot:3', 'timer', 'Zrzut za 3 s', '', no || ' title="Masz 3 sekundy, by otworzyć menu lub przełączyć okno"') +
     row('cbpaste', 'paste', 'Wklej ze schowka', 'Ctrl+V', ' title="Np. zrzut zrobiony skrótem Win+Shift+S"') +
-    POP_SEP +
     row('panelcopy', 'copy', 'Kopiuj panel jako obraz', '', ' title="Cały panel jako obraz PNG do schowka – wklej go w mailu, komunikatorze lub dokumencie"');
 }
 document.addEventListener('click', e => {
   const kb = e.detail === 0;   // Enter / spacja na przycisku
   const icr = e.target.closest('[data-imgcaret], [data-txtcaret]');
-  if (icr) { if (popCaret !== icr) (icr.dataset.txtcaret === undefined ? imgPopFill : txtPopFill)(); grpPop.classList.replace('w-44', 'w-60'); openPop(grpPop, icr, kb); return; }
+  if (icr) { if (popCaret !== icr) (icr.dataset.txtcaret === undefined ? imgPopFill : txtPopFill)(); openPop(grpPop, icr, kb); return; }
   if (e.target.closest('#grp-pop [data-act]')) { closePops(); return; }   // pozycja listy „Zdjęcie” lub „Tekst” – akcję wykonuje actions.js
   const gc = e.target.closest('[data-grpcaret]');
-  if (gc) { grpPop.classList.replace('w-60', 'w-44'); if (popCaret !== gc) grpPopFill(TOOL_GROUPS.find(x => x.id === gc.dataset.grpcaret)); openPop(grpPop, gc, kb); return; }
+  if (gc) { if (popCaret !== gc) grpPopFill(TOOL_GROUPS.find(x => x.id === gc.dataset.grpcaret)); openPop(grpPop, gc, kb); return; }
   const sc = e.target.closest('[data-shcaret]');
   if (sc) { openPop(shapePop, sc, kb); return; }
   const gb = e.target.closest('[data-grp]');

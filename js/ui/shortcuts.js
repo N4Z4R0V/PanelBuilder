@@ -5,7 +5,7 @@
 const SHORTCUTS = [
   ['Plik i widok', [
     ['Ctrl + S', 'Zapisz projekt (.json)'], ['Ctrl + Enter', 'Podgląd panelu (Esc = powrót)'], ['Ctrl + 0', 'Dopasuj panel do okna'],
-    ['Alt + 1 / Alt + 2 / Alt + 0', 'Zwiń lub rozwiń lewy panel / prawy panel / oba naraz'], ['Ctrl + K', 'Wyszukiwarka poleceń'], ['Ctrl + kółko myszy', 'Powiększenie'], ['Spacja + przeciąganie', 'Przesuwanie widoku'], ['? lub F1', 'Ta lista skrótów']]],
+    ['Alt + 1 / Alt + 2 / Alt + 0', 'Zwiń lub rozwiń lewy panel / prawy panel / oba naraz'], ['Ctrl + K', 'Wyszukiwarka poleceń'], ['Ctrl + kółko myszy', 'Powiększenie'], ['Spacja + przeciąganie', 'Przesuwanie widoku'], ['Karta (Tab, potem ← →)', 'Przełącz kartę (Shift = zmień kolejność, F2 = nazwa, Delete = zamknij)'], ['? lub F1', 'Ta lista skrótów']]],
   ['Narzędzia (litery)', [
     ['V', 'Wybierz'], ['L / A / Z / Q / Y / W / P', 'Linia / strzałka / łącznik łamany / łącznik zakrzywiony / linia łamana / splajn / bazgroły'], ['K, potem litera', 'Kształty (też gdy narzędzie Kształty jest aktywne; V / Esc wraca do wyboru): R prostokąt, E elipsa, T trójkąt, D romb, S gwiazda, H serce… (litery widać na liście)'], ['D / G / J', 'Wymiar / kąt / promień (przyciąganie do punktów figur, Alt = wyłącz)'],
     ['T / E', 'Tekst / ikona'], ['H / C / N / B', 'Zakreślacz / dymek / krok / ukryj'], ['M / S', 'Zaznaczenie prostokątne / lasso'],

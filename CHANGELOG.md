@@ -1,5 +1,14 @@
 # Historia zmian
 
+## 1.55.0 – 2026-12-22
+
+### Dodano
+- Karty: zmiana kolejności przeciąganiem, a także z menu po kliknięciu prawym przyciskiem (na dotyku: po przytrzymaniu) i z klawiatury (`Shift + ← / →` na karcie). Kolejność kart to kolejność w menu strony i w PDF.
+- Karty: „Duplikuj kartę” i „Zmień nazwę” w tym samym menu oraz w wyszukiwarce poleceń.
+
+### Zmieniono
+- Listy rozwijane na pasku narzędzi mają jednakową szerokość i nie mają linii podziału.
+
 ## 1.54.0 – 2026-12-22
 
 ### Dodano

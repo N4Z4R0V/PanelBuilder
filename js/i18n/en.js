@@ -195,9 +195,11 @@ PB.i18n.register('en', 'English', {
 
     /* --- karty, płótno, pasek stanu --- */
     'Mój panel': 'My panel',
-    'Mój panel – dwuklik: zmień nazwę, środkowy przycisk: zamknij': 'My panel – double click: rename, middle button: close',
+    'Mój panel – dwuklik: zmień nazwę, przeciągnij: zmień kolejność, środkowy przycisk: zamknij': 'My panel – double click: rename, drag: reorder, middle button: close',
     'Nowa karta (pusty panel)': 'New tab (empty panel)',
-    'Zamknij kartę': 'Close tab',
+    'Zamknij kartę': 'Close tab', 'Bez nazwy': 'Untitled',
+    'Duplikuj kartę': 'Duplicate tab', 'Zmień nazwę': 'Rename', 'Przesuń kartę w lewo': 'Move tab left', 'Przesuń kartę w prawo': 'Move tab right', 'kopia': 'copy',
+    'Przełącz kartę (Shift = zmień kolejność, F2 = nazwa, Delete = zamknij)': 'Switch tab (Shift = reorder, F2 = rename, Delete = close)', 'Karta (Tab, potem ← →)': 'Tab (Tab key, then ← →)',
     'Pusty panel': 'Empty panel',
     'Przeciągnij element z lewej strony,': 'Drag an element from the left,',
     'wklej zrzut ekranu (Ctrl+V) lub wstaw zdjęcie.': 'paste a screenshot (Ctrl+V) or insert a photo.',
@@ -1214,7 +1216,7 @@ PB.i18n.register('en', 'English', {
     ['^Nie udało się wygenerować obrazu (.+)$', 'Could not generate the {t1} image'],
     ['^Załadowano szablon: (.+)$', 'Template loaded: {t1}'],
     ['^Załadowano przykład: (.+)$', 'Example loaded: {t1}'],
-    ['^(.+) – dwuklik: zmień nazwę, środkowy przycisk: zamknij$', '{1} – double click: rename, middle button: close'],
+    ['^(.+) – dwuklik: zmień nazwę, przeciągnij: zmień kolejność, środkowy przycisk: zamknij$', '{1} – double click: rename, drag: reorder, middle button: close'],
     ['^Wstawiono komponent: (.+)$', 'Component inserted: {1}'],
     ['^Wyczyszczono panel: usunięto (\\d+) el\\. \\(Ctrl\\+Z cofa\\)$', 'Panel cleared: removed {1} el. (Ctrl+Z undoes)'],
     ['^Przemalowano rysunki: (\\d+) kolorów$', 'Drawings recoloured: {1} colours'],

@@ -34,7 +34,10 @@ function cmdBuild() {
     ['Efekty', 'sparkles', () => cmdTab('fx'), 'cień poświata szkło rozmycie shadow glow blur'], ['Animacja', 'play', () => cmdTab('anim'), 'ruch motion'], ['Akcje', 'bolt', () => cmdTab('act'), 'styl widoczność warunek pokaż ukryj visibility']
   ]);
   add('Plik', [
-    ['Nowa karta', 'file', () => $('#btn-new').click(), 'pusty panel nowy projekt'], ['Szablony', 'sparkles', openTplModal, 'przykłady galeria wzory'],
+    ['Nowa karta', 'file', () => $('#btn-new').click(), 'pusty panel nowy projekt'],
+    ['Duplikuj kartę', 'copy', () => dupTab(activeTab), 'kopia panelu copy'],
+    ...(tabs[0].id !== activeTab ? [['Przesuń kartę w lewo', 'file', () => moveTabBy(activeTab, -1), 'kolejność order']] : []), ...(tabs[tabs.length - 1].id !== activeTab ? [['Przesuń kartę w prawo', 'file', () => moveTabBy(activeTab, 1), 'kolejność order']] : []),
+    ['Szablony', 'sparkles', openTplModal, 'przykłady galeria wzory'],
     ['Wczytaj projekt', 'upload', () => $('#file-loader').click(), 'otwórz plik html json import load'], ['Wczytaj PDF jako podkład', 'upload', () => $('#pdf-loader').click(), 'otwórz import tło'], ['Wczytaj SVG jako kształty', 'upload', () => $('#svg-loader').click(), 'otwórz import wektor'],
     ['Zapisz projekt (.json)', 'download', () => cmdAct(tabs.length > 1 ? 'dljsonall' : 'dljson'), 'wszystkie karty kopia', 'Ctrl + S'],
     ['Zapisz HTML', 'download', 'dlhtml', 'strona www eksport web page export'], ['Zapisz HTML – wszystkie karty z menu', 'download', 'dlsite', 'strona www eksport witryna website export'],

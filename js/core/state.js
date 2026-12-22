@@ -177,17 +177,72 @@ function closeTab(id, force) {
   tabs.splice(i, 1);
   if (cur) activate(tabs[i] || tabs[i - 1]); else { renderTabs(); autosave(); }
 }
+/* Kolejność kart to kolejność w menu strony i w PDF, dlatego można ją zmieniać; „następna” i „poprzednia karta” idą za nią same */
+function moveTab(id, to) {
+  const i = tabs.findIndex(x => x.id === id); to = clamp(to, 0, tabs.length - 1); if (i < 0 || to === i) return false;
+  tabs.splice(to, 0, tabs.splice(i, 1)[0]); saveExported = false; renderTabs(); renderInspector(); autosave(); return true;
+}
+const moveTabBy = (id, d) => moveTab(id, tabs.findIndex(x => x.id === id) + d);
+function dupTab(id) {
+  stashTab(); const i = tabs.findIndex(x => x.id === id); if (i < 0) return;
+  const src = tabs[i], t = newTabRec(), c = JSON.parse(JSON.stringify({ panel:src.panel, elements:src.elements, nextId:src.nextId }));
+  Object.assign(t, c, { zoom:src.zoom, sx:src.sx, sy:src.sy }); t.panel.title = (src.panel.title || PB.i18n.t('Bez nazwy')) + ' (' + PB.i18n.t('kopia') + ')';
+  tabs.splice(i + 1, 0, t); activate(t); return t;
+}
+function renameTab(id) {
+  if (id !== activeTab) switchTab(id);
+  const n = prompt('Nazwa panelu:', panel.title); if (n && n.trim()) { panel.title = n.trim(); commit(); renderBoard(); renderInspector(); }
+}
 function renderTabs() {
   const bar = $('#tabbar'); if (!bar) return;
+  const had = bar.contains(document.activeElement);
   bar.innerHTML = tabs.map(t => {
     const on = t.id === activeTab, title = on ? panel.title : t.panel.title;
-    return `<div class="group flex h-7 max-w-[200px] shrink-0 cursor-pointer items-center gap-1.5 rounded-t-md border border-b-0 pl-2.5 pr-1 text-[11px] ${on ? 'border-ink-600 bg-ink-850 font-medium text-ink-50' : 'border-transparent text-ink-400 hover:bg-ink-900 hover:text-ink-200'}" data-tab="${t.id}" title="${esc(title)} – dwuklik: zmień nazwę, środkowy przycisk: zamknij">` +
+    return `<div role="tab" aria-selected="${on}" tabindex="${on ? 0 : -1}" class="group flex h-7 select-none max-w-[200px] shrink-0 cursor-pointer items-center gap-1.5 rounded-t-md border border-b-0 pl-2.5 pr-1 text-[11px] ${on ? 'border-ink-600 bg-ink-850 font-medium text-ink-50' : 'border-transparent text-ink-400 hover:bg-ink-900 hover:text-ink-200'}" data-tab="${t.id}" title="${esc(title)} – dwuklik: zmień nazwę, przeciągnij: zmień kolejność, środkowy przycisk: zamknij">` +
       `${ic('file', 'w-3.5 h-3.5')}<span class="truncate">${esc(title || 'Bez nazwy')}</span>` +
-      `<button class="ib !h-5 !w-5 ${on ? '' : 'opacity-0 group-hover:opacity-100'}" data-tabclose="${t.id}" title="Zamknij kartę">${ic('x', 'w-3 h-3')}</button></div>`;
+      `<button class="ib !h-5 !w-5 ${on ? '' : 'opacity-0 group-hover:opacity-100'}" tabindex="-1" data-tabclose="${t.id}" title="Zamknij kartę">${ic('x', 'w-3 h-3')}</button></div>`;
   }).join('') + `<button class="ib mb-0.5 ml-1 shrink-0" data-tabnew title="Nowa karta (pusty panel)">${ic('plus', 'w-4 h-4')}</button>`;
   const cur = bar.querySelector('[data-tab="' + activeTab + '"]'); if (cur) { const r = cur.getBoundingClientRect(), b = bar.getBoundingClientRect(); if (r.left < b.left + 4) bar.scrollLeft -= b.left + 4 - r.left; else if (r.right > b.right - 36) bar.scrollLeft += r.right - b.right + 36; }   // aktywna karta zawsze widoczna
+  if (had && cur) cur.focus({ preventScroll:true });   // pasek jest budowany od nowa, a klawiatura ma zostać na karcie
 }
+/* Przeciąganie kart myszą. Palec przewija pasek, więc na dotyku kolejność zmienia menu po przytrzymaniu karty. */
+let tabDrag = null, tabDragged = false;
+function tabDropAt(x) {   // miejsce wstawienia: przed pierwszą kartą, której środek jest na prawo od kursora
+  const l = [...$('#tabbar').querySelectorAll('[data-tab]')], i = l.findIndex(n => { const r = n.getBoundingClientRect(); return x < r.left + r.width / 2; });
+  return { l, i:i < 0 ? l.length : i };
+}
+function tabDragEnd(drop) {
+  const d = tabDrag; tabDrag = null; if (!d || !d.on) return;
+  $('#tabbar').querySelectorAll('[data-tab]').forEach(n => { n.style.boxShadow = n.style.opacity = ''; });
+  if (drop && d.at !== undefined) { const i = tabs.findIndex(t => t.id === d.id); moveTab(d.id, d.at > i ? d.at - 1 : d.at); }
+}
+$('#tabbar').addEventListener('pointerdown', e => {
+  tabDragged = false; const t = e.target.closest('[data-tab]');
+  if (t && e.button === 0 && e.pointerType !== 'touch' && !e.target.closest('button')) tabDrag = { id:t.dataset.tab, x:e.clientX, on:false };
+});
+$('#tabbar').addEventListener('pointermove', e => {
+  const d = tabDrag, bar = e.currentTarget; if (!d) return;
+  if (!(e.buttons & 1)) { tabDragEnd(false); return; }
+  if (!d.on) { if (Math.abs(e.clientX - d.x) < 6 || tabs.length < 2) return; d.on = tabDragged = true; try { bar.setPointerCapture(e.pointerId); } catch {} }
+  const b = bar.getBoundingClientRect(); if (e.clientX < b.left + 24) bar.scrollLeft -= 12; else if (e.clientX > b.right - 24) bar.scrollLeft += 12;
+  const { l, i } = tabDropAt(e.clientX); d.at = i;
+  l.forEach((n, k) => { n.style.opacity = n.dataset.tab === d.id ? '.5' : ''; n.style.boxShadow = k === i ? 'inset 3px 0 0 #3b82f6' : i === l.length && k === i - 1 ? 'inset -3px 0 0 #3b82f6' : ''; });
+});
+$('#tabbar').addEventListener('pointerup', () => tabDragEnd(true));
+$('#tabbar').addEventListener('pointercancel', () => tabDragEnd(false));
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && tabDrag && tabDrag.on) { e.stopPropagation(); tabDragEnd(false); } }, true);
+$('#tabbar').addEventListener('keydown', e => {
+  const t = e.target.closest('[data-tab]'); if (!t || e.target !== t || e.ctrlKey || e.metaKey || e.altKey) return;
+  const id = t.dataset.tab, i = tabs.findIndex(x => x.id === id), d = { ArrowLeft:-1, ArrowRight:1 }[e.key];
+  if (d) { if (e.shiftKey) moveTab(id, i + d); else switchTab(tabs[(i + d + tabs.length) % tabs.length].id); }
+  else if (e.key === 'Home') switchTab(tabs[0].id); else if (e.key === 'End') switchTab(tabs[tabs.length - 1].id);
+  else if (e.key === 'F2') renameTab(id); else if (e.key === 'Delete') closeTab(id);
+  else return;
+  e.preventDefault(); e.stopPropagation();   // strzałki i Delete nie mogą przesunąć ani usunąć zaznaczonego elementu
+});
 $('#tabbar').addEventListener('click', e => {
+  if (e.detail && e.currentTarget.contains(document.activeElement)) document.activeElement.blur();   // po kliknięciu myszą klawisze mają działać na płótnie
+  if (tabDragged) { tabDragged = false; return; }
   const c = e.target.closest('[data-tabclose]'); if (c) { closeTab(c.dataset.tabclose); return; }
   if (e.target.closest('[data-tabnew]')) { newTab(); return; }
   const t = e.target.closest('[data-tab]'); if (t) switchTab(t.dataset.tab);
@@ -196,8 +251,7 @@ $('#tabbar').addEventListener('auxclick', e => { const t = e.target.closest('[da
 $('#tabbar').addEventListener('mousedown', e => { if (e.button === 1) e.preventDefault(); });
 $('#tabbar').addEventListener('dblclick', e => {
   const t = e.target.closest('[data-tab]'); if (!t || e.target.closest('button')) return;
-  if (t.dataset.tab !== activeTab) switchTab(t.dataset.tab);
-  const n = prompt('Nazwa panelu:', panel.title); if (n && n.trim()) { panel.title = n.trim(); commit(); renderBoard(); renderInspector(); }
+  renameTab(t.dataset.tab);
 });
 // import / otwarcie pliku w osobnej karcie (gdy bieżąca jest pusta, używa jej)
 function importInto(raw, newT) {
