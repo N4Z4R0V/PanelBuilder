@@ -93,6 +93,8 @@ function csvToChart(x, all) {
   if (!use.length) { toast('W pliku nie ma kolumny z liczbami'); return ''; }
   // dwukropek oddziela w danych etykietę od wartości, więc w samej etykiecie (np. 12:30) zastępuje go podobny znak
   x.data = rows.map((r, i) => (one ? String(i + 1) : (r[0] || String(i + 1)).replace(/\s+/g, ' ').replace(/:/g, '∶')) + ': ' + use.map(c => csvNum(r[c], all.us) || 0).join('; ')).join('\n');
+  const vals = rows.flatMap(r => use.map(c => csvNum(r[c], all.us) || 0)), lim = [chartLim(x.axisMin), chartLim(x.axisMax)];
+  if ((lim[0] && Math.min(...vals) < +lim[0]) || (lim[1] && Math.max(...vals) > +lim[1])) { delete x.axisMin; delete x.axisMax; }   // stary zakres osi uciąłby nowe dane
   x.chartSeries = head ? use.map(c => head[c].replace(/[;\s]+/g, ' ')).join('; ') : '';
   return body.length > rows.length || nums.length > use.length ? `Wczytano ${rows.length} pozycji i ${use.length} serii. Plik jest większy – wykres mieści ${CHART_ROWS} pozycji i ${CHART_NS} serii` : `Wczytano dane wykresu: pozycje ${rows.length}, serie ${use.length}`;
 }

@@ -5,7 +5,7 @@
    ===================================================================== */
 const FND = { q:'', r:'', cs:false, word:false, all:false, cur:null };
 let fndHits = [];
-const FND_FIELDS = [['chartSeries', 'Nazwy serii'], ['label', 'Tekst'], ['placeholder', 'Podpowiedź (placeholder)'], ['text', 'Wymiar'], ['tol', 'Tolerancja'], ['prefix', 'Prefiks'], ['suffix', 'Sufiks'], ['trendSuffix', 'Jednostka trendu'], ['url', 'Adres strony'],
+const FND_FIELDS = [['chartTitle', 'Tytuł wykresu'], ['chartSeries', 'Nazwy serii'], ['label', 'Tekst'], ['placeholder', 'Podpowiedź (placeholder)'], ['text', 'Wymiar'], ['tol', 'Tolerancja'], ['prefix', 'Prefiks'], ['suffix', 'Sufiks'], ['trendSuffix', 'Jednostka trendu'], ['url', 'Adres strony'],
   ['codeValue', 'Treść kodu'], ['actionUrl', 'Adres odbiorcy'], ['actionSubject', 'Temat wiadomości'], ['okMsg', 'Komunikat po wysłaniu'], ['errMsg', 'Komunikat o błędzie'], ['afterUrl', 'Adres strony „Dziękujemy”'], ['vmsg', 'Własny komunikat błędu'], ['ariaLabel', 'Opis dla czytników ekranu']];
 const FND_QR = { text:[['qrText', 'Adres www lub tekst']], tel:[['qrTel', 'Numer telefonu']], wifi:[['qrSsid', 'Nazwa sieci (SSID)']],
   vcard:[['qrName', 'Imię i nazwisko'], ['qrOrg', 'Firma'], ['qrJob', 'Stanowisko'], ['qrPhone', 'Numer telefonu'], ['qrMail', 'Adres e-mail'], ['qrWww', 'Strona www']] };

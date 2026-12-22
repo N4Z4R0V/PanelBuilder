@@ -1,5 +1,11 @@
 # Historia zmian
 
+## 1.46.0 – 2026-12-22
+
+### Dodano
+- Wykres: **tytuł**, **jednostka** (np. „zł” lub „%”) i **własny zakres osi** („Oś od” i „Oś do”; puste pole = zakres dobrany do danych).
+- Wykres: **dymek z wartością** po najechaniu myszą lub dotknięciu, z wszystkimi seriami naraz. Działa w Podglądzie i w wyeksportowanym HTML.
+
 ## 1.45.0 – 2026-12-22
 
 ### Dodano
