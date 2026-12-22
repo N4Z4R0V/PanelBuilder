@@ -53,7 +53,7 @@ function cmdBuild() {
     ['Wklej', 'paste', 'cbpaste', 'schowek clipboard', 'Ctrl + V'], ['Dopasuj panel do elementów', 'crop', 'panel:fit', 'przytnij rozmiar trim size'], ['Wyczyść panel', 'trash', () => $('#btn-clear').click(), 'usuń wszystko']
   ]);
   add('Widok', [
-    ['Podgląd', 'play', () => setLive(true), 'test sprawdź', 'Ctrl + Enter'], ['Dopasuj do okna', 'fit', fitZoom, 'zoom powiększenie skala', 'Ctrl + 0'], ['Siatka', 'grid', () => $('#btn-grid').click(), 'przyciąganie snap'], ['Linie wyrównania', 'guides', () => $('#btn-guides').click(), 'przyciąganie prowadnice snap'],
+    ['Podgląd', 'play', () => setLive(true), 'test sprawdź', 'Ctrl + Enter'], ['Otwórz gotową stronę w przeglądarce', 'newwin', 'siteopen', 'podgląd test wszystkie karty witryna preview website', 'Ctrl + Shift + Enter'], ['Dopasuj do okna', 'fit', fitZoom, 'zoom powiększenie skala', 'Ctrl + 0'], ['Siatka', 'grid', () => $('#btn-grid').click(), 'przyciąganie snap'], ['Linie wyrównania', 'guides', () => $('#btn-guides').click(), 'przyciąganie prowadnice snap'],
     ['Zwiń lub rozwiń lewy panel', 'layers', panelCtl.left.toggle, 'ukryj pokaż hide show', 'Alt + 1'], ['Zwiń lub rozwiń prawy panel', 'layers', panelCtl.right.toggle, 'ukryj pokaż hide show', 'Alt + 2'],
     ['Motyw: ciemny / jasny', 'moon', () => $('#btn-theme').click(), 'wygląd programu kolory'], ['Język interfejsu', 'text', () => $('#btn-lang').click(), 'polski angielski polish english'], ['Pokaż napisy pod ikonami narzędzi', 'text', 'tblabels', 'pasek etykiety'],
     ['Skróty klawiszowe', 'gear', openShortcuts, 'klawisze pomoc help keys', '?'], ['Przewodnik: jak zacząć', 'sparkles', openWelcome, 'pomoc instrukcja help']

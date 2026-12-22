@@ -63,11 +63,12 @@ function pbReset(root) {   // root: tylko pola tej karty
 }
 /* zapamiętywanie wpisanych danych w przeglądarce (ustawienie panelu): zapis tylko tego, co różni się od stanu początkowego;
    hasła, pliki i podpisy nigdy nie są zapisywane; po wysłaniu albo wyczyszczeniu pól zapis znika */
-function pbKeep(name) {
+function pbKeep(name, tmp) {
   var st, path = location.pathname, key, skip = {}, init = {}, sent = {};
   if (location.protocol === 'about:') { try { path = window.parent.location.pathname; } catch (e) { } }   // panel w ramce iframe: adres strony, na której leży
   key = 'pb-form:' + path + ':' + name;
-  try { st = window.localStorage; st.getItem(key); } catch (e) { return; }   // przeglądarka blokuje pamięć: strona działa jak bez tej opcji
+  if (tmp) key = 'pb-form:' + name;   // strona otwarta z programu: dane znikają razem z kartą przeglądarki
+  try { st = tmp ? window.sessionStorage : window.localStorage; st.getItem(key); } catch (e) { return; }   // przeglądarka blokuje pamięć: strona działa jak bez tej opcji
   function each(fn) { Array.prototype.forEach.call(document.querySelectorAll('[data-pbtype]'), function (n) { var k = n.getAttribute('data-pbid') || n.id; if (k && !skip[k]) fn(n, k, n.getAttribute('data-pbtype')); }); }
   function boxes(n) { return Array.prototype.slice.call(n.querySelectorAll('input')); }
   // first = wartość z kodu strony, a nie bieżąca: niektóre przeglądarki same odtwarzają pola po odświeżeniu, zanim ruszy ten skrypt
@@ -246,7 +247,8 @@ const stackCss = R => [
   `}`];
 const submitNeeded = () => elements.some(e => e.type === 'button' && ['post', 'json', 'mailto', 'csv', 'reset'].includes(e.action) && !isOut(e) && inPanel(e));
 const keepNeeded = () => panel.remember === true && elements.some(e => SUBMIT_TYPES.has(e.type) && !['password', 'fileinput', 'signature', 'formula'].includes(e.type) && !isOut(e) && inPanel(e));
-const keepInner = () => `${pbKeep}\npbKeep(${JSON.stringify(String(panel.title || 'panel')).replace(/</g, '\\u003c')});`;   // po pbSnap, żeby „stan początkowy” był sprzed wczytania zapisu
+let siteTry = false;   // strona tylko do sprawdzenia, nie do zapisu
+const keepInner = () => `${pbKeep}\npbKeep(${JSON.stringify(String(panel.title || 'panel')).replace(/</g, '\\u003c')}${siteTry ? ', true' : ''});`;   // po pbSnap, żeby „stan początkowy” był sprzed wczytania zapisu
 const submitInner = () => `${pbSnap}\n${pbReset}\n${pbSubmit}\npbSubmit.s = pbSnap();\n['click', 'input', 'change'].forEach(function (n) { document.addEventListener(n, pbSubmit); });`;
 const submitScript = () => submitNeeded() ? `<script>\n${submitInner()}\n<\/script>\n` : '';
 function exportHtml(noMobile) {

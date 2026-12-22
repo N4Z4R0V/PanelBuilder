@@ -202,7 +202,8 @@ function renderTabs() {
     return `<div role="tab" aria-selected="${on}" tabindex="${on ? 0 : -1}" class="group flex h-7 select-none max-w-[200px] shrink-0 cursor-pointer items-center gap-1.5 rounded-t-md border border-b-0 pl-2.5 pr-1 text-[11px] ${on ? 'border-ink-600 bg-ink-850 font-medium text-ink-50' : 'border-transparent text-ink-400 hover:bg-ink-900 hover:text-ink-200'}" data-tab="${t.id}" title="${esc(title)} – dwuklik: zmień nazwę, przeciągnij: zmień kolejność, środkowy przycisk: zamknij">` +
       `${ic('file', 'w-3.5 h-3.5')}<span class="truncate">${esc(title || 'Bez nazwy')}</span>` +
       `<button class="ib !h-5 !w-5 ${on ? '' : 'opacity-0 group-hover:opacity-100'}" tabindex="-1" data-tabclose="${t.id}" title="Zamknij kartę">${ic('x', 'w-3 h-3')}</button></div>`;
-  }).join('') + `<button class="ib mb-0.5 ml-1 shrink-0" data-tabnew title="Nowa karta (pusty panel)">${ic('plus', 'w-4 h-4')}</button>`;
+  }).join('') + `<button class="ib mb-0.5 ml-1 shrink-0" data-tabnew title="Nowa karta (pusty panel)">${ic('plus', 'w-4 h-4')}</button>` +
+    (tabs.length > 1 ? `<button class="mb-0.5 ml-1 flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-[11px] text-ink-300 hover:bg-ink-800 hover:text-ink-50" data-act="siteopen" title="Otwiera gotową stronę ze wszystkich kart w nowej karcie przeglądarki, bez zapisywania pliku (Ctrl+Shift+Enter)">${ic('newwin', 'w-3.5 h-3.5')}<span>Otwórz stronę</span></button>` : '');
   const cur = bar.querySelector('[data-tab="' + activeTab + '"]'); if (cur) { const r = cur.getBoundingClientRect(), b = bar.getBoundingClientRect(); if (r.left < b.left + 4) bar.scrollLeft -= b.left + 4 - r.left; else if (r.right > b.right - 36) bar.scrollLeft += r.right - b.right + 36; }   // aktywna karta zawsze widoczna
   if (had && cur) cur.focus({ preventScroll:true });   // pasek jest budowany od nowa, a klawiatura ma zostać na karcie
 }

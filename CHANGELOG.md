@@ -1,5 +1,10 @@
 # Historia zmian
 
+## 1.60.0 – 2026-12-22
+
+### Dodano
+- „Otwórz stronę” obok listy kart (Ctrl+Shift+Enter) otwiera gotową stronę ze wszystkich kart w nowej karcie przeglądarki, bez zapisywania pliku. Kolejne kliknięcie odświeża tę samą kartę.
+
 ## 1.59.0 – 2026-12-22
 
 ### Dodano

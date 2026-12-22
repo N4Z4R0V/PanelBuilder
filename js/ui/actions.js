@@ -90,6 +90,7 @@ document.addEventListener('click', e => {
     case 'dljsonall': saveAllJson(); return;
     case 'dljson': saveBlob(new Blob([projectJson()], { type:'application/json' }), fileBase() + '.json').then(ok => ok && toast('Zapisano plik JSON')); return;
     case 'dlhtml': saveBlob(new Blob([exportHtml()], { type:'text/html' }), fileBase() + '.html').then(ok => ok && toast('Zapisano plik HTML')); return;
+    case 'siteopen': openSite(); return;
     case 'dlsite': saveBlob(new Blob([exportSite()], { type:'text/html' }), fileBase() + '-strona.html').then(ok => ok && toast('Zapisano stronę ze wszystkich kart')); return;
     case 'fragcopy': copyText(exportFragment()).then(ok => toast(ok ? 'Skopiowano fragment HTML – wklej go w kod swojej strony' : 'Nie udało się skopiować – użyj „Fragment HTML” (plik)')); return;
     case 'fragdl': saveBlob(new Blob([exportFragment()], { type:'text/html' }), fileBase() + '-fragment.html').then(ok => ok && toast('Zapisano fragment HTML')); return;

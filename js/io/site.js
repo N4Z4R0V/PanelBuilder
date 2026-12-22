@@ -99,10 +99,25 @@ ${js.map(s => `<script>\n${s}\n<\/script>\n`).join('')}<!-- Metadane PanelBuilde
   } finally { panel = keep.panel; elements = keep.elements; }
 }
 
+/* Gotowa strona w nowej karcie przeglądarki, bez zapisywania pliku. Kolejne użycie odświeża tę samą kartę.
+   Adres blob:, a nie document.write: działa odświeżanie, „Wstecz” i adresy #karta. Wywołuj wprost z kliknięcia, inaczej przeglądarka zablokuje okno. */
+let siteUrl = '';
+function openSite() {
+  let url = '', w = null;
+  siteTry = true;
+  try { url = URL.createObjectURL(new Blob([tabs.length > 1 ? exportSite() : exportHtml()], { type:'text/html' })); w = window.open(url, 'pb-site'); }
+  catch (err) { console.error(err); }
+  finally { siteTry = false; }
+  if (!w) { if (url) URL.revokeObjectURL(url); toast('Przeglądarka zablokowała nową kartę – zezwól na wyskakujące okna i spróbuj ponownie'); return; }
+  if (siteUrl) URL.revokeObjectURL(siteUrl);
+  siteUrl = url;
+  try { w.focus(); } catch {}
+}
+
 /* przycisk „Przejdź do karty”: ustawienia i działanie w Podglądzie */
 const goFields = (e, F) => e.action !== 'card' ? '' :
   F.select('Która karta', 'goTo', e.goTo || 'next', [['next', 'Następna karta'], ['prev', 'Poprzednia karta'], ...tabs.map(t => [t.id, (t.id === activeTab ? panel : t.panel).title || 'Bez nazwy'])]) +
-  '<p class="text-[10px] leading-snug text-ink-500">Działa w Podglądzie i na stronie ze wszystkich kart („Zapisz” → HTML → „Wszystkie karty – strona z menu”). W eksporcie jednej karty przycisk nic nie robi. W Podglądzie wpisane dane nie przechodzą między kartami.</p>';
+  '<p class="text-[10px] leading-snug text-ink-500">Działa w Podglądzie i na stronie ze wszystkich kart („Zapisz” → HTML → „Wszystkie karty – strona z menu”). W eksporcie jednej karty przycisk nic nie robi. W Podglądzie wpisane dane nie przechodzą między kartami – całość sprawdzisz przyciskiem „Otwórz stronę” obok listy kart.</p>';
 document.addEventListener('click', e => {
   const b = ui.live && e.target.closest && e.target.closest('#board [data-pbgo]'); if (!b) return;
   const to = b.dataset.pbgo, i = tabs.findIndex(t => t.id === activeTab) + (to === 'next' ? 1 : -1), t = /^(next|prev)$/.test(to) ? tabs[i] : tabs.find(x => x.id === to);
