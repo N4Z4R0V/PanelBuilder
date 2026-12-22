@@ -1,5 +1,15 @@
 # Historia zmian
 
+## 1.45.0 – 2026-12-22
+
+### Dodano
+- Tabela: **scalanie komórek**. Zaznacz zakres (Shift+klik) i kliknij „Scal” na pasku nad tabelą; „Rozdziel” cofa scalenie. Zostaje pierwszy niepusty tekst. Działa też w eksporcie HTML, SVG, PDF i obrazach oraz przy imporcie HTML.
+- Tabela i wykres: **„Wczytaj CSV”**. Program sam rozpoznaje separator (średnik, przecinek, tabulator, kreska) i kodowanie polskich znaków. W wykresie pierwsza kolumna to etykiety, a kolumny z liczbami to serie. Limity: tabela 200 wierszy i 30 kolumn, wykres 40 pozycji i 8 serii.
+
+### Naprawiono
+- Tabela: dwuklik na komórce znowu otwiera edycję tekstu.
+- Pasek nad tabelą układa się w dwóch rzędach, więc przyciski nie wychodzą poza ekran, i ma angielskie tłumaczenie.
+
 ## 1.44.2 – 2026-12-22
 
 ### Naprawiono

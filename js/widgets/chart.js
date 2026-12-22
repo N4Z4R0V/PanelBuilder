@@ -145,8 +145,8 @@ function pbVizHook(L, val) {
 PBFX.hooks.push(pbVizHook);
 
 /* dane wykresu: „Etykieta: wartość; wartość 2. serii” w liniach → [[etykieta, wyrażenie, …]] */
-const chartLines = txt => String(txt || '').split('\n').map(s => s.trim()).filter(Boolean).slice(0, 40).map(s => { const i = s.indexOf(':'); return i < 0 ? [s, '0'] : [s.slice(0, i).trim(), ...chartVals(s.slice(i + 1))]; });
-const CHART_NS = 8;
+const chartLines = txt => String(txt || '').split('\n').map(s => s.trim()).filter(Boolean).slice(0, CHART_ROWS).map(s => { const i = s.indexOf(':'); return i < 0 ? [s, '0'] : [s.slice(0, i).trim(), ...chartVals(s.slice(i + 1))]; });
+const CHART_NS = 8, CHART_ROWS = 40;
 // średnik w nawiasie lub w cudzysłowie należy do formuły, np. if(a; b; c), więc serie dzieli tylko średnik poza nimi
 function chartVals(s) {
   const out = ['']; let d = 0, q = '';
@@ -203,12 +203,13 @@ PB.register('chart', {
   inspector: (e, F) => F.select('Typ wykresu', 'chartType', e.chartType, CHART_TYPES) +
     F.area('Dane (linie „Etykieta: wartość”)', 'data', e.data, { rows:6, ph:'Styczeń: 120\nLuty: {input_1} * 2' }) +
     '<p class="text-[10px] leading-snug text-ink-500">Kilka serii: oddziel wartości średnikiem, np. „Sty: 120; 80”.</p>' +
+    `<button class="btn w-full justify-center" data-act="chartcsv" title="Pierwsza kolumna pliku to etykiety, a kolumny z liczbami to serie">${ic('upload')} Wczytaj CSV</button>` +
     (chartRound(e) ? '' : F.text('Nazwy serii (oddziel średnikiem)', 'chartSeries', e.chartSeries || '', { ph:'Przychód; Koszty' })) + fxChips(e, 'data') +
     F.check('Siatka (słupki i linie)', 'grid', e.grid !== false) + F.check('Legenda (kołowe i kilka serii)', 'legend', e.legend !== false) +
     F.select('Kolory', 'palette', e.palette, [['mix', 'Paleta wielokolorowa'], ['theme', 'Odcienie motywu (od koloru akcentu)'], ['accent', 'Tylko kolor akcentu']]) + chartColFields(e, F) +
     '<p class="text-[10px] leading-snug text-ink-500">Wartość może być liczbą, formułą lub {id} elementu. Wykres przelicza się w Podglądzie i w wyeksportowanym HTML. Wykresy kołowe pokazują tylko pierwszą serię, a wartości ujemne traktują jak 0.</p>',
-  acts:['chartcol'],
-  onAction(els, k, p) { els.forEach(x => { delete x[p]; }); return true; }
+  acts:['chartcol', 'chartcsv'],
+  onAction(els, k, p) { if (k === 'chartcsv') { csvPick(els[0].id, csvToChart); return false; } els.forEach(x => { delete x[p]; }); return true; }
 });
 
 PB.register('kpi', {

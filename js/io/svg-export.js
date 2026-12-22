@@ -44,13 +44,23 @@ function svgxShadows(cs, x, y, w, h, rad) {
 }
 
 /* Komórki stykają się w ułamku piksela i po wygładzeniu krawędzi prześwitywałoby między nimi tło. Dlatego każda zachodzi odrobinę pod następną,
-   rysowaną później: tło (x, y) tylko pod kryjącą sąsiadkę, linie (lx, ly) zawsze, bo i tak biegną dalej – poza półprzezroczystymi, które na zakładce by ściemniały. */
+   rysowaną później: tło (x, y) tylko pod kryjącą sąsiadkę, linie (lx, ly) tam, gdzie biegną dalej – poza półprzezroczystymi, które na zakładce by ściemniały.
+   Przy scalonych komórkach sąsiadka może być narysowana wcześniej albo kończyć się gdzie indziej – wtedy bez zakładki. */
 const SVGX_OVER0 = { x:0, y:0, lx:0, ly:0 }, SVGX_OVER = 2;
+const svgxGrids = new WeakMap();
+// położenie komórki w siatce i jej sąsiadki po prawej i pod spodem
+function svgxCell(node) {
+  const tb = node.closest('table'); if (!svgxGrids.has(tb)) svgxGrids.set(tb, PBFX.grid(tb));
+  const g = svgxGrids.get(tb), o = g[node.parentNode.rowIndex].find(k => k && k.td === node), r2 = o.r + o.rs, c2 = o.c + o.cs, uniq = l => [...new Set(l.filter(Boolean))];
+  const right = uniq(g.slice(o.r, r2).map(row => row[c2])), down = uniq((g[r2] || []).slice(o.c, c2));
+  return { o, right, down, onX:right.length > 0 && right[right.length - 1].r + right[right.length - 1].rs === r2, onY:down.length > 0 && down[down.length - 1].c + down[down.length - 1].cs === c2 };
+}
 function svgxOver(node) {
-  const row = node.closest('table').rows[node.parentNode.rowIndex + 1], right = node.nextElementSibling, down = row && row.cells[node.cellIndex];
+  const { o, right, down, onX, onY } = svgxCell(node);
   const solid = n => { if (!n) return 0; const s = getComputedStyle(n), c = svgxColor(s.backgroundColor), g = svgxLayers(s.backgroundImage) || [], own = g.length && parseGradient(g[g.length - 1]);
     return (c && c[1] === 1) || (own && !/, none$/.test(s.backgroundImage) && !own.stops.some(p => (svgxColor(p.c) || [0, 0])[1] < 1) && !/no-repeat$/.test(s.backgroundRepeat)) ? SVGX_OVER : 0; };
-  return { x:solid(right), y:solid(down), lx:right ? SVGX_OVER : 0, ly:down ? SVGX_OVER : 0 };
+  const all = l => l.length && l.every(k => k.r >= o.r && solid(k.td)) ? SVGX_OVER : 0;
+  return { x:all(right), y:all(down), lx:onX ? SVGX_OVER : 0, ly:onY ? SVGX_OVER : 0 };
 }
 // tło, obrys (także różny na bokach) i cień prostokąta elementu; null = coś, czego SVG nie odda wiernie
 function svgxBox(r, cs, base, grad, over = SVGX_OVER0) {
@@ -112,9 +122,9 @@ function svgxBgGrad(css, cs, r, base) {
 let svgxLines = '';
 function svgxCellLines(node, cs, r, base, count) {
   const g = svgxEl && svgxEl.type === 'table' && /^T[HD]$/.test(node.tagName) && cs.backgroundImage !== 'none' ? tblLineGrad(svgxEl) : null; if (!g) return null;
-  const tr = node.parentNode, tb = node.closest('table'), bw = +svgxEl.borderWidth, x = r.left - base.x, y = r.top - base.y, out = [], more = /rgba|hsla|transparent/.test(cs.backgroundImage) ? 0 : SVGX_OVER;
-  if (tr.rowIndex < tb.rows.length - 1) out.push([x, y + r.height - bw, r.width + (node.nextElementSibling ? more : 0), bw]);
-  if ((svgxEl.gridMode || 'all') === 'all' && node.cellIndex < tr.cells.length - 1) out.push([x + r.width - bw, y, bw, r.height + (tr.rowIndex < tb.rows.length - 1 ? more : 0)]);
+  const { right, down, onX, onY } = svgxCell(node), tb = node.closest('table'), bw = +svgxEl.borderWidth, x = r.left - base.x, y = r.top - base.y, out = [], more = /rgba|hsla|transparent/.test(cs.backgroundImage) ? 0 : SVGX_OVER;
+  if (down.length) out.push([x, y + r.height - bw, r.width + (onX ? more : 0), bw]);
+  if ((svgxEl.gridMode || 'all') === 'all' && right.length) out.push([x + r.width - bw, y, bw, r.height + (onY ? more : 0)]);
   if (count !== out.length && count !== out.length + 1) return null;
   if (!svgxLines) {
     const b = tb.parentNode.getBoundingClientRect(); svgxLines = 'tl' + (++svgxUid);

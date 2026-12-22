@@ -318,8 +318,9 @@ function importText(raw) {
     }
     else if (node.hasAttribute('data-pbcal')) make('calendar', 260, 268, '', { value:node.dataset.sel || '', accent:node.dataset.ac || '#2563eb' });
     else if (tag === 'table') {
-      const rws = [...node.querySelectorAll('tr')].map(tr => [...tr.children].map(c => c.textContent.trim())).filter(r => r.length);
-      if (rws.length) make('table', 360, 136, '', { rows:rws, headerRow:!!node.querySelector('thead, tr:first-child th') });
+      const g = PBFX.grid(node).filter(r => r.length), rws = g.map((row, r) => Array.from(row, (o, c) => o && o.r === r && o.c === c ? o.td.textContent.trim() : ''));
+      const mrg = [...new Set(g.flat())].filter(o => o && o.rs * o.cs > 1).map(o => [o.r, o.c, o.rs, o.cs]);
+      if (rws.length) make('table', 360, 136, '', { rows:rws, ...(mrg.length ? { merges:mrg } : {}), headerRow:!!node.querySelector('thead, tr:first-child th') });
     }
     else if (tag === 'hr') make('divider', 240, 12, '');
     else if (tag === 'img') make('image', 160, 100, '', { src:node.getAttribute('src') || '' });

@@ -7,7 +7,30 @@
 function tblRows(el) {
   const src = Array.isArray(el.rows) && el.rows.length ? el.rows : [['']];
   const nc = Math.max(1, ...src.map(r => Array.isArray(r) ? r.length : 1));
-  return src.map(r => Array.from({ length:nc }, (_, c) => String((Array.isArray(r) ? r[c] : '') ?? '')));
+  const R = src.map(r => Array.from({ length:nc }, (_, c) => String((Array.isArray(r) ? r[c] : '') ?? '')));
+  // komórki zakryte przez scaloną są puste: inaczej niewidoczna liczba wchodziłaby do sumy
+  tblMerges(el, R.length, nc).forEach(m => { for (let r = m.r; r < m.r + m.rs; r++) for (let c = m.c; c < m.c + m.cs; c++) if (r !== m.r || c !== m.c) R[r][c] = ''; });
+  return R;
+}
+/* scalone komórki: x.merges = [[wiersz, kolumna, ile wierszy, ile kolumn], …]. Plik mógł być zmieniony ręcznie, więc bierzemy tylko prostokąty mieszczące się w tabeli i niezachodzące na siebie */
+function tblMerges(el, nr, nc) {
+  const out = [];
+  (Array.isArray(el.merges) ? el.merges : []).forEach(a => {
+    if (!Array.isArray(a) || a.length < 4 || !a.slice(0, 4).every(v => Number.isInteger(v) && v >= 0)) return;
+    const [r, c, rs, cs] = a; if (rs < 1 || cs < 1 || rs * cs < 2 || r + rs > nr || c + cs > nc) return;
+    if (!out.some(m => r < m.r + m.rs && m.r < r + rs && c < m.c + m.cs && m.c < c + cs)) out.push({ r, c, rs, cs });
+  });
+  return out;
+}
+const tblMergesOf = el => { const R = tblRows(el); return tblMerges(el, R.length, R[0].length); };
+const tblSetMerges = (el, ms) => { const a = ms.filter(m => m.rs > 0 && m.cs > 0 && m.rs * m.cs > 1).map(m => [m.r, m.c, m.rs, m.cs]); if (a.length) el.merges = a; else delete el.merges; };
+const inMerge = (m, r, c) => r >= m.r && r < m.r + m.rs && c >= m.c && c < m.c + m.cs;
+// scalona komórka, do której należy pole (r, c); zwykła komórka = 1 × 1
+const tblSpan = (ms, r, c) => ms.find(m => inMerge(m, r, c)) || { r, c, rs:1, cs:1 };
+// następne pole przy przechodzeniu klawiaturą: scaloną komórkę przeskakuje się w całości
+function tblStep(el, r, c, dr, dc) {
+  const R = tblRows(el), m = tblSpan(tblMergesOf(el), r, c);
+  return { r:clamp(dr > 0 ? m.r + m.rs - 1 + dr : dr < 0 ? m.r + dr : r, 0, R.length - 1), c:clamp(dc > 0 ? m.c + m.cs - 1 + dc : dc < 0 ? m.c + dc : c, 0, R[0].length - 1) };
 }
 /* wymiary kolumn i wierszy: wagi (colW / rowH) przeliczone na px tak, by sumowały się do w / h */
 function tblDims(x) {
@@ -26,7 +49,13 @@ function tblSetDims(x, cw, rh) {
 }
 /* style pojedynczych komórek (x.cells["wiersz,kolumna"]) przesuwają się razem z wierszami / kolumnami */
 function tblShift(x, axis, idx, delta) {
-  const out = {};
+  const out = {}, at = axis, len = axis === 'r' ? 'rs' : 'cs';
+  tblSetMerges(x, tblMergesOf(x).map(m => {
+    const n = { ...m };
+    if (delta > 0) { if (idx <= m[at]) n[at]++; else if (idx < m[at] + m[len]) n[len]++; }
+    else if (idx < m[at]) n[at]--; else if (idx < m[at] + m[len]) n[len]--;
+    return n;
+  }));
   Object.entries(x.cells || {}).forEach(([k, v]) => {
     let [r, c] = k.split(',').map(Number), n = axis === 'r' ? r : c;
     if (delta > 0) { if (n >= idx) n++; } else { if (n === idx) return; if (n > idx) n--; }
@@ -39,7 +68,27 @@ function tblShift(x, axis, idx, delta) {
 function tcRange(el) {
   const t = ui.tc; if (!t || ui.live || t.id !== el.id || selIds.length !== 1 || selIds[0] !== el.id) return null;
   const R = tblRows(el), nr = R.length, nc = R[0].length, cl = (v, m) => Math.max(0, Math.min(m - 1, v));
-  return { r1:cl(Math.min(t.r1, t.r2), nr), r2:cl(Math.max(t.r1, t.r2), nr), c1:cl(Math.min(t.c1, t.c2), nc), c2:cl(Math.max(t.c1, t.c2), nc) };
+  const rg = { r1:cl(Math.min(t.r1, t.r2), nr), r2:cl(Math.max(t.r1, t.r2), nr), c1:cl(Math.min(t.c1, t.c2), nc), c2:cl(Math.max(t.c1, t.c2), nc) }, ms = tblMerges(el, nr, nc);
+  for (let more = true; more;) {   // zaznaczenie obejmuje scalone komórki w całości, a po powiększeniu może zahaczyć o kolejne
+    more = false;
+    ms.forEach(m => {
+      if (m.r > rg.r2 || m.r + m.rs <= rg.r1 || m.c > rg.c2 || m.c + m.cs <= rg.c1) return;
+      const n = { r1:Math.min(rg.r1, m.r), r2:Math.max(rg.r2, m.r + m.rs - 1), c1:Math.min(rg.c1, m.c), c2:Math.max(rg.c2, m.c + m.cs - 1) };
+      if (Object.keys(n).some(k => n[k] !== rg[k])) { Object.assign(rg, n); more = true; }
+    });
+  }
+  return rg;
+}
+const tcMerges = (el, rg) => tblMergesOf(el).filter(m => m.r >= rg.r1 && m.r <= rg.r2 && m.c >= rg.c1 && m.c <= rg.c2);
+const tcSingle = (el, rg) => { const m = tblSpan(tblMergesOf(el), rg.r1, rg.c1); return rg.r2 === m.r + m.rs - 1 && rg.c2 === m.c + m.cs - 1; };
+// scala zaznaczone komórki w jedną; zostaje pierwszy niepusty tekst
+function tcMerge(x, rg) {
+  const R = tblRows(x), txt = [];
+  for (let r = rg.r1; r <= rg.r2; r++) for (let c = rg.c1; c <= rg.c2; c++) if (R[r][c].trim()) txt.push(R[r][c]);
+  R[rg.r1][rg.c1] = txt[0] || ''; x.rows = R;
+  tblSetMerges(x, [...tblMergesOf(x).filter(m => m.r > rg.r2 || m.r < rg.r1 || m.c > rg.c2 || m.c < rg.c1), { r:rg.r1, c:rg.c1, rs:rg.r2 - rg.r1 + 1, cs:rg.c2 - rg.c1 + 1 }]);
+  x.rows = tblRows(x);
+  if (txt.length > 1) toast('Scalono komórki. Został tylko pierwszy tekst (Ctrl+Z cofa)');
 }
 function tcApply(x, fn) {
   const rg = tcRange(x); if (!rg) return;
@@ -59,6 +108,12 @@ function tblCellAt(el, e) {
 function tblOp(x, op, i) {
   const rows = tblRows(x), nr = rows.length, nc = rows[0].length, al = x.colAlign || [];
   const { cw, rh } = tblDims(x), avgC = x.w / nc, avgR = x.h / nr;
+  if (op === 'delrow' || op === 'delcol') tblMerges(x, nr, nc).forEach(m => {   // znika pierwszy wiersz / kolumna scalonej komórki: jej tekst i wygląd przechodzą na to, co zostaje
+    const row = op === 'delrow'; if ((row ? m.r : m.c) !== i || (row ? m.rs : m.cs) < 2) return;
+    const r = m.r + (row ? 1 : 0), c = m.c + (row ? 0 : 1), a = m.r + ',' + m.c;
+    rows[r][c] = rows[m.r][m.c]; x.cells = { ...(x.cells || {}) };
+    if (x.cells[a]) x.cells[r + ',' + c] = x.cells[a]; else delete x.cells[r + ',' + c];
+  });
   if (op === 'addrow') { rows.push(Array(nc).fill('')); rh.push(avgR); }
   else if (op === 'insrow') { rows.splice(i, 0, Array(nc).fill('')); rh.splice(i, 0, avgR); tblShift(x, 'r', i, 1); }
   else if (op === 'inscol') { rows.forEach(r => r.splice(i, 0, '')); al.splice(i, 0, al[i] || 'left'); cw.splice(i, 0, avgC); tblShift(x, 'c', i, 1); }
@@ -92,20 +147,21 @@ document.addEventListener('change', e => {
 });
 function tablePicker(e) {
   const rows = tblRows(e), nr = rows.length, nc = rows[0].length, AL = { left:'aL', center:'aC', right:'aR' };
-  const { cw, rh } = tblDims(e);
+  const { cw, rh } = tblDims(e), ms = tblMerges(e, nr, nc);
+  const hid = (r, c) => { const m = tblSpan(ms, r, c); return m.r !== r || m.c !== c ? ' disabled title="Część scalonej komórki"' : ''; };
   const cols = `grid-template-columns:repeat(${nc},minmax(78px,1fr)) 24px 50px`;
   const wRow = cw.map((v, c) => `<input class="field !h-6 !px-1 text-center !text-[10px]" type="number" min="16" data-colw="${c}" value="${Math.round(v)}" title="Szerokość kolumny ${c + 1} (px)">`).join('') + '<span></span><span class="self-center text-[9px] text-ink-500">w / h px</span>';
   const colHead = Array.from({ length:nc }, (_, c) => {
     const a = (e.colAlign || [])[c] || 'left';
     return `<div class="flex items-center gap-0.5"><button class="ib ib-sm" data-act="tbl:align:${c}" title="Wyrównanie kolumny ${c + 1} (kliknij, aby zmienić)">${ic(AL[a])}</button><span class="flex-1 truncate text-center text-[10px] text-ink-500">${c + 1}</span><button class="ib ib-sm" data-act="tbl:delcol:${c}" title="Usuń kolumnę ${c + 1}" ${nc < 2 ? 'disabled' : ''}>${ic('x')}</button></div>`;
   }).join('') + '<span></span><span></span>';
-  const grid = rows.map((r, ri) => r.map((v, ci) => `<input class="field !h-7 !px-1.5 !text-[11px] ${e.headerRow !== false && ri === 0 ? '!font-bold' : ''}" data-cell="${ri},${ci}" value="${esc(v)}">`).join('') +
+  const grid = rows.map((r, ri) => r.map((v, ci) => `<input class="field !h-7 !px-1.5 !text-[11px] ${e.headerRow !== false && ri === 0 ? '!font-bold' : ''}" data-cell="${ri},${ci}" value="${esc(v)}"${hid(ri, ci)}>`).join('') +
     `<button class="ib ib-sm self-center" data-act="tbl:delrow:${ri}" title="Usuń wiersz ${ri + 1}" ${nr < 2 ? 'disabled' : ''}>${ic('x')}</button><input class="field !h-6 !px-1 text-center !text-[10px] self-center" type="number" min="16" data-rowh="${ri}" value="${Math.round(rh[ri])}" title="Wysokość wiersza ${ri + 1} (px)">`).join('');
   return `<div id="tbl-fit" class="empty:hidden">${tblFitHtml(e)}</div><div class="fld"><span class="lbl">Dane tabeli (${nr} × ${nc})</span>
       <div class="max-h-72 overflow-auto rounded-md border border-ink-700 bg-ink-950 p-1.5"><div class="grid min-w-max gap-1" style="${cols}">${colHead}${wRow}${grid}</div></div></div>
-    <div class="grid grid-cols-2 gap-2"><button class="btn" data-act="tbl:addrow">${ic('plus')} Wiersz</button><button class="btn" data-act="tbl:addcol">${ic('plus')} Kolumna</button><button class="btn" data-act="tbl:eqcols" title="Wyrównaj szerokości wszystkich kolumn">Równe kolumny</button><button class="btn" data-act="tbl:eqrows" title="Wyrównaj wysokości wszystkich wierszy">Równe wiersze</button></div>
+    <div class="grid grid-cols-2 gap-2"><button class="btn" data-act="tbl:addrow">${ic('plus')} Wiersz</button><button class="btn" data-act="tbl:addcol">${ic('plus')} Kolumna</button><button class="btn" data-act="tbl:eqcols" title="Wyrównaj szerokości wszystkich kolumn">Równe kolumny</button><button class="btn" data-act="tbl:eqrows" title="Wyrównaj wysokości wszystkich wierszy">Równe wiersze</button><button class="btn col-span-2 justify-center" data-act="tbl:csv" title="Zastępuje dane tabeli danymi z pliku CSV, np. zapisanego w Excelu">${ic('upload')} Wczytaj CSV</button></div>
     <p class="text-[10px] leading-snug text-ink-500">Szerokość kolumny i wysokość wiersza zmienisz w polach pod numerami kolumn i po prawej stronie wierszy albo przeciągając granice na zaznaczonej tabeli.</p>
-    <p class="text-[10px] leading-snug text-ink-500">Edycja na płótnie: kliknij komórkę (Shift+klik = zakres), dwuklik lub zacznij pisać = edycja tekstu, Tab / Enter / strzałki = przejście do innej komórki. Nad tabelą pojawia się pasek formatowania komórek (wyrównanie, kolor, tło, wstawianie i usuwanie wierszy i kolumn). Dane z Excela możesz wkleić Ctrl+V w polu poniżej.</p>
+    <p class="text-[10px] leading-snug text-ink-500">Edycja na płótnie: kliknij komórkę (Shift+klik = zakres), dwuklik lub zacznij pisać = edycja tekstu, Tab / Enter / strzałki = przejście do innej komórki. Nad tabelą pojawia się pasek formatowania komórek (wyrównanie, kolor, tło, scalanie, wstawianie i usuwanie wierszy i kolumn). Dane z Excela możesz wkleić Ctrl+V w polu poniżej.</p>
     ${F.check('Wyróżniony nagłówek (pierwszy wiersz)', 'headerRow', e.headerRow !== false)}
     ${F.check('Wyróżniona pierwsza kolumna', 'headerCol', e.headerCol)}
     ${F.check('Paski (co drugi wiersz)', 'striped', e.striped)}
@@ -148,13 +204,17 @@ board.addEventListener('pointerdown', e => {
     window.removeEventListener('pointerup', up);
     if (Math.hypot(ev.clientX - sx, ev.clientY - sy) > 4) return;
     const t = byId(id); if (!t) return; const hit = tblCellAt(t, ev);
-    ui.tc = shift && tcRange(t) ? { ...ui.tc, r2:hit.r, c2:hit.c } : { id, r1:hit.r, c1:hit.c, r2:hit.r, c2:hit.c };
-    selIds = [id]; refresh();
+    setTimeout(() => {   // dopiero po zdarzeniach click i dblclick: przerysowanie w trakcie kliknięcia usuwa jego cel i dwuklik (edycja tekstu) przepada
+      if (!byId(id) || board.querySelector('.inline-edit')) return;
+      ui.tc = shift && tcRange(t) ? { ...ui.tc, r2:hit.r, c2:hit.c } : { id, r1:hit.r, c1:hit.c, r2:hit.r, c2:hit.c };
+      selIds = [id]; refresh();
+    }, 0);
   };
   window.addEventListener('pointerup', up);
 });
 /* edycja tekstu komórki na płótnie */
-function openCellEditor(el, r, c, first) {
+function openCellEditor(el, r0, c0, first) {
+  const { r, c, rs, cs } = tblSpan(tblMergesOf(el), r0, c0);
   ui.tc = { id:el.id, r1:r, c1:c, r2:r, c2:c }; selIds = [el.id]; refresh();
   const node = board.querySelector(`.el[data-id="${el.id}"]`); if (!node) return;
   const { cw, rh } = tblDims(el), rows = tblRows(el), st = (el.cells || {})[r + ',' + c] || {};
@@ -162,13 +222,13 @@ function openCellEditor(el, r, c, first) {
   const inp = document.createElement('textarea');
   inp.className = 'inline-edit select-text';
   inp.value = first !== undefined ? first : rows[r][c];
-  Object.assign(inp.style, { inset:'auto', left:left + 'px', top:top + 'px', width:cw[c] + 'px', height:rh[r] + 'px', fontFamily:`'${String(el.fontFamily).replace(/[^\w\s-]/g, '')}',sans-serif`, fontSize:((+st.fs || +el.fontSize || 14)) + 'px', zIndex:60 });
+  Object.assign(inp.style, { inset:'auto', left:left + 'px', top:top + 'px', width:cw.slice(c, c + cs).reduce((s, v) => s + v, 0) + 'px', height:rh.slice(r, r + rs).reduce((s, v) => s + v, 0) + 'px', fontFamily:`'${String(el.fontFamily).replace(/[^\w\s-]/g, '')}',sans-serif`, fontSize:((+st.fs || +el.fontSize || 14)) + 'px', zIndex:60 });
   node.appendChild(inp); inp.focus(); if (first === undefined) inp.select(); else inp.setSelectionRange(inp.value.length, inp.value.length);
   let done = false;
   const finish = (ok, dr = 0, dc = 0) => {
     if (done) return; done = true;
     if (ok && inp.value !== rows[r][c]) { const R = tblRows(el); R[r][c] = inp.value; el.rows = R; commit(); }
-    const nr = clamp(r + dr, 0, rows.length - 1), nc = clamp(c + dc, 0, rows[0].length - 1);
+    const { r:nr, c:nc } = tblStep(el, r, c, dr, dc);
     ui.tc = { id:el.id, r1:nr, c1:nc, r2:nr, c2:nc }; refresh();
   };
   inp.addEventListener('blur', () => finish(true));
@@ -191,6 +251,8 @@ function tcAction(x, p, v) {
   else if (p === 'i') { const nv = !first.i; tcApply(x, s => { if (nv) s.i = true; else delete s.i; }); }
   else if (p === 'u') { const nv = !first.u; tcApply(x, s => { if (nv) s.u = true; else delete s.u; }); }
   else if (p === 'clear') tcApply(x, s => { Object.keys(s).forEach(k => delete s[k]); });
+  else if (p === 'merge') tcMerge(x, rg);
+  else if (p === 'split') { const cut = tcMerges(x, rg); tblSetMerges(x, tblMergesOf(x).filter(m => !cut.some(k => k.r === m.r && k.c === m.c))); }
   else if (p === 'selrow') ui.tc = { id:x.id, r1:rg.r1, r2:rg.r2, c1:0, c2:nc - 1 };
   else if (p === 'selcol') ui.tc = { id:x.id, c1:rg.c1, c2:rg.c2, r1:0, r2:nr - 1 };
   else if (p === 'insrow') { const at = v === 'above' ? rg.r1 : rg.r2 + 1; tblOp(x, 'insrow', at); if (v === 'above') { T.r1 += 1; T.r2 += 1; } }
@@ -230,7 +292,7 @@ document.addEventListener('paste', e => {
   while (rows.length < needR) rows.push(Array(oldC).fill(''));
   if (needC > oldC) { rows.forEach(r => { while (r.length < needC) r.push(''); }); for (let i = oldC; i < needC; i++) al[i] = al[i] || 'left'; }
   data.forEach((d, i) => d.forEach((v, j) => { rows[r0 + i][c0 + j] = v.replace(/^"|"$/g, ''); }));
-  x.rows = rows; x.colAlign = al;
+  x.rows = rows; x.rows = tblRows(x); x.colAlign = al;
   if (needR > oldR) x.h = Math.round(rh * needR); if (needC > oldC) x.w = Math.round(cw * needC);
   commit(); refresh(); toast(`Wklejono ${data.length} × ${Math.max(...data.map(d => d.length))} komórek`);
 });
@@ -255,23 +317,27 @@ headBg:'#1e293b', headColor:'#ffffff', colBg:'#eef2f7', stripeColor:'#f8fafc' },
       const rg = !exp && !live && !o.snap ? tcRange(el) : null;   // zaznaczone komórki (tylko w edytorze)
       const fx = exp || live || o.snap ? PBFX.calcTable(rows, id => fxModelVal(id)) : null;   // komórki „=…” (Podgląd, eksport, PNG)
       const hasF = !!fx && fx.some(r => r.some(x => x !== null));
-      const cellBg = (ri, ci) => { const s = (el.cells || {})[ri + ',' + ci] || {}; return s.bg ? safeColor(s.bg, 'transparent') : hr && ri === 0 ? hb : hc && ci === 0 ? cb : el.striped && (ri - (hr ? 1 : 0)) % 2 === 1 ? sb : 'transparent'; };
+      const ms = tblMerges(el, nr, nc);
+      const cellBg = (r0, c0) => { const { r:ri, c:ci } = tblSpan(ms, r0, c0), s = (el.cells || {})[ri + ',' + ci] || {}; return s.bg ? safeColor(s.bg, 'transparent') : hr && ri === 0 ? hb : hc && ci === 0 ? cb : el.striped && (ri - (hr ? 1 : 0)) % 2 === 1 ? sb : 'transparent'; };
       /* o.seal (PDF i obraz w skali ułamkowej): komórki stykają się w ułamku piksela i prześwitywałoby między nimi tło, więc każda dostaje cień bez rozmycia,
          który zachodzi pod następną. Obie muszą być kryjące, inaczej cień byłoby widać. */
       const full = b => { const g = parseGradient(b); return g ? g.stops.every(s => clrHex(s.c)) : !!clrHex(b); };
       const seal = (ri, ci) => {
         const g = parseGradient(cellBg(ri, ci)), own = clrHex(cellBg(ri, ci)); if (!full(cellBg(ri, ci))) return '';
+        const { rs, cs } = tblSpan(ms, ri, ci);
         const to = (r2, c2, ln, at) => {
-          const b = cellBg(r2, c2); if (!full(b)) return '';
+          const b = cellBg(r2, c2); if (!Array.from({ length:at[0] === '2' ? rs : cs }, (_, i) => at[0] === '2' ? cellBg(r2 + i, c2) : cellBg(r2, c2 + i)).every(full)) return '';
+          if (tblSpan(ms, r2, c2).r < ri && (ln || !own || own !== clrHex(b))) return '';   // sąsiadka scalona z wyższym wierszem jest rysowana wcześniej, więc cień leżałby na niej
           const col = (ln && !lg && clrHex(bc)) || own || clrHex(b) || (g && clrHex(g.stops[g.stops.length - 1].c)); return col ? `${at} 0 0 ${col}` : '';
         };
-        const l = [ci < nc - 1 ? to(ri, ci + 1, bw && mode === 'all', '2px 0') : '', ri < nr - 1 ? to(ri + 1, ci, bw && mode !== 'none', '0 2px') : ''].filter(Boolean);
+        const l = [ci + cs < nc ? to(ri, ci + cs, bw && mode === 'all', '2px 0') : '', ri + rs < nr ? to(ri + rs, ci, bw && mode !== 'none', '0 2px') : ''].filter(Boolean);
         return l.length ? `box-shadow:${l.join(',')};` : '';
       };
       const body = rows.map((r, ri) => {
         const isH = hr && ri === 0;
         return `<tr style="height:${rh[ri].toFixed(2)}px">` + r.map((txt, ci) => {
-          const isC = hc && ci === 0 && !isH, tag = isH ? 'th' : isC ? 'th' : 'td', st = (el.cells || {})[ri + ',' + ci] || {};
+          const sp = tblSpan(ms, ri, ci); if (sp.r !== ri || sp.c !== ci) return '';   // zakryta przez scaloną komórkę
+          const { rs, cs } = sp, isC = hc && ci === 0 && !isH, tag = isH ? 'th' : isC ? 'th' : 'td', st = (el.cells || {})[ri + ',' + ci] || {};
           const ta = ['left','center','right'].includes(st.a) ? st.a : ['left','center','right'].includes((el.colAlign || [])[ci]) ? el.colAlign[ci] : (el.textAlign || 'left');
           let s = `padding:${pad}px ${pad + 2}px;text-align:${ta};vertical-align:${{ top:'top', bottom:'bottom' }[st.v] || 'middle'};overflow:hidden;word-break:break-word;white-space:pre-wrap;`;
           if (st.i) s += 'font-style:italic;';
@@ -281,8 +347,8 @@ headBg:'#1e293b', headColor:'#ffffff', colBg:'#eef2f7', stripeColor:'#f8fafc' },
           const stBg = st.bg ? `background:${safeColor(st.bg, 'transparent')};` : '';
           const selCell = rg && ri >= rg.r1 && ri <= rg.r2 && ci >= rg.c1 && ci <= rg.c2;
           if (bw && mode !== 'none' && !lg) {
-            if (ri < nr - 1) s += `border-bottom:${line};`;
-            if (mode === 'all' && ci < nc - 1) s += `border-right:${line};`;
+            if (ri + rs < nr) s += `border-bottom:${line};`;
+            if (mode === 'all' && ci + cs < nc) s += `border-right:${line};`;
           }
           if (isH) s += `background:${hb};color:${hcol};font-weight:700;`;
           else if (isC) s += `background:${cb};font-weight:700;`;
@@ -292,16 +358,16 @@ headBg:'#1e293b', headColor:'#ffffff', colBg:'#eef2f7', stripeColor:'#f8fafc' },
           if (selCell) s += 'outline:2px solid #3b82f6;outline-offset:-2px;';
           const lay = selCell ? [['linear-gradient(rgba(59,130,246,.16),rgba(59,130,246,.16))', '0 0/auto']] : [];
           if (lg) {
-            const x = bw + sum(cw, ci) * iw, y = bw + sum(rh, ri) * ih, w = cw[ci] * iw, h = rh[ri] * ih, cut = b => gradPart(lg, el.w, el.h, b);
-            if (ri < nr - 1) lay.push([cut({ x, y:y + h - bw, w, h:bw }), `0 100%/100% ${bw}px no-repeat`]);
-            if (mode === 'all' && ci < nc - 1) lay.push([cut({ x:x + w - bw, y, w:bw, h }), `100% 0/${bw}px 100% no-repeat`]);
+            const x = bw + sum(cw, ci) * iw, y = bw + sum(rh, ri) * ih, w = (sum(cw, ci + cs) - sum(cw, ci)) * iw, h = (sum(rh, ri + rs) - sum(rh, ri)) * ih, cut = b => gradPart(lg, el.w, el.h, b);
+            if (ri + rs < nr) lay.push([cut({ x, y:y + h - bw, w, h:bw }), `0 100%/100% ${bw}px no-repeat`]);
+            if (mode === 'all' && ci + cs < nc) lay.push([cut({ x:x + w - bw, y, w:bw, h }), `100% 0/${bw}px 100% no-repeat`]);
           }
           if (lay.length) {   // tło komórki idzie pod linie: gradient jako ostatnia warstwa, a jeden kolor na jej końcu
             s += `background:${lay.map(([g, at]) => g + ' ' + at).join(',')},${cellBg(ri, ci)};`;
           }
           if (o.seal) s += seal(ri, ci);
           const fv = fx ? fx[ri][ci] : null;
-          return `<${tag}${isH ? ' scope="col"' : isC ? ' scope="row"' : ''}${fv !== null && !o.snap ? ` data-pbc="${esc(txt)}"` : ''} style="${s}">${esc(fv !== null ? fv : txt)}</${tag}>`;
+          return `<${tag}${isH ? ` scope="col${cs > 1 ? 'group' : ''}"` : isC ? ` scope="row${rs > 1 ? 'group' : ''}"` : ''}${cs > 1 ? ` colspan="${cs}"` : ''}${rs > 1 ? ` rowspan="${rs}"` : ''}${fv !== null && !o.snap ? ` data-pbc="${esc(txt)}"` : ''} style="${s}">${esc(fv !== null ? fv : txt)}</${tag}>`;
         }).join('') + '</tr>';
       }).join('');
       let hdl = '';   // uchwyty do przeciągania granic (tylko w edytorze, dla zaznaczonej tabeli)
@@ -322,7 +388,7 @@ headBg:'#1e293b', headColor:'#ffffff', colBg:'#eef2f7', stripeColor:'#f8fafc' },
     const al = st.a || (e.colAlign || [])[rgc.c1] || e.textAlign || 'left', va = st.v || 'middle', bold = st.b !== undefined ? st.b : hd;
     const cb = (act, icon, title, on) => `<button class="ib ${on ? 'on' : ''}" data-act="${act}" title="${title}">${ic(icon, 'w-4 h-4')}</button>`;
     const tb = (act, txt, title) => `<button class="btn btn-sm" data-act="${act}" title="${title}">${txt}</button>`;
-    const n = (rgc.r2 - rgc.r1 + 1) * (rgc.c2 - rgc.c1 + 1);
+    const n = tcSingle(e, rgc) ? 1 : (rgc.r2 - rgc.r1 + 1) * (rgc.c2 - rgc.c1 + 1);
     return (
       `<span class="px-1.5 text-[10px] font-semibold text-ink-300" title="Zaznaczone komórki (Shift+klik = zakres)">${n > 1 ? n + ' kom.' : 'Komórka ' + (rgc.r1 + 1) + '·' + (rgc.c1 + 1)}</span><div class="sep mx-1"></div>` +
       cb('tc:b', 'bold', 'Pogrubienie komórki', bold) + cb('tc:i', 'italic', 'Kursywa', st.i) + cb('tc:u', 'underline', 'Podkreślenie', st.u) + cb('case:menu', 'upper', 'Zmień wielkość liter w komórkach', ui.caseMenu) +
@@ -334,6 +400,7 @@ headBg:'#1e293b', headColor:'#ffffff', colBg:'#eef2f7', stripeColor:'#f8fafc' },
       cb('tc:va:top', 'aT', 'Do góry komórki', va === 'top') + cb('tc:va:middle', 'aM', 'Środek komórki (pion)', va === 'middle') + cb('tc:va:bottom', 'aB', 'Do dołu komórki', va === 'bottom') +
       `<div class="sep mx-1"></div>` +
       tb('tc:selrow', 'Wiersz', 'Zaznacz cały wiersz') + tb('tc:selcol', 'Kolumna', 'Zaznacz całą kolumnę') +
+      (n > 1 ? tb('tc:merge', 'Scal', 'Scal zaznaczone komórki w jedną') : '') + (tcMerges(e, rgc).length ? tb('tc:split', 'Rozdziel', 'Rozdziel scalone komórki') : '') +
       `<div class="sep mx-1"></div>` +
       tb('tc:insrow:above', '+W↑', 'Wstaw wiersz powyżej') + tb('tc:insrow:below', '+W↓', 'Wstaw wiersz poniżej') +
       tb('tc:inscol:left', '+K←', 'Wstaw kolumnę z lewej') + tb('tc:inscol:right', '+K→', 'Wstaw kolumnę z prawej') +
@@ -343,6 +410,7 @@ headBg:'#1e293b', headColor:'#ffffff', colBg:'#eef2f7', stripeColor:'#f8fafc' },
   acts: ['tbl', 'tc'],
   onAction(els, k, p, v) {
     if (k === 'tbl') {
+      if (p === 'csv') { csvPick(els[0].id, csvToTable); return false; }
       els.forEach(x => tblOp(x, p, +v));
       if (p === 'fith' && els.some(x => x.y + x.h > panel.height)) toast('Tabela sięga teraz poza dolną krawędź panelu');
       return true;

@@ -314,7 +314,7 @@ document.addEventListener('keydown', e => {
   const tcx = selIds.length === 1 ? byId(selIds[0]) : null, rg = tcx && tcx.type === 'table' && !isLock(tcx) ? tcRange(tcx) : null;
   if (rg && !ctrl) {   // klawiatura w trybie komórek tabeli
     const R = tblRows(tcx), T = ui.tc;
-    const move = (dr, dc) => { const r = clamp(T.r2 + dr, 0, R.length - 1), c = clamp(T.c2 + dc, 0, R[0].length - 1); ui.tc = e.shiftKey ? { ...T, r2:r, c2:c } : { id:tcx.id, r1:r, c1:c, r2:r, c2:c }; refresh(); };
+    const move = (dr, dc) => { const { r, c } = tblStep(tcx, clamp(T.r2, 0, R.length - 1), clamp(T.c2, 0, R[0].length - 1), dr, dc); ui.tc = e.shiftKey ? { ...T, r2:r, c2:c } : { id:tcx.id, r1:r, c1:c, r2:r, c2:c }; refresh(); };
     if (e.key === 'Escape') { ui.tc = null; refresh(); return; }
     if (e.key === 'ArrowUp') { e.preventDefault(); return move(-1, 0); }
     if (e.key === 'ArrowDown') { e.preventDefault(); return move(1, 0); }

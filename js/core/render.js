@@ -119,6 +119,7 @@ function renderFtb() {
   if (!els.length || ui.live || (drag && drag.moved)) { ftb.classList.add('hidden'); ftb.classList.remove('flex'); return; }
   const e = els[0];
   const WF = els.length === 1 ? PB.widgets[e.type] : null, wbar = WF && WF.ftb && !isLock(e) ? WF.ftb(e, caseMenuHtml(true)) : null;
+  ftb.style.cssText += wbar ? ';flex-wrap:wrap;width:max-content;max-width:640px' : ';flex-wrap:;width:;max-width:';   // pasek komórek tabeli jest długi: dwa rzędy zamiast przycisków poza ekranem
   if (wbar) { ftb.innerHTML = wbar; ftb.classList.remove('hidden'); ftb.classList.add('flex'); positionFtb(); return; }  const textual = els.some(x => HAS_TEXT.includes(x.type));
   const heads = els.every(x => x.type === 'heading');
   const b = (act, icon, title, on) => `<button class="ib ${on ? 'on' : ''}" data-act="${act}" title="${title}">${ic(icon, 'w-4 h-4')}</button>`;

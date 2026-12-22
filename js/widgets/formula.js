@@ -152,6 +152,19 @@ function pbFxLib() {
     } };
     return grid.map(function (row, r) { return row.map(function (raw, c) { return isF(raw) ? L.fmt(cv(c, r), null) : null; }); });
   };
+  // komórki tabeli na swoich miejscach w siatce: scalona zajmuje kilka pól, więc numer komórki w wierszu nie wystarcza
+  L.grid = function (tb) {
+    var at = [];
+    Array.prototype.forEach.call(tb.querySelectorAll('tr'), function (tr, r) {
+      var c = 0; at[r] = at[r] || [];
+      Array.prototype.forEach.call(tr.children, function (td) {
+        while (at[r][c]) c++;
+        var o = { td: td, r: r, c: c, rs: td.rowSpan || 1, cs: td.colSpan || 1 };
+        for (var i = r; i < r + o.rs; i++) { at[i] = at[i] || []; for (var j = c; j < c + o.cs; j++) at[i][j] = o; }
+      });
+    });
+    return at;
+  };
   /* ---- DOM: przeliczanie na żywo (Podgląd i wyeksportowany HTML) ---- */
   L.read = function (n) {
     if (!n) return 0;
@@ -182,12 +195,11 @@ function pbFxLib() {
       f.textContent = L.fmt(v, f.getAttribute('data-prec'), f.getAttribute('data-pre'), f.getAttribute('data-suf'), f.getAttribute('data-grp') === '1');
     });
     Array.prototype.forEach.call(document.querySelectorAll('[data-pbtbl]'), function (tb) {
-      var cells = [], grid = Array.prototype.map.call(tb.querySelectorAll('tr'), function (tr) {
-        var cs = Array.prototype.slice.call(tr.children); cells.push(cs);
-        return cs.map(function (td) { return td.hasAttribute('data-pbc') ? td.getAttribute('data-pbc') : td.textContent; });
+      var cells = L.grid(tb), grid = cells.map(function (row, r) {
+        return row.map(function (o, c) { return o.r !== r || o.c !== c ? '' : o.td.hasAttribute('data-pbc') ? o.td.getAttribute('data-pbc') : o.td.textContent; });
       });
       var res = L.calcTable(grid, val);
-      res.forEach(function (row, r) { row.forEach(function (txt, c) { if (txt !== null) cells[r][c].textContent = txt; }); });
+      res.forEach(function (row, r) { row.forEach(function (txt, c) { if (txt !== null) cells[r][c].td.textContent = txt; }); });
     });
     L.hooks.forEach(function (h) { try { h(L, val); } catch (e) { if (window.console) console.warn('[PanelBuilder] hak formuły', e); } });
   };
