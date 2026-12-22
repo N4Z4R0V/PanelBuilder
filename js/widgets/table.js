@@ -165,6 +165,7 @@ function tablePicker(e) {
     ${F.check('Wyróżniony nagłówek (pierwszy wiersz)', 'headerRow', e.headerRow !== false)}
     ${F.check('Wyróżniona pierwsza kolumna', 'headerCol', e.headerCol)}
     ${F.check('Paski (co drugi wiersz)', 'striped', e.striped)}
+    ${tblUiFields(e)}
     ${F.select('Linie siatki', 'gridMode', e.gridMode || 'all', [['all','Wszystkie (poziome i pionowe)'],['rows','Tylko poziome'],['none','Brak linii wewnętrznych']])}
     ${F.num('Odstęp w komórkach (px)', 'cellPad', e.cellPad ?? 8, { min:0, max:200 })}
     <div class="flex flex-col gap-2">${F.color('Tło nagłówka', 'headBg', e.headBg)}${F.color('Tekst nagłówka', 'headColor', e.headColor)}${F.color('Tło 1. kolumny', 'colBg', e.colBg)}${F.color('Tło pasków', 'stripeColor', e.stripeColor)}</div>`;
@@ -297,6 +298,98 @@ document.addEventListener('paste', e => {
   commit(); refresh(); toast(`Wklejono ${data.length} × ${Math.max(...data.map(d => d.length))} komórek`);
 });
 
+/* sortowanie i szukanie w Podglądzie i na wyeksportowanej stronie (toString – bez odwołań do edytora).
+   Przestawiane są całe wiersze; połączone scaloną komórką trzymają się razem. Tło pasków i linie należą do miejsca w tabeli, a nie do wiersza. */
+function pbTableUi(L) {
+  var off = function () { return L.tipOff && L.tipOff(); }, each = function (l, f) { Array.prototype.forEach.call(l, f); };
+  var fold = function (s) { return String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\u0142/g, 'l'); };
+  // data albo liczba z jednostką („49,00 zł”, „12%”) → liczba do porównania; null = zwykły tekst
+  var val = function (s) {
+    var t = s.replace(/[\s\u00a0\u202f]/g, '').replace(/\u2212/g, '-'), us = L.loc === 'en-US', m = /^(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{4})$/.exec(t);
+    if (m) return m[3] * 1e4 + (us ? m[1] * 100 + +m[2] : m[2] * 100 + +m[1]);
+    if ((m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(t))) return m[1] * 1e4 + m[2] * 100 + +m[3];
+    m = /^([-+]?)[$\u20ac\u00a3\u00a5]?([-+]?\d[\d.,]*)[^\d.,]{0,6}$/.exec(t);
+    return m ? (m[1] === '-' ? -1 : 1) * L.num(m[2]) : null;
+  };
+  var setup = function (box) {
+    var t = box.querySelector('table'); if (t.pbUi) return t.pbUi;
+    var rows = Array.prototype.slice.call(t.querySelectorAll('tr')), at = L.grid(t), end = rows.length - (box.getAttribute('data-foot') ? 1 : 0), r, h = 0, simple = true, groups = [];
+    var reach = function (a) { var b = a + 1; for (var i = a; i < b && i < rows.length; i++) at[i].forEach(function (o) { b = Math.max(b, o.r + o.rs); }); return b; };
+    if (box.getAttribute('data-head')) h = reach(0);
+    for (r = h; r < end;) { var b = reach(r); if (b > end) { end = r; break; } groups.push({ a: r, b: b }); r = b; }
+    for (r = h; r < end; r++) at[r].forEach(function (o) { if (o.rs * o.cs > 1) simple = false; });
+    var line = ''; groups.forEach(function (g) { at[g.b - 1].forEach(function (o) { line = line || o.td.style.borderBottom; }); });
+    t.pbRows = rows;
+    return (t.pbUi = { t: t, rows: rows, at: at, groups: groups, simple: simple, line: line, foot: rows[end] || null, c: -1, d: 0, slot: groups.map(function (g) { return at[g.a].map(function (o) { return { l: o.td.getAttribute('data-l'), b: o.td.getAttribute('data-b'), bb: o.td.style.borderBottom }; }); }) });
+  };
+  var apply = function (box) {
+    var u = setup(box), list = u.groups.slice(), id = box.getAttribute('data-q'), f = null, body = u.rows[0].parentNode, txt = function (g) { return u.at[g.a][u.c].td.textContent.trim(); };
+    if (id) each(document.querySelectorAll('[data-pbid]'), function (n) { if (!f && n.getAttribute('data-pbid') === id) f = n; });
+    if (u.d) {
+      var ks = list.map(function (g, i) { var s = txt(g); return { g: g, i: i, s: s, v: val(s) }; }), nums = ks.every(function (k) { return !k.s || k.v !== null; });
+      ks.sort(function (a, b) {
+        if (!a.s || !b.s) return a.s ? -1 : b.s ? 1 : a.i - b.i;   // puste zawsze na końcu
+        return ((nums ? a.v - b.v : 0) || a.s.localeCompare(b.s, L.loc, { numeric: true, sensitivity: 'base' })) * u.d || a.i - b.i;
+      });
+      list = ks.map(function (k) { return k.g; });
+    }
+    var words = fold(f ? f.value || '' : '').split(/\s+/).filter(Boolean), seen = [];
+    list.forEach(function (g) {
+      var trs = u.rows.slice(g.a, g.b), s = words.length ? fold(trs.map(function (tr) { return Array.prototype.map.call(tr.children, function (c) { return c.textContent; }).join(' '); }).join(' ')) : '';
+      var on = words.every(function (w) { return s.indexOf(w) >= 0; }); if (on) seen.push(g);
+      trs.forEach(function (tr) { tr.style.display = on ? '' : 'none'; body.insertBefore(tr, u.foot); });
+    });
+    seen.forEach(function (g, p) {
+      var last = !u.foot && p === u.groups.length - 1;
+      u.at[g.b - 1].forEach(function (o, c) {
+        if (!u.simple) { if (u.line) o.td.style.borderBottom = last ? '' : u.line; return; }
+        var s = u.slot[p][c], own = o.td.getAttribute('data-o'); if (s.l === null) return;
+        o.td.style.borderBottom = s.bb; o.td.style.background = (s.l ? s.l + ',' : '') + (own || s.b);
+      });
+    });
+    if (u.none) { u.none.parentNode.removeChild(u.none); u.none = null; }
+    if (words.length && !seen.length) {
+      var tr = document.createElement('tr'), td = document.createElement('td'); td.colSpan = u.at[0].length; td.textContent = box.getAttribute('data-none');
+      td.style.cssText = 'padding:12px;text-align:center;opacity:.65'; tr.appendChild(td); body.insertBefore(tr, u.foot); u.none = tr;
+    }
+    u.t.style.height = words.length ? 'auto' : '100%';   // inaczej pozostałe wiersze rozciągnęłyby się na całą tabelę
+    each(box.querySelectorAll('[data-sortc]'), function (n) {
+      var d = +n.getAttribute('data-sortc') === u.c ? u.d : 0, p = n.querySelectorAll('path');
+      n.setAttribute('aria-sort', d > 0 ? 'ascending' : d < 0 ? 'descending' : 'none');
+      if (p.length > 1) { p[0].setAttribute('opacity', d > 0 ? 1 : d < 0 ? .15 : .45); p[1].setAttribute('opacity', d < 0 ? 1 : d > 0 ? .15 : .45); }
+    });
+  };
+  var sort = function (ev) {
+    var n = ev.target && ev.target.closest ? ev.target.closest('[data-sortc]') : null; if (!n || off()) return;
+    if (ev.type === 'keydown') { if (ev.key !== 'Enter' && ev.key !== ' ') return; ev.preventDefault(); }
+    var box = n.closest('[data-pbtu]'), u = setup(box), c = +n.getAttribute('data-sortc');
+    if (u.c !== c) { u.c = c; u.d = 1; } else u.d = u.d === 1 ? -1 : u.d ? 0 : 1;   // rosnąco → malejąco → kolejność początkowa
+    apply(box);
+  };
+  document.addEventListener('click', sort); document.addEventListener('keydown', sort);
+  document.addEventListener('input', function (ev) {
+    var id = ev.target && ev.target.getAttribute ? ev.target.getAttribute('data-pbid') : null; if (!id || off()) return;
+    each(document.querySelectorAll('[data-pbtu]'), function (b) { if (b.getAttribute('data-q') === id) apply(b); });
+  });
+  if (!off()) each(document.querySelectorAll('[data-pbtu][data-q]'), apply);   // pole może mieć wartość początkową
+}
+const TBL_FIND = ['search', 'input'];   // pola, którymi można przeszukiwać tabelę
+const tblFinders = () => elements.filter(e => TBL_FIND.includes(e.type) && e.aiId);
+function tblAddSearch(x) {
+  const w = Math.min(220, x.w), h = 36, y = x.y >= h + 8 ? x.y - h - 8 : x.y + x.h + 8, s = mk('search', { x:Math.round(x.x + x.w - w), y:Math.round(y), w, h });
+  elements.push(s); x.searchBy = s.aiId;
+  toast(y + h > panel.height ? 'Dodano pole szukania pod tabelą, poza dolną krawędzią panelu' : 'Dodano pole szukania');
+}
+const tblUiFields = e => {
+  const L = tblFinders(), on = e.sortable || e.searchBy;
+  return `<div class="space-y-2 rounded-md border border-ink-700 p-2"><span class="lbl">Podgląd i strona HTML</span>
+    ${F.check('Sortowanie po kliknięciu nagłówka', 'sortable', e.sortable)}
+    ${e.sortable && e.headerRow === false ? '<p class="text-[10px] leading-snug text-amber-500">Sortowanie wymaga włączonego nagłówka tabeli.</p>' : ''}
+    ${L.length ? F.select('Szukanie w tabeli', 'searchBy', L.some(x => x.aiId === e.searchBy) ? e.searchBy : '', [['', 'Wyłączone'], ...L.map(x => [x.aiId, x.aiId])]) : ''}
+    ${L.some(x => x.type === 'search') ? '' : `<button class="btn w-full justify-center" data-act="tbl:addsearch" title="Wstawia przy tabeli pole, które na bieżąco filtruje jej wiersze">${ic('search')} Dodaj pole szukania</button>`}
+    ${on ? F.check('Ostatni wiersz to podsumowanie (zostaje na dole)', 'footRow', e.footRow) : ''}</div>`;
+};
+
 // gradient linii wewnętrznych = gradient obramowania; null, gdy obramowanie ma jeden kolor albo linii nie ma
 const tblLineGrad = el => +el.borderWidth > 0 && (el.gridMode || 'all') !== 'none' ? parseGradient(el.borderColor) : null;
 
@@ -333,6 +426,10 @@ headBg:'#1e293b', headColor:'#ffffff', colBg:'#eef2f7', stripeColor:'#f8fafc' },
         const l = [ci + cs < nc ? to(ri, ci + cs, bw && mode === 'all', '2px 0') : '', ri + rs < nr ? to(ri + rs, ci, bw && mode !== 'none', '0 2px') : ''].filter(Boolean);
         return l.length ? `box-shadow:${l.join(',')};` : '';
       };
+      // sortowanie i szukanie: tylko Podgląd i strona, nie obrazy ani druk
+      const web = (exp || live) && !o.snap && !o.seal, sorts = web && el.sortable && hr, finds = web && el.searchBy && elements.some(x => x.aiId === el.searchBy && !isHid(x));
+      let hEnd = 1; for (let r = 0; r < hEnd; r++) ms.forEach(m => { if (m.r === r) hEnd = Math.max(hEnd, r + m.rs); });   // nagłówek może mieć kilka wierszy
+      const sortCell = (ri, ci) => { const m = tblSpan(ms, ri, ci); return sorts && m.cs === 1 && m.r + m.rs === hEnd; };
       const body = rows.map((r, ri) => {
         const isH = hr && ri === 0;
         return `<tr style="height:${rh[ri].toFixed(2)}px">` + r.map((txt, ci) => {
@@ -366,8 +463,17 @@ headBg:'#1e293b', headColor:'#ffffff', colBg:'#eef2f7', stripeColor:'#f8fafc' },
             s += `background:${lay.map(([g, at]) => g + ' ' + at).join(',')},${cellBg(ri, ci)};`;
           }
           if (o.seal) s += seal(ri, ci);
+          let ui2 = '', arrow = '';
+          if (sortCell(ri, ci)) {
+            s += 'position:relative;cursor:pointer;user-select:none;-webkit-user-select:none;';
+            ui2 = ` data-sortc="${ci}" tabindex="0" aria-sort="none"${tag === 'td' ? ' role="columnheader"' : ''}`;
+            arrow = `<svg aria-hidden="true" width="7" height="12" viewBox="0 0 7 12" fill="currentColor" style="position:absolute;${ta === 'right' ? 'left' : 'right'}:2px;top:50%;margin-top:-6px;pointer-events:none"><path d="M3.5 0 7 5H0z" opacity=".45"/><path d="M3.5 12 0 7h7z" opacity=".45"/></svg>`;
+          } else if ((sorts || finds) && ri >= (hr ? hEnd : 0)) {
+            const base = hc && ci === 0 ? cb : el.striped && (ri - (hr ? 1 : 0)) % 2 === 1 ? sb : 'transparent';
+            ui2 = ` data-l="${esc(lg ? lay.map(([g, at]) => g + ' ' + at).join(',') : '')}" data-b="${esc(base)}"${st.bg ? ` data-o="${esc(safeColor(st.bg, 'transparent'))}"` : ''}`;
+          }
           const fv = fx ? fx[ri][ci] : null;
-          return `<${tag}${isH ? ` scope="col${cs > 1 ? 'group' : ''}"` : isC ? ` scope="row${rs > 1 ? 'group' : ''}"` : ''}${cs > 1 ? ` colspan="${cs}"` : ''}${rs > 1 ? ` rowspan="${rs}"` : ''}${fv !== null && !o.snap ? ` data-pbc="${esc(txt)}"` : ''} style="${s}">${esc(fv !== null ? fv : txt)}</${tag}>`;
+          return `<${tag}${isH ? ` scope="col${cs > 1 ? 'group' : ''}"` : isC ? ` scope="row${rs > 1 ? 'group' : ''}"` : ''}${cs > 1 ? ` colspan="${cs}"` : ''}${rs > 1 ? ` rowspan="${rs}"` : ''}${fv !== null && !o.snap ? ` data-pbc="${esc(txt)}"` : ''}${ui2} style="${s}">${esc(fv !== null ? fv : txt)}${arrow}</${tag}>`;
         }).join('') + '</tr>';
       }).join('');
       let hdl = '';   // uchwyty do przeciągania granic (tylko w edytorze, dla zaznaczonej tabeli)
@@ -377,7 +483,8 @@ headBg:'#1e293b', headColor:'#ffffff', colBg:'#eef2f7', stripeColor:'#f8fafc' },
         acc = 0;
         rh.slice(0, -1).forEach((v, i) => { acc += v; hdl += `<div class="tblh" data-trow="${i}" style="top:calc(${(acc / el.h * 100).toFixed(3)}% - calc(5px * var(--iz)));left:0;height:calc(10px * var(--iz));width:100%;cursor:row-resize"></div>`; });
       }
-      return `<div${attrs}${hasF && !o.snap ? ' data-pbtbl' : ''} style="${common}${T}${frame}overflow:hidden;"><table style="width:100%;height:100%;border-collapse:${o.seal ? 'separate;border-spacing:0' : 'collapse'};table-layout:fixed;font:inherit;color:inherit;">${cg}${body}</table>${hdl}</div>`;
+      const da = sorts || finds ? ` data-pbtu${hr ? ' data-head="1"' : ''}${el.footRow ? ' data-foot="1"' : ''}${finds ? ` data-q="${esc(el.searchBy)}" data-none="${esc(pxt('none'))}"` : ''}` : '';
+      return `<div${attrs}${hasF && !o.snap ? ' data-pbtbl' : ''}${da} style="${common}${T}${frame}overflow:hidden;"><table style="width:100%;height:100%;border-collapse:${o.seal ? 'separate;border-spacing:0' : 'collapse'};table-layout:fixed;font:inherit;color:inherit;">${cg}${body}</table>${hdl}</div>`;
     }
   },
   inspector: (e) => tablePicker(e),
@@ -410,6 +517,7 @@ headBg:'#1e293b', headColor:'#ffffff', colBg:'#eef2f7', stripeColor:'#f8fafc' },
   acts: ['tbl', 'tc'],
   onAction(els, k, p, v) {
     if (k === 'tbl') {
+      if (p === 'addsearch') { tblAddSearch(els[0]); return true; }
       if (p === 'csv') { csvPick(els[0].id, csvToTable); return false; }
       els.forEach(x => tblOp(x, p, +v));
       if (p === 'fith' && els.some(x => x.y + x.h > panel.height)) toast('Tabela sięga teraz poza dolną krawędź panelu');

@@ -1,5 +1,15 @@
 # Historia zmian
 
+## 1.47.0 – 2026-12-22
+
+### Dodano
+- Tabela: **sortowanie po kliknięciu nagłówka** w Podglądzie i na wyeksportowanej stronie (rosnąco, malejąco, kolejność początkowa). Rozpoznaje liczby, kwoty i daty; działa też z klawiatury.
+- Tabela: **szukanie** – pole, które na bieżąco filtruje wiersze (nie zwraca uwagi na wielkość liter ani polskie znaki). Dodasz je przyciskiem „Dodaj pole szukania” we właściwościach tabeli.
+- Tabela: ostatni wiersz można oznaczyć jako podsumowanie – zostaje wtedy na dole.
+
+### Naprawiono
+- Fragment HTML: wykres znowu przelicza się po zmianie pól i pokazuje dymek (błąd z wersji 1.46.0).
+
 ## 1.46.0 – 2026-12-22
 
 ### Dodano

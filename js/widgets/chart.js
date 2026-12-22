@@ -156,6 +156,7 @@ function pbChartTip(L) {
     var t = ev.target && ev.target.closest ? ev.target.closest('[data-pbchart] [data-t]') : null;
     if (!t || (L.tipOff && L.tipOff())) { if (cur) hide(); return; }
     if (t !== cur) {
+      if (Array.prototype.indexOf.call(document.querySelectorAll('[data-t]'), t) < 0) { hide(); return; }   // wykres innego panelu na tej samej stronie
       hide(); var d; try { d = JSON.parse(t.getAttribute('data-t')); } catch (e) { return; }
       cur = t; if (t.hasAttribute('data-hit')) t.setAttribute('fill-opacity', '.07');
       if (!box || !box.isConnected) {
@@ -176,8 +177,9 @@ function pbChartTip(L) {
     if (X + w > window.innerWidth - 6) X = ev.clientX - w - 14;
     box.style.left = Math.max(6, X) + 'px'; box.style.top = (Y < 6 ? ev.clientY + 18 : Y) + 'px';
   };
-  document.addEventListener('pointermove', show); document.addEventListener('pointerdown', show);
-  document.addEventListener('scroll', hide, true); document.documentElement.addEventListener('mouseleave', hide);
+  // window, a nie document: we Fragmencie HTML „document” widzi tylko swój panel, więc dymek nie zniknąłby po wyjściu myszy poza niego
+  window.addEventListener('pointermove', show); window.addEventListener('pointerdown', show);
+  window.addEventListener('scroll', hide, true); window.addEventListener('mouseout', function (ev) { if (!ev.relatedTarget) hide(); });
   return hide;
 }
 /* przeliczanie wykresów i KPI w DOM (Podgląd i wyeksportowany HTML) – podpinane do PBFX.hooks */
@@ -201,6 +203,7 @@ function pbVizHook(L, val) {
 PBFX.hooks.push(pbVizHook);
 PBFX.tipOff = () => !ui.live;   // w edytorze dymek tylko w Podglądzie
 PBFX.tipHide = pbChartTip(PBFX);
+pbTableUi(PBFX);
 
 /* dane wykresu: „Etykieta: wartość; wartość 2. serii” w liniach → [[etykieta, wyrażenie, …]] */
 const chartLines = txt => String(txt || '').split('\n').map(s => s.trim()).filter(Boolean).slice(0, CHART_ROWS).map(s => { const i = s.indexOf(':'); return i < 0 ? [s, '0'] : [s.slice(0, i).trim(), ...chartVals(s.slice(i + 1))]; });

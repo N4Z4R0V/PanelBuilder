@@ -383,15 +383,16 @@ function deleteSel() {
   commit(); setSel([]);
 }
 function cloneEls(list, off) {
-  const idMap = {}, gMap = {};
+  const idMap = {}, gMap = {}, aMap = {};
   const out = list.map(src => {
     const c = JSON.parse(JSON.stringify(src)), n = nextId++;
     idMap[src.id] = 'el_' + n;
-    c.id = 'el_' + n; c.aiId = `${c.type}_${n}`; c.x += typeof off === 'object' ? off.dx : off; c.y += typeof off === 'object' ? off.dy : off;
+    c.id = 'el_' + n; c.aiId = `${c.type}_${n}`; if (src.aiId) aMap[src.aiId] = c.aiId; c.x += typeof off === 'object' ? off.dx : off; c.y += typeof off === 'object' ? off.dy : off;
     if (c.groupId) c.groupId = gMap[c.groupId] || (gMap[c.groupId] = 'g' + nextId++);   // kopie tworzą własną grupę
     return c;
   });
   out.forEach(c => ['fromId', 'toId'].forEach(k => { if (c[k]) { if (idMap[c[k]]) c[k] = idMap[c[k]]; else delete c[k]; } }));   // połączenia tylko wewnątrz kopiowanego zestawu
+  out.forEach(c => { if (c.searchBy && aMap[c.searchBy]) c.searchBy = aMap[c.searchBy]; });   // tabela skopiowana razem ze swoim polem szukania
   out.forEach(c => { if (c.an) { c.an = c.an.filter(a => idMap[a.id]).map(a => ({ ...a, id: idMap[a.id] })); if (!c.an.length) delete c.an; } });   // kotwice punktowe tak samo
   return out;
 }
