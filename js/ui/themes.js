@@ -181,17 +181,40 @@ const themeNote = t => Math.min(a11yRatio(t.text, t.bg), a11yRatio(t.text, t.sur
 function themeOwnHtml() {
   const own = themesOwn(), t = ui.thEdit;
   const list = own.length ? `<div class="flex flex-col gap-1.5"><span class="lbl">Własne motywy</span>${own.map(x => `<div class="flex items-center gap-1">${themeBtn(x, true)}<button type="button" class="ib ib-sm" data-act="themeedit:${x.id}" title="Zmień motyw">${ic('pencil', 'w-3.5 h-3.5')}</button><button type="button" class="ib ib-sm" data-act="themedel:${x.id}" title="Usuń motyw">${ic('x', 'w-3.5 h-3.5')}</button></div>`).join('')}</div>` : '';
-  if (!t) return list + `<button type="button" class="btn" data-act="themeedit:new">${ic('plus')} Własny motyw</button>`;
+  if (!t) return list + `<button type="button" class="btn" data-act="themeedit:new">${ic('plus')} Własny motyw</button><div class="flex gap-2"><button type="button" class="btn flex-1" data-act="themeexp" ${own.length ? '' : 'disabled'} title="Zapisuje wszystkie własne motywy do pliku JSON">Eksportuj motywy</button><button type="button" class="btn flex-1" data-act="themeimp" title="Wczytuje motywy z pliku JSON (motywy o tej samej nazwie zostaną nadpisane)">Importuj motywy</button></div>`;
+  themeDraftSoon();   // formularz jest widoczny, więc panel pokazuje ustawiane kolory (także po odświeżeniu, które narysowało prawdziwy stan)
   return list + `<div class="flex flex-col gap-2 rounded-md border border-ink-700 p-2"><label class="fld"><span class="lbl">Nazwa motywu</span><input class="field" type="text" maxlength="30" data-th="name" value="${esc(t.name)}"></label>` +
     THEME_COLS.map(([k, n]) => `<div class="fld fld-row"><span class="lbl">${n}</span><input class="clr" type="color" data-th="${k}" value="${t[k]}" aria-label="${n}"></div>`).join('') +
     `<p id="th-note" class="text-[11px] leading-snug text-amber-400">${themeNote(t)}</p><div class="flex gap-2"><button type="button" class="btn flex-1" data-act="themesave">Zapisz i zastosuj</button><button type="button" class="btn" data-act="themecancel">Anuluj</button></div></div>`;
+}
+// plik z motywami: na inny komputer albo jako kopia, bo lista żyje tylko w tej przeglądarce
+function themeExport() {
+  const a = themesOwn(); if (!a.length) return toast('Nie masz jeszcze własnych motywów');
+  const blob = new Blob([JSON.stringify({ panelbuilder:'themes', version:1, themes:a }, null, 2)], { type:'application/json' });
+  saveBlob(blob, 'panelbuilder-motywy.json').then(ok => { if (ok) toast('Wyeksportowano motywy: ' + a.length); });
+}
+// przyjmuje tylko nazwę i pięć kolorów. Id z pliku zostaje, żeby panel zrobiony na innym komputerze rozpoznał swój motyw
+function themeImportText(txt) {
+  let d; try { d = JSON.parse(txt); } catch { return toast('To nie jest poprawny plik motywów'); }
+  if (!d || d.panelbuilder !== 'themes' || !Array.isArray(d.themes)) return toast('To nie jest plik motywów PanelBuildera');
+  const a = themesOwn(); let n = 0, full = false;
+  d.themes.slice(0, 200).forEach((t, i) => {
+    const name = t && typeof t.name === 'string' ? t.name.trim().slice(0, 30) : ''; if (!name || !THEME_COLS.every(([k]) => clrHex(t[k]))) return;
+    const id = /^own_\w{1,30}$/.test(t.id) ? t.id : '', at = a.findIndex(x => id && x.id === id), k = at >= 0 ? at : a.findIndex(x => x.name === name);
+    if (k < 0 && a.length >= THEME_MAX) { full = true; return; }
+    const o = { id:k >= 0 ? a[k].id : id || 'own_' + Date.now().toString(36) + i, name }; THEME_COLS.forEach(([c]) => { o[c] = clrHex(t[c]); });
+    if (k >= 0) a[k] = o; else a.push(o); n++;
+  });
+  if (!n) return toast(full ? 'Lista własnych motywów jest pełna' : 'W pliku nie ma żadnych motywów do wczytania');
+  if (!themesStore(a)) return;
+  renderInspector(); toast(full ? 'Zaimportowano motywy: ' + n + ' – reszta się nie zmieściła' : 'Zaimportowano motywy: ' + n);
 }
 // nowy motyw zaczyna od obecnych kolorów panelu: aktywnego motywu albo najczęstszego koloru każdej roli
 function themeGuess() {
   const base = themeById(panel.theme) || THEMES[0], out = {}; THEME_COLS.forEach(([k]) => { out[k] = base[k]; });
   if (themeById(panel.theme)) return out;
   const n = { accent:{}, text:{}, surface:{}, border:{} };
-  clrUses().forEach(u => { const r = themeRole(u.c); if (r && !(r === 'surface' && u.c === '#ffffff')) n[r][u.c] = (n[r][u.c] || 0) + 1; });
+  clrUses().forEach(u => { const r = themeRole(u.c); if (r && !(r === 'surface' && u.c === '#ffffff') && !(r === 'border' && THEME_TEXT.test(u.p))) n[r][u.c] = (n[r][u.c] || 0) + 1; });   // szary napis to nie obrys
   Object.keys(n).forEach(r => { const top = Object.entries(n[r]).sort((a, b) => b[1] - a[1])[0]; if (top) out[r] = top[0]; });
   const bg = clrHex(panel.bgColor); if (bg && a11yRatio(bg, out.text) >= 4.5) out.bg = bg;
   return out;
@@ -211,29 +234,39 @@ function themeSave() {
 }
 function themeDel(id) {
   if (!confirm('Usunąć ten motyw?')) return;
-  if (themesStore(themesOwn().filter(t => t.id !== id))) { if (ui.thEdit && ui.thEdit.id === id) ui.thEdit = null; renderInspector(); }
+  if (themesStore(themesOwn().filter(t => t.id !== id))) { if (ui.thEdit && ui.thEdit.id === id) ui.thEdit = null; renderInspector(); themePeekEnd(); }
 }
+function themeCancel() { ui.thEdit = null; renderInspector(); themePeekEnd(); }
 ['input', 'change'].forEach(ev => document.addEventListener(ev, e => {
   const k = e.target.dataset && e.target.dataset.th; if (!k || !ui.thEdit) return;
   ui.thEdit[k] = e.target.value; const n = document.getElementById('th-note'); if (n) n.textContent = PB.i18n.t(themeNote(ui.thEdit));
+  if (k !== 'name') themeDraftSoon();
 }));
 
 /* ---------- Podgląd motywu po najechaniu ----------
    Motyw dostaje kopia panelu i tylko ona jest rysowana, więc autozapis, eksport i historia cofania nigdy nie widzą podglądu. */
-let themePeekT = 0, themePeekOn = false;
-function themePeek(act) {   // act: „theme:<id>” albo „themeoff”
-  const off = act === 'themeoff', th = off ? null : themeById(act.slice(6));
-  if (off ? !panel.theme : !th || th.id === panel.theme) return themePeekEnd();
+let themePeekT = 0, themePeekOn = false, themeDraftR = 0;
+function themeDraw(fn) {
   if (ui.live || ui.crop || board.contains(document.activeElement)) return;   // trwa edycja na panelu – przerysowanie by ją przerwało
   const cur = { panel, elements, clrDirty };
   try {
     panel = JSON.parse(JSON.stringify(panel)); elements = JSON.parse(JSON.stringify(elements));
-    if (off) themeResetCard(); else themeCard(th);
-    themePeekOn = true; renderBoard();
+    fn(); themePeekOn = true; renderBoard();
   } finally { panel = cur.panel; elements = cur.elements; clrDirty = cur.clrDirty; }
+}
+// tworzony motyw: panel pokazuje go od razu, dopóki formularz jest na ekranie; najwyżej raz na 16 ms, bo przeciąganie koloru wysyła zdarzenia bez przerwy
+const themeDraft = () => !!ui.thEdit && !!inspector.querySelector('[data-th=name]');
+function themeDraftSoon() {
+  if (!themeDraftR) themeDraftR = setTimeout(() => { themeDraftR = 0; if (themeDraft()) themeDraw(() => themeCard(ui.thEdit)); }, 16);
+}
+function themePeek(act) {   // act: „theme:<id>” albo „themeoff”
+  const off = act === 'themeoff', th = off ? null : themeById(act.slice(6));
+  if (off ? !panel.theme : !th || th.id === panel.theme) return themePeekEnd();
+  themeDraw(() => { if (off) themeResetCard(); else themeCard(th); });
 }
 function themePeekEnd() {
   clearTimeout(themePeekT); themePeekT = 0;
+  if (themePeekOn && themeDraft()) return themeDraftSoon();   // po najechaniu na inny motyw wracamy do tworzonego
   if (themePeekOn) { themePeekOn = false; renderBoard(); }
 }
 const themePeekBtn = t => t && t.closest ? t.closest('#inspector [data-act^="theme:"], #inspector [data-act="themeoff"]') : null;

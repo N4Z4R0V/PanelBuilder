@@ -1,5 +1,11 @@
 # Historia zmian
 
+## 1.42.0 – 2026-12-22
+
+### Dodano
+- **Eksport i import własnych motywów** do pliku JSON: jako kopia albo na inny komputer. Panel z własnym motywem rozpoznaje go po wczytaniu pliku.
+- **Podgląd na żywo własnego motywu:** podczas wybierania kolorów panel od razu je pokazuje. Projekt zmienia się dopiero po „Zapisz i zastosuj”.
+
 ## 1.41.0 – 2026-12-22
 
 ### Dodano

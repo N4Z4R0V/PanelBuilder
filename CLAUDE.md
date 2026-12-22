@@ -1,4 +1,4 @@
-# CLAUDE.md – PanelBuilder (v1.41.0)
+# CLAUDE.md – PanelBuilder (v1.42.0)
 
 Wizualny kreator paneli HTML działający w całości w przeglądarce (drag & drop, eksport do HTML/obrazu/SVG/PDF). Szczegóły funkcji: `README.md`, historia: `CHANGELOG.md`. Repo: https://github.com/N4Z4R0V/PanelBuilder (demo: GitHub Pages z `main`).
 
@@ -27,7 +27,7 @@ Wizualny kreator paneli HTML działający w całości w przeglądarce (drag & dr
 - `js/io/` – `export-import.js`, `svg-export.js` (wektorowy SVG: natywne rect/text/image/svg, pola formularzy, tabele i cienie; filtry i rozmycia w foreignObject), `svg-import.js` (SVG jako edytowalne kształty i teksty), `raster.js`, `pdf-import.js`, `templates.js`.
 - `js/i18n/` – `i18n.js` (rdzeń), `en.js`, `en-examples.js`.
 - `examples/` – szablony (`manifest.js`, `more.js`, `more2.js`, `drawing.js`; `index.json` – opcjonalny, celowo pusty).
-- `tests/index.html` – testy automatyczne (115).
+- `tests/index.html` – testy automatyczne (117).
 
 ## Uruchamianie i testy
 - Aplikacja: otwórz `index.html` w przeglądarce (`file://` działa).

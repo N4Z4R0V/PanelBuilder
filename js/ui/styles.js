@@ -43,9 +43,10 @@ function styleImportText(txt) {
   if (!n) return toast('W pliku nie ma żadnych stylów do wczytania');
   styleStore(a); renderInspector(); toast('Zaimportowano style: ' + n);
 }
-function styleImport() {
+const styleImport = () => pickJson(styleImportText);
+function pickJson(done) {   // wspólne dla stylów i motywów
   const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
-  inp.onchange = () => { const f = inp.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => styleImportText(String(r.result)); r.onerror = () => toast('Nie udało się wczytać pliku'); r.readAsText(f); };
+  inp.onchange = () => { const f = inp.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => done(String(r.result)); r.onerror = () => toast('Nie udało się wczytać pliku'); r.readAsText(f); };
   inp.click();
 }
 // sekcja inspektora „Style”: pole nazwy + zapisane style (klik = zastosuj) + pędzel formatowania

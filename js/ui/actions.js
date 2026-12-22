@@ -32,7 +32,9 @@ document.addEventListener('click', e => {
     case 'themeall': ui.themeAll = !ui.themeAll; renderInspector(); return;
     case 'themeedit': themeEdit(p); return;
     case 'themesave': themeSave(); return;
-    case 'themecancel': ui.thEdit = null; renderInspector(); return;
+    case 'themecancel': themeCancel(); return;
+    case 'themeexp': themeExport(); return;
+    case 'themeimp': pickJson(themeImportText); return;
     case 'themedel': themeDel(p); return;
     case 'clrun': case 'clradd': case 'clrdel': case 'clrall': case 'clrscan': case 'clrshare': if (clrAct(k, p, v)) break; return;
     case 'group': groupSel(); return;
