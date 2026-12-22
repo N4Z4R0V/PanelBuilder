@@ -1,5 +1,15 @@
 # Historia zmian
 
+## 1.30.0 – 2026-12-22
+
+### Dodano
+- **Kolory projektu w gradientach**: w zakładce „Gradient” każdy punkt ma przycisk łańcucha, którym powiążesz go z kolorem z listy. Powiązanie zostaje przy punkcie także po dodaniu lub usunięciu sąsiednich.
+- **Kolory projektu w komórkach tabel**: kolor tekstu i tła zaznaczonych komórek można powiązać w oknie wyboru koloru. Powiązanie przesuwa się razem z komórką, a powiązane pole na pasku ma obwódkę.
+- „Z kolorów panelu” i „Powiąż takie same” obejmują też gradienty i komórki, a okno wyboru koloru ma przycisk odłączania.
+
+### Zmieniono
+- Kolory w ustawieniach tabeli są ułożone jeden pod drugim, więc ich nazwy nie są już ucięte.
+
 ## 1.29.0 – 2026-12-22
 
 ### Dodano

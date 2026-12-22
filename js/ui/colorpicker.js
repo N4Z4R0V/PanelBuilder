@@ -32,17 +32,23 @@ const cpx = (() => {
   }
   const canNone = () => { const a = st.anchor, t = a && a.parentElement && a.parentElement.querySelector('input[type=text][data-prop]'); return !!t && /^(bgColor|fill\w*|borderColor|headBg|colBg|stripeColor|accentColor)$/i.test(t.dataset.prop); };
   function setFrom(hex) { [st.h, st.s, st.v] = rgb2hsv(...hex2rgb(hex)); }
-  // kolory projektu: klik wiąże cechę zaznaczonych elementów z kolorem z listy
+  // kolory projektu: klik wiąże cechę zaznaczonych elementów (albo punkt gradientu / komórki tabeli) z kolorem z listy
+  const swatches = (on, attr) => clrList().map(c => `<button type="button" ${attr}="${c.id}" title="${esc(c.name)}" aria-label="${esc(c.name)}" aria-pressed="${c.id === on}" data-no-i18n class="h-[22px] w-[22px] rounded-full border border-ink-600 hover:scale-110 ${c.id === on ? 'ring-2 ring-brand' : ''}" style="background:${c.c}"></button>`).join('') +
+    (on ? `<button type="button" ${attr}="-" title="Odłącz od koloru projektu" class="ib ib-sm">${ic('x', 'w-3.5 h-3.5')}</button>` : `<button type="button" ${attr}="" title="Dodaj ten kolor do kolorów projektu i powiąż" class="flex h-[22px] w-[22px] items-center justify-center rounded-full border border-ink-500 text-[15px] leading-none text-ink-200 hover:border-ink-400 hover:text-ink-50">+</button>`);
   function linkHtml() {
     const a = live(); if (!clrTargets(a).length) return '';
-    const on = clrLinkOf(a);
-    return `<div class="text-[12px] font-semibold text-ink-200">Kolory projektu</div>
-      <div class="mb-1.5 flex flex-wrap items-center gap-1.5">${clrList().map(c => `<button type="button" data-cp-link="${c.id}" title="${esc(c.name)}" aria-label="${esc(c.name)}" aria-pressed="${c.id === on}" data-no-i18n class="h-[22px] w-[22px] rounded-full border border-ink-600 hover:scale-110 ${c.id === on ? 'ring-2 ring-brand' : ''}" style="background:${c.c}"></button>`).join('')}
-        ${on ? '' : '<button type="button" data-cp-link="" title="Dodaj ten kolor do kolorów projektu i powiąż" class="flex h-[22px] w-[22px] items-center justify-center rounded-full border border-ink-500 text-[15px] leading-none text-ink-200 hover:border-ink-400 hover:text-ink-50">+</button>'}</div>`;
+    return `<div class="text-[12px] font-semibold text-ink-200">Kolory projektu</div><div class="mb-1.5 flex flex-wrap items-center gap-1.5">${swatches(clrLinkOf(a), 'data-cp-link')}</div>`;
   }
   function linkTo(id) {
-    const a = live(), T = clrTargets(a), c = id ? clrById(id) : clrAdd(a && a.value); if (!c || !T.length) return;
-    T.forEach(o => clrTie(o, a.dataset.prop, c.id)); clrDirty = true; setFrom(c.c); apply(c.c, true);
+    const a = live(); if (!clrTargets(a).length) return;
+    if (id === '-') { clrLink(a, ''); clrDirty = false; commit(); renderInspector(); renderFtb(); return; }
+    const c = id ? clrById(id) : clrAdd(a.value); if (!c) return;
+    clrLink(a, c.id); setFrom(c.c); apply(c.c, true);
+  }
+  function linkStop(id) {   // punkt gradientu: powiązanie jest trzymane przy punkcie (k), więc przetrwa dodanie i usunięcie sąsiednich
+    const s = st.grad && st.grad.stops[st.gi]; if (!s) return;
+    if (id === '-') s.k = ''; else { const c = id ? clrById(id) : clrAdd(toHex(s.c)); if (!c) return; s.k = c.id; s.c = c.c; }
+    applyGrad(true); render();
   }
   function paletteHtml() {
     const cols = [['#ffffff', ['#f2f2f2','#d9d9d9','#bfbfbf','#a6a6a6','#8c8c8c']], ['#000000', ['#7f7f7f','#595959','#404040','#262626','#0d0d0d']]];
@@ -74,19 +80,20 @@ const cpx = (() => {
     ['Tęcza', 'linear-gradient(90deg, #ef4444 0%, #f59e0b 33%, #22c55e 66%, #3b82f6 100%)'], ['Poświata', 'radial-gradient(circle, #ffffff 0%, #93c5fd 100%)']];
   const textInp = () => { const a = live(); return a && a.parentElement && a.parentElement.querySelector('input[type=text][data-prop]'); };
   const canGrad = () => { const t = textInp(); return !!t && /^(bgColor|textColor|headBg|colBg|stripeColor)$/.test(t.dataset.prop); };   // textColor: gradient liter (nagłówek, tekst, przycisk, link, plakietka)
-  const initGrad = () => { const t = textInp(), g = t && parseGradient(t.value); return g || { type:'linear', angle:90, stops:[{ c:curHex(), p:0 }, { c:mix(curHex(), '#ffffff', .85), p:100 }] }; };
+  const initGrad = () => { const t = textInp(), g = t && parseGradient(t.value); if (g) clrStops(live(), g.stops.length).forEach((k, i) => { g.stops[i].k = k; }); return g || { type:'linear', angle:90, stops:[{ c:curHex(), p:0 }, { c:mix(curHex(), '#ffffff', .85), p:100 }] }; };
   function applyGrad(final) {
     const t = textInp(); if (!t || !st.grad) return;
+    clrTieStops(live(), st.grad.stops.map(s => s.k));
     t.value = gradStr(st.grad); t.dispatchEvent(new Event('input', { bubbles:true })); if (final) t.dispatchEvent(new Event('change', { bubbles:true }));
     const pv = st.el && st.el.querySelector('[data-cp-gprev]'); if (pv) pv.style.background = t.value;
   }
   function gradHtml() {
-    const g = st.grad = st.grad || initGrad(), css = gradStr(g);
+    const g = st.grad = st.grad || initGrad(), css = gradStr(g), linkable = clrTargets(live()).length > 0;
     return `<div class="flex flex-col gap-2.5 p-3">
       <div data-cp-gprev class="h-10 rounded-md border border-ink-600" style="background:${css}"></div>
       <div class="seg"><button type="button" data-cp-gtype="linear" class="${g.type === 'linear' ? 'on' : ''}">Liniowy</button><button type="button" data-cp-gtype="radial" class="${g.type === 'radial' ? 'on' : ''}">Radialny</button></div>
       ${g.type === 'linear' ? `<label class="flex items-center gap-2 text-[11px] text-ink-300">Kąt<input type="range" min="0" max="360" value="${g.angle}" data-cp-gang class="min-w-0 flex-1"><input type="number" min="0" max="360" value="${g.angle}" data-cp-gangn class="field !h-7 !w-14 !px-1 text-center"></label>` : ''}
-      <div class="flex flex-col gap-1.5">${g.stops.map((s, i) => `<div class="flex items-center gap-1.5"><input type="color" data-cp-sc="${i}" value="${toHex(s.c)}" class="clr !h-7 !w-9"><input type="number" min="0" max="100" data-cp-sp="${i}" value="${s.p}" class="field !h-7 min-w-0 flex-1 !px-1.5 text-center"><span class="text-[10px] text-ink-400">%</span><button type="button" data-cp-sdel="${i}" title="Usuń punkt" class="ib ib-sm" ${g.stops.length <= 2 ? 'disabled' : ''}>${ic('x', 'w-3.5 h-3.5')}</button></div>`).join('')}</div>
+      <div class="flex flex-col gap-1.5">${g.stops.map((s, i) => `<div class="flex items-center gap-1.5"><input type="color" data-cp-sc="${i}" value="${toHex(s.c)}" class="clr !h-7 !w-9"><input type="number" min="0" max="100" data-cp-sp="${i}" value="${s.p}" class="field !h-7 min-w-0 flex-1 !px-1.5 text-center"><span class="text-[10px] text-ink-400">%</span><button type="button" data-cp-sdel="${i}" title="Usuń punkt" class="ib ib-sm" ${g.stops.length <= 2 ? 'disabled' : ''}>${ic('x', 'w-3.5 h-3.5')}</button>${linkable ? `<button type="button" data-cp-slk="${i}" title="Powiąż z kolorem projektu" aria-expanded="${st.gi === i}" class="ib ib-sm ${s.k ? 'on' : ''}">${ic('link', 'w-3.5 h-3.5')}</button>` : ''}</div>${linkable && st.gi === i ? `<div class="flex flex-wrap items-center gap-1.5 rounded-md bg-ink-800 p-1.5">${swatches(s.k, 'data-cp-sln')}</div>` : ''}`).join('')}</div>
       ${g.stops.length < 4 ? '<button type="button" data-cp-sadd class="btn btn-sm w-full justify-center">+ Punkt koloru</button>' : ''}
       <div class="text-[11px] font-semibold text-ink-300">Gotowe gradienty</div>
       <div class="grid grid-cols-4 gap-1.5">${GPRESETS.map(([n, c], i) => `<button type="button" data-cp-gpre="${i}" title="${n}" class="h-8 rounded-md border border-ink-600 hover:scale-105" style="background:${c}"></button>`).join('')}</div></div>`;
@@ -108,7 +115,7 @@ const cpx = (() => {
     if (st.tab === 'custom') sync();
   }
   function place() {
-    const p = st.el, a = st.anchor; if (!p || !a) return; const r = a.getBoundingClientRect(), w = p.offsetWidth, h = p.offsetHeight;
+    const p = st.el, a = st.el && live(); if (!p || !a) return; const r = a.getBoundingClientRect(), w = p.offsetWidth, h = p.offsetHeight;
     let x = Math.min(r.left, innerWidth - w - 8), y = r.bottom + 6; if (y + h > innerHeight - 8) y = Math.max(8, r.top - h - 6);
     p.style.left = Math.max(8, x) + 'px'; p.style.top = y + 'px';
   }
@@ -117,7 +124,7 @@ const cpx = (() => {
     if (st.el && st.anchor === a) { close(); return; }
     close();
     st.anchor = a; st.attrs = {}; ['data-prop', 'data-scope', 'data-qs', 'data-cellprop', 'data-clr-edit', 'id'].forEach(k => { if (a.hasAttribute(k)) st.attrs[k] = a.getAttribute(k); });
-    st.grad = null; { const t = textInp(); st.tab = t && isGradient(t.value) && canGrad() ? 'grad' : 'theme'; } setFrom(a.value);
+    st.gi = -1; st.grad = null; { const t = textInp(); st.tab = t && isGradient(t.value) && canGrad() ? 'grad' : 'theme'; } setFrom(a.value);
     const p = st.el = document.createElement('div');
     p.style.cssText = 'position:fixed;width:232px';   // Tailwind dopisuje style z opóźnieniem, a place() mierzy okno od razu
     p.id = 'cp'; p.className = 'fixed z-[200] w-[232px] rounded-xl border border-ink-600 bg-ink-900 shadow-2xl';
@@ -150,8 +157,12 @@ const cpx = (() => {
       const gt = q('[data-cp-gtype]'), gp = q('[data-cp-gpre]'), sd = q('[data-cp-sdel]');
       if (gt) { g.type = gt.dataset.cpGtype; render(); applyGrad(true); return; }
       if (gp) { st.grad = parseGradient(GPRESETS[+gp.dataset.cpGpre][1]); render(); applyGrad(true); return; }
-      if (sd && g.stops.length > 2) { g.stops.splice(+sd.dataset.cpSdel, 1); render(); applyGrad(true); return; }
+      if (sd && g.stops.length > 2) { g.stops.splice(+sd.dataset.cpSdel, 1); st.gi = -1; render(); applyGrad(true); return; }
+      const sl = q('[data-cp-slk]'), sn = q('[data-cp-sln]');
+      if (sl) { st.gi = st.gi === +sl.dataset.cpSlk ? -1 : +sl.dataset.cpSlk; render(); place(); return; }
+      if (sn) { linkStop(sn.dataset.cpSln); return; }
       if (q('[data-cp-sadd]') && g.stops.length < 4) {
+        st.gi = -1;
         const a = g.stops[g.stops.length - 2], b = g.stops[g.stops.length - 1];
         g.stops.splice(g.stops.length - 1, 0, { c: mix(toHex(a.c), toHex(b.c), .5), p: Math.round((a.p + b.p) / 2) }); render(); applyGrad(true); return;
       }
@@ -171,12 +182,12 @@ const cpx = (() => {
   document.addEventListener('input', e => {   // pola zakładki Gradient: kąt, kolory i pozycje punktów
     const t = e.target, g = st.grad; if (!g || !t.closest || !t.closest('#cp')) return;
     if (t.matches('[data-cp-gang],[data-cp-gangn]')) { g.angle = clampN(+t.value || 0, 0, 360); const o = st.el.querySelector(t.matches('[data-cp-gang]') ? '[data-cp-gangn]' : '[data-cp-gang]'); if (o) o.value = g.angle; }
-    else if (t.matches('[data-cp-sc]')) g.stops[+t.dataset.cpSc].c = t.value;
+    else if (t.matches('[data-cp-sc]')) { const s = g.stops[+t.dataset.cpSc]; s.c = t.value; s.k = ''; }
     else if (t.matches('[data-cp-sp]')) g.stops[+t.dataset.cpSp].p = clampN(+t.value || 0, 0, 100);
     else return;
     applyGrad(false);
   });
-  document.addEventListener('change', e => { const t = e.target; if (st.grad && t.closest && t.closest('#cp') && t.matches('[data-cp-gang],[data-cp-gangn],[data-cp-sc],[data-cp-sp]')) applyGrad(true); });
+  document.addEventListener('change', e => { const t = e.target; if (st.grad && t.closest && t.closest('#cp') && t.matches('[data-cp-gang],[data-cp-gangn],[data-cp-sc],[data-cp-sp]')) { applyGrad(true); if (t.matches('[data-cp-sc]')) render(); } });
   document.addEventListener('input', e => {
     const h = e.target.closest && e.target.closest('#cp [data-cp-hex]'); if (!h) return;
     let v = h.value.trim(); if (v[0] !== '#') v = '#' + v;

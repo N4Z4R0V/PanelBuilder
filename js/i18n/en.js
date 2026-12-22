@@ -1038,6 +1038,8 @@ PB.i18n.register('en', 'English', {
     'Napraw': 'Fix', 'Napraw tę uwagę': 'Fix this issue', 'Poprawia kontrast (czarny lub biały tekst) i zbyt mały tekst; opisów nie da się wymyślić automatycznie': 'Fixes contrast (black or white text) and text that is too small; descriptions cannot be invented automatically',
     'Nie ma czego naprawić automatycznie': 'Nothing to fix automatically',
     'Kolory projektu': 'Project colors', 'Lista kolorów projektu jest pełna': 'The project color list is full', 'Panel nie ma jeszcze kolorów do powiązania': 'The panel has no colors to link yet', 'Dodaj kolor': 'Add color', 'Nazwa koloru': 'Color name',
+    'Odłącz od koloru projektu': 'Unlink from the project color', 'Powiąż z kolorem projektu': 'Link to a project color',
+    'Usuń punkt': 'Remove point',
     'Zmień kolor wszędzie, gdzie jest użyty': 'Change the color everywhere it is used', 'Liczba powiązanych miejsc': 'Number of linked places', 'Usuń z listy (elementy zachowują kolor)': 'Remove from the list (elements keep their color)',
     'Powiąż wszystkie miejsca, które mają dokładnie ten sam kolor': 'Link all places that have exactly the same color', 'Z kolorów panelu': 'From panel colors', 'Dodaje najczęstsze kolory panelu i od razu je wiąże': 'Adds the most common panel colors and links them right away',
     'Dodaj ten kolor do kolorów projektu i powiąż': 'Add this color to the project colors and link it',

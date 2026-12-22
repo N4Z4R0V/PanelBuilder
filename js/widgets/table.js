@@ -91,7 +91,7 @@ function tablePicker(e) {
     ${F.check('Paski (co drugi wiersz)', 'striped', e.striped)}
     ${F.select('Linie siatki', 'gridMode', e.gridMode || 'all', [['all','Wszystkie (poziome i pionowe)'],['rows','Tylko poziome'],['none','Brak linii wewnętrznych']])}
     ${F.num('Odstęp w komórkach (px)', 'cellPad', e.cellPad ?? 8, { min:0, max:200 })}
-    <div class="grid grid-cols-2 gap-2">${F.color('Tło nagłówka', 'headBg', e.headBg)}${F.color('Tekst nagłówka', 'headColor', e.headColor)}${F.color('Tło 1. kolumny', 'colBg', e.colBg)}${F.color('Tło pasków', 'stripeColor', e.stripeColor)}</div>`;
+    <div class="flex flex-col gap-2">${F.color('Tło nagłówka', 'headBg', e.headBg)}${F.color('Tekst nagłówka', 'headColor', e.headColor)}${F.color('Tło 1. kolumny', 'colBg', e.colBg)}${F.color('Tło pasków', 'stripeColor', e.stripeColor)}</div>`;
 }
 /* przeciąganie granic kolumn / wierszy na płótnie (sąsiednia kolumna / wiersz kompensuje, rozmiar tabeli bez zmian) */
 board.addEventListener('pointerdown', e => {
@@ -187,7 +187,7 @@ document.addEventListener('input', e => {
   const v = t.type === 'number' ? (parseFloat(t.value) || undefined) : t.value;
   tcApply(x, s => { if (v === undefined) delete s[prop]; else s[prop] = v; }); renderBoard();
 });
-document.addEventListener('change', e => { if (e.target.dataset && e.target.dataset.cellprop && e.target.closest('#ftb')) commit(); });
+document.addEventListener('change', e => { if (e.target.dataset && e.target.dataset.cellprop && e.target.closest('#ftb')) { commit(); if (clrDirty) { clrDirty = false; renderFtb(); } } });
 /* edycja komórek tabeli w inspektorze (bez przerysowania inspektora, żeby nie tracić fokusu) */
 document.addEventListener('input', e => {
   const t = e.target; if (!t.matches || !t.matches('[data-cell]') || !t.closest('#inspector')) return;
@@ -281,8 +281,8 @@ headBg:'#1e293b', headColor:'#ffffff', colBg:'#eef2f7', stripeColor:'#f8fafc' },
       `<span class="px-1.5 text-[10px] font-semibold text-ink-300" title="Zaznaczone komórki (Shift+klik = zakres)">${n > 1 ? n + ' kom.' : 'Komórka ' + (rgc.r1 + 1) + '·' + (rgc.c1 + 1)}</span><div class="sep mx-1"></div>` +
       cb('tc:b', 'bold', 'Pogrubienie komórki', bold) + cb('tc:i', 'italic', 'Kursywa', st.i) + cb('tc:u', 'underline', 'Podkreślenie', st.u) + cb('case:menu', 'upper', 'Zmień wielkość liter w komórkach', ui.caseMenu) +
       `<input type="number" data-cellprop="fs" min="1" max="1920" value="${+st.fs || +e.fontSize || 14}" title="Rozmiar czcionki komórki" class="mx-0.5 h-7 w-11 rounded-md border border-ink-600 bg-ink-950 text-center text-[11px] text-ink-100 outline-none focus:border-brand">` +
-      `<input type="color" data-cellprop="c" value="${toHex(st.c || e.textColor)}" title="Kolor tekstu komórki" class="clr-r h-7 w-7 cursor-pointer">` +
-      `<input type="color" data-cellprop="bg" value="${toHex(st.bg || (hd ? e.headBg : e.bgColor === 'transparent' ? '#ffffff' : e.bgColor))}" title="Kolor tła komórki" class="clr-r ml-0.5 h-7 w-7 cursor-pointer">` +
+      `<input type="color" data-cellprop="c" value="${toHex(st.c || e.textColor)}" title="Kolor tekstu komórki" class="clr-r h-7 w-7 cursor-pointer ${clrLinkOf({ dataset:{ cellprop:'c' } }) ? 'ring-2 ring-brand' : ''}">` +
+      `<input type="color" data-cellprop="bg" value="${toHex(st.bg || (hd ? e.headBg : e.bgColor === 'transparent' ? '#ffffff' : e.bgColor))}" title="Kolor tła komórki" class="clr-r ml-1.5 h-7 w-7 cursor-pointer ${clrLinkOf({ dataset:{ cellprop:'bg' } }) ? 'ring-2 ring-brand' : ''}">` +
       `<div class="sep mx-1"></div>` +
       cb('tc:a:left', 'taL', 'Do lewej', al === 'left') + cb('tc:a:center', 'taC', 'Wyśrodkuj poziomo', al === 'center') + cb('tc:a:right', 'taR', 'Do prawej', al === 'right') +
       cb('tc:va:top', 'aT', 'Do góry komórki', va === 'top') + cb('tc:va:middle', 'aM', 'Środek komórki (pion)', va === 'middle') + cb('tc:va:bottom', 'aB', 'Do dołu komórki', va === 'bottom') +
