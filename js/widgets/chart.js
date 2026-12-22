@@ -267,7 +267,7 @@ PB.register('chart', {
   inspector: (e, F) => F.select('Typ wykresu', 'chartType', e.chartType, CHART_TYPES) + F.text('Tytuł wykresu', 'chartTitle', e.chartTitle || '') +
     F.area('Dane (linie „Etykieta: wartość”)', 'data', e.data, { rows:6, ph:'Styczeń: 120\nLuty: {input_1} * 2' }) +
     '<p class="text-[10px] leading-snug text-ink-500">Kilka serii: oddziel wartości średnikiem, np. „Sty: 120; 80”.</p>' +
-    `<button class="btn w-full justify-center" data-act="chartcsv" title="Pierwsza kolumna pliku to etykiety, a kolumny z liczbami to serie">${ic('upload')} Wczytaj CSV</button>` +
+    `<button class="btn w-full justify-center" data-act="chartcsv" title="Pierwsza kolumna pliku to etykiety, a kolumny z liczbami to serie. Kilka plików naraz, np. z odpowiedziami, program połączy i może policzyć odpowiedzi">${ic('upload')} Wczytaj CSV</button>` +
     (chartRound(e) ? '' : F.text('Nazwy serii (oddziel średnikiem)', 'chartSeries', e.chartSeries || '', { ph:'Przychód; Koszty' })) + fxChips(e, 'data') +
     `<div class="grid grid-cols-3 gap-2">${F.text('Jednostka', 'chartUnit', e.chartUnit || '', { ph:'zł' })}${chartRound(e) ? '' : F.text('Oś od', 'axisMin', e.axisMin ?? '', { ph:'auto' }) + F.text('Oś do', 'axisMax', e.axisMax ?? '', { ph:'auto' })}</div>` +
     (chartRound(e) ? '' : '<p class="text-[10px] leading-snug text-ink-500">Puste pole osi = zakres dobrany do danych. Wartości spoza zakresu zatrzymują się na jego krawędzi.</p>') +
@@ -275,7 +275,7 @@ PB.register('chart', {
     F.select('Kolory', 'palette', e.palette, [['mix', 'Paleta wielokolorowa'], ['theme', 'Odcienie motywu (od koloru akcentu)'], ['accent', 'Tylko kolor akcentu']]) + chartColFields(e, F) +
     '<p class="text-[10px] leading-snug text-ink-500">Wartość może być liczbą, formułą lub {id} elementu. Wykres przelicza się w Podglądzie i w wyeksportowanym HTML, a po najechaniu myszą pokazuje dymek z wartością. Wykresy kołowe pokazują tylko pierwszą serię, a wartości ujemne traktują jak 0.</p>',
   acts:['chartcol', 'chartcsv'],
-  onAction(els, k, p) { if (k === 'chartcsv') { csvPick(els[0].id, csvToChart); return false; } els.forEach(x => { delete x[p]; }); return true; }
+  onAction(els, k, p) { if (k === 'chartcsv') { csvPick(els[0].id, csvChartAsk); return false; } els.forEach(x => { delete x[p]; }); return true; }
 });
 
 PB.register('kpi', {

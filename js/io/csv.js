@@ -1,6 +1,6 @@
 'use strict';
 /* =====================================================================
-   CSV: wczytywanie danych z pliku do tabeli i wykresu (csvParse, csvNum, csvToTable, csvToChart)
+   CSV: wczytywanie danych z jednego lub kilku plików do tabeli i wykresu (csvParse, csvNum, csvJoin, csvToTable, csvToChart, csvCount)
    ===================================================================== */
 const CSV_MAX = 5 * 1024 * 1024, CSV_ROWS = 200, CSV_COLS = 30;
 
@@ -53,23 +53,51 @@ function csvNum(s, us) {
 // kolumna z samymi liczbami (puste pola są dozwolone)
 const csvIsNum = (rows, c, us) => { const v = rows.map(r => r[c]).filter(Boolean); return v.length > 0 && v.every(x => !isNaN(csvNum(x, us))); };
 
+/* Kilka plików w jeden, np. odpowiedzi z formularza: każda osoba ma osobny plik z nagłówkiem i jednym wierszem.
+   Kolumny łączą się po nazwach, więc pliki mogą mieć je w innej kolejności; pliki bez nagłówków są doklejane jeden pod drugim. */
+function csvJoin(list) {
+  if (list.length < 2) return list[0] || [];
+  const mix = list.some(f => f.us) && list.some(f => !f.us);   // pliki z polskiej i angielskiej strony: jeden zapis liczb
+  if (mix) list = list.map(f => f.us ? f.map(r => r.map(v => /^[-+]?(\d+|\d{1,3}(,\d{3})+)\.\d+$/.test(v) ? v.replace(/,/g, '').replace('.', ',') : v)) : f);
+  const text = r => r.some(Boolean) && r.every(v => isNaN(csvNum(v))), same = list.every(f => f[0].join('\n') === list[0][0].join('\n'));
+  const keys = r => { const n = {}; return r.map(v => { const k = v.toLowerCase(); n[k] = (n[k] || 0) + 1; return k + '\n' + n[k]; }); };   // druga kolumna o tej samej nazwie to osobna kolumna
+  const K = list.map(f => keys(f[0])), named = v => v[0] !== '\n', meet = K.some((k, i) => K.slice(0, i).some(p => p.some(v => named(v) && k.includes(v))));
+  const byName = same ? list.some(f => f.length > 1) : list.every(f => text(f[0])) && (meet || list.some(f => f[0].length !== list[0][0].length));
+  let out;
+  if (byName) {
+    const at = new Map(), head = [];
+    list.forEach((f, i) => K[i].forEach((k, c) => { if (!at.has(k)) { at.set(k, head.length); head.push(f[0][c]); } }));
+    out = [head, ...list.flatMap((f, i) => f.slice(1).map(r => { const row = Array(head.length).fill(''); r.forEach((v, c) => { row[at.get(K[i][c])] = v; }); return row; }))];
+  } else { const nc = Math.max(...list.map(f => f[0].length)); out = list.flatMap(f => f.map(r => Array.from({ length:nc }, (_, c) => r[c] || ''))); }
+  out.us = !mix && !!list[0].us; out.head = byName; out.files = list.length;
+  return out;
+}
+async function csvReadAll(files) {
+  const list = []; let big = 0, bad = 0;
+  for (const f of [...files].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric:true }))) {   // nazwy plików z odpowiedziami mają datę i godzinę
+    if (f.size > CSV_MAX) { big++; continue; }
+    let rows = []; try { const t = csvDecode(await f.arrayBuffer()); if (!t.includes('\0')) rows = csvParse(t); } catch (err) { bad++; console.error(err); }
+    if (rows.length) list.push(rows);
+  }
+  return { list, big, bad };
+}
 function csvPick(id, use) {
-  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.csv,.tsv,.txt,text/csv,text/plain';
-  inp.onchange = () => {
-    const f = inp.files[0]; if (!f) return;
-    if (f.size > CSV_MAX) { toast('Plik jest za duży (limit 5 MB)'); return; }
-    const rd = new FileReader();
-    rd.onerror = () => toast('Nie udało się wczytać pliku');
-    rd.onload = () => {
-      const x = byId(id); if (!x) return;
-      let rows = []; try { const t = csvDecode(rd.result); if (!t.includes('\0')) rows = csvParse(t); } catch (err) { console.error(err); }
-      if (!rows.length) { toast('W pliku nie ma danych do wczytania'); return; }
-      const msg = use(x, rows); if (!msg) return;
-      commit(); refresh(); toast(msg);
-    };
-    rd.readAsArrayBuffer(f);
-  };
+  const inp = document.createElement('input'); inp.type = 'file'; inp.multiple = true; inp.accept = '.csv,.tsv,.txt,text/csv,text/plain';
+  inp.onchange = () => { if (inp.files.length) csvLoad(id, inp.files, use); };
   inp.click();
+}
+async function csvLoad(id, files, use) {
+  const n = files.length, { list, big, bad } = await csvReadAll(files);
+  if (!list.length) { toast(big ? 'Plik jest za duży (limit 5 MB)' : bad ? 'Nie udało się wczytać pliku' : 'W pliku nie ma danych do wczytania'); return; }
+  const x = byId(id); if (!x) return;
+  const rows = csvJoin(list); rows.miss = n - list.length; rows.files = list.length;
+  csvDone(use(x, rows), rows);
+}
+function csvDone(msg, rows) {
+  if (!msg) return;
+  commit(); refresh();
+  const m = /^Wczytano (\d+ × \d+) komórek$/.exec(msg);
+  toast(rows.miss ? `Połączono pliki: ${rows.files} z ${rows.files + rows.miss}. Pozostałe są puste, za duże lub nieczytelne` : rows.files > 1 && m ? `Połączono pliki: ${rows.files}. Tabela ma ${m[1]} komórek` : msg);
 }
 /* Zastępuje dane tabeli. Kolory i styl nagłówka zostają; formatowanie pojedynczych komórek i szerokości tylko przy tej samej liczbie kolumn.
    Scalenia znikają zawsze, bo zakryłyby część wczytanych danych. */
@@ -88,7 +116,7 @@ function csvToTable(x, all) {
 /* Pierwsza kolumna to etykiety, a każda następna z samymi liczbami to seria. Pierwszy wiersz bez liczb daje nazwy serii. */
 function csvToChart(x, all) {
   const one = all[0].length < 2, from = one ? 0 : 1, cols = all[0].map((_, i) => i).slice(from), hasNum = r => cols.some(c => !isNaN(csvNum(r[c])));
-  const head = all.length > 1 && !hasNum(all[0]) ? all[0] : null, body = head ? all.slice(1) : all;
+  const head = all.head || (all.length > 1 && !hasNum(all[0])) ? all[0] : null, body = head ? all.slice(1) : all;
   const nums = cols.filter(c => csvIsNum(body, c, all.us)), use = nums.slice(0, CHART_NS), rows = body.slice(0, CHART_ROWS);
   if (!use.length) { toast('W pliku nie ma kolumny z liczbami'); return ''; }
   // dwukropek oddziela w danych etykietę od wartości, więc w samej etykiecie (np. 12:30) zastępuje go podobny znak
@@ -97,4 +125,44 @@ function csvToChart(x, all) {
   if ((lim[0] && Math.min(...vals) < +lim[0]) || (lim[1] && Math.max(...vals) > +lim[1])) { delete x.axisMin; delete x.axisMax; }   // stary zakres osi uciąłby nowe dane
   x.chartSeries = head ? use.map(c => head[c].replace(/[;\s]+/g, ' ')).join('; ') : '';
   return body.length > rows.length || nums.length > use.length ? `Wczytano ${rows.length} pozycji i ${use.length} serii. Plik jest większy – wykres mieści ${CHART_ROWS} pozycji i ${CHART_NS} serii` : `Wczytano dane wykresu: pozycje ${rows.length}, serie ${use.length}`;
+}
+const csvHead = all => all.head || (all.length > 1 && all[0].every(v => isNaN(csvNum(v, all.us))));
+/* Liczy, ile razy padła każda odpowiedź w kolumnie; oceny i inne liczby idą rosnąco, teksty od najczęstszych. Puste pola są pomijane. */
+function csvTally(all, c) {
+  const m = new Map(); (csvHead(all) ? all.slice(1) : all).forEach(r => { const v = (r[c] || '').replace(/\s+/g, ' '); if (v) m.set(v, (m.get(v) || 0) + 1); });
+  const l = [...m], num = l.every(([v]) => !isNaN(csvNum(v, all.us)));
+  return l.sort((a, b) => num ? csvNum(a[0], all.us) - csvNum(b[0], all.us) : b[1] - a[1] || a[0].localeCompare(b[0]));
+}
+function csvCount(x, all, c) {
+  const l = csvTally(all, c).slice(0, CHART_ROWS); if (!l.length) return '';
+  x.data = l.map(([v, n]) => v.replace(/:/g, '∶') + ': ' + n).join('\n');
+  x.chartSeries = csvHead(all) ? all[0][c].replace(/[;\s]+/g, ' ') : ''; delete x.axisMin; delete x.axisMax;
+  return `Policzono odpowiedzi: ${l.reduce((s, [, n]) => s + n, 0)}`;
+}
+/* Wykres z kilku plików albo z samych tekstów: trzeba wybrać, czy pokazać liczby, czy policzyć odpowiedzi w kolumnie */
+function csvChartAsk(x, all) {
+  const body = csvHead(all) ? all.slice(1) : all, nums = all[0].slice(1).some((_, i) => csvIsNum(body, i + 1, all.us)) || (all[0].length < 2 && csvIsNum(body, 0, all.us));
+  if (nums && !(all.files > 1)) return csvToChart(x, all);
+  const cols = all[0].map((v, c) => ({ c, name:csvHead(all) && v ? v : 'Kolumna ' + (c + 1), n:csvTally(all, c).length })).filter(k => k.n && k.n <= CHART_ROWS);
+  if (!nums && !cols.length) { toast('W pliku nie ma danych do wczytania'); return ''; }
+  const id = x.id, back = document.activeElement, m = document.createElement('div'); m.id = 'csv-modal'; m.className = 'fixed inset-0 z-[190] flex items-center justify-center bg-black/60 p-4';
+  m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-label', 'Co pokazać na wykresie?');
+  const btn = (k, l, h) => `<button class="mb-1.5 flex w-full items-center gap-3 rounded-lg border border-ink-700 bg-ink-800 px-3 py-2 text-left text-xs text-ink-100 hover:bg-ink-700" data-csvc="${k}"><span class="min-w-0 flex-1 truncate">${l}</span><span class="shrink-0 text-[11px] text-ink-400">${h}</span></button>`;
+  m.innerHTML = `<div class="max-h-[85vh] w-[460px] max-w-full overflow-y-auto rounded-xl border border-ink-600 bg-ink-900 p-4 shadow-2xl">
+    <div class="mb-2 flex items-center justify-between"><h2 class="text-sm font-bold text-ink-50">Co pokazać na wykresie?</h2><button class="ib" data-csvc="x" title="Zamknij (Esc)">${ic('x', 'w-4 h-4')}</button></div>
+    ${nums ? btn('v', '<span>Liczby z plików</span>', '<span>każdy wiersz osobno</span>') : ''}
+    ${cols.length ? `<div class="group-title">Policz takie same odpowiedzi</div>` + cols.map(k => btn(k.c, /^Kolumna \d+$/.test(k.name) ? `<span>${k.name}</span>` : `<span data-no-i18n>${esc(k.name)}</span>`, `<span>różnych: ${k.n}</span>`)).join('') : ''}</div>`;
+  const close = () => { m.remove(); document.removeEventListener('keydown', key, true); if (back && back.isConnected) back.focus({ preventScroll:true }); };
+  const key = e => {
+    if (e.key === 'Escape') { e.stopPropagation(); close(); }
+    else if (e.key === 'Tab') { const l = [...m.querySelectorAll('button')], i = l.indexOf(document.activeElement); e.preventDefault(); l[(i + (e.shiftKey ? -1 : 1) + l.length) % l.length].focus(); }
+    else if (e.key !== 'Enter' && e.key !== ' ') e.stopPropagation();   // skróty programu nie działają pod otwartym oknem
+  };
+  m.addEventListener('click', e => {
+    const b = e.target.closest('[data-csvc]'), k = b && b.dataset.csvc; if (e.target !== m && !b) return;
+    close(); const el = byId(id); if (!b || k === 'x' || !el) return;
+    csvDone(k === 'v' ? csvToChart(el, all) : csvCount(el, all, +k), all);
+  });
+  document.addEventListener('keydown', key, true); document.body.appendChild(m); (m.querySelector('[data-csvc]:not([data-csvc=x])') || m.querySelector('button')).focus();
+  return '';
 }

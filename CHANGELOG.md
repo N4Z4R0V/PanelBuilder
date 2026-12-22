@@ -1,5 +1,11 @@
 # Historia zmian
 
+## 1.61.0 – 2026-12-22
+
+### Dodano
+- „Wczytaj CSV” w tabeli i wykresie przyjmuje kilka plików naraz i łączy je w całość, np. odpowiedzi z formularza od wielu osób. Kolumny są dopasowywane po nazwach.
+- Wykres z pliku CSV może policzyć, ile razy padła każda odpowiedź w wybranej kolumnie.
+
 ## 1.60.1 – 2026-12-22
 
 ### Zmieniono

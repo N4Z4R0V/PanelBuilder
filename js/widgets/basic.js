@@ -152,7 +152,7 @@ PB.register('button', {
     (e.action !== 'csv' ? '' :
       F.text('Nazwa pliku', 'actionSubject', e.actionSubject, { ph: panel.title }) + F.text('Komunikat po zapisaniu', 'okMsg', e.okMsg, { ph: pxt('saved') }) +
       F.select('Po zapisaniu', 'afterSend', e.afterSend === 'reset' ? 'reset' : '', [['', 'Tylko komunikat'], ['reset', 'Komunikat i wyczyszczenie pól']]) +
-      '<p class="text-[10px] leading-snug text-ink-500">Osoba wypełniająca formularz dostaje plik CSV (do Excela) na swój komputer – nic nie jest wysyłane. Kolumna = „Identyfikator” pola, każde kliknięcie = nowy plik z datą i godziną w nazwie. Lista zapisuje nazwę wybranej opcji, podpis znak ✓, a hasła są pomijane. Działa w wyeksportowanym HTML, nie w Podglądzie.</p>') +
+      '<p class="text-[10px] leading-snug text-ink-500">Osoba wypełniająca formularz dostaje plik CSV (do Excela) na swój komputer – nic nie jest wysyłane. Kolumna = „Identyfikator” pola, każde kliknięcie = nowy plik z datą i godziną w nazwie. Lista zapisuje nazwę wybranej opcji, podpis znak ✓, a hasła są pomijane. Pliki od wielu osób połączysz przyciskiem „Wczytaj CSV” we właściwościach tabeli lub wykresu: wskaż kilka plików naraz. Działa w wyeksportowanym HTML, nie w Podglądzie.</p>') +
     (!['post', 'json', 'mailto'].includes(e.action) ? '' :
       F.text(e.action === 'mailto' ? 'Adres e-mail odbiorcy' : 'Adres odbiorcy (https://…)', 'actionUrl', e.actionUrl, { ph: e.action === 'mailto' ? 'kontakt@twojadomena.pl' : 'https://formspree.io/f/…' }) +
       (e.action === 'mailto' ? F.text('Temat wiadomości', 'actionSubject', e.actionSubject, { ph: panel.title }) :
