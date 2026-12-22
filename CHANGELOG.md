@@ -1,5 +1,10 @@
 # Historia zmian
 
+## 1.44.1 – 2026-12-22
+
+### Naprawiono
+- Eksport SVG: między ciemnymi komórkami tabeli (np. w nagłówku) nie widać już cienkich jasnych kresek.
+
 ## 1.44.0 – 2026-12-22
 
 ### Zmieniono

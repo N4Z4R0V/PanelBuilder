@@ -43,8 +43,17 @@ function svgxShadows(cs, x, y, w, h, rad) {
   return out;
 }
 
+/* Komórki stykają się w ułamku piksela i po wygładzeniu krawędzi prześwitywałoby między nimi tło. Dlatego każda zachodzi odrobinę pod następną,
+   rysowaną później: tło (x, y) tylko pod kryjącą sąsiadkę, linie (lx, ly) zawsze, bo i tak biegną dalej – poza półprzezroczystymi, które na zakładce by ściemniały. */
+const SVGX_OVER0 = { x:0, y:0, lx:0, ly:0 }, SVGX_OVER = 2;
+function svgxOver(node) {
+  const row = node.closest('table').rows[node.parentNode.rowIndex + 1], right = node.nextElementSibling, down = row && row.cells[node.cellIndex];
+  const solid = n => { if (!n) return 0; const s = getComputedStyle(n), c = svgxColor(s.backgroundColor), g = svgxLayers(s.backgroundImage) || [], own = g.length && parseGradient(g[g.length - 1]);
+    return (c && c[1] === 1) || (own && !/, none$/.test(s.backgroundImage) && !own.stops.some(p => (svgxColor(p.c) || [0, 0])[1] < 1) && !/no-repeat$/.test(s.backgroundRepeat)) ? SVGX_OVER : 0; };
+  return { x:solid(right), y:solid(down), lx:right ? SVGX_OVER : 0, ly:down ? SVGX_OVER : 0 };
+}
 // tło, obrys (także różny na bokach) i cień prostokąta elementu; null = coś, czego SVG nie odda wiernie
-function svgxBox(r, cs, base, grad) {
+function svgxBox(r, cs, base, grad, over = SVGX_OVER0) {
   const x = r.left - base.x, y = r.top - base.y, w = r.width, h = r.height, rad = parseFloat(cs.borderTopLeftRadius) || 0;
   const sides = ['Top', 'Right', 'Bottom', 'Left'].map(s => {
     const wd = parseFloat(cs['border' + s + 'Width']) || 0, st = cs['border' + s + 'Style'];
@@ -63,11 +72,11 @@ function svgxBox(r, cs, base, grad) {
     out += `<rect x="${svgxNum(x + hf)}" y="${svgxNum(y + hf)}" width="${svgxNum(Math.max(0, w - b.wd))}" height="${svgxNum(Math.max(0, h - b.wd))}"` + (rad ? ` rx="${svgxNum(Math.max(0, rad - hf))}"` : '') +
       (bg ? fill : ' fill="none"') + svgxFill(b.col, 'stroke') + ` stroke-width="${b.wd}"` + dash(b, b.wd) + '/>';
   } else {
-    if (bg) out += `<rect x="${svgxNum(x)}" y="${svgxNum(y)}" width="${svgxNum(w)}" height="${svgxNum(h)}"` + (rad ? ` rx="${svgxNum(rad)}"` : '') + fill + '/>';
+    if (bg) out += `<rect x="${svgxNum(x)}" y="${svgxNum(y)}" width="${svgxNum(w + over.x)}" height="${svgxNum(h + over.y)}"` + (rad ? ` rx="${svgxNum(rad)}"` : '') + fill + '/>';
     // każdy bok osobną linią (np. dolna kreska komórki tabeli, lewy pasek ostrzeżenia)
     sides.forEach(b => {
-      if (!b) return; const hf = b.wd / 2;
-      const [x1, y1, x2, y2] = b.s === 'Top' ? [x, y + hf, x + w, y + hf] : b.s === 'Bottom' ? [x, y + h - hf, x + w, y + h - hf] : b.s === 'Left' ? [x + hf, y, x + hf, y + h] : [x + w - hf, y, x + w - hf, y + h];
+      if (!b) return; const hf = b.wd / 2, full = (svgxColor(b.col) || [0, 0])[1] === 1 ? 1 : 0;
+      const [x1, y1, x2, y2] = b.s === 'Top' ? [x, y + hf, x + w, y + hf] : b.s === 'Bottom' ? [x, y + h - hf, x + w + over.lx * full, y + h - hf] : b.s === 'Left' ? [x + hf, y, x + hf, y + h] : [x + w - hf, y, x + w - hf, y + h + over.ly * full];
       out += `<line x1="${svgxNum(x1)}" y1="${svgxNum(y1)}" x2="${svgxNum(x2)}" y2="${svgxNum(y2)}"` + svgxFill(b.col, 'stroke') + ` stroke-width="${b.wd}"` + dash(b, b.wd) + '/>';
     });
   }
@@ -103,9 +112,9 @@ function svgxBgGrad(css, cs, r, base) {
 let svgxLines = '';
 function svgxCellLines(node, cs, r, base, count) {
   const g = svgxEl && svgxEl.type === 'table' && /^T[HD]$/.test(node.tagName) && cs.backgroundImage !== 'none' ? tblLineGrad(svgxEl) : null; if (!g) return null;
-  const tr = node.parentNode, tb = node.closest('table'), bw = +svgxEl.borderWidth, x = r.left - base.x, y = r.top - base.y, out = [];
-  if (tr.rowIndex < tb.rows.length - 1) out.push([x, y + r.height - bw, r.width, bw]);
-  if ((svgxEl.gridMode || 'all') === 'all' && node.cellIndex < tr.cells.length - 1) out.push([x + r.width - bw, y, bw, r.height]);
+  const tr = node.parentNode, tb = node.closest('table'), bw = +svgxEl.borderWidth, x = r.left - base.x, y = r.top - base.y, out = [], more = /rgba|hsla|transparent/.test(cs.backgroundImage) ? 0 : SVGX_OVER;
+  if (tr.rowIndex < tb.rows.length - 1) out.push([x, y + r.height - bw, r.width + (node.nextElementSibling ? more : 0), bw]);
+  if ((svgxEl.gridMode || 'all') === 'all' && node.cellIndex < tr.cells.length - 1) out.push([x + r.width - bw, y, bw, r.height + (tr.rowIndex < tb.rows.length - 1 ? more : 0)]);
   if (count !== out.length && count !== out.length + 1) return null;
   if (!svgxLines) {
     const b = tb.parentNode.getBoundingClientRect(); svgxLines = 'tl' + (++svgxUid);
@@ -248,7 +257,7 @@ function svgxWalk(node, base, grad) {
   if (fl === null) return null;
   const wrap = s => { const o = parseFloat(cs.opacity); if (fl) s = `<g filter="${fl}">${s}</g>`; return o >= 0 && o < 1 ? `<g opacity="${svgxNum(o)}">${s}</g>` : s; };
   if (fieldTag) { out = svgxField(node, tag, cs, r, base); if (out === null) return null; return wrap(out); }
-  const box = svgxBox(r, cs, base, bgg); if (box === null) return null;
+  const box = svgxBox(r, cs, base, bgg, tag === 'TD' || tag === 'TH' ? svgxOver(node) : undefined); if (box === null) return null;
   out += box + (lines ? lines.s : '');
   let kids = '';
   for (const ch of node.childNodes) { const s = svgxWalk(ch, base, tg || grad); if (s === null) return null; kids += s; }
