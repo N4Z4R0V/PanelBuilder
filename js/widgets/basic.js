@@ -137,18 +137,22 @@ PB.register('button', {
   render(el, c) { const { attrs, common, T, frame, flex, lab, labg, ti, live, exp } = c;
     {
       /* akcja „wyślij formularz”: w eksporcie dane trafiają pod adres odbiorcy lub do wiadomości e-mail, w Podglądzie jest tylko komunikat */
-      const act = ['post', 'json', 'mailto', 'reset'].includes(el.action) ? el.action : '';
-      const actA = !act ? '' : act === 'reset' ? (exp ? ` data-pbact="reset"${el.allCards ? ' data-pball' : ''}` : live ? ' data-pbreset="1"' : '') : exp ? ` data-pbact="${act}"${el.allCards ? ' data-pball' : ''} data-pburl="${esc(String(el.actionUrl || '').trim())}" data-pbsubj="${esc(el.actionSubject || panel.title || '')}" data-pbok="${esc(el.okMsg || pxt('ok'))}" data-pberr="${esc(el.errMsg || pxt('err'))}"${act !== 'mailto' && ['reset', 'redirect'].includes(el.afterSend) ? ` data-pbafter="${el.afterSend}" data-pbafterurl="${esc(String(el.afterUrl || '').trim())}"` : ''}` : live ? ' data-pbdemo="1"' : '';
+      const act = ['post', 'json', 'mailto', 'csv', 'reset'].includes(el.action) ? el.action : '', csv = act === 'csv';
+      const actA = !act ? '' : act === 'reset' ? (exp ? ` data-pbact="reset"${el.allCards ? ' data-pball' : ''}` : live ? ' data-pbreset="1"' : '') : exp ? ` data-pbact="${act}"${el.allCards ? ' data-pball' : ''} data-pburl="${esc(String(el.actionUrl || '').trim())}" data-pbsubj="${esc(el.actionSubject || panel.title || '')}" data-pbok="${esc(el.okMsg || pxt(csv ? 'saved' : 'ok'))}" data-pberr="${esc(el.errMsg || pxt('err'))}"${csv ? ` data-pbsep="${(1.1).toLocaleString(panelLoc()).includes(',') ? ';' : ','}" data-pbyn="${esc(pxt('yn'))}"` : ''}${act !== 'mailto' && (el.afterSend === 'reset' || (el.afterSend === 'redirect' && !csv)) ? ` data-pbafter="${el.afterSend}" data-pbafterurl="${esc(String(el.afterUrl || '').trim())}"` : ''}` : live ? ` data-pbdemo="${act}"` : '';
       const goA = el.action === 'card' && (exp || live) && !c.o.snap && !c.o.seal && el.goTo !== '' ? ` data-pbgo="${esc(el.goTo || 'next')}"` : '';
       const to = !visAct(el) || !(live || exp) || c.o.snap || c.o.seal ? '' : el.action === 'tab' ? (tabRef(el.actTo) ? tabRef(el.actTo).T.id + ':' + tabRef(el.actTo).n : '') : visIds(el.actTo).join(' ');
       return `<button type="button"${attrs}${actA}${goA}${to ? ` data-pbvis="${el.action}" data-pbto="${esc(to)}"` : ''}${ti} ${live ? `onclick="this.animate([{transform:'scale(.96)'},{transform:'scale(1)'}],{duration:150})"` : ''} style="${common}${flex}${T}${frame}padding:0 10px;cursor:pointer;">${labg}</button>`;
 }
   },
   inspector: (e, F) => textOnly(e, F) +
-    F.select('Po kliknięciu', 'action', e.action || '', [['', 'Nic – tylko wygląd'], ['toggle', 'Pokaż lub ukryj element'], ['show', 'Pokaż element / otwórz okno'], ['hide', 'Ukryj element / zamknij okno'], ['tab', 'Przejdź do zakładki'], ['card', 'Przejdź do karty'], ['post', 'Wyślij pola formularza (POST)'], ['json', 'Wyślij pola jako JSON (POST)'], ['mailto', 'Otwórz wiadomość e-mail'], ['reset', 'Wyczyść pola formularza']]) +
+    F.select('Po kliknięciu', 'action', e.action || '', [['', 'Nic – tylko wygląd'], ['toggle', 'Pokaż lub ukryj element'], ['show', 'Pokaż element / otwórz okno'], ['hide', 'Ukryj element / zamknij okno'], ['tab', 'Przejdź do zakładki'], ['card', 'Przejdź do karty'], ['post', 'Wyślij pola formularza (POST)'], ['json', 'Wyślij pola jako JSON (POST)'], ['mailto', 'Otwórz wiadomość e-mail'], ['csv', 'Zapisz odpowiedzi do pliku (CSV)'], ['reset', 'Wyczyść pola formularza']]) +
     (e.action === 'reset' ? '<p class="text-[10px] leading-snug text-ink-500">Przywraca wszystkim polom tego panelu wartości początkowe i usuwa dane zapamiętane w przeglądarce.</p>' : '') +
     visBtnFields(e, F) + goFields(e, F) +
-    (['post', 'json', 'mailto', 'reset'].includes(e.action) && (tabs.length > 1 || e.allCards) ? F.check('Obejmij pola ze wszystkich kart (strona z menu)', 'allCards', e.allCards) : '') +
+    (['post', 'json', 'mailto', 'csv', 'reset'].includes(e.action) && (tabs.length > 1 || e.allCards) ? F.check('Obejmij pola ze wszystkich kart (strona z menu)', 'allCards', e.allCards) : '') +
+    (e.action !== 'csv' ? '' :
+      F.text('Nazwa pliku', 'actionSubject', e.actionSubject, { ph: panel.title }) + F.text('Komunikat po zapisaniu', 'okMsg', e.okMsg, { ph: pxt('saved') }) +
+      F.select('Po zapisaniu', 'afterSend', e.afterSend === 'reset' ? 'reset' : '', [['', 'Tylko komunikat'], ['reset', 'Komunikat i wyczyszczenie pól']]) +
+      '<p class="text-[10px] leading-snug text-ink-500">Osoba wypełniająca formularz dostaje plik CSV (do Excela) na swój komputer – nic nie jest wysyłane. Kolumna = „Identyfikator” pola, każde kliknięcie = nowy plik z datą i godziną w nazwie. Lista zapisuje nazwę wybranej opcji, podpis znak ✓, a hasła są pomijane. Działa w wyeksportowanym HTML, nie w Podglądzie.</p>') +
     (!['post', 'json', 'mailto'].includes(e.action) ? '' :
       F.text(e.action === 'mailto' ? 'Adres e-mail odbiorcy' : 'Adres odbiorcy (https://…)', 'actionUrl', e.actionUrl, { ph: e.action === 'mailto' ? 'kontakt@twojadomena.pl' : 'https://formspree.io/f/…' }) +
       (e.action === 'mailto' ? F.text('Temat wiadomości', 'actionSubject', e.actionSubject, { ph: panel.title }) :
@@ -168,7 +172,7 @@ PB.register('button', {
   onAction(els) { const L = visIds(els[0].actTo).map(byId), off = !L.every(x => x.startOff); L.forEach(x => { if (off) x.startOff = true; else delete x.startOff; }); return !!L.length; }
 });
 document.addEventListener('click', e => { if (ui.live && e.target.closest && e.target.closest('#board [data-pbreset]')) renderBoard(); });
-document.addEventListener('click', e => { if (ui.live && e.target.closest && e.target.closest('[data-pbdemo]')) toast('Podgląd: formularz nie jest wysyłany – dane wyśle dopiero wyeksportowany plik'); });
+document.addEventListener('click', e => { const b = ui.live && e.target.closest && e.target.closest('[data-pbdemo]'); if (b) toast(b.dataset.pbdemo === 'csv' ? 'Podgląd: plik z odpowiedziami zapisze dopiero wyeksportowana strona' : 'Podgląd: formularz nie jest wysyłany – dane wyśle dopiero wyeksportowany plik'); });
 PB.register('input', {
   name:'Pole', pl:'Pole tekstowe / liczbowe', group:'Pola formularza',
   caps:{ text:1, frame:1, editable:true, linkable:1 },

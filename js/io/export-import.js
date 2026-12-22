@@ -122,7 +122,11 @@ function pbSubmit(e) {
   var root = (b.hasAttribute('data-pball') && b.closest('.pb-cards')) || b.closest('.panel-container') || document.body, data = {}, files = {}, nodes = [];
   Array.prototype.forEach.call(root.querySelectorAll('[data-pbtype]'), function (n) {
     var key = keyOf(n), t = n.getAttribute('data-pbtype'), a, v, i, k; if (!key) return;
-    if (typeof pbVis === 'function' && pbVis.state && pbVis.state(topOf(n)) === 'cond') return;   // np. NIP, gdy faktura nie jest zaznaczona
+    if (act === 'csv' && (t === 'password' || n.type === 'password')) return;   // hasło nie może trafić do pliku jawnym tekstem
+    if (typeof pbVis === 'function' && pbVis.state && pbVis.state(topOf(n)) === 'cond') {   // np. NIP, gdy faktura nie jest zaznaczona
+      if (act === 'csv') { data[key] = ''; if (t === 'range') data[key + '_do'] = ''; }   // w pliku kolumna zostaje pusta: każdy plik ma ten sam układ i pliki da się sklejać
+      return;
+    }
     if (t === 'checkbox' || t === 'radio' || t === 'switch') v = n.checked;
     else if (t === 'calendar') v = n.getAttribute('data-sel') || '';
     else if (t === 'rating') v = +n.getAttribute('data-value') || 0;
@@ -133,13 +137,14 @@ function pbSubmit(e) {
     }
     else if (t === 'fileinput') { v = n.files && n.files[0] ? n.files[0].name : ''; if (v) files[key] = n.files[0]; }
     else if (t === 'signature') {   // JSON: obrazek w treści, zwykły formularz: plik PNG, e-mail nie przyjmuje obrazków, więc sam znak
-      v = !n.getAttribute('data-sig') || typeof pbSigPng !== 'function' ? '' : act === 'mailto' ? '✓' : pbSigPng(n);
+      v = !n.getAttribute('data-sig') || typeof pbSigPng !== 'function' ? '' : act === 'mailto' || act === 'csv' ? '✓' : pbSigPng(n);
       if (v && act === 'post') {
         a = atob(v.split(',')[1]); i = new Uint8Array(a.length); for (k = 0; k < a.length; k++) i[k] = a.charCodeAt(k);
         v = key + '.png'; files[key] = new File([i], v, { type: 'image/png' });
       }
     }
     else if (t === 'formula') v = n.textContent;
+    else if (t === 'select' && act === 'csv') v = n.selectedIndex < 0 ? '' : n.options[n.selectedIndex].text;   // w pliku czyta to człowiek: „Kubek”, a nie jego cena
     else v = n.value;
     data[key] = v; nodes.push([n, key, t, v]);
   });
@@ -149,7 +154,7 @@ function pbSubmit(e) {
     (b.closest('.panel-container') || b.parentNode).appendChild(d); setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 5000);
   }
   var hp = root.querySelector('[data-pbhp] input');
-  if (hp && hp.value) { say(b.getAttribute('data-pbok'), true); return; }   // pułapka na boty: udajemy sukces, niczego nie wysyłamy
+  if (hp && hp.value && act !== 'csv') { say(b.getAttribute('data-pbok'), true); return; }   // pułapka na boty: udajemy sukces, niczego nie wysyłamy
   if (act === 'reset') { clearErr(null); pbReset(root); return; }   // zapamiętane dane znikają same: pola wracają do wartości początkowych
   /* walidacja: wymagane pola i format; błąd pojawia się pod polem, pierwsze błędne pole dostaje fokus */
   clearErr(null);
@@ -187,6 +192,25 @@ function pbSubmit(e) {
     if (fi && fi.focus) fi.focus();
     return;
   }
+  if (act === 'csv') {   // nagłówek i jeden wiersz; średnik i przecinek dziesiętny tam, gdzie oczekuje ich Excel w danym języku
+    var sep = b.getAttribute('data-pbsep') || ';', yn = (b.getAttribute('data-pbyn') || '').split(','), nums = {}, head = [], row = [], a, z = new Date(), p2 = function (x) { return (x < 10 ? '0' : '') + x; };
+    nodes.forEach(function (x) { if (x[2] === 'slider' || x[0].type === 'number' || x[0].getAttribute('data-pbfmt') === 'number') nums[x[1]] = 1; });
+    var cell = function (v, k) {
+      v = Array.isArray(v) ? v.join(', ') : v === true ? yn[0] : v === false ? yn[1] : String(v).replace(/\u00a0|\u202f/g, ' ');
+      if (sep === ';' && (nums[k] || typeof data[k] === 'number') && /^-?\d+\.\d+$/.test(v)) v = v.replace('.', ',');
+      if (/^[=@\t\r]/.test(v) || (/^[+\-]/.test(v) && !/^[+\-][\d\s.,()\-]+$/.test(v))) v = "'" + v;   // arkusz nie może uruchomić wpisanego tekstu jako formuły
+      return v.indexOf(sep) >= 0 || /["\r\n]|^\s|\s$/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+    };
+    for (k in data) { head.push(cell(k)); row.push(cell(data[k], k)); }
+    try {
+      a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + head.join(sep) + '\r\n' + row.join(sep) + '\r\n'], { type: 'text/csv;charset=utf-8' }));   // znacznik na początku: bez niego Excel psuje polskie znaki
+      a.download = ((b.getAttribute('data-pbsubj') || '').replace(/[\\/:*?"<>|\s\x00-\x1f]+/g, ' ').replace(/^[\s.]+|[\s.]+$/g, '').slice(0, 80) || 'formularz') + '_' + z.getFullYear() + '-' + p2(z.getMonth() + 1) + '-' + p2(z.getDate()) + '_' + p2(z.getHours()) + '-' + p2(z.getMinutes()) + '-' + p2(z.getSeconds()) + '.csv';
+      a.style.display = 'none'; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 10000);
+    } catch (er) { say(b.getAttribute('data-pberr'), false); return; }
+    say(b.getAttribute('data-pbok'), true); if (b.getAttribute('data-pbafter') === 'reset' && pbSubmit.s) pbReset(root);
+    return;
+  }
   if (act === 'mailto') {
     if (!/^[^\s@<>"']+@[^\s@<>"']+$/.test(url)) { say(b.getAttribute('data-pberr'), false); return; }
     var lines = []; for (k in data) lines.push(k + ': ' + (Array.isArray(data[k]) ? data[k].join(', ') : data[k] === true ? '✓' : data[k] === false ? '—' : data[k]));
@@ -220,7 +244,7 @@ const stackCss = R => [
   `${R} .pb-stack>[data-pbs="t"]{height:auto!important;min-height:1.6em}`,
   `${R} .pb-stack>[data-pbs="x"],${R} .pb-stack.pb-nodecor>[data-pbs="d"]{display:none!important}`,
   `}`];
-const submitNeeded = () => elements.some(e => e.type === 'button' && ['post', 'json', 'mailto', 'reset'].includes(e.action) && !isOut(e) && inPanel(e));
+const submitNeeded = () => elements.some(e => e.type === 'button' && ['post', 'json', 'mailto', 'csv', 'reset'].includes(e.action) && !isOut(e) && inPanel(e));
 const keepNeeded = () => panel.remember === true && elements.some(e => SUBMIT_TYPES.has(e.type) && !['password', 'fileinput', 'signature', 'formula'].includes(e.type) && !isOut(e) && inPanel(e));
 const keepInner = () => `${pbKeep}\npbKeep(${JSON.stringify(String(panel.title || 'panel')).replace(/</g, '\\u003c')});`;   // po pbSnap, żeby „stan początkowy” był sprzed wczytania zapisu
 const submitInner = () => `${pbSnap}\n${pbReset}\n${pbSubmit}\npbSubmit.s = pbSnap();\n['click', 'input', 'change'].forEach(function (n) { document.addEventListener(n, pbSubmit); });`;

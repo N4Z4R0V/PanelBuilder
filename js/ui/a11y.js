@@ -83,7 +83,7 @@ function a11ySuggest(e) {
   if (e.aiNote && String(e.aiNote).trim().length <= 60) return String(e.aiNote).trim();
   if (e.type === 'image') return clean(e.name || e.fileName);
   if (e.type === 'link' && e.url) { try { return new URL(e.url, 'https://x.invalid').hostname.replace(/^www\./, '').replace('x.invalid', ''); } catch { return ''; } }
-  if (e.type === 'button') return { post:'Wyślij', json:'Wyślij', mailto:'Wyślij e-mail', reset:'Wyczyść', link:'Otwórz' }[e.action] || '';
+  if (e.type === 'button') return { post:'Wyślij', json:'Wyślij', mailto:'Wyślij e-mail', csv:'Zapisz do pliku', reset:'Wyczyść', link:'Otwórz' }[e.action] || '';
   if (A11Y_FIELDS.has(e.type)) return clean(e.name || e.placeholder);
   return '';
 }

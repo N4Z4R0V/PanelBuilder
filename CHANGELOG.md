@@ -1,5 +1,10 @@
 # Historia zmian
 
+## 1.57.0 – 2026-12-22
+
+### Dodano
+- Nowa akcja przycisku: „Zapisz odpowiedzi do pliku (CSV)”. Wypełniony formularz zapisuje się jako plik do Excela na komputerze osoby, która go wypełniła, bez serwera i poczty. Obejmuje też pola ze wszystkich kart, sprawdza wymagane pola i może po zapisie wyczyścić formularz.
+
 ## 1.56.0 – 2026-12-22
 
 ### Dodano
