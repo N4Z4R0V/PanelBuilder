@@ -79,9 +79,13 @@ const cpx = (() => {
     const a = live(), els = selected(); if (!a || !els.length || a.dataset.scope) return false;
     return a.dataset.prop === 'stroke' ? els.every(x => SG_FOR.includes(x.type)) : a.dataset.qs !== undefined && els.every(sgMain);
   };
-  const canGrad = () => { const t = textInp(); return isStroke() || (!!t && /^(bgColor|textColor|headBg|colBg|stripeColor)$/.test(t.dataset.prop)); };   // textColor: gradient liter (nagłówek, tekst, przycisk, link, plakietka)
-  const hasGrad = () => isStroke() ? !!selected()[0].sgOn : canGrad() && isGradient(textInp().value);
+  const isDraw = () => { const a = live(); return !!a && (a.dataset.scope === 'draw' ? a.dataset.prop === 'color' : a.id === 'tb-color' && !selected().length); };   // kolor nowych rysunków (pasek narzędzi, panel narzędzia)
+  // textColor: gradient liter (nagłówek, tekst, przycisk, link, plakietka); „Zmiana koloru” w animacji przechodzi między dwoma zwykłymi kolorami
+  const canGrad = () => { const t = textInp(); return isDraw() || isStroke() || (!!t && /^(bgColor|textColor|headBg|colBg|stripeColor|borderColor|glowC|flowColor)$/.test(t.dataset.prop) && !(t.dataset.prop === 'flowColor' && selected().some(x => x.flowKind === 'color'))); };
+  const hasGrad = () => isDraw() ? !!ui.draw.grad : isStroke() ? !!selected()[0].sgOn : canGrad() && isGradient(textInp().value);
+  const setDraw = g => { ui.draw.grad = { ...g, stops:g.stops.map(({ c, p }) => ({ c, p })) }; ui.draw.color = toHex(g.stops[0].c); syncToolbar(); };   // kopia bez powiązań: nowy rysunek może trafić do innej karty
   function initGrad() {
+    if (isDraw()) return ui.draw.grad ? { ...ui.draw.grad, stops:ui.draw.grad.stops.map(s => ({ ...s })) } : gradNew([{ c:curHex(), p:0 }, { c:mix(curHex(), '#ffffff', .85), p:100 }]);
     if (isStroke()) return gradOf(selected()[0]);
     const g = parseGradient(textInp().value); if (g) clrStops(live(), g.stops.length).forEach((k, i) => { g.stops[i].k = k; });
     return g || gradNew([{ c:curHex(), p:0 }, { c:mix(curHex(), '#ffffff', .85), p:100 }]);
@@ -89,13 +93,14 @@ const cpx = (() => {
   function applyGrad(final) {
     const g = st.grad; if (!g || !canGrad()) return;
     const pv = st.el && st.el.querySelector('[data-cp-gprev]'); if (pv) pv.style.background = gradStr(g);
-    if (isStroke()) { selected().forEach(x => gradPut(x, g)); if (final) { commit(); refresh(); } else fastRefresh(); return; }
+    if (isDraw()) { setDraw(g); if (final) renderInspector(); return; }
+    if (isStroke()) { if (live().dataset.qs !== undefined) setDraw(g); selected().forEach(x => gradPut(x, g)); if (final) { commit(); refresh(); } else fastRefresh(); return; }
     const t = textInp();
     clrTieStops(live(), g.stops.map(s => s.k));
     t.value = gradStr(g); t.dispatchEvent(new Event('input', { bubbles:true })); if (final) t.dispatchEvent(new Event('change', { bubbles:true }));
   }
   function gradHtml() {
-    const g = st.grad = st.grad || initGrad(), linkable = isStroke() || clrTargets(live()).length > 0;
+    const g = st.grad = st.grad || initGrad(), linkable = !isDraw() && (isStroke() || clrTargets(live()).length > 0);
     const sl = (label, k, a, b, fa = a, fb = b) => `<label class="flex items-center gap-2 text-[11px] text-ink-300"><span class="w-[68px] shrink-0">${label}</span><input type="range" min="${a}" max="${b}" value="${g[k]}" data-cp-gn="${k}" class="min-w-0 flex-1"><input type="number" min="${fa}" max="${fb}" value="${g[k]}" data-cp-gn="${k}" class="field !h-7 !w-14 !px-1 text-center"></label>`;
     return `<div class="flex flex-col gap-2.5 overflow-y-auto p-3" style="max-height:calc(100vh - 70px)">
       <div data-cp-gprev class="h-10 shrink-0 rounded-md border border-ink-600" style="background:${gradStr(g)}"></div>

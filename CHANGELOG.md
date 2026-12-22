@@ -1,5 +1,17 @@
 # Historia zmian
 
+## 1.34.0 – 2026-12-22
+
+### Dodano
+- **Gradient na pasku narzędzi:** nowe linie, strzałki, kształty i bazgroły od razu mają gradient obrysu, a tekst, dymek i krok – gradient liter lub wypełnienia. Wiaderko wypełnia wybranym gradientem.
+- **Gradient w animacji** (kolor impulsu / przepływu) dla odcinków, kresek, kropek, strzałek i całych obrysów. Tryb „Zmiana koloru” dalej używa dwóch zwykłych kolorów.
+- **Gradient ramki** pól, przycisków, kontenerów, obrazków i tabel, także z zaokrąglonymi rogami oraz ramką przerywaną i kropkowaną.
+- **Gradient poświaty zewnętrznej** dla elementów i rysunków.
+
+### Naprawiono
+- Eksport SVG: poświata i cienie rysunków mają takie samo rozmycie jak na ekranie (były o połowę węższe).
+- Eksport SVG: obrazek z prostymi rogami nie gubi ramki.
+
 ## 1.33.0 – 2026-12-22
 
 ### Dodano

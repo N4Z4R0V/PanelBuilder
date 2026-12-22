@@ -29,8 +29,8 @@ function flowVals(dir, from, to) { return dir === 'rev' ? [to, from] : dir === '
 const flowCap = el => el.flowCap === 'butt' ? 'butt' : 'round';
 // join – łączenie na narożnikach: 'round' (linie, zaokrąglone kształty), 'miter' (ostre narożniki, zwykły limit szpica), 'exact' (miter bez limitu – dokładna linia środkowa wielokąta)
 const flowJoin = j => j === 'exact' ? 'miter" stroke-miterlimit="1000' : j === 'miter' ? 'miter' : 'round';
-function flowFx(el, d, fw, dur, kind, join = 'round') {
-  const fc = safeColor(el.flowColor, '#22d3ee'), fc2 = safeColor(el.flowColor2, '#a855f7'), rep = flowRep(el), bg = flowBegin(el), dir = el.flowDir || 'fwd';
+function flowFx(el, d, fw, dur, kind, join = 'round', fc = flowPaint(el, 0, 0, kind).c) {
+  const fc2 = safeColor(el.flowColor2, '#a855f7'), rep = flowRep(el), bg = flowBegin(el), dir = el.flowDir || 'fwd';
   const id = 'gf' + String(el.id || 'x').replace(/\W/g, ''), jn = flowJoin(join);
   const P = (extra = '', w = fw, c = fc) => `<path d="${d}" pathLength="100" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="${flowCap(el)}" stroke-linejoin="${jn}"${extra}`;
   const A = (attr, vals, dd = dur, extra = '') => `<animate attributeName="${attr}" values="${vals}" dur="${dd}s" ${bg} ${rep}${extra}/>`;
@@ -45,12 +45,20 @@ function flowFx(el, d, fw, dur, kind, join = 'round') {
   if (kind === 'ants') return P(' stroke-dasharray="2 2"') + '>' + A('stroke-dashoffset', dir === 'rev' ? '0;4' : '0;-4', Math.max(.25, dur / 4)) + '</path>';
   return null;
 }
+/* Kolor animacji: zwykły albo gradient. Odcinki, kreski i całe obrysy – gradient rozpięty na całym elemencie, więc odcinek zmienia barwę w biegu;
+   kropki i strzałki – gradient w każdej z nich (jadą po ścieżce razem ze swoim układem współrzędnych). „Zmiana koloru” zna tylko zwykłe kolory. */
+function flowPaint(el, w, h, kind) {
+  const g = parseGradient(el.flowColor); if (!g) return { c:safeColor(el.flowColor, '#22d3ee'), defs:'' };
+  if (!w || kind === 'color' || kind === 'rainbow') return { c:g.stops[0].c, defs:'' };
+  const id = fxId(el) + 'w';
+  return { c:`url(#${id})`, defs:`<defs>${gradSvg(g, id, ['dot', 'dots', 'comet', 'arrows'].includes(kind) ? {} : { box:{ x:0, y:0, w, h } })}</defs>` };
+}
 // animacja przepływu wzdłuż dowolnej ścieżki d (linie, łączniki, linia łamana) – zwraca znaczniki SVG
 function pathFlow(el, d, sw, snap) {
   let flow = '';
   const dur = flowOn(el) ? flowDur(el, pathLen(d, 300), FLOW_MOVING.includes(el.flowKind || "dot")) : 0;
   if (dur && !snap) {   // animacja przepływu wzdłuż ścieżki (SMIL – działa bez JS, także w trybie Podgląd i w eksporcie)
-    const fc = safeColor(el.flowColor, '#22d3ee'), dir = el.flowDir || 'fwd', kind = el.flowKind || 'dot', rep = flowRep(el);
+    const dir = el.flowDir || 'fwd', kind = el.flowKind || 'dot', rep = flowRep(el), paint = flowPaint(el, Math.max(1, +el.w || 1), Math.max(1, +el.h || 1), kind), fc = paint.c;
     const fw = flowW(el, Math.max(2, sw)), r = +el.flowThick > 0 ? Math.max(.5, +el.flowThick / 2) : flowW(el, Math.max(3.5, sw * 1.25)), n = clamp(Math.round(+el.flowCount || 3), 1, 8);
     const mot = (off, extra = '') => {
       const kp = dir === 'rev' ? '1;0' : dir === 'pp' ? '0;1;0' : '0;1', kt = dir === 'pp' ? '0;.5;1' : '0;1', dd = dir === 'pp' ? dur * 2 : dur;
@@ -58,7 +66,7 @@ function pathFlow(el, d, sw, snap) {
       return `<animateMotion dur="${dd}s" ${flowBegin(el, off)} ${rep} path="${d}"${sp} keyPoints="${kp}" keyTimes="${kt}"${extra}/>`;
     };
     const dotAt = (off, rad = r, op = 1) => `<circle r="${rad.toFixed(1)}" fill="${fc}" stroke="${safeColor(el.flowStroke, "#ffffff")}" stroke-width="1.5" opacity="${op}">${mot(off)}</circle>`;
-    const fx = flowFx(el, d, fw, dur, kind);
+    const fx = flowFx(el, d, fw, dur, kind, 'round', fc);
     if (fx !== null) flow = fx;
     else if (kind === 'dots') flow = Array.from({ length:n }, (_, i) => dotAt(-(dur * i / n))).join('');
     else if (kind === 'comet') flow = Array.from({ length:6 }, (_, i) => dotAt(i * dur * .018, r * (1 - i * .13), 1 - i * .16)).reverse().join('');
@@ -69,6 +77,7 @@ function pathFlow(el, d, sw, snap) {
       const a = Math.max(6, sw * 2), g = Math.max(6, sw * 2.5), v = flowVals(dir, 0, -(a + g));
       flow = `<path d="${d}" fill="none" stroke="${fc}" stroke-width="${fw}" stroke-linecap="${flowCap(el)}" stroke-dasharray="${a} ${g}"><animate attributeName="stroke-dashoffset" values="${v.join(';')}" dur="${(dir === 'pp' ? dur / 3 : dur / 6).toFixed(2)}s" ${flowBegin(el)} ${rep}/></path>`;
     } else flow = dotAt(0);
+    flow = paint.defs + flow;
   }
   return flow;
 }
@@ -129,13 +138,13 @@ const flowInset = (a, s, fw) => fw <= s ? s / 2 : a === 'inside' ? fw / 2 : a ==
 function frameFlow(el, w, h, sw, o = {}, pathAt = null) {
   if (!flowOn(el) || flowStill(o)) return "";
   sw = Math.min(Math.max(0, sw), Math.min(w, h) / 2);
-  const fc = safeColor(el.flowColor, '#22d3ee'), fw = flowW(el, Math.max(2, sw || 2)), kind = el.flowKind || 'run', dir = el.flowDir || 'fwd', rep = flowRep(el);
+  const kind = el.flowKind || 'run', paint = flowPaint(el, w, h, kind), fc = paint.c, fw = flowW(el, Math.max(2, sw || 2)), dir = el.flowDir || 'fwd', rep = flowRep(el);
   const a = kind === 'glow' ? 'center' : el.flowAlign, at = t => pathAt ? pathAt(t) : outlinePath(el, w, h, t);
   const d = at(flowInset(a, sw, fw)); if (!d) return "";
   const dur = flowDur(el, pathLen(d, 2 * (w + h)), FLOW_MOVING.includes(kind));
   const join = pathAt ? 'exact' : +el.radius > 0 ? 'round' : 'miter';
-  const wrap = body => a === 'inside' && fw > sw ? flowInsideMask(el, body, at(sw / 2), sw, join) : body;
-  const fx = flowFx(el, d, fw, dur, kind, join); if (fx !== null) return wrap(fx);
+  const wrap = body => paint.defs + (a === 'inside' && fw > sw ? flowInsideMask(el, body, at(sw / 2), sw, join) : body);
+  const fx = flowFx(el, d, fw, dur, kind, join, fc); if (fx !== null) return wrap(fx);
   const base = `<path d="${d}" pathLength="100" fill="none" stroke="${fc}" stroke-width="${fw}" stroke-linecap="${flowCap(el)}" stroke-linejoin="${flowJoin(join)}"`;
   const L = FLOW_LEN[el.flowLen] || 16, n = kind === 'multi' ? clamp(Math.round(+el.flowCount || 3), 1, 8) : 1, P = 100 / n, dash = Math.min(L, 90) / n;
   const vals = dir === 'rev' ? ['0', String(P)] : dir === 'pp' ? [P, 0, P] : [P, 0];

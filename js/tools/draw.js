@@ -3,7 +3,7 @@
    RYSOWANIE ADNOTACJI, wiaderko (fillAt), zakraplacz (pickScreenColor), szybkie style
    ===================================================================== */
 function setDrawColor(c) {
-  ui.draw.color = toHex(c); syncToolbar(); renderInspector();
+  ui.draw.color = toHex(c); ui.draw.grad = null; syncToolbar(); renderInspector();
   toast('Kolor ' + ui.draw.color.toUpperCase());
   const back = ui.prevTool && ui.prevTool !== 'pick' ? ui.prevTool : 'select'; ui.prevTool = null; setTool(back);
 }
@@ -25,15 +25,15 @@ function pickFromBoard(e) {
 function fillAt(e) {
   const n = pointAt(e), el = n && byId(n.dataset.id), c = ui.draw.color;
   if (el && !isLock(el)) {
-    if (isLine(el) || el.type === 'pen') el.stroke = c;
+    if (isLine(el) || el.type === 'pen') { el.stroke = c; if (el.sgOn) el.sgOn = false; dg(el); }
     else if (el.type === 'blur') return toast('Rozmycia nie można wypełnić');
-    else { el.bgColor = c; if (['callout', 'step'].includes(el.type)) { el.stroke = c; el.textColor = contrast(c); } if (el.type === 'shape' && el.strokeWidth === 0) el.stroke = c; }
+    else { el.bgColor = dcg(); if (['callout', 'step'].includes(el.type)) { el.stroke = c; el.textColor = contrast(c); } if (el.type === 'shape' && el.strokeWidth === 0) el.stroke = c; }
     commit(); setSel([]); toast('Wypełniono: ' + TYPES[el.type].name);
-  } else { panel.bgColor = c; commit(); refresh(); toast('Zmieniono kolor tła panelu'); }
+  } else { panel.bgColor = dcg(); commit(); refresh(); toast('Zmieniono kolor tła panelu'); }
 }
 
 function qsColor(c, final) {
-  ui.draw.color = c;
+  ui.draw.color = c; ui.draw.grad = null;
   const els = selected().filter(e => ANN.includes(e.type) && e.type !== 'blur');
   els.forEach(e => applyMainColor(e, c));
   if (final) { if (els.length) commit(); refresh(); } else renderBoard();

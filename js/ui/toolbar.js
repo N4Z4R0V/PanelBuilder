@@ -59,7 +59,8 @@ function syncToolbar() {
   $$('#toolbar .tsplit').forEach(s => s.classList.toggle('on', !!s.querySelector('.tool.on')));   // podświetlenie całego przycisku dzielonego (bez :has())
   $('#tb-pin').classList.toggle('btn-on', ui.sticky);
   const s = selected(), a = s.length && s.every(x => ANN.includes(x.type) && x.type !== 'blur') ? s[0] : null;
-  $('#tb-color').value = toHex(a ? mainColor(a) : ui.draw.color);
+  const tc = $('#tb-color'), tg = a ? (sgMain(a) ? (a.sgOn ? gradStr(gradOf(a)) : '') : isGradient(mainColor(a)) ? safeColor(mainColor(a)) : '') : ui.draw.grad ? gradStr(ui.draw.grad) : '';
+  tc.value = toHex(a ? mainColor(a) : ui.draw.color); tc.style.background = tg; tc.classList.toggle('clr-g', !!tg);
   const wd = a && a.strokeWidth !== undefined ? +a.strokeWidth : ui.draw.width, sel = $('#tb-width');
   if (![...sel.options].some(o => +o.value === wd)) sel.add(new Option(wd + ' px', wd));
   sel.value = wd;

@@ -28,7 +28,7 @@ PB.register('tabs', {
     {
       const items = String(el.label).split(',').map(s => s.trim()).filter(Boolean), n = items.length || 1, a = clamp(Math.round(+el.active || 1), 1, n);
       const click = live || (exp && !o.snap) ? ` onclick="var p=this.parentNode,i,c;for(i=0;i<p.children.length;i++){c=p.children[i];c.style.borderBottomColor=c===this?'${ac}':'transparent';c.style.color=c===this?'${ac}':'inherit';c.style.fontWeight=c===this?'700':'500';c.style.opacity=c===this?1:.75;}"` : '';
-      return `<div${attrs} role="tablist" style="${common}${T}display:flex;align-items:stretch;gap:2px;background:${bg};border-bottom:${+el.borderWidth || 1}px solid ${bc};overflow:hidden;">` +
+      return `<div${attrs} role="tablist" style="${common}${T}display:flex;align-items:stretch;gap:2px;background:${c.edge('bottom', +el.borderWidth || 1, bc)}${bg};border-bottom:${+el.borderWidth || 1}px solid ${bc};overflow:hidden;">` +
         items.map((s, i) => `<div role="tab" aria-selected="${i + 1 === a}"${click} style="padding:0 14px;display:flex;align-items:center;white-space:nowrap;cursor:pointer;margin-bottom:-1px;border-bottom:3px solid ${i + 1 === a ? ac : 'transparent'};font-weight:${i + 1 === a ? '700' : '500'};color:${i + 1 === a ? ac : 'inherit'};opacity:${i + 1 === a ? 1 : .75};">${esc(s)}</div>`).join('') + '</div>';
     }
   },
@@ -41,7 +41,7 @@ PB.register('alert', {
   render(el, c) { const { attrs, common, T, lab } = c;
     {
       const V = { info:['#eff6ff', '#2563eb', '#1e3a8a', 'ℹ'], success:['#f0fdf4', '#16a34a', '#14532d', '✔'], warning:['#fffbeb', '#f59e0b', '#78350f', '⚠'], error:['#fef2f2', '#dc2626', '#7f1d1d', '✖'] }[el.variant] || ['#eff6ff', '#2563eb', '#1e3a8a', 'ℹ'];
-      return `<div${attrs} role="alert" style="${common}${T}color:${V[2]};background:${V[0]};border-left:4px solid ${V[1]};border-radius:${el.radius}px;display:flex;align-items:center;gap:10px;padding:8px 12px;overflow:hidden;"><span style="color:${V[1]};font-weight:700;font-size:1.25em;line-height:1;">${V[3]}</span><span style="flex:1;min-width:0;white-space:pre-wrap;">${lab}</span></div>`;
+      return `<div${attrs} role="alert" style="${common}${T}color:${V[2]};background:${c.edge('left', 4, V[1])}${V[0]};border-left:4px solid ${V[1]};border-radius:${el.radius}px;display:flex;align-items:center;gap:10px;padding:8px 12px;overflow:hidden;"><span style="color:${V[1]};font-weight:700;font-size:1.25em;line-height:1;">${V[3]}</span><span style="flex:1;min-width:0;white-space:pre-wrap;">${lab}</span></div>`;
     }
   },
   inspector: (e, F) => F.select('Wariant', 'variant', e.variant || 'info', [['info','Info'],['success','Sukces'],['warning','Ostrzeżenie'],['error','Błąd']]) + F.area('Treść', 'label', e.label, { rows:3 })

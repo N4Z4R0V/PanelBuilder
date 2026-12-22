@@ -171,11 +171,12 @@ const QS = ['#ef4444','#f97316','#f59e0b','#eab308','#22c55e','#14b8a6','#3b82f6
 const quickStyles = cur => `<div class="grid grid-cols-6 gap-1.5">${QS.map(c => `<button data-act="qs:${c}" title="${c}" class="h-7 rounded-md border ${String(cur).toLowerCase() === c ? 'border-white ring-2 ring-brand' : 'border-ink-600'} hover:scale-105" style="background:${c}"></button>`).join('')}</div>`;
 const HEADS = [['none','Brak'],['triangle','Trójkąt'],['open','Strzałka otwarta'],['dot','Kropka']];
 
+const drawColorField = () => F.color('Kolor', 'color', ui.draw.color, { scope:'draw', grad:ui.draw.grad ? gradStr(ui.draw.grad) : '' });
 function colorToolInspector() {
   const fill = ui.tool === 'fill';
   return head(fill ? 'Wypełnij' : 'Selektor kolorów', fill ? 'F' : 'I') +
     sec('t-qs', 'Kolor', quickStyles(ui.draw.color)) +
-    sec('t-props', 'Aktualny kolor', F.color('Kolor', 'color', ui.draw.color, { scope:'draw' })) +
+    sec('t-props', 'Aktualny kolor', drawColorField()) +
     `<p class="px-3.5 py-3 text-[11px] leading-relaxed text-ink-500">${fill
       ? 'Kliknij element, aby wypełnić go aktualnym kolorem (linie, strzałki i pióro zmieniają kolor linii). Kliknięcie pustego tła zmienia kolor tła panelu. Zablokowany obraz tła jest pomijany.'
       : 'Kliknij dowolny punkt ekranu, aby pobrać jego kolor (jak zakraplacz w Paint). Pobrany kolor staje się kolorem rysowania i wypełniania. W przeglądarkach bez tej funkcji kliknij element na płótnie.'}</p>`;
@@ -184,7 +185,7 @@ function toolInspector() {
   const t = TOOLS[ui.tool];
   return head('Narzędzie: ' + t.name, 'rysowanie') +
     sec('t-qs', 'Szybkie style', quickStyles(ui.draw.color)) +
-    sec('t-props', 'Właściwości narzędzia', F.color('Kolor', 'color', ui.draw.color, { scope:'draw' }) + F.num('Grubość linii (px)', 'width', ui.draw.width, { scope:'draw', min:1, max:400 })) +
+    sec('t-props', 'Właściwości narzędzia', drawColorField() + F.num('Grubość linii (px)', 'width', ui.draw.width, { scope:'draw', min:1, max:400 })) +
     `<p class="px-3.5 py-3 text-[11px] leading-relaxed text-ink-500">Przeciągnij po płótnie, aby narysować (kliknięcie wstawia domyślny kształt). Shift – kąt 45° / kwadrat. Esc – powrót do wyboru. Pinezka na pasku utrzymuje narzędzie aktywne.</p>`;
 }
 // tryb wybranego punktu splajnu: gładki (lustrzane styczne), niezależny (każda strona osobno), ostry (narożnik); wymaga klikniętego punktu (ui.pv)
@@ -406,7 +407,7 @@ function ungroupSel() {
 }
 /* ---------- Połączenia (strzałki przypięte do elementów) ---------- */
 function newLink(a, b, props = {}) {
-  const l = mk('arrow', { stroke:dc(), strokeWidth:Math.max(2, dw()), fromId:a.id, toId:b.id, ...props });
+  const l = mk('arrow', dg({ stroke:dc(), strokeWidth:Math.max(2, dw()), fromId:a.id, toId:b.id, ...props }));
   elements.push(l); syncLink(l); return l;
 }
 function connectSel() {

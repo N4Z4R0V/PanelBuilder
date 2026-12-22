@@ -6,7 +6,7 @@
    w <foreignObject> – dzięki temu eksport nigdy nic nie gubi. */
 
 const SVGX_TAGS = new Set(['DIV', 'SPAN', 'B', 'I', 'U', 'STRONG', 'EM', 'P', 'BR', 'SMALL', 'SUB', 'SUP', 'A', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'BUTTON', 'LABEL', 'TABLE', 'THEAD', 'TBODY', 'TFOOT', 'TR', 'TD', 'TH', 'CAPTION']);
-let svgxDefs = [], svgxUid = 0, svgxApprox = false;   // definicje (filtry cieni) zbierane osobno i wstawiane na początku pliku
+let svgxDefs = [], svgxUid = 0, svgxApprox = false, svgxEl = null;   // definicje (filtry cieni) zbierane osobno i wstawiane na początku pliku
 const svgxNum = n => Math.round(n * 100) / 100;
 const svgxEsc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 // kolor „rgba(r,g,b,a)” → [kolor, krycie]; null = przezroczysty
@@ -71,6 +71,9 @@ function svgxBox(r, cs, base) {
       out += `<line x1="${svgxNum(x1)}" y1="${svgxNum(y1)}" x2="${svgxNum(x2)}" y2="${svgxNum(y2)}"` + svgxFill(b.col, 'stroke') + ` stroke-width="${b.wd}"` + dash(b, b.wd) + '/>';
     });
   }
+  // gradient ramki i poświaty (border-image) – te same kształty co w przeglądarce, wstawione jako zwykłe ścieżki
+  const fr = cs.borderImageSource && cs.borderImageSource !== 'none' ? svgxEl && fxFrame(svgxEl) : null;
+  if (fr) { svgxDefs.push(fr.defs); return `${out}<g transform="translate(${svgxNum(x)} ${svgxNum(y)})">${fr.body}</g>`; }
   return bg || any ? out : sh;
 }
 
@@ -181,7 +184,8 @@ function svgxWalk(node, base, grad) {
   if (tag === 'IMG') {
     const src = node.getAttribute('src') || ''; if (!src || parseFloat(cs.borderTopLeftRadius) > 0) return null;
     const fit = cs.objectFit, par = fit === 'cover' ? 'xMidYMid slice' : fit === 'contain' || fit === 'scale-down' ? 'xMidYMid meet' : 'none';
-    return `<image x="${x}" y="${y}" width="${svgxNum(r.width)}" height="${svgxNum(r.height)}" href="${svgxEsc(src)}" preserveAspectRatio="${par}"/>`;
+    const bw = parseFloat(cs.borderTopWidth) || 0, box = svgxBox(r, cs, base); if (box === null) return null;   // ramka leży wokół zdjęcia, które zajmuje jej środek
+    return `${box}<image x="${svgxNum(r.left - base.x + bw)}" y="${svgxNum(r.top - base.y + bw)}" width="${svgxNum(Math.max(0, r.width - 2 * bw))}" height="${svgxNum(Math.max(0, r.height - 2 * bw))}" href="${svgxEsc(src)}" preserveAspectRatio="${par}"/>`;
   }
   if (tag === 'COLGROUP' || tag === 'COL' || tag === 'STYLE') return '';
   const fieldTag = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
@@ -192,7 +196,7 @@ function svgxWalk(node, base, grad) {
   if ((cs.backgroundImage !== 'none' && !tg) || cs.transform !== 'none' || cs.clipPath !== 'none' || cs.mixBlendMode !== 'normal' || cs.textShadow !== 'none' || cs.maskImage !== 'none' || cs.animationName !== 'none') return null;   // efekty, których SVG nie odda wiernie – zostaje foreignObject
   let out = '';
   if (cs.backdropFilter !== 'none') svgxApprox = true;   // rozmycie tła (szkło) nie ma odpowiednika w SVG – rysujemy samo półprzezroczyste tło
-  const fl = cs.filter !== 'none' ? svgxFilter(cs.filter) : '';   // blur() i drop-shadow() mają natywny odpowiednik; inne funkcje filtra zostają w foreignObject
+  const fl = cs.filter !== 'none' ? svgxFilter(cs.filter, x, y, r.width, r.height) : '';   // blur() i drop-shadow() mają natywny odpowiednik; inne funkcje filtra zostają w foreignObject
   if (fl === null) return null;
   const wrap = s => { const o = parseFloat(cs.opacity); if (fl) s = `<g filter="${fl}">${s}</g>`; return o >= 0 && o < 1 ? `<g opacity="${svgxNum(o)}">${s}</g>` : s; };
   if (fieldTag) { out = svgxField(node, tag, cs, r, base); if (out === null) return null; return wrap(out); }
@@ -219,26 +223,27 @@ function svgxColorMatrix(fn, arg) {
   return null;
 }
 // filtr CSS złożony z blur() i drop-shadow() (kolejno, jak w CSS) → jeden <filter> w defs; zwraca url(#id) albo null, gdy jest inna funkcja
-function svgxFilter(css) {
+function svgxFilter(css, x = 0, y = 0, w = 0, h = 0) {
   const fns = [...String(css).matchAll(/([a-z-]+)\(((?:[^()]|\([^)]*\))*)\)/g)];
   if (!fns.length || fns.map(m => m[0]).join(' ') !== String(css).trim()) return null;
-  const id = 'f' + (++svgxUid); let prev = 'SourceGraphic', p = '', n = 0;
+  const id = 'f' + (++svgxUid); let prev = 'SourceGraphic', p = '', n = 0, pad = w + h;   // zapas na to, co wystaje z elementu (ogonek dymka, wygięta linia) i na rozmycie
   for (const m of fns) {
     const r = 'r' + (++n);
     if (m[1] === 'blur') {
       const b = parseFloat(m[2]); if (!(b >= 0)) return null;
-      p += `<feGaussianBlur in="${prev}" stdDeviation="${svgxNum(b)}" result="${r}"/>`;
+      pad += 3 * b; p += `<feGaussianBlur in="${prev}" stdDeviation="${svgxNum(b)}" result="${r}"/>`;
     } else if (m[1] === 'drop-shadow') {
       const c = m[2].match(/rgba?\([^)]*\)/), px = m[2].replace(/rgba?\([^)]*\)/, '').match(/-?[\d.]+(?=px)/g), col = c && svgxColor(c[0]);
       if (!col || !px || px.length < 2) return null;
-      p += `<feColorMatrix in="${prev}" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0" result="${r}a"/><feGaussianBlur in="${r}a" stdDeviation="${svgxNum((parseFloat(px[2]) || 0) / 2)}"/><feOffset dx="${svgxNum(parseFloat(px[0]))}" dy="${svgxNum(parseFloat(px[1]))}" result="${r}o"/><feFlood flood-color="${col[0]}" flood-opacity="${svgxNum(col[1])}"/><feComposite in2="${r}o" operator="in"/><feMerge result="${r}"><feMergeNode/><feMergeNode in="${prev}"/></feMerge>`;
+      pad += 3 * (parseFloat(px[2]) || 0) + Math.max(Math.abs(parseFloat(px[0])), Math.abs(parseFloat(px[1])));   // liczba w drop-shadow() to od razu odchylenie rozmycia (w box-shadow – jego dwukrotność)
+      p += `<feColorMatrix in="${prev}" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0" result="${r}a"/><feGaussianBlur in="${r}a" stdDeviation="${svgxNum(parseFloat(px[2]) || 0)}"/><feOffset dx="${svgxNum(parseFloat(px[0]))}" dy="${svgxNum(parseFloat(px[1]))}" result="${r}o"/><feFlood flood-color="${col[0]}" flood-opacity="${svgxNum(col[1])}"/><feComposite in2="${r}o" operator="in"/><feMerge result="${r}"><feMergeNode/><feMergeNode in="${prev}"/></feMerge>`;
     } else {   // korekcja kolorów: macierze z definicji filtrów CSS (Filter Effects Level 1)
       const M = svgxColorMatrix(m[1], m[2]); if (!M) return null;
       p += `<feColorMatrix in="${prev}" type="matrix" values="${M.map(svgxNum4).join(' ')}" result="${r}"/>`;
     }
     prev = r;
   }
-  svgxDefs.push(`<filter id="${id}" x="-60%" y="-60%" width="220%" height="220%" color-interpolation-filters="sRGB">${p}</filter>`);
+  svgxDefs.push(`<filter id="${id}" filterUnits="userSpaceOnUse" x="${svgxNum(x - pad)}" y="${svgxNum(y - pad)}" width="${svgxNum(w + 2 * pad)}" height="${svgxNum(h + 2 * pad)}" color-interpolation-filters="sRGB">${p}</filter>`);
   return `url(#${id})`;
 }
 
@@ -252,6 +257,7 @@ function panelSvgVector(list, bgOn) {
   svgxDefs = []; svgxUid = 0; svgxApprox = false;
   try {
     list.forEach(e => {
+      svgxEl = e;
       const nd = svgxDefs.length;
       const html = () => controlHtml(e, { exp: true, snap: true, animT: null, pos: `position:absolute;left:${e.x}px;top:${e.y}px;width:${e.w}px;height:${e.h}px;${e.rot ? `transform:rotate(${e.rot}deg);` : ''}` });
       let g = null;

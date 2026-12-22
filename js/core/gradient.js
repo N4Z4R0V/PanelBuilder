@@ -5,7 +5,7 @@
      { type, angle, cx, cy, r, rep, stops:[{ c, p, k }] }
    type – linear / radial / mirror / repeat, angle – stopnie jak w CSS (90 = w prawo), cx / cy / r – środek i promień (%),
    rep – liczba powtórzeń, stops – kolor, położenie (%) i opcjonalne powiązanie z kolorem projektu.
-   Zapis w projekcie jest dwojaki, bo stare pliki muszą się otwierać: wypełnienie to napis CSS (parseGradient / gradStr),
+   Zapis w projekcie jest dwojaki, bo stare pliki muszą się otwierać: wypełnienie, litery, ramka, poświata i animacja to napis CSS (parseGradient / gradStr),
    a obrys – pola sg… elementu (gradOf / gradPut). Rysowanie w SVG jest wspólne (gradSvg).
    ===================================================================== */
 const GRAD_TYPES = [['linear', 'Linearny'], ['radial', 'Radialny'], ['mirror', 'Lustrzany'], ['repeat', 'Powtarzany']];

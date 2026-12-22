@@ -400,6 +400,9 @@ const isLine = e => e.type === 'arrow' || e.type === 'line' || e.type === 'dim' 
 const contrast = c => { const h = toHex(c), r = parseInt(h.slice(1, 3), 16), g = parseInt(h.slice(3, 5), 16), b = parseInt(h.slice(5, 7), 16); return (r * 299 + g * 587 + b * 114) / 1000 > 160 ? '#111827' : '#ffffff'; };
 const nextStep = () => Math.max(0, ...elements.filter(e => e.type === 'step').map(e => parseInt(e.label) || 0)) + 1;
 const dc = () => ui.draw.color, dw = () => ui.draw.width;
+// gradient wybrany na pasku narzędzi: obrys nowego rysunku (dg) albo wypełnienie i litery (dcg); dc() to wtedy jego pierwszy kolor
+const dg = props => { if (ui.draw.grad) gradPut(props, ui.draw.grad); return props; };
+const dcg = () => ui.draw.grad ? gradStr(ui.draw.grad) : dc();
 /* warianty narzędzia „Tekst” (lista rozwijana na pasku narzędzi) */
 const HD = (lv, fs, lab, extra = {}) => ({ type:'heading', props:{ level:lv, fontSize:fs, fontWeight:'700', label:lab, w:Math.round(lab.length * fs * .62 + 28), h:Math.round(fs * 1.5 + 10), ...extra } });
 const TEXT_KINDS = {
@@ -472,24 +475,24 @@ function cleanHtml(src, mode = 'store') {
   return walk(doc.body);
 }
 const TOOLS = {
-  arrow:     { type:'arrow',   name:'Strzałka',   icon:'arrow',     key:'a', make:() => ({ stroke:dc(), strokeWidth:dw() }) },
-  line:      { type:'line',    name:'Linia',      icon:'line',      key:'l', make:() => ({ stroke:dc(), strokeWidth:dw() }) },
-  elbow:     { type:'line',    name:'Łącznik łamany',      icon:'elbow',  key:'z', make:() => ({ route:'elbow',  stroke:dc(), strokeWidth:dw() }) },
-  scurve:    { type:'line',    name:'Łącznik zakrzywiony', icon:'scurve', key:'q', make:() => ({ route:'scurve', stroke:dc(), strokeWidth:dw() }) },
-  poly:      { type:'pen',     name:'Linia łamana',        icon:'poly',   key:'y', make:() => ({ poly:true, stroke:dc(), strokeWidth:dw() }) },
-  spline:    { type:'pen',     name:'Splajn',              icon:'spline', key:'w', make:() => ({ poly:true, spline:true, stroke:dc(), strokeWidth:dw() }) },   // krzywa gładka przez klikane punkty (jak linia łamana, ale wygładzona)
+  arrow:     { type:'arrow',   name:'Strzałka',   icon:'arrow',     key:'a', make:() => dg({ stroke:dc(), strokeWidth:dw() }) },
+  line:      { type:'line',    name:'Linia',      icon:'line',      key:'l', make:() => dg({ stroke:dc(), strokeWidth:dw() }) },
+  elbow:     { type:'line',    name:'Łącznik łamany',      icon:'elbow',  key:'z', make:() => dg({ route:'elbow',  stroke:dc(), strokeWidth:dw() }) },
+  scurve:    { type:'line',    name:'Łącznik zakrzywiony', icon:'scurve', key:'q', make:() => dg({ route:'scurve', stroke:dc(), strokeWidth:dw() }) },
+  poly:      { type:'pen',     name:'Linia łamana',        icon:'poly',   key:'y', make:() => dg({ poly:true, stroke:dc(), strokeWidth:dw() }) },
+  spline:    { type:'pen',     name:'Splajn',              icon:'spline', key:'w', make:() => dg({ poly:true, spline:true, stroke:dc(), strokeWidth:dw() }) },   // krzywa gładka przez klikane punkty (jak linia łamana, ale wygładzona)
   dim:       { type:'dim',     name:'Wymiar',     icon:'dim',      key:'d', make:() => ({}) },
   dimang:    { type:'dimang',  name:'Kąt',       icon:'dimang',    key:'g', make:() => ({}) },
   dimrad:    { type:'dimrad',  name:'Promień',    icon:'dimrad',    key:'j', make:() => ({}) },
-  rect:      { type:'shape',   name:'Prostokąt',  icon:'shape',     key:'r', make:() => ({ shape:'rect', stroke:dc(), strokeWidth:dw() }) },
-  ellipse:   { type:'shape',   name:'Elipsa',     icon:'ellipse',   key:'o', make:() => ({ shape:'ellipse', stroke:dc(), strokeWidth:dw() }) },
-  shapes:    { type:'shape',   name:'Kształty',   icon:'shapes',    key:'k', make:() => ({ shape:ui.shapeKind, stroke:dc(), strokeWidth:dw() }) },
+  rect:      { type:'shape',   name:'Prostokąt',  icon:'shape',     key:'r', make:() => dg({ shape:'rect', stroke:dc(), strokeWidth:dw() }) },
+  ellipse:   { type:'shape',   name:'Elipsa',     icon:'ellipse',   key:'o', make:() => dg({ shape:'ellipse', stroke:dc(), strokeWidth:dw() }) },
+  shapes:    { type:'shape',   name:'Kształty',   icon:'shapes',    key:'k', make:() => dg({ shape:ui.shapeKind, stroke:dc(), strokeWidth:dw() }) },
   iconEl:    { type:'icon',    name:'Ikona',      icon:'star',      key:'e', make:() => ({}) },
   highlight: { type:'shape',   name:'Zakreślacz', icon:'highlight', key:'h', make:() => ({ shape:'rect', bgColor:'#fde047', stroke:'#fde047', strokeWidth:0, opacity:55, blend:'multiply', radius:2, aiNote:'Zakreślony (podświetlony) fragment' }) },
-  annText:   { type:'text',    name:'Tekst',      icon:'text',      key:'t', make:() => ({ label:'Tekst', w:120, h:34, fontSize:22, fontWeight:'700', textColor:dc() }) },
-  callout:   { type:'callout', name:'Dymek',      icon:'callout',   key:'c', make:() => ({ bgColor:dc(), stroke:dc(), textColor:contrast(dc()) }) },
-  step:      { type:'step',    name:'Krok',       icon:'step',      key:'n', make:() => ({ bgColor:dc(), textColor:contrast(dc()), label:String(nextStep()) }) },
-  pen:       { type:'pen',     name:'Bazgroły',   icon:'pen',       key:'p', make:() => ({ stroke:dc(), strokeWidth:dw() }) },
+  annText:   { type:'text',    name:'Tekst',      icon:'text',      key:'t', make:() => ({ label:'Tekst', w:120, h:34, fontSize:22, fontWeight:'700', textColor:dcg() }) },
+  callout:   { type:'callout', name:'Dymek',      icon:'callout',   key:'c', make:() => dg({ bgColor:dcg(), stroke:dc(), textColor:contrast(dc()) }) },
+  step:      { type:'step',    name:'Krok',       icon:'step',      key:'n', make:() => ({ bgColor:dcg(), textColor:contrast(dc()), label:String(nextStep()) }) },
+  pen:       { type:'pen',     name:'Bazgroły',   icon:'pen',       key:'p', make:() => dg({ stroke:dc(), strokeWidth:dw() }) },
   blur:      { type:'blur',    name:'Ukryj',      icon:'blur',      key:'b', make:() => ({}) }
 };
 const REGION_TOOLS = ['rsel', 'lasso'], COLOR_TOOLS = ['fill', 'pick'];

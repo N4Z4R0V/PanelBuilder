@@ -258,7 +258,8 @@ PB.register('step', {
       // ramka CSS nie przyjmuje gradientu na okręgu, więc wtedy obrys rysuje SVG dokładnie w miejscu ramki
       const sp = el.sgOn && sw > 0 ? strokePaint(el, w, h, false) : null;
       const ring = sp ? `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="position:absolute;left:${-sw}px;top:${-sw}px;pointer-events:none">${sp.defs}<ellipse cx="${w / 2}" cy="${h / 2}" rx="${Math.max(0, (w - sw) / 2)}" ry="${Math.max(0, (h - sw) / 2)}" fill="none" stroke="${sp.paint}" stroke-width="${sw}"/></svg>` : '';
-      return `<div${attrs} style="${base}display:flex;align-items:center;${textCss(el)}justify-content:center;background:${bg};border:${sw}px solid ${sp ? 'transparent' : col};border-radius:50%;line-height:1;">${ring}${esc(el.label)}</div>`;
+      const oval = `M0 ${h / 2}A${w / 2} ${h / 2} 0 1 1 ${w} ${h / 2}A${w / 2} ${h / 2} 0 1 1 0 ${h / 2}Z`, glow = c.glow(`<path d="${oval}"/>`, oval).replace('left:0;top:0;', `left:${-sw}px;top:${-sw}px;`);
+      return `<div${attrs} style="${base}display:flex;align-items:center;${textCss(el)}justify-content:center;background:${bg};border:${sw}px solid ${sp ? 'transparent' : col};border-radius:50%;line-height:1;">${glow}${ring}${esc(el.label)}</div>`;
 }
   },
   inspector: (e, F) => F.text('Tekst', 'label', e.label)
