@@ -36,7 +36,7 @@ function svgxShadows(cs, x, y, w, h, rad) {
     const n = p.replace(cm[0], '').trim().split(/\s+/).map(parseFloat); if (n.length < 2 || n.some(isNaN)) return null;
     const [dx, dy, blur = 0, spread = 0] = n, k = svgxColor(cm[0]); if (!k) continue;
     let f = '';
-    if (blur > 0) { const id = 'sh' + (++svgxUid); svgxDefs.push(`<filter id="${id}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="${svgxNum(blur / 2)}"/></filter>`); f = ` filter="url(#${id})"`; }
+    if (blur > 0) { const id = 'sh' + (++svgxUid); svgxDefs.push(`<filter id="${id}" filterUnits="userSpaceOnUse" x="${svgxNum(x + dx - spread - blur * 2)}" y="${svgxNum(y + dy - spread - blur * 2)}" width="${svgxNum(Math.max(0, w + 2 * spread) + blur * 4)}" height="${svgxNum(Math.max(0, h + 2 * spread) + blur * 4)}"><feGaussianBlur stdDeviation="${svgxNum(blur / 2)}"/></filter>`); f = ` filter="url(#${id})"`; }
     out += `<rect x="${svgxNum(x + dx - spread)}" y="${svgxNum(y + dy - spread)}" width="${svgxNum(Math.max(0, w + 2 * spread))}" height="${svgxNum(Math.max(0, h + 2 * spread))}"` +
       (rad || spread > 0 ? ` rx="${svgxNum(Math.max(0, rad + spread))}"` : '') + svgxFill(cm[0], 'fill') + f + '/>';
   }
@@ -207,21 +207,24 @@ function svgxTextGrad(css, r, base) {
   return `url(#${id})`;
 }
 
+// wiersze węzła tekstowego: znaki grupowane po pionowej pozycji
+function svgxLinesOf(node) {
+  const txt = node.nodeValue, rg = document.createRange(), lines = [];
+  for (let i = 0; i < txt.length; i++) {
+    rg.setStart(node, i); rg.setEnd(node, i + 1);
+    const r = rg.getClientRects()[0]; if (!r || (!r.width && txt[i] !== ' ')) continue;
+    const mid = r.top + r.height / 2, L = lines.find(l => Math.abs(l.mid - mid) < r.height / 3);
+    if (L) { L.s += txt[i]; L.right = Math.max(L.right, r.right); } else lines.push({ mid, left: r.left, right: r.right, s: txt[i], h: r.height });
+  }
+  return lines;
+}
 // zamienia poddrzewo DOM (już wstawione do dokumentu) na SVG; zwraca null, gdy coś jest nieobsługiwane
 function svgxWalk(node, base, grad) {
   if (node.nodeType === 3) {
     const txt = node.nodeValue; if (!txt.trim()) return '';
     const cs = getComputedStyle(node.parentNode);
     if (cs.textTransform !== 'none' || cs.writingMode !== 'horizontal-tb') return null;
-    // wiersze: grupujemy znaki po pionowej pozycji, każdy wiersz to osobny <text>
-    const rg = document.createRange(), lines = [];
-    for (let i = 0; i < txt.length; i++) {
-      rg.setStart(node, i); rg.setEnd(node, i + 1);
-      const r = rg.getClientRects()[0]; if (!r || (!r.width && txt[i] !== ' ')) continue;
-      const mid = r.top + r.height / 2, L = lines.find(l => Math.abs(l.mid - mid) < r.height / 3);
-      if (L) { L.s += txt[i]; L.right = Math.max(L.right, r.right); } else lines.push({ mid, left: r.left, right: r.right, s: txt[i], h: r.height });
-    }
-    return lines.map(L => svgxText(L.s.replace(/\s+$/, ''), L.left - base.x, L.mid - base.y, cs, '', '', grad)).join('');
+    return svgxLinesOf(node).map(L => svgxText(L.s.replace(/\s+$/, ''), L.left - base.x, L.mid - base.y, cs, '', '', grad)).join('');   // każdy wiersz to osobny <text>
   }
   if (node.nodeType !== 1) return '';
   const tag = node.tagName.toUpperCase(), cs = getComputedStyle(node);
@@ -314,6 +317,49 @@ function svgxFilter(css, x = 0, y = 0, w = 0, h = 0) {
   }
   svgxDefs.push(`<filter id="${id}" filterUnits="userSpaceOnUse" x="${svgxNum(x - pad)}" y="${svgxNum(y - pad)}" width="${svgxNum(w + 2 * pad)}" height="${svgxNum(h + 2 * pad)}" color-interpolation-filters="sRGB">${p}</filter>`);
   return `url(#${id})`;
+}
+
+/* Druk do PDF: zapis, który tak samo pokazują różne czytniki. Tekst z tłem przyciętym do liter bywa rysowany jako pełny pasek (czytnik wbudowany w Windows),
+   a rozmyty box-shadow traci przezroczystość i robi się czarny (PDF.js). Dlatego litery zamieniamy na <text>, a cień na rozmyty kształt SVG pod elementem. */
+function pdfSafe(html, e) {
+  if (!/background-clip:text|box-shadow:/.test(html)) return html;
+  const host = document.createElement('div'), sr = host.attachShadow({ mode:'open' }), box = document.createElement('div');   // shadow root: style programu nie zmieniają pomiaru
+  host.style.cssText = 'all:initial;position:fixed;left:-99999px;top:0;pointer-events:none';
+  box.style.cssText = `position:relative;width:${panel.width}px;height:${panel.height}px;font-family:'Segoe UI',Arial,sans-serif`;
+  sr.append(box); document.body.appendChild(host);
+  const keep = svgxDefs; let under = '';
+  const wrap = (body, w, h, css) => `<svg aria-hidden="true" width="${w}" height="${h}" style="position:absolute;${css}overflow:visible;pointer-events:none"><defs>${svgxDefs.join('')}</defs>${body}</svg>`;
+  try {
+    box.innerHTML = html; const root = box.firstElementChild, tf = root.style.transform; root.style.transform = 'none';   // pomiar bez obrotu
+    const r0 = root.getBoundingClientRect(), base = { x:r0.left + root.clientLeft, y:r0.top + root.clientTop }, cs = getComputedStyle(root);
+    svgxDefs = []; let text = '';
+    box.querySelectorAll('span').forEach(sp => {
+      const sc = getComputedStyle(sp); if (sc.backgroundClip !== 'text' && sc.webkitBackgroundClip !== 'text') return;
+      // tło zawiniętego tekstu biegnie przez kolejne wiersze jak po jednej linii, więc każdy wiersz ma swój wycinek gradientu
+      const rs = [...sp.getClientRects()], total = rs.reduce((s, r) => s + r.width, 0); let done = 0;
+      const fills = rs.map(r => { const f = svgxTextGrad(sc.backgroundImage, { left:r.left - done, top:r.top, width:total, height:r.height }, base); done += r.width; return f; });
+      if (!rs.length || fills.some(f => !f)) return;
+      const tw = document.createTreeWalker(sp, NodeFilter.SHOW_TEXT);
+      for (let n = tw.nextNode(); n; n = tw.nextNode()) svgxLinesOf(n).forEach(L => {
+        const i = rs.findIndex(r => L.mid >= r.top && L.mid <= r.bottom);
+        text += svgxText(L.s.replace(/\s+$/, ''), L.left - base.x, L.mid - base.y, getComputedStyle(n.parentNode), '', '', fills[Math.max(0, i)]);
+      });
+      sp.style.backgroundImage = 'none';
+    });
+    if (text) root.insertAdjacentHTML('beforeend', wrap(text, 1, 1, 'left:0;top:0;'));
+    // cień elementu z filtrem, maską, mieszaniem lub przechyleniem zostaje w CSS, bo te efekty obejmują go razem z elementem
+    if (/px [1-9][\d.]*px -?[\d.]+px/.test(cs.boxShadow) && cs.filter === 'none' && cs.mixBlendMode === 'normal' && cs.maskImage === 'none' && !e.tiltX && !e.tiltY) {
+      svgxDefs = []; const w = r0.width, h = r0.height, rad = Math.min(parseFloat(cs.borderTopLeftRadius) || 0, w / 2, h / 2), s = svgxShadows(cs, 0, 0, w, h, rad);
+      if (s) {
+        const id = 'sc' + (++svgxUid), m = 2000;
+        svgxDefs.push(`<clipPath id="${id}"><path clip-rule="evenodd" d="M${-m} ${-m}H${w + m}V${h + m}H${-m}Z${outlinePath({ type:'box', radius:rad }, w, h, 0)}"/></clipPath>`);
+        under = wrap(`<g clip-path="url(#${id})">${s}</g>`, w, h, `left:${e.x}px;top:${e.y}px;opacity:${cs.opacity};${tf ? `transform:${tf};` : ''}`);
+        root.style.boxShadow = 'none';
+      }
+    }
+    root.style.transform = tf;
+    return under + box.innerHTML;
+  } catch (err) { pbWarn('pdfSafe', err); return html; } finally { svgxDefs = keep; host.remove(); }
 }
 
 // buduje wektorowy SVG panelu; zwraca { svg, vec, total } (vec = ile elementów zamieniono na natywny SVG)

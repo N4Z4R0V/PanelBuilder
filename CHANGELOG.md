@@ -1,5 +1,14 @@
 # Historia zmian
 
+## 1.47.1 – 2026-12-22
+
+### Naprawiono
+- PDF: napisy z gradientem są czytelne w każdym czytniku. W czytniku wbudowanym w Windows zamiast liter był kolorowy pasek.
+- PDF: rozmyty cień pod elementem nie robi się czarny w czytnikach opartych na PDF.js.
+- PDF ze wszystkich kart i dopasowany do A4 lub A3: linie zachowują grubość (ramka rysunku była o połowę cieńsza), a tekst łamie się tak samo jak na panelu.
+- Napisy z gradientem: ogonki liter (y, g, p) nie są ucinane od dołu w edytorze, na stronie HTML i w obrazach.
+- SVG: cień wąskich elementów z dużym rozmyciem nie jest ucinany.
+
 ## 1.47.0 – 2026-12-22
 
 ### Dodano

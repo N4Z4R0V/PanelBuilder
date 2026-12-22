@@ -13,6 +13,7 @@ function panelContainerHtml(mode, seal) {   // seal: druk do PDF – tabele bez 
   const kind = e => (PB.widgets[e.type].caps || {}).ann ? 'x' : e.type === 'box' && !String(e.label || '').trim() ? 'd' : ['heading', 'text'].includes(e.type) ? 't' : '';
   const body = list.map(e => {
     let h = controlHtml(e, { exp:true, seal, pos:`position:absolute;left:${e.x}px;top:${e.y}px;width:${e.w}px;height:${e.h}px;${e.rot ? `transform:rotate(${e.rot}deg);` : ''}${stack ? `order:${rank.get(e)};` : ''}` });
+    if (seal) h = pdfSafe(h, e);
     if (stack && kind(e)) h = h.replace(/^<([a-z0-9]+)/i, `<$1 data-pbs="${kind(e)}"`);
     return '  ' + h;
   }).join('\n');
@@ -464,12 +465,14 @@ function printHtml(html, paper, size) {
   f.onload = () => { setTimeout(() => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch { toast('Nie udało się otworzyć drukowania'); } setTimeout(() => f.remove(), 60000); }, 300); };
   document.body.appendChild(f);
 }
+// skala panelu na arkuszu. Nie „zoom”: zaokrągla grubości linii w dół (2 px → 1 px) i inaczej łamie tekst. Przed skalowaniem panel bywa większy od arkusza, więc leży (absolute) w ramce z contain:strict – inaczej przeglądarka dołożyłaby kartkę albo zmniejszyła cały wydruk
+const pdfScale = k => `transform:scale(${k});transform-origin:0 0;position:absolute!important;left:0;top:0;`;
 /* fit = „A4” / „A3”: cały panel skaluje się (zoom) do jednej strony tego formatu – np. rysunek A2 do wydruku na A4; bez fit: strona o rozmiarze panelu */
 function exportPdf(fit) {
   const F = { A4:[210, 297], A3:[297, 420] }[fit], mm = 96 / 25.4, land = panel.width >= panel.height;
   let paper = pdfPaper(panel.width, panel.height), pw = panel.width, ph = panel.height, k = 1;
   if (F) { pw = (land ? F[1] : F[0]) * mm; ph = (land ? F[0] : F[1]) * mm; k = Math.min(pw / panel.width, ph / panel.height); paper = `${fit} ${land ? 'landscape' : 'portrait'}`; }
-  const extra = `<style>@page{size:${paper || panel.width + 'px ' + panel.height + 'px'};margin:0}html,body{margin:0!important;padding:0!important;background:none!important;display:block!important;min-height:0!important;overflow:hidden!important;height:${Math.floor(ph)}px!important}.panel-container{${k !== 1 ? `zoom:${k};` : ''}break-inside:avoid;page-break-inside:avoid;box-shadow:none!important;border-radius:0!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}</style>`;
+  const extra = `<style>@page{size:${paper || panel.width + 'px ' + panel.height + 'px'};margin:0}html,body{margin:0!important;padding:0!important;background:none!important;display:block!important;min-height:0!important;overflow:hidden!important;height:${Math.floor(ph)}px!important}${k !== 1 ? `body{position:relative;contain:strict;width:${Math.floor(pw)}px!important}` : ''}.panel-container{${k !== 1 ? pdfScale(k) : ''}break-inside:avoid;page-break-inside:avoid;box-shadow:none!important;border-radius:0!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}</style>`;
   printHtml(exportHtml(true).replace('</head>', extra + '</head>'), paper, { w:pw, h:ph });
 }
 /* PDF ze wszystkich kart: każda karta skalowana na osobną stronę A3 (poziomo lub pionowo wg proporcji karty; nazwane @page), bez pustych stron i marginesów.
@@ -483,8 +486,8 @@ function exportPdfAll(fit) {
       panel = t.panel; elements = t.elements;
       const last = i === tabs.length - 1;
       const mm = 96 / 25.4, land = panel.width >= panel.height, pw = (land ? F[1] : F[0]) * mm, ph = (land ? F[0] : F[1]) * mm, k = Math.min(pw / panel.width, ph / panel.height) * .998;   // każda karta skalowana na jedną stronę A3 lub A4 (poziomo/pionowo wg proporcji karty)
-      css += `@page pg${i}{size:${PN} ${land ? 'landscape' : 'portrait'};margin:0}.pp${i}{page:pg${i};zoom:${k};width:${panel.width}px;height:${panel.height}px;background:${safeColor(panel.bgColor, '#fff')};${last ? '' : 'break-after:page;page-break-after:always;'}}`;
-      body += panelContainerHtml('', true).replace('class="panel-container"', `class="panel-container pp${i}"`) + '\n';
+      css += `@page pg${i}{size:${PN} ${land ? 'landscape' : 'portrait'};margin:0}.pw${i}{page:pg${i};position:relative;overflow:hidden;contain:strict;width:${panel.width * k}px;height:${panel.height * k}px;${last ? '' : 'break-after:page;page-break-after:always;'}}.pp${i}{${pdfScale(k)}width:${panel.width}px;height:${panel.height}px;background:${safeColor(panel.bgColor, '#fff')}}`;
+      body += `<div class="pw${i}">${panelContainerHtml('', true).replace('class="panel-container"', `class="panel-container pp${i}"`)}</div>\n`;
       if (elements.some(e => e.type === 'calendar' && !isHid(e) && inPanel(e))) cal = true;
     });
   } finally { panel = keep.panel; elements = keep.elements; }

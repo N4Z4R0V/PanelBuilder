@@ -5,8 +5,9 @@
 // Kolor tekstu może być gradientem: samo „color” go nie przyjmuje, więc tu dajemy pierwszy kolor gradientu (zapas dla edycji i widgetów
 // bez nakładki), a właściwy gradient maluje nakładka z textGradSpan (tło przycięte do liter).
 function textBase(c) { const g = parseGradient(c); return g ? g.stops[0].c : safeColor(c, '#111'); }
+// tło ma zapas u góry i u dołu, bo przy małej interlinii ucinałoby ogonki liter (y, g, p); ujemny margines zachowuje układ
 function textGradSpan(c, html) {
-  return isGradient(c) ? `<span style="background-image:${safeColor(c)};-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;">${html}</span>` : html;
+  return isGradient(c) ? `<span style="padding:.2em 0;margin:-.2em 0;background-image:${safeColor(c)};-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;">${html}</span>` : html;
 }
 function textCss(el) {
   const j = el.textAlign === 'center' ? 'center' : el.textAlign === 'right' ? 'flex-end' : 'flex-start';
