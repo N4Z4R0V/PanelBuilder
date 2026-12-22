@@ -1,5 +1,11 @@
 # Historia zmian
 
+## 1.51.0 – 2026-12-22
+
+### Dodano
+- Element „Podpis” (Pola formularza): podpis myszą, palcem lub rysikiem w Podglądzie i na wyeksportowanej stronie, z przyciskiem czyszczenia, kolorem i grubością linii. Może być wymagany i sterować widocznością innych elementów.
+- Podpis jest wysyłany z formularzem jako obrazek PNG (w JSON jako data URL) i nie jest zapamiętywany w przeglądarce.
+
 ## 1.50.0 – 2026-12-22
 
 ### Dodano

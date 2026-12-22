@@ -4,7 +4,7 @@
    Sprawdza kontrast tekstu (WCAG 2.1: 4,5:1, a dla dużego tekstu 3:1), zbyt mały tekst, obrazy bez opisu alternatywnego,
    pola formularza bez nazwy dla czytników ekranu oraz puste przyciski i linki. Wyniki można kliknąć, aby zaznaczyć element.
    ===================================================================== */
-const A11Y_FIELDS = new Set(['input', 'textarea', 'password', 'search', 'checkbox', 'radio', 'switch', 'date', 'time', 'fileinput', 'checklist', 'radiogroup', 'rating']);
+const A11Y_FIELDS = new Set(['input', 'textarea', 'password', 'search', 'checkbox', 'radio', 'switch', 'date', 'time', 'fileinput', 'checklist', 'radiogroup', 'rating', 'signature']);
 const A11Y_PLACEHOLDER = new Set(['input', 'textarea', 'password', 'search']);   // te pola mają nazwę z podpowiedzi
 // jasność względna koloru (WCAG); null, gdy koloru nie da się odczytać (gradient, przezroczystość)
 function a11yLum(c) {

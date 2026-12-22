@@ -333,6 +333,7 @@ ICON.kpi = '<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M7 15l3.
 ICON.formula = '<path d="M18 5H7l5.500 7L7 19h11"/>';
 ICON.rating = '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>';
 ICON.fileinput = '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 17v-6M9.500 13.500 12 11l2.500 2.500"/>';
+ICON.signature = '<path d="M3 16c3 0 5-11 7-11s-2 10 0 10 2-4.500 3.500-4.500.5 4.500 2 4.500 1.500-2 4-2M3 20h18"/>';
 ICON.password = '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>';
 ICON.search = '<circle cx="11" cy="11" r="6.500"/><path d="m16 16 4.500 4.500"/>';
 ICON.colorpick = '<path d="M12 3a9 9 0 1 0 0 18c1.500 0 2-1 1.500-2.200-.6-1.300.2-2.800 1.800-2.800H18a3 3 0 0 0 3-3C21 6.500 17 3 12 3z"/><circle cx="7.500" cy="11" r="1"/><circle cx="10" cy="7.500" r="1"/><circle cx="14.500" cy="7.500" r="1"/>';

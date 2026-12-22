@@ -39,7 +39,7 @@ function tabClick(el, x, y) {
 /* ---------- warunki ---------- */
 const COND_BOOL = [['on', 'jest zaznaczone'], ['off', 'nie jest zaznaczone']], COND_NUM = [['gt', 'jest większe niż'], ['lt', 'jest mniejsze niż'], ['eq', 'jest równe'], ['ne', 'jest różne od']];
 const COND_PICK = [['is', 'ma wybrane'], ['isnt', 'nie ma wybranego']], COND_FULL = [['full', 'jest wypełnione'], ['empty', 'jest puste']], COND_TEXT = [...COND_FULL, ['is', 'ma treść'], ['isnt', 'ma inną treść niż']];
-const COND_OPS = { checkbox:COND_BOOL, radio:COND_BOOL, switch:COND_BOOL, select:COND_PICK, radiogroup:COND_PICK, checklist:[['has', 'ma zaznaczone'], ['hasnt', 'nie ma zaznaczonego']], input:[...COND_TEXT, ...COND_NUM], textarea:COND_FULL, search:COND_TEXT, date:COND_FULL, time:COND_FULL,
+const COND_OPS = { checkbox:COND_BOOL, radio:COND_BOOL, switch:COND_BOOL, select:COND_PICK, radiogroup:COND_PICK, checklist:[['has', 'ma zaznaczone'], ['hasnt', 'nie ma zaznaczonego']], input:[...COND_TEXT, ...COND_NUM], textarea:COND_FULL, search:COND_TEXT, date:COND_FULL, time:COND_FULL, signature:[['full', 'jest złożony'], ['empty', 'nie jest złożony']],
   slider:COND_NUM, rating:COND_NUM, range:COND_NUM, formula:COND_NUM };
 const condOpts = f => f.type === 'select' ? fxOptions(f.label).map(o => o.t) : f.type === 'radiogroup' || f.type === 'checklist' ? exOpts(f.label, 'Opcja', f.type === 'radiogroup').map(o => o.t) : null;
 const condOp = (e, f) => { const L = COND_OPS[f.type]; return L.some(o => o[0] === e.ifOp) ? e.ifOp : L[0][0]; };

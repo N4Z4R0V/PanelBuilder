@@ -59,7 +59,7 @@ function pbReset() {
   if (last) last.dispatchEvent(new Event('change', { bubbles: true }));   // formuły i wykresy przeliczają się na nowo
 }
 /* zapamiętywanie wpisanych danych w przeglądarce (ustawienie panelu): zapis tylko tego, co różni się od stanu początkowego;
-   hasła i pliki nigdy nie są zapisywane; po wysłaniu albo wyczyszczeniu pól zapis znika */
+   hasła, pliki i podpisy nigdy nie są zapisywane; po wysłaniu albo wyczyszczeniu pól zapis znika */
 function pbKeep(name) {
   var st, path = location.pathname, key, skip = {}, init = {}, sent = null;
   if (location.protocol === 'about:') { try { path = window.parent.location.pathname; } catch (e) { } }   // panel w ramce iframe: adres strony, na której leży
@@ -93,7 +93,7 @@ function pbKeep(name) {
   }
   function now() { var o = {}; each(function (n, k, t) { var v = read(n, t); if (v !== init[k]) o[k] = v; }); return JSON.stringify(o); }
   function save() { var s = now(); if (s === sent) return; sent = null; try { if (s === '{}') st.removeItem(key); else st.setItem(key, s); } catch (e) { } }
-  each(function (n, k, t) { if (t === 'password' || t === 'fileinput' || t === 'formula' || n.type === 'password') skip[k] = 1; });
+  each(function (n, k, t) { if (t === 'password' || t === 'fileinput' || t === 'signature' || t === 'formula' || n.type === 'password') skip[k] = 1; });
   each(function (n, k, t) { init[k] = read(n, t, true); });
   var old = {}; try { old = JSON.parse(st.getItem(key)) || {}; } catch (e) { }
   each(function (n, k, t) { if (Object.prototype.hasOwnProperty.call(old, k)) write(n, t, old[k]); });
@@ -118,7 +118,7 @@ function pbSubmit(e) {
   var act = b.getAttribute('data-pbact'), url = (b.getAttribute('data-pburl') || '').trim();
   var root = b.closest('.panel-container') || document, data = {}, files = {}, nodes = [];
   Array.prototype.forEach.call(root.querySelectorAll('[data-pbtype]'), function (n) {
-    var key = keyOf(n), t = n.getAttribute('data-pbtype'), a, v; if (!key) return;
+    var key = keyOf(n), t = n.getAttribute('data-pbtype'), a, v, i, k; if (!key) return;
     if (typeof pbVis === 'function' && pbVis.state && pbVis.state(topOf(n)) === 'cond') return;   // np. NIP, gdy faktura nie jest zaznaczona
     if (t === 'checkbox' || t === 'radio' || t === 'switch') v = n.checked;
     else if (t === 'calendar') v = n.getAttribute('data-sel') || '';
@@ -129,6 +129,13 @@ function pbSubmit(e) {
       v = t === 'radiogroup' ? (a[0] || '') : a;
     }
     else if (t === 'fileinput') { v = n.files && n.files[0] ? n.files[0].name : ''; if (v) files[key] = n.files[0]; }
+    else if (t === 'signature') {   // JSON: obrazek w treści, zwykły formularz: plik PNG, e-mail nie przyjmuje obrazków, więc sam znak
+      v = !n.getAttribute('data-sig') || typeof pbSigPng !== 'function' ? '' : act === 'mailto' ? '✓' : pbSigPng(n);
+      if (v && act === 'post') {
+        a = atob(v.split(',')[1]); i = new Uint8Array(a.length); for (k = 0; k < a.length; k++) i[k] = a.charCodeAt(k);
+        v = key + '.png'; files[key] = new File([i], v, { type: 'image/png' });
+      }
+    }
     else if (t === 'formula') v = n.textContent;
     else v = n.value;
     data[key] = v; nodes.push([n, key, t, v]);
@@ -200,7 +207,7 @@ function pbSubmit(e) {
   fetch(url, { method: 'POST', body: body, headers: headers }).then(function (r) { done(r.ok); }, function () { done(false); });
 }
 const submitNeeded = () => elements.some(e => e.type === 'button' && ['post', 'json', 'mailto', 'reset'].includes(e.action) && !isOut(e) && inPanel(e));
-const keepNeeded = () => panel.remember === true && elements.some(e => SUBMIT_TYPES.has(e.type) && !['password', 'fileinput', 'formula'].includes(e.type) && !isOut(e) && inPanel(e));
+const keepNeeded = () => panel.remember === true && elements.some(e => SUBMIT_TYPES.has(e.type) && !['password', 'fileinput', 'signature', 'formula'].includes(e.type) && !isOut(e) && inPanel(e));
 const keepInner = () => `${pbKeep}\npbKeep(${JSON.stringify(String(panel.title || 'panel')).replace(/</g, '\\u003c')});`;   // po pbSnap, żeby „stan początkowy” był sprzed wczytania zapisu
 const submitInner = () => `${pbSnap}\n${pbReset}\n${pbSubmit}\npbSubmit.s = pbSnap();\n['click', 'input', 'change'].forEach(function (n) { document.addEventListener(n, pbSubmit); });`;
 const submitScript = () => submitNeeded() ? `<script>\n${submitInner()}\n<\/script>\n` : '';
@@ -232,7 +239,7 @@ function exportHtml(noMobile) {
 </head>
 <body>
 ${cont}
-${mode === 'scale' ? `<script>\n${pbFitPanel}\npbFitPanel();\n<\/script>\n` : ''}${elements.some(e => e.type === 'calendar' && !isOut(e) && inPanel(e)) ? `<script>\n${calInner}\n${pbCalClick}\ndocument.addEventListener('click', pbCalClick);\n<\/script>\n` : ''}${fxNeeded() ? fxScript() : ''}${!noMobile && visNeeded() ? `<script>\n${visInner()}\n<\/script>\n` : ''}${submitScript()}${!noMobile && keepNeeded() ? `<script>\n${keepInner()}\n<\/script>\n` : ''}<!-- Metadane PanelBuilder (pozwalają ponownie wczytać ten plik do edytora) -->
+${mode === 'scale' ? `<script>\n${pbFitPanel}\npbFitPanel();\n<\/script>\n` : ''}${elements.some(e => e.type === 'calendar' && !isOut(e) && inPanel(e)) ? `<script>\n${calInner}\n${pbCalClick}\ndocument.addEventListener('click', pbCalClick);\n<\/script>\n` : ''}${!noMobile && sigNeeded() ? `<script>\n${sigInner()}\n<\/script>\n` : ''}${fxNeeded() ? fxScript() : ''}${!noMobile && visNeeded() ? `<script>\n${visInner()}\n<\/script>\n` : ''}${submitScript()}${!noMobile && keepNeeded() ? `<script>\n${keepInner()}\n<\/script>\n` : ''}<!-- Metadane PanelBuilder (pozwalają ponownie wczytać ten plik do edytora) -->
 <script id="pb-project-data" type="application/json">${data}<\/script>
 </body>
 </html>`;
@@ -263,6 +270,7 @@ function exportFragment() {
   const code = [
     mode === 'scale' ? `${pbFitPanel}\npbFitPanel();` : '',
     elements.some(e => e.type === 'calendar' && !isOut(e) && inPanel(e)) ? `${calInner}\n${pbCalClick}\ndocument.addEventListener('click', pbCalClick);` : '',
+    sigNeeded() ? sigInner() : '',
     fxNeeded() ? fxInner() : '',
     visNeeded() ? visInner() : '',
     submitNeeded() ? submitInner() : '',

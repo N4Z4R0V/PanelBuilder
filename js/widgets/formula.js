@@ -169,6 +169,7 @@ function pbFxLib() {
   L.read = function (n) {
     if (!n) return 0;
     if (n.hasAttribute('data-pbf') || n.hasAttribute('data-pbv')) return parseFloat(n.getAttribute('data-pbv')) || 0;
+    if (n.hasAttribute('data-sig')) return n.getAttribute('data-sig') ? 1 : 0;
     var t = n.type; if (t === 'checkbox' || t === 'radio') return n.checked ? 1 : 0;
     if (n.hasAttribute('data-value')) return parseFloat(n.getAttribute('data-value')) || 0;
     if (n.hasAttribute('data-from')) return parseFloat(n.getAttribute('data-from')) || 0;
@@ -185,6 +186,7 @@ function pbFxLib() {
     var txt = function (id) {
       var n = m[id]; if (!n) return '';
       if (n.type === 'checkbox' || n.type === 'radio') return n.checked ? L.yes : L.no;
+      if (n.hasAttribute('data-sig')) return n.getAttribute('data-sig') ? '✓' : '';
       if (n.options && n.selectedIndex >= 0) return n.options[n.selectedIndex].text;
       if (/^(radiogroup|group)$/.test(n.getAttribute('role')) && n.hasAttribute('data-value')) {   // grupa opcji i lista pól: nazwy zaznaczonych
         var on = []; Array.prototype.forEach.call(n.querySelectorAll('input'), function (i) { if (i.checked) on.push(i.nextElementSibling.textContent); }); return on.join(', ');
@@ -238,6 +240,7 @@ const fxModelText = id => {
     case 'input': case 'textarea': return String(e.label == null ? '' : e.label);
     case 'select': return fxOptions(e.label)[0].t;
     case 'date': case 'time': return String(e.value || '');
+    case 'signature': return '';
     case 'search': return String(e.label || '');
     case 'radiogroup': case 'checklist': { const o = exOpts(e.label, 'Opcja', e.type === 'radiogroup'), on = [...exSet(e.value, o.length)]; return (e.type === 'radiogroup' ? on.slice(0, 1) : on.sort((a, b) => a - b)).map(k => o[k - 1].t).join(', '); }
   }
