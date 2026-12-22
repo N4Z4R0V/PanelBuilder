@@ -144,7 +144,7 @@ document.addEventListener('pointerdown', e => { if (!langMenu.classList.contains
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLangMenu(); });
 PB.i18n.listeners.push(() => { updateLangBtn(); if (typeof renderInspector === 'function') { try { refresh(); } catch (e) { pbWarn('odświeżenie po zmianie języka', e); } } });
 function initTop() {
-  $('#btn-undo').innerHTML = ic('undo'); $('#btn-redo').innerHTML = ic('redo'); $('#btn-hist').innerHTML = ic('history'); $('#btn-find').innerHTML = ic('search');
+  $('#btn-undo').innerHTML = ic('undo'); $('#btn-redo').innerHTML = ic('redo'); $('#btn-hist').innerHTML = ic('history');
   $('#btn-grid').innerHTML = `${ic('grid')} Siatka`; $('#btn-guides').innerHTML = `${ic('guides')} Linie`;
   $('#zoom-out').innerHTML = ic('minus'); $('#zoom-in').innerHTML = ic('plus'); $('#zoom-fit').innerHTML = ic('fit');
   $('#btn-save').innerHTML = `${ic('download')} Zapisz ${ic('chevron', 'w-3.5 h-3.5')}`; $('#btn-example').innerHTML = `${ic('sparkles')} Szablony`; $('#btn-clear').innerHTML = `${ic('trash')} Wyczyść`; $('#btn-new').innerHTML = `${ic('file')} Nowy`; $('#btn-load').innerHTML = `${ic('upload')} Wczytaj ${ic('chevron', 'w-3.5 h-3.5')}`;

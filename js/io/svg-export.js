@@ -77,6 +77,15 @@ function svgxBox(r, cs, base) {
   return bg || any ? out : sh;
 }
 
+// treść większa niż element z „overflow:hidden” (np. za niska tabela) jest na ekranie ucięta na wewnętrznej krawędzi ramki – tu robi to clipPath, dodawany tylko wtedy, gdy coś naprawdę wystaje
+function svgxClip(node, cs, r, base, s) {
+  if (!s || (node.scrollHeight <= node.clientHeight + 1 && node.scrollWidth <= node.clientWidth + 1)) return s;
+  const px = p => parseFloat(cs[p]) || 0, pad = node.tagName === 'INPUT' ? 1 : 0;   // jednowierszowe pole ucina tekst już przed marginesem wewnętrznym
+  const [t, rt, b, l] = ['Top', 'Right', 'Bottom', 'Left'].map(k => px(`border${k}Width`) + pad * px('padding' + k)), rad = Math.max(0, (parseFloat(cs.borderTopLeftRadius) || 0) - Math.max(t, l)), id = 'cl' + (++svgxUid);
+  svgxDefs.push(`<clipPath id="${id}"><rect x="${svgxNum(r.left - base.x + l)}" y="${svgxNum(r.top - base.y + t)}" width="${svgxNum(Math.max(0, r.width - l - rt))}" height="${svgxNum(Math.max(0, r.height - t - b))}"${rad ? ` rx="${svgxNum(rad)}"` : ''}/></clipPath>`);
+  return `<g clip-path="url(#${id})">${s}</g>`;
+}
+
 // pola formularzy: ramka z DOM-u + natywnie narysowana zawartość (tekst, znacznik, suwak); null = nieobsługiwany typ
 function svgxField(node, tag, cs, r, base) {
   if (parseFloat(cs.opacity) === 0) return '';   // ukryty przełącznik (rysowany osobno przez span-y)
@@ -132,7 +141,7 @@ function svgxField(node, tag, cs, r, base) {
       : `<g transform="translate(${svgxNum(ix)} ${svgxNum(cy)}) scale(.72)" ${st}><rect x="-6.5" y="-5.5" width="13" height="12" rx="1.5"/><path d="M-6.5 -1.5H6.5M-3 -7.5V-4M3 -7.5V-4"/></g>`;
   }
   if (type === 'select') out += `<path d="M${svgxNum(x + w - 14)} ${svgxNum(cy - 2)}L${svgxNum(x + w - 10)} ${svgxNum(cy + 2)}L${svgxNum(x + w - 6)} ${svgxNum(cy - 2)}" fill="none"${svgxFill(cs.color, 'stroke')} stroke-width="1.5"/>`;
-  return out;
+  return box + svgxClip(node, cs, r, base, out.slice(box.length));   // długi tekst w polu też jest ucięty
 }
 
 // gradient CSS liter → definicja w układzie współrzędnych panelu (rozpięta na prostokącie elementu); zwraca „url(#id)” albo null
@@ -202,7 +211,9 @@ function svgxWalk(node, base, grad) {
   if (fieldTag) { out = svgxField(node, tag, cs, r, base); if (out === null) return null; return wrap(out); }
   const box = svgxBox(r, cs, base); if (box === null) return null;
   out += box;
-  for (const ch of node.childNodes) { const s = svgxWalk(ch, base, tg || grad); if (s === null) return null; out += s; }
+  let kids = '';
+  for (const ch of node.childNodes) { const s = svgxWalk(ch, base, tg || grad); if (s === null) return null; kids += s; }
+  out += /hidden|clip/.test(cs.overflowX + cs.overflowY) ? svgxClip(node, cs, r, base, kids) : kids;
   return wrap(out);
 }
 const svgxNum4 = n => Math.round(n * 10000) / 10000;

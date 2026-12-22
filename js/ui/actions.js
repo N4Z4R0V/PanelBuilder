@@ -70,6 +70,7 @@ document.addEventListener('click', e => {
     case 'cropend': if (p === 'full') cropFull(); else endCrop(p === 'ok'); return;
     case 'qs': qsColor(p, true); return;
     case 'insertimg': pickImage(null); return;
+    case 'find': openFind(); return;
     case 'shot': takeScreenshot(+p || 0); return;
     case 'panelcopy': copyPanelImage(); return;
     case 'tblabels': setToolbarCompact(!$('#toolbar').classList.contains('compact')); return;

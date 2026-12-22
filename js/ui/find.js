@@ -154,4 +154,3 @@ function openFind() {
 // lista ma być aktualna także po cofnięciu, edycji i zmianie karty
 const fndRefresh = () => { if (fndBox()) fndRender(); };
 document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'f' && !ui.live) { e.preventDefault(); openFind(); } }, true);
-$('#btn-find').addEventListener('click', () => fndBox() ? closeFind() : openFind());

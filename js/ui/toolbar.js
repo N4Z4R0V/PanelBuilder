@@ -13,16 +13,23 @@ function syncShapeIcon() {
 const TOOL_GROUPS = [
   { id:'lines', name:'Linia', list:'Lista narzędzi: Linia', tools:['line', 'arrow', 'elbow', 'scurve', 'poly', 'spline', 'pen'], after:'select' },
   { id:'dims', name:'Wymiary', list:'Lista narzędzi: Wymiary', tools:['dim', 'dimang', 'dimrad'], after:'shapes' },
-  { id:'anns', name:'Adnotacje', list:'Lista narzędzi: Adnotacje', tools:['highlight', 'callout', 'step', 'blur'], after:'annText' }
+  { id:'anns', name:'Adnotacje', list:'Lista narzędzi: Adnotacje', tools:['highlight', 'callout', 'step', 'blur'], after:'annText' },
+  { id:'region', name:'Zaznacz', list:'Lista narzędzi: Zaznacz', tools:REGION_TOOLS }   // bez „after”: zawsze na końcu narzędzi
 ];
+// zaznaczanie fragmentu nie tworzy elementu, więc nie ma go w TOOLS
+const REGION_DEF = {
+  rsel: { name:'Prostokąt', icon:'rsel', key:'m', tip:'Zaznaczenie prostokątne – zaznacz obszar, aby skopiować lub wyciąć fragment zdjęcia' },
+  lasso: { name:'Lasso', icon:'lasso', key:'s', tip:'Lasso – zaznacz dowolny kształt, aby skopiować lub wyciąć fragment zdjęcia' }
+};
+const toolDef = id => TOOLS[id] || REGION_DEF[id];
 const groupLast = {};
 const TOOL_HINT = { dim:'Kliknij dwa punkty (przyciągają się do figur), przeciągnij, by odsunąć linię wymiarową. Alt wyłącza przyciąganie.', dimang:'Kliknij wierzchołek, koniec ramienia i trzeci punkt – kąt liczy się sam.', dimrad:'Kliknij środek koła i punkt na okręgu; w panelu przełączysz R / ⌀.',
   poly:'Klikaj kolejne punkty. Enter, dwuklik lub Esc kończy linię. Shift = kąty co 45°.', spline:'Klikaj punkty – krzywa wygładza się sama. Enter, dwuklik lub Esc kończy splajn.',
   line:'Przeciągnij od początku do końca. Shift = kąty co 45°.', arrow:'Przeciągnij od początku do końca grotu. Shift = kąty co 45°.', pen:'Rysuj odręcznie; po zakończeniu uprościsz linię do splajnu w panelu właściwości.',
   rect:'Przeciągnij, by narysować. Shift = kwadrat.', ellipse:'Przeciągnij, by narysować. Shift = koło.', annText:'Kliknij lub przeciągnij ramkę, potem wpisz tekst.', blur:'Przeciągnij po obszarze do ukrycia (rozmycie lub zamalowanie).' };
 const groupOf = id => TOOL_GROUPS.find(g => g.tools.includes(id));
-const groupCurId = g => groupLast[g.id] || g.tools[0], groupCur = g => TOOLS[groupCurId(g)];
-const groupTitle = t => `${t.name} (${t.key.toUpperCase()})`;
+const groupCurId = g => groupLast[g.id] || g.tools[0], groupCur = g => toolDef(groupCurId(g));
+const groupTitle = t => `${t.tip || t.name} (${t.key.toUpperCase()})`;
 const caretBtn = (attr, label) => `<button type="button" class="tcaret" ${attr} title="${label}" aria-label="${label}" aria-haspopup="menu" aria-expanded="false">▾</button>`;
 function groupBtn(g) {
   const t = groupCur(g);
@@ -33,10 +40,8 @@ function buildToolbar() {
   const items = [['select', 'cursor', 'Wybierz', 'V'], ...Object.entries(TOOLS).filter(([id]) => id !== 'ellipse' && id !== 'rect' && id !== 'iconEl' && !groupOf(id)).map(([id, t]) => [id, t.icon, t.name, t.key.toUpperCase()])];
   $('#toolbar').innerHTML =
     `<div class="tsplit"><button class="tool" data-act="insertimg" title="Wstaw zdjęcie lub zrzut ekranu (albo wklej Ctrl+V / przeciągnij plik na płótno)">${ic('camera', 'w-5 h-5')}<span>Zdjęcie</span></button>${caretBtn('data-imgcaret', 'Zdjęcie i zrzut ekranu')}</div><div class="sep mx-1.5 !h-9"></div>` +
-    items.map(([id, icon, name, key]) => (id === 'shapes' ? '<div class="tsplit">' : '') + `<button class="tool" data-act="tool:${id}" title="${name} (${key})">${id === 'shapes' ? shapeIconSvg() : ic(icon, 'w-5 h-5')}<span>${name}</span></button>` + (id === 'shapes' ? caretBtn('data-shcaret', 'Lista kształtów') + '</div>' : '') + TOOL_GROUPS.filter(g => g.after === id).map(groupBtn).join('')).join('') +
-    `<div class="sep mx-1.5 !h-9"></div>` +
-    [['rsel', 'Zaznacz', 'M', 'Zaznaczenie prostokątne – zaznacz obszar, aby skopiować lub wyciąć fragment zdjęcia'], ['lasso', 'Lasso', 'S', 'Lasso – zaznacz dowolny kształt, aby skopiować lub wyciąć fragment zdjęcia']]
-      .map(([id, name, key, tip]) => `<button class="tool" data-act="tool:${id}" title="${tip} (${key})">${ic(id, 'w-5 h-5')}<span>${name}</span></button>`).join('') +
+    items.map(([id, icon, name, key]) => (id === 'shapes' || id === 'annText' ? '<div class="tsplit">' : '') + `<button class="tool" data-act="tool:${id}" title="${name} (${key})">${id === 'shapes' ? shapeIconSvg() : ic(icon, 'w-5 h-5')}<span>${name}</span></button>` + (id === 'shapes' ? caretBtn('data-shcaret', 'Lista kształtów') + '</div>' : id === 'annText' ? caretBtn('data-txtcaret', 'Tekst: wstaw, znajdź i zamień') + '</div>' : '') + TOOL_GROUPS.filter(g => g.after === id).map(groupBtn).join('')).join('') +
+    groupBtn(TOOL_GROUPS.find(g => g.id === 'region')) +
     `<div class="flex-1"></div>` +
     `<div class="flex shrink-0 items-center gap-2 pl-3">
       <label class="flex items-center gap-1.5 text-[11px] text-ink-400" title="Kolor rysowania (zmienia też zaznaczoną adnotację)"><input id="tb-color" data-qs type="color" class="clr-r h-7 w-7 cursor-pointer"></label>
@@ -93,25 +98,28 @@ function openPop(pop, caret, kb) {
   pop.style.left = Math.max(4, Math.min(r.left, innerWidth - pop.offsetWidth - 4)) + 'px'; pop.style.top = r.bottom + 6 + 'px';
   if (kb) (pop.querySelector('[aria-current="true"]') || pop.querySelector('[role=menuitem]:not(:disabled)')).focus();   // z klawiatury: fokus na liście
 }
-function grpPopFill(g) {
-  grpPop.innerHTML = g.tools.map(id => { const t = TOOLS[id]; return `<button type="button" role="menuitem" class="${POP_ROW}" data-gtool="${id}"${TOOL_HINT[id] ? ` title="${TOOL_HINT[id]}"` : ''}>${ic(t.icon, 'w-4 h-4')}<span class="flex-1">${t.name}</span><span class="text-[10px] text-ink-500">${t.key.toUpperCase()}</span></button>`; }).join('');
-}
+const popTools = ids => ids.map(id => { const t = toolDef(id), tip = TOOL_HINT[id] || (t.tip ? groupTitle(t) : ''); return `<button type="button" role="menuitem" class="${POP_ROW}" data-gtool="${id}"${tip ? ` title="${tip}"` : ''}>${ic(t.icon, 'w-4 h-4')}<span class="flex-1">${t.name}</span><span class="text-[10px] text-ink-500">${t.key.toUpperCase()}</span></button>`; }).join('');
+const grpPopFill = g => { grpPop.innerHTML = popTools(g.tools); };
+const popRow = (act, icon, name, hint, extra = '') => `<button type="button" role="menuitem" class="${POP_ROW} disabled:opacity-40 disabled:hover:bg-transparent" data-act="${act}"${extra}>${ic(icon, 'w-4 h-4')}<span class="flex-1">${name}</span><span class="text-[10px] text-ink-500">${hint}</span></button>`;
+const POP_SEP = '<div class="my-1 h-px bg-ink-700"></div>';
+/* lista przycisku „Tekst”: samo narzędzie oraz szukanie w tekstach całego panelu */
+function txtPopFill() { grpPop.innerHTML = popTools(['annText']) + POP_SEP + popRow('find', 'search', 'Znajdź i zamień…', 'Ctrl+F'); }
 /* lista przycisku „Zdjęcie”: plik, zrzut ekranu (od razu / za 3 s), schowek, kopia panelu jako obrazu (pozycje to zwykłe akcje data-act) */
 function imgPopFill() {
   const no = shotSupported() ? '' : ' disabled title="Ta przeglądarka nie obsługuje zrzutów ekranu – zrób zrzut systemowy (Win+Shift+S) i wklej go Ctrl+V"';
-  const row = (act, icon, name, hint, extra = '') => `<button type="button" role="menuitem" class="${POP_ROW} disabled:opacity-40 disabled:hover:bg-transparent" data-act="${act}"${extra}>${ic(icon, 'w-4 h-4')}<span class="flex-1">${name}</span><span class="text-[10px] text-ink-500">${hint}</span></button>`;
+  const row = popRow;
   grpPop.innerHTML = row('insertimg', 'upload', 'Z pliku…', '') +
     row('shot:0', 'screen', 'Zrzut ekranu…', '', no || ' title="Wybierz ekran, okno lub kartę, potem zaznacz fragment"') +
     row('shot:3', 'timer', 'Zrzut za 3 s', '', no || ' title="Masz 3 sekundy, by otworzyć menu lub przełączyć okno"') +
     row('cbpaste', 'paste', 'Wklej ze schowka', 'Ctrl+V', ' title="Np. zrzut zrobiony skrótem Win+Shift+S"') +
-    '<div class="my-1 h-px bg-ink-700"></div>' +
+    POP_SEP +
     row('panelcopy', 'copy', 'Kopiuj panel jako obraz', '', ' title="Cały panel jako obraz PNG do schowka – wklej go w mailu, komunikatorze lub dokumencie"');
 }
 document.addEventListener('click', e => {
   const kb = e.detail === 0;   // Enter / spacja na przycisku
-  const icr = e.target.closest('[data-imgcaret]');
-  if (icr) { if (popCaret !== icr) imgPopFill(); grpPop.classList.replace('w-44', 'w-60'); openPop(grpPop, icr, kb); return; }
-  if (e.target.closest('#grp-pop [data-act]')) { closePops(); return; }   // pozycja listy „Zdjęcie” – akcję wykonuje actions.js
+  const icr = e.target.closest('[data-imgcaret], [data-txtcaret]');
+  if (icr) { if (popCaret !== icr) (icr.dataset.txtcaret === undefined ? imgPopFill : txtPopFill)(); grpPop.classList.replace('w-44', 'w-60'); openPop(grpPop, icr, kb); return; }
+  if (e.target.closest('#grp-pop [data-act]')) { closePops(); return; }   // pozycja listy „Zdjęcie” lub „Tekst” – akcję wykonuje actions.js
   const gc = e.target.closest('[data-grpcaret]');
   if (gc) { grpPop.classList.replace('w-60', 'w-44'); if (popCaret !== gc) grpPopFill(TOOL_GROUPS.find(x => x.id === gc.dataset.grpcaret)); openPop(grpPop, gc, kb); return; }
   const sc = e.target.closest('[data-shcaret]');

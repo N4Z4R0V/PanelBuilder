@@ -1,5 +1,14 @@
 # Historia zmian
 
+## 1.34.1 – 2026-12-22
+
+### Zmieniono
+- „Znajdź i zamień” jest teraz w rozwijanej liście przy narzędziu Tekst zamiast osobnej lupy na górnym pasku. Skrót `Ctrl + F` i menu pod prawym przyciskiem działają jak dotąd.
+- „Zaznacz” i „Lasso” to teraz jeden przycisk z rozwijaną listą; ikona pokazuje ostatnio użyte narzędzie. Skróty `M` i `S` bez zmian.
+
+### Naprawiono
+- Eksport SVG: treść, która nie mieści się w elemencie (wiersze za niskiej tabeli, zakładki, długi tekst w polu), jest ucięta tak jak na ekranie i nie wystaje poza ramkę.
+
 ## 1.34.0 – 2026-12-22
 
 ### Dodano
