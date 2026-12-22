@@ -238,13 +238,13 @@ function annStyle(els, e) {
   return s;
 }
 
+const PANEL_SIZES = [['Okno','580x340'],['A4 pion','794x1123'],['A4 poziom','1123x794'],['A5 pion','559x794'],['A3 pion','1123x1587'],['A3 poziom','1587x1123'],['Letter','816x1056'],['Kwadrat','800x800'],['Mobile','375x667'],['Tablet','768x1024'],['Desktop','1280x720'],['Full HD','1920x1080']];
 function panelInspector() {
-  const presets = [['Okno','580x340'],['A4 pion','794x1123'],['A4 poziom','1123x794'],['A5 pion','559x794'],['A3 pion','1123x1587'],['A3 poziom','1587x1123'],['Letter','816x1056'],['Kwadrat','800x800'],['Mobile','375x667'],['Tablet','768x1024'],['Desktop','1280x720'],['Full HD','1920x1080']];
   return head('Panel', `${panel.width} × ${panel.height} px`) +
     sec('p-main', 'Wymiary i tło', `
       ${F.text('Nazwa panelu', 'title', panel.title, { scope:'panel' })}
       <div class="grid grid-cols-2 gap-2">${F.num('Szerokość', 'width', panel.width, { scope:'panel', min:1, max:3840 })}${F.num('Wysokość', 'height', panel.height, { scope:'panel', min:1, max:3840 })}</div>
-      <div class="grid grid-cols-3 gap-1.5">${presets.map(([n, s]) => `<button class="btn !px-1 ${panel.width + 'x' + panel.height === s ? 'btn-on' : ''}" data-act="preset:${s}" title="${s.replace('x', ' × ')} px">${n}</button>`).join('')}<button class="btn !px-1" data-act="preset:swap" title="Zamień szerokość z wysokością (pion ↔ poziom)">⟲ Obróć</button></div>
+      <div class="grid grid-cols-3 gap-1.5">${PANEL_SIZES.map(([n, s]) => `<button class="btn !px-1 ${panel.width + 'x' + panel.height === s ? 'btn-on' : ''}" data-act="preset:${s}" title="${s.replace('x', ' × ')} px">${n}</button>`).join('')}<button class="btn !px-1" data-act="preset:swap" title="Zamień szerokość z wysokością (pion ↔ poziom)">⟲ Obróć</button></div>
       <p class="text-[10px] leading-snug text-ink-500">Arkusze A liczone przy 96 DPI (A4 = 794 × 1123 px).</p>
       ${F.color('Kolor tła', 'bgColor', panel.bgColor, { scope:'panel' })}`) +
     sec('p-theme', 'Motywy kolorystyczne', `${tabs.length > 1 ? `<label class="chk"><input type="checkbox" data-act="themeall" ${ui.themeAll ? 'checked' : ''}> Zmieniaj wszystkie otwarte karty</label>${!ui.themeAll && clrMates().length ? '<p class="text-[10px] leading-snug text-ink-500">Karty mają wspólną listę kolorów. Zmieni się razem z motywem, gdy zaznaczysz to pole.</p>' : ''}` : ''}<button type="button" class="btn${panel.theme ? '' : ' btn-on'}" data-act="themeoff" aria-pressed="${!panel.theme}" title="Przywraca kolory sprzed motywu; zmienione potem ręcznie zostają">Bez motywu</button><div class="grid grid-cols-2 gap-1.5">${THEMES.map(t => themeBtn(t)).join('')}</div>${themeOwnHtml()}<label class="chk"><input type="checkbox" data-act="themeann" ${panel.themeAnn ? "checked" : ""}> Zmieniaj też rysunki</label><p class="text-[10px] leading-snug text-ink-500">Kolory elementów są dobierane wg roli (akcent, tło, tekst, obrys). Zmianę cofniesz przez Ctrl+Z.</p>`) +
@@ -587,6 +587,8 @@ function panelGrip({ aside, grip, fold, key, def, min, side, name, autoBelow }) 
   return { toggle, isCollapsed: () => collapsed, set: c => { auto = false; if (c !== collapsed) setCollapsed(c, true); } };
 }
 // lewy panel zwija się poniżej 1000 px szerokości okna, prawy poniżej 760 px (do edycji potrzebny jest dłużej)
+// oba panele naraz (tryb skupienia): zwija, gdy choć jeden jest widoczny
+function panelBoth() { const hide = !(panelCtl.left.isCollapsed() && panelCtl.right.isCollapsed()); panelCtl.left.set(hide); panelCtl.right.set(hide); }
 const panelCtl = {
   right: panelGrip({ aside: inspector, grip: $('#insp-grip'), fold: $('#insp-fold'), key: 'panelbuilder_insp', def: 336, min: 280, side: 'right', name: 'prawy panel', autoBelow: 760 }),
   left: panelGrip({ aside: $('#left'), grip: $('#left-grip'), fold: $('#left-fold'), key: 'panelbuilder_left', def: 240, min: 200, side: 'left', name: 'lewy panel', autoBelow: 1000 })

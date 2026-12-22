@@ -20,54 +20,85 @@ function cmdSection(id) {
 }
 function cmdTab(id) { if (panelCtl.right.isCollapsed()) panelCtl.right.set(false); renderInspector(); setInspTab(id, true); }
 
+// polecenie z sekcji ustawień panelu: najpierw ją otwiera, żeby było widać skutek
+const cmdIn = (id, act) => Object.assign(() => { cmdSection(id); cmdAct(act); }, { act });
+function cmdLeft(id) { if (panelCtl.left.isCollapsed()) panelCtl.left.set(false); cmdAct('ltab:' + id); $(id === 'layers' ? '#layers-search' : '#palette [data-type]').focus(); }
+
 /* pozycja: [nazwa, ikona, działanie (nazwa akcji lub funkcja), dodatkowe słowa po polsku i angielsku, skrót] */
 function cmdBuild() {
-  const out = [], sel = selected(), many = sel.length > 1;
-  const add = (grp, rows) => rows.forEach(([name, icon, run, kw = '', key = '', raw = false]) => out.push({ grp, name, icon, key, raw, id:grp + '|' + name, run:typeof run === 'string' ? () => cmdAct(run) : run,
+  const out = [], sel = selected(), many = sel.length > 1, one = sel.length === 1 ? sel[0] : null, shapes = sel.length === 2 && sel.every(boolOK) || !!(one && one.boolSrc);
+  const add = (grp, rows) => rows.forEach(([name, icon, run, kw = '', key = '', raw = false]) => out.push({ grp, name, icon, key, raw, act:typeof run === 'string' ? run : run.act || '', id:grp + '|' + name, run:typeof run === 'string' ? () => cmdAct(run) : run,
     hay:cmdNorm([name, raw ? '' : PB.i18n.t(name), kw, grp, PB.i18n.t(grp)].join(' ')), names:[cmdNorm(name), raw ? '' : cmdNorm(PB.i18n.t(name))] }));
   if (sel.length) add('Zaznaczone', [
     ['Duplikuj', 'copy', 'dup', 'powiel kopia copy', 'Ctrl + D'], ['Usuń zaznaczone', 'trash', 'del', 'skasuj remove', 'Delete'],
+    ['Kopiuj', 'copy', () => doCopy(false, false), 'schowek clipboard', 'Ctrl + C'], ['Wytnij', 'cut', () => doCopy(true, false), 'schowek clipboard', 'Ctrl + X'],
+    ...(one ? [['Kopiuj wygląd', 'copy', 'stlcopy', 'styl malarz formatów format painter']] : []), ...(ui.painter ? [['Wklej wygląd', 'paste', 'stlpaste', 'styl malarz formatów format painter']] : []),
+    ['Wyrównaj do lewej', 'aL', 'align:left', 'układ'], ['Wyśrodkuj poziomo', 'aC', 'align:center', 'wyrównaj środek układ'], ['Wyrównaj do prawej', 'aR', 'align:right', 'układ'],
+    ['Wyrównaj do góry', 'aT', 'align:top', 'układ'], ['Wyśrodkuj pionowo', 'aM', 'align:middle', 'wyrównaj środek układ'], ['Wyrównaj do dołu', 'aB', 'align:bottom', 'układ'],
+    ...(sel.length > 2 ? [['Rozłóż równo w poziomie', 'dH', 'dist:h', 'odstępy wyrównaj spacing'], ['Rozłóż równo w pionie', 'dV', 'dist:v', 'odstępy wyrównaj spacing'], ['Rozłóż po okręgu', 'ellipse', 'dist:circle', 'koło']] : []),
+    ...(many ? [['Ta sama szerokość', 'dH', 'size:w', 'rozmiar wyrównaj'], ['Ta sama wysokość', 'dV', 'size:h', 'rozmiar wyrównaj']] : []),
+    ...(sel.some(x => x.rot) ? [['Resetuj obrót', 'undo', 'resetrot', 'kąt rotacja']] : []), ...(sel.some(x => HAS_TEXT.includes(x.type)) ? [['Pogrubienie', 'bold', 'toggle:bold', 'tekst czcionka', 'Ctrl + B'], ['Kursywa', 'italic', 'toggle:italic', 'tekst czcionka'], ['Podkreślenie', 'underline', 'toggle:underline', 'tekst czcionka']] : []),
+    ...(one && linkable(one) ? [['Potomek', 'plus', 'addchild', 'mapa myśli blok mind map', 'Tab']] : []),
+    ...(shapes ? [['Połącz kształty', 'shapes', 'shop:union', 'suma operacje'], ['Odejmij kształty', 'shapes', 'shop:diff', 'różnica operacje'], ['Część wspólna kształtów', 'shapes', 'shop:inter', 'przecięcie operacje']] : []), ...(one && one.boolSrc ? [['Rozdziel na kształty', 'shapes', 'shop:release', 'operacje']] : []),
+    ...(one && isLine(one) && (one.fromId || one.toId) ? [['Odłącz od elementów', 'arrow', 'unlink', 'łącznik']] : []),
+    ...(one && one.type === 'image' ? [['Przytnij obraz', 'crop', 'img:crop', 'kadruj zdjęcie'], ...(one.cw || one.ch ? [['Resetuj przycięcie', 'crop', 'img:uncrop', 'kadr zdjęcie']] : []), ['Zmień obraz…', 'upload', 'img:pick', 'podmień zdjęcie'], ['Usuń tło', 'image', 'img:rmbg', 'przezroczyste zdjęcie transparent'], ['Koło (Awatar)', 'ellipse', 'img:avatar', 'okrągłe zdjęcie profilowe'],
+      ['Dopasuj panel do obrazu', 'crop', 'img:fitpanel', 'rozmiar zdjęcie'], ['Przywróć proporcje obrazu', 'image', 'img:ratio', 'zdjęcie'], ['Oryginalny rozmiar obrazu', 'image', 'img:orig', 'zdjęcie']] : []),
+    ...(one && one.type === 'table' ? [['Wczytaj CSV', 'upload', 'tbl:csv', 'dane plik excel arkusz'], ...(one.searchBy ? [] : [['Dodaj pole szukania', 'search', 'tbl:addsearch', 'filtr tabela']])] : []), ...(one && one.type === 'chart' ? [['Wczytaj CSV', 'upload', 'chartcsv', 'dane plik excel arkusz']] : []),
+    ...(sel.some(x => x.shared) && shMissing(sel).length ? [['Dodaj do brakujących kart', 'layers', 'sharedadd', 'wspólny shared']] : []), ...(sel.some(x => x.shared) && tabs.length > 1 ? [['Usuń ze wszystkich kart', 'trash', 'sharedel', 'wspólny shared']] : []),
     ...(many ? [['Grupuj', 'layers', 'group', 'połącz razem', 'Ctrl + G']] : []), ...(sel.some(x => x.groupId) ? [['Rozgrupuj', 'layers', 'ungroup', 'rozdziel', 'Ctrl + Shift + G']] : []),
     ...(sel.length === 2 ? [['Połącz strzałką', 'arrow', 'connect', 'łącznik connector', 'Ctrl + L']] : []),
     [sel.every(x => x.shared) ? 'Rozdziel wspólny element' : 'Wspólny na wszystkich kartach', 'layers', 'shared', 'nagłówek logo stopka header footer all tabs'],
     [sel[0].locked ? 'Odblokuj' : 'Zablokuj', 'lock', 'lock', 'blokada'], ['Na wierzch', 'front', 'z:front', 'kolejność warstwa order'], ['Na spód', 'back', 'z:back', 'kolejność warstwa order'],
     ['Powiel w siatce…', 'grid', 'grid', 'kopie rozmnóż'], ['Zapisz jako komponent…', 'copy', 'savecomp', 'własny element'],
-    ['Efekty', 'sparkles', () => cmdTab('fx'), 'cień poświata szkło rozmycie shadow glow blur'], ['Animacja', 'play', () => cmdTab('anim'), 'ruch motion'], ['Akcje', 'bolt', () => cmdTab('act'), 'styl widoczność warunek pokaż ukryj visibility']
+    ['Odznacz', 'cursor', () => setSel([]), 'wyczyść zaznaczenie', 'Esc'], ['Właściwości', 'gear', () => cmdTab('props'), 'ustawienia elementu'], ['Efekty', 'sparkles', () => cmdTab('fx'), 'cień poświata szkło rozmycie shadow glow blur'], ['Animacja', 'play', () => cmdTab('anim'), 'ruch motion'], ['Akcje', 'bolt', () => cmdTab('act'), 'styl widoczność warunek pokaż ukryj visibility']
   ]);
+  if (sel.length) add('Styl', styleLoad().map((s, i) => [s.name, 'copy', 'stluse:' + i, 'zastosuj wygląd style', '', true]));
   add('Plik', [
     ['Nowa karta', 'file', () => $('#btn-new').click(), 'pusty panel nowy projekt'],
-    ['Duplikuj kartę', 'copy', () => dupTab(activeTab), 'kopia panelu copy'],
+    ['Duplikuj kartę', 'copy', () => dupTab(activeTab), 'kopia panelu copy'], ['Zmień nazwę karty', 'pencil', () => renameTab(activeTab), 'tytuł panelu', 'F2'], ['Zamknij kartę', 'x', () => closeTab(activeTab), 'usuń panel close'],
     ...(tabs[0].id !== activeTab ? [['Przesuń kartę w lewo', 'file', () => moveTabBy(activeTab, -1), 'kolejność order']] : []), ...(tabs[tabs.length - 1].id !== activeTab ? [['Przesuń kartę w prawo', 'file', () => moveTabBy(activeTab, 1), 'kolejność order']] : []),
     ['Szablony', 'sparkles', openTplModal, 'przykłady galeria wzory'],
     ['Wczytaj projekt', 'upload', () => $('#file-loader').click(), 'otwórz plik html json import load'], ['Wczytaj PDF jako podkład', 'upload', () => $('#pdf-loader').click(), 'otwórz import tło'], ['Wczytaj SVG jako kształty', 'upload', () => $('#svg-loader').click(), 'otwórz import wektor'],
-    ['Zapisz projekt (.json)', 'download', () => cmdAct(tabs.length > 1 ? 'dljsonall' : 'dljson'), 'wszystkie karty kopia', 'Ctrl + S'],
+    ['Zapisz projekt (.json)', 'download', tabs.length > 1 ? 'dljsonall' : 'dljson', 'wszystkie karty kopia', 'Ctrl + S'], ...(tabs.length > 1 ? [['Zapisz tylko tę kartę (.json)', 'download', 'dljson', 'projekt jedna karta kopia']] : []),
     ['Zapisz HTML', 'download', 'dlhtml', 'strona www eksport web page export'], ['Zapisz HTML – wszystkie karty z menu', 'download', 'dlsite', 'strona www eksport witryna website export'],
     ['Kopiuj fragment HTML', 'copy', 'fragcopy', 'wstaw na stronę osadź embed'], ['Zapisz fragment HTML', 'download', 'fragdl', 'osadź embed'], ['Kopiuj kod iframe', 'copy', 'ifrcopy', 'osadź ramka embed'], ['Zapisz kod iframe', 'download', 'ifrdl', 'osadź ramka embed'],
     ['Zapisz PDF – ta karta, A4', 'download', 'pdf:A4', 'drukuj wydruk print'], ['Zapisz PDF – ta karta, A3', 'download', 'pdf:A3', 'drukuj wydruk print'], ['Zapisz PDF – wszystkie karty, A4', 'download', 'pdfall:A4', 'drukuj wydruk print'], ['Zapisz PDF – wszystkie karty, A3', 'download', 'pdfall:A3', 'drukuj wydruk print'],
     ['Zapisz SVG', 'download', 'svg', 'wektor eksport vector export'], ...Object.entries(IMG_FORMATS).map(([k, f]) => ['Zapisz obraz ' + f.label, 'download', 'imgout:' + k, 'zdjęcie grafika eksport picture export ' + f.ext]),
-    ['Kopiuj panel jako obraz', 'copy', 'panelcopy', 'schowek clipboard'], ['Zrzut ekranu', 'camera', 'shot', 'zdjęcie ekran okno capture'], ['Wstaw zdjęcie…', 'camera', 'insertimg', 'obraz grafika photo']
+    ['Kopiuj panel jako obraz', 'copy', 'panelcopy', 'schowek clipboard'], ['Zrzut ekranu', 'screen', 'shot:0', 'zdjęcie ekran okno capture'], ['Zrzut za 3 s', 'timer', 'shot:3', 'zdjęcie ekran okno opóźnienie capture'], ['Wstaw zdjęcie…', 'camera', 'insertimg', 'obraz grafika photo']
   ]);
   add('Edycja', [
     ...(hi > 0 ? [['Cofnij', 'undo', undo, 'wstecz back', 'Ctrl + Z']] : []), ...(hi < hist.length - 1 ? [['Ponów', 'redo', redo, 'dalej', 'Ctrl + Y']] : []), ['Historia zmian', 'history', () => $('#btn-hist').click(), 'cofnij kroki'],
-    ['Znajdź i zamień', 'search', openFind, 'szukaj tekst search', 'Ctrl + F'], ['Zaznacz wszystko', 'rsel', () => setSel(elements.filter(x => !isHid(x)).map(x => x.id)), '', 'Ctrl + A'],
-    ['Wklej', 'paste', 'cbpaste', 'schowek clipboard', 'Ctrl + V'], ['Dopasuj panel do elementów', 'crop', 'panel:fit', 'przytnij rozmiar trim size'], ['Wyczyść panel', 'trash', () => $('#btn-clear').click(), 'usuń wszystko']
+    ['Znajdź i zamień', 'search', 'find', 'szukaj tekst search', 'Ctrl + F'], ['Zaznacz wszystko', 'rsel', () => setSel(elements.filter(x => !isHid(x)).map(x => x.id)), '', 'Ctrl + A'],
+    ['Wklej', 'paste', 'cbpaste', 'schowek clipboard', 'Ctrl + V'], ['Dopasuj panel do elementów', 'crop', 'panel:fit', 'przytnij rozmiar trim size'], [ui.multi ? 'Zaznaczanie wielu: wyłącz' : 'Zaznaczanie wielu: włącz', 'rsel', () => setMulti(!ui.multi), 'dotyk kilka touch'],
+    ['Importuj style', 'upload', 'stlimp', 'wygląd wczytaj json'], ...(styleLoad().length ? [['Eksportuj style', 'download', 'stlexp', 'wygląd zapisz json']] : []), ['Wyczyść panel', 'trash', () => $('#btn-clear').click(), 'usuń wszystko']
   ]);
   add('Widok', [
-    ['Podgląd', 'play', () => setLive(true), 'test sprawdź', 'Ctrl + Enter'], ['Otwórz gotową stronę w przeglądarce', 'newwin', 'siteopen', 'podgląd test wszystkie karty witryna preview website', 'Ctrl + Shift + Enter'], ['Dopasuj do okna', 'fit', fitZoom, 'zoom powiększenie skala', 'Ctrl + 0'], ['Siatka', 'grid', () => $('#btn-grid').click(), 'przyciąganie snap'], ['Linie wyrównania', 'guides', () => $('#btn-guides').click(), 'przyciąganie prowadnice snap'],
-    ['Zwiń lub rozwiń lewy panel', 'layers', panelCtl.left.toggle, 'ukryj pokaż hide show', 'Alt + 1'], ['Zwiń lub rozwiń prawy panel', 'layers', panelCtl.right.toggle, 'ukryj pokaż hide show', 'Alt + 2'],
+    ['Podgląd', 'play', () => setLive(true), 'test sprawdź', 'Ctrl + Enter'], ['Otwórz gotową stronę w przeglądarce', 'newwin', 'siteopen', 'podgląd test wszystkie karty witryna preview website', 'Ctrl + Shift + Enter'], ['Dopasuj do okna', 'fit', fitZoom, 'zoom powiększenie skala', 'Ctrl + 0'], ['Powiększ', 'plus', () => $('#zoom-in').click(), 'zoom przybliż skala'], ['Pomniejsz', 'minus', () => $('#zoom-out').click(), 'zoom oddal skala'], ['Zresetuj do 100%', 'search', () => $('#zoom-label').click(), 'zoom powiększenie skala'],
+    ['Siatka', 'grid', () => $('#btn-grid').click(), 'przyciąganie snap'], ['Skok siatki', 'grid', () => $('#grid-step').focus(), 'przyciąganie odstęp px snap'], ['Linie wyrównania', 'guides', () => $('#btn-guides').click(), 'przyciąganie prowadnice snap'],
+    ['Zwiń lub rozwiń lewy panel', 'layers', panelCtl.left.toggle, 'ukryj pokaż hide show', 'Alt + 1'], ['Zwiń lub rozwiń prawy panel', 'layers', panelCtl.right.toggle, 'ukryj pokaż hide show', 'Alt + 2'], ['Zwiń lub rozwiń oba panele', 'layers', panelBoth, 'ukryj pokaż skupienie hide show', 'Alt + 0'],
+    ['Lista warstw', 'layers', () => cmdLeft('layers'), 'szukaj elementu lewy panel layers'], ['Lista elementów', 'plus', () => cmdLeft('add'), 'paleta dodaj lewy panel'], ['Nowa warstwa', 'layers', 'ly:add', 'dodaj layer'],
+    ...(visStartHid().length ? [[ui.hideOff ? 'Pokaż ukryte na starcie' : 'Schowaj ukryte na starcie', ui.hideOff ? 'eye' : 'eyeoff', 'visedit', 'okna pola widoczność edytor']] : []), ['Pozostaw narzędzie aktywne po narysowaniu', 'pin', 'pin', 'pinezka przypnij rysowanie'],
     ['Motyw: ciemny / jasny', 'moon', () => $('#btn-theme').click(), 'wygląd programu kolory'], ['Język interfejsu', 'text', () => $('#btn-lang').click(), 'polski angielski polish english'], ['Pokaż napisy pod ikonami narzędzi', 'text', 'tblabels', 'pasek etykiety'],
-    ['Skróty klawiszowe', 'gear', openShortcuts, 'klawisze pomoc help keys', '?'], ['Przewodnik: jak zacząć', 'sparkles', openWelcome, 'pomoc instrukcja help']
+    ['Skróty klawiszowe', 'gear', openShortcuts, 'klawisze pomoc help keys', '?'], ['Przewodnik: jak zacząć', 'sparkles', openWelcome, 'pomoc instrukcja help'], ['Zresetuj program', 'trash', resetProgram, 'usuń dane ustawienia fabryczne reset']
   ]);
   add('Ustawienia panelu', [
     ['p-main', 'Wymiary i tło', 'rozmiar format A4 A3 A5 nazwa kolor tła size background'], ['p-theme', 'Motywy kolorystyczne', 'własny motyw kolory'], ['p-colors', 'Kolory projektu', 'paleta marka palette brand'], ['p-canvas', 'Marginesy i dopasowanie', 'margines'],
     ['p-scale', 'Skala rysunku (wymiary)', 'rysunek techniczny 1:10'], ['p-mobile', 'Eksport HTML na telefonie', 'mobilny responsywny mobile responsive'], ['p-card', 'Strona z kilku kart', 'menu witryna website'], ['p-pdf', 'Stopka w PDF', 'numer strony page number'],
     ['p-form', 'Dane formularza', 'pamiętaj zapamiętaj remember'], ['p-locale', 'Język i format panelu', 'data liczby kalendarz date numbers'], ['p-a11y', 'Dostępność', 'audyt kontrast wcag'], ['p-guides', 'Linijki i prowadnice', 'linijka']
-  ].map(([id, name, kw]) => [name, 'gear', () => cmdSection(id), kw]));
+  ].map(([id, name, kw]) => [name, 'gear', () => cmdSection(id), kw]).concat([
+    ['Dodaj margines wokół panelu', 'crop', Object.assign(() => { cmdSection('p-canvas'); $('#margin-val').focus(); $('#margin-val').select(); }, { act:'panel:margin' }), 'powiększ odstęp'], ['Sprawdź dostępność', 'check', cmdIn('p-a11y', 'a11yrun'), 'audyt kontrast wcag'],
+    ['Dodaj kolor', 'plus', cmdIn('p-colors', 'clradd'), 'kolory projektu paleta'], ...(clrList().length ? [] : [['Dodaj kolory z panelu', 'pick', cmdIn('p-colors', 'clrscan'), 'kolory projektu paleta']]), ['Wspólna lista dla wszystkich kart', 'layers', cmdIn('p-colors', 'clrshare'), 'kolory projektu paleta'],
+    ...((panel.guides || []).length ? [['Usuń wszystkie prowadnice', 'trash', 'clearguides', 'linijka wyczyść']] : [])
+  ]));
+  add('Rozmiar panelu', [...PANEL_SIZES.map(([n, s]) => [n, 'crop', 'preset:' + s, s + ' format arkusz wymiary']), ['Obróć panel (pion / poziom)', 'redo', 'preset:swap', 'zamień szerokość wysokość orientacja']]);
   add('Element', $$('#palette [data-type]').map(b => { const id = b.dataset.type, st = id.startsWith('stamp:') ? STAMPS[id.slice(6)] : null, m = st || TOOLS[id] || TYPES[id]; return [m.name, st ? st.icon : TOOLS[id] ? TOOLS[id].icon : id, () => b.click(), (m.pl || '') + ' ' + PB.i18n.t(m.pl || '') + ' dodaj wstaw insert']; }));
   add('Komponent', compList().map(c => [c.name, 'copy', () => insertComponent(c.id), '', '', true]));
   add('Narzędzie', [['Wybierz', 'cursor', () => setTool('select'), 'strzałka kursor zaznacz', 'V'],
+    ['Wypełnij', 'fill', () => setTool('fill'), 'wiadro kolor zamaluj', 'F'], ['Selektor kolorów', 'pick', () => setTool('pick'), 'pipeta pobierz kolor eyedropper', 'I'],
     ...Object.entries({ ...TOOLS, ...REGION_DEF }).filter(([id]) => id !== 'rect' && id !== 'ellipse').map(([id, t]) => [id === 'rsel' ? 'Zaznaczenie prostokątne' : t.name, t.icon, () => setTool(id), 'rysuj draw', t.key.toUpperCase()])]);
   add('Kształt', SHAPE_LIST.map(([id, n]) => [n, 'shape', () => { ui.shapeKind = id; setTool('shapes'); }, 'rysuj figura draw']));
+  add('Motyw', [['Bez motywu', 'undo', 'themeoff', 'zresetuj standardowe kolory'], ...(tabs.length > 1 ? [['Motyw na wszystkich kartach naraz', 'layers', cmdIn('p-theme', 'themeall'), 'kolory']] : []), ['Motyw koloruje też adnotacje', 'arrow', cmdIn('p-theme', 'themeann'), 'strzałki dymki kolory'], ['Własny motyw', 'plus', cmdIn('p-theme', 'themeedit:new'), 'nowy utwórz kolory'],
+    ['Importuj motywy', 'upload', 'themeimp', 'wczytaj json'], ...(themesOwn().length ? [['Eksportuj motywy', 'download', 'themeexp', 'zapisz json']] : [])]);
   add('Motyw', [...THEMES, ...themesOwn()].map(t => [t.name, 'sun', () => applyPanelTheme(t.id), 'kolory', '', /^own_/.test(t.id)]));
   add('Szablon', tplAll().map(t => [t.name, 'file', () => useTemplate(t), t.mine ? 'moje' : [t.cat, PB.i18n.t(t.cat)].join(' '), '', !!t.mine]));
   add('Karta', tabs.filter(t => t.id !== activeTab).map(t => [t.panel.title || '–', 'file', () => switchTab(t.id), 'przejdź otwórz', '', true]));

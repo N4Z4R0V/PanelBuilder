@@ -41,7 +41,7 @@ document.addEventListener('keydown', e => {
     e.preventDefault();
     const d = e.code.slice(-1);
     if (d === '1') panelCtl.left.toggle(); else if (d === '2') panelCtl.right.toggle();
-    else { const hide = !(panelCtl.left.isCollapsed() && panelCtl.right.isCollapsed()); panelCtl.left.set(hide); panelCtl.right.set(hide); }
+    else panelBoth();
     return;
   }
   if (!ctrl && !e.altKey && (e.key === '?' || e.key === 'F1')) { e.preventDefault(); openShortcuts(); }

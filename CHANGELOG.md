@@ -1,5 +1,10 @@
 # Historia zmian
 
+## 1.63.0 – 2026-12-22
+
+### Dodano
+- Wyszukiwarka poleceń (`Ctrl + K`) obejmuje teraz także: wypełnianie i selektor kolorów, wyrównywanie i rozkładanie elementów, operacje na kształtach, kopiowanie wyglądu i zapisane style, przycinanie zdjęcia i usuwanie tła, wczytywanie CSV, nazwę i zamykanie karty, powiększenie, warstwy, gotowe rozmiary panelu, własne motywy, kontrolę dostępności i reset programu.
+
 ## 1.62.0 – 2026-12-22
 
 ### Dodano
