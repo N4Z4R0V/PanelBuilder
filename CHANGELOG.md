@@ -1,5 +1,13 @@
 # Historia zmian
 
+## 1.44.0 – 2026-12-22
+
+### Zmieniono
+- **Eksport SVG: gradient w komórce tabeli jest wektorowy** – w pojedynczej komórce, nagłówku i tle całej tabeli, także razem z gradientem na liniach. Tak samo zapisuje się gradient w tle przycisków i kontenerów.
+
+### Naprawiono
+- Eksport SVG: gradient w tle panelu był zapisywany jako nieprawidłowy kolor.
+
 ## 1.43.0 – 2026-12-22
 
 ### Zmieniono

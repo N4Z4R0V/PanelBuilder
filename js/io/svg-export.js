@@ -44,7 +44,7 @@ function svgxShadows(cs, x, y, w, h, rad) {
 }
 
 // tło, obrys (także różny na bokach) i cień prostokąta elementu; null = coś, czego SVG nie odda wiernie
-function svgxBox(r, cs, base) {
+function svgxBox(r, cs, base, grad) {
   const x = r.left - base.x, y = r.top - base.y, w = r.width, h = r.height, rad = parseFloat(cs.borderTopLeftRadius) || 0;
   const sides = ['Top', 'Right', 'Bottom', 'Left'].map(s => {
     const wd = parseFloat(cs['border' + s + 'Width']) || 0, st = cs['border' + s + 'Style'];
@@ -53,7 +53,7 @@ function svgxBox(r, cs, base) {
   if (sides.some(b => b && !['solid', 'dashed', 'dotted'].includes(b.st))) return null;
   const same = sides.every(b => b && b.wd === sides[0].wd && b.st === sides[0].st && b.col === sides[0].col), any = sides.some(Boolean);
   const sh = svgxShadows(cs, x, y, w, h, rad); if (sh === null) return null;
-  const bg = svgxColor(cs.backgroundColor);
+  const bg = grad ? [grad.fill, grad.a] : svgxColor(cs.backgroundColor), fill = grad ? ` fill="${grad.fill}"` : svgxFill(cs.backgroundColor, 'fill');
   // CSS nie rysuje cienia pod elementem; w SVG prześwitywałby przez przezroczyste tło, więc taki przypadek zostaje w foreignObject
   if (sh && (!bg || bg[1] < 1)) return null;
   const dash = (b, wd) => b.st === 'dashed' ? ` stroke-dasharray="${wd * 3} ${wd * 2}"` : b.st === 'dotted' ? ` stroke-dasharray="${wd} ${wd}"` : '';
@@ -61,9 +61,9 @@ function svgxBox(r, cs, base) {
   if (same) {
     const b = sides[0], hf = b.wd / 2;
     out += `<rect x="${svgxNum(x + hf)}" y="${svgxNum(y + hf)}" width="${svgxNum(Math.max(0, w - b.wd))}" height="${svgxNum(Math.max(0, h - b.wd))}"` + (rad ? ` rx="${svgxNum(Math.max(0, rad - hf))}"` : '') +
-      (bg ? svgxFill(cs.backgroundColor, 'fill') : ' fill="none"') + svgxFill(b.col, 'stroke') + ` stroke-width="${b.wd}"` + dash(b, b.wd) + '/>';
+      (bg ? fill : ' fill="none"') + svgxFill(b.col, 'stroke') + ` stroke-width="${b.wd}"` + dash(b, b.wd) + '/>';
   } else {
-    if (bg) out += `<rect x="${svgxNum(x)}" y="${svgxNum(y)}" width="${svgxNum(w)}" height="${svgxNum(h)}"` + (rad ? ` rx="${svgxNum(rad)}"` : '') + svgxFill(cs.backgroundColor, 'fill') + '/>';
+    if (bg) out += `<rect x="${svgxNum(x)}" y="${svgxNum(y)}" width="${svgxNum(w)}" height="${svgxNum(h)}"` + (rad ? ` rx="${svgxNum(rad)}"` : '') + fill + '/>';
     // każdy bok osobną linią (np. dolna kreska komórki tabeli, lewy pasek ostrzeżenia)
     sides.forEach(b => {
       if (!b) return; const hf = b.wd / 2;
@@ -77,20 +77,41 @@ function svgxBox(r, cs, base) {
   return bg || any ? out : sh;
 }
 
+// warstwy tła złożone z samych gradientów → lista napisów CSS; null = jest tam coś jeszcze (np. zdjęcie)
+function svgxLayers(css) {
+  const l = css.match(/(?:repeating-)?(?:linear|radial)-gradient\((?:[^()]|\([^()]*\))*\)/g) || [];
+  return l.length && l.join(', ') === css.replace(/, none$/, '') ? l : null;   // „none” na końcu = pod liniami leży zwykły kolor
+}
+/* gradient w tle elementu lub komórki → { fill, a }. null = układ, którego jeden gradient SVG nie odda tak samo jak przeglądarka:
+   CSS rozpina tło wewnątrz ramki i powtarza je pod nią, więc ramka musi je całkiem zakryć, a przejście w krycie liczy inaczej niż SVG */
+function svgxBgGrad(css, cs, r, base) {
+  const g = parseGradient(css), last = p => cs[p].split(', ').pop(); if (!g) return null;
+  if (!/^auto/.test(last('backgroundSize')) || last('backgroundPosition') !== '0% 0%' || last('backgroundRepeat') !== 'repeat' || last('backgroundOrigin') !== 'padding-box' || last('backgroundClip') !== 'border-box') return null;
+  const al = g.stops.map(s => (svgxColor(s.c) || [0, 0])[1]), a = al[0];
+  if (al.some(v => v !== a) || (a < 1 && svgxColor(cs.backgroundColor))) return null;
+  // ramka z gradientem ma w CSS kolor przezroczysty, a zakrywa tło osobny rysunek (fxFrame)
+  const ring = cs.borderImageSource !== 'none' && svgxEl && !['dashed', 'dotted'].includes(svgxEl.borderStyle) && parseGradient(svgxEl.borderColor), ringOn = !!ring && !ring.stops.some(s => /^(transparent|(rgb|hsl)a|#.{4}$|#.{8}$)/i.test(s.c));
+  const bw = ['Top', 'Right', 'Bottom', 'Left'].map(s => {
+    const w = parseFloat(cs['border' + s + 'Width']) || 0, c = svgxColor(cs['border' + s + 'Color']);
+    return w && !ringOn && (cs['border' + s + 'Style'] !== 'solid' || !c || c[1] < 1) ? NaN : w;
+  });
+  if (bw.some(isNaN)) return null;
+  return { a, fill:svgxTextGrad(css, { left:r.left + bw[3], top:r.top + bw[0], width:r.width - bw[1] - bw[3], height:r.height - bw[0] - bw[2] }, base) };
+}
 /* linie tabeli w gradiencie: w przeglądarce to tło komórek, tutaj prostokąty z jednym wspólnym gradientem.
-   null = komórka ma jeszcze inne tło obrazkowe (np. własny gradient), którego nie rysujemy wektorowo */
+   count – ile warstw gradientu ma komórka: po odjęciu linii może zostać najwyżej jedna, jej własne tło */
 let svgxLines = '';
-function svgxCellLines(node, cs, r, base) {
+function svgxCellLines(node, cs, r, base, count) {
   const g = svgxEl && svgxEl.type === 'table' && /^T[HD]$/.test(node.tagName) && cs.backgroundImage !== 'none' ? tblLineGrad(svgxEl) : null; if (!g) return null;
   const tr = node.parentNode, tb = node.closest('table'), bw = +svgxEl.borderWidth, x = r.left - base.x, y = r.top - base.y, out = [];
   if (tr.rowIndex < tb.rows.length - 1) out.push([x, y + r.height - bw, r.width, bw]);
   if ((svgxEl.gridMode || 'all') === 'all' && node.cellIndex < tr.cells.length - 1) out.push([x + r.width - bw, y, bw, r.height]);
-  if ((cs.backgroundImage.match(/gradient\(/g) || []).length !== out.length) return null;
+  if (count !== out.length && count !== out.length + 1) return null;
   if (!svgxLines) {
     const b = tb.parentNode.getBoundingClientRect(); svgxLines = 'tl' + (++svgxUid);
     svgxDefs.push(gradSvg(g, svgxLines, { box:{ x:b.left - base.x, y:b.top - base.y, w:b.width, h:b.height }, css:true }));
   }
-  return out.map(([a, b, w, h]) => `<rect x="${svgxNum(a)}" y="${svgxNum(b)}" width="${svgxNum(w)}" height="${svgxNum(h)}" fill="url(#${svgxLines})"/>`).join('');
+  return { n:out.length, s:out.map(([a, b, w, h]) => `<rect x="${svgxNum(a)}" y="${svgxNum(b)}" width="${svgxNum(w)}" height="${svgxNum(h)}" fill="url(#${svgxLines})"/>`).join('') };
 }
 // treść większa niż element z „overflow:hidden” (np. za niska tabela) jest na ekranie ucięta na wewnętrznej krawędzi ramki – tu robi to clipPath, dodawany tylko wtedy, gdy coś naprawdę wystaje
 function svgxClip(node, cs, r, base, s) {
@@ -159,7 +180,7 @@ function svgxField(node, tag, cs, r, base) {
   return box + svgxClip(node, cs, r, base, out.slice(box.length));   // długi tekst w polu też jest ucięty
 }
 
-// gradient CSS liter → definicja w układzie współrzędnych panelu (rozpięta na prostokącie elementu); zwraca „url(#id)” albo null
+// gradient CSS (litery, tło) → definicja w układzie współrzędnych panelu (rozpięta na prostokącie elementu); zwraca „url(#id)” albo null
 function svgxTextGrad(css, r, base) {
   const g = parseGradient(css); if (!g) return null;
   const id = 'tg' + (++svgxUid), stop = (c, p) => { const k = svgxColor(c); return k ? `<stop offset="${p}%" stop-color="${k[0]}"${k[1] < 1 ? ` stop-opacity="${svgxNum(k[1])}"` : ''}/>` : `<stop offset="${p}%" stop-color="#000" stop-opacity="0"/>`; };
@@ -217,16 +238,18 @@ function svgxWalk(node, base, grad) {
   // gradient liter (tło przycięte do tekstu): rysujemy go jako wypełnienie gradientowe <text>
   let tg = null;
   if (cs.backgroundImage !== 'none' && (cs.backgroundClip === 'text' || cs.webkitBackgroundClip === 'text')) { tg = svgxTextGrad(cs.backgroundImage, r, base); if (!tg) return null; }
-  const lines = svgxCellLines(node, cs, r, base);
-  if ((cs.backgroundImage !== 'none' && !tg && lines === null) || cs.transform !== 'none' || cs.clipPath !== 'none' || cs.mixBlendMode !== 'normal' || cs.textShadow !== 'none' || cs.maskImage !== 'none' || cs.animationName !== 'none') return null;   // efekty, których SVG nie odda wiernie – zostaje foreignObject
+  const ly = cs.backgroundImage === 'none' || tg ? [] : svgxLayers(cs.backgroundImage); if (!ly || (ly.length && fieldTag)) return null;
+  const lines = ly.length ? svgxCellLines(node, cs, r, base, ly.length) : null, own = ly.length - (lines ? lines.n : 0);   // linie leżą na wierzchu, własny gradient komórki jest ostatnią warstwą
+  const bgg = own === 1 ? svgxBgGrad(ly[ly.length - 1], cs, r, base) : null;
+  if ((own && !bgg) || cs.transform !== 'none' || cs.clipPath !== 'none' || cs.mixBlendMode !== 'normal' || cs.textShadow !== 'none' || cs.maskImage !== 'none' || cs.animationName !== 'none') return null;   // efekty, których SVG nie odda wiernie – zostaje foreignObject
   let out = '';
   if (cs.backdropFilter !== 'none') svgxApprox = true;   // rozmycie tła (szkło) nie ma odpowiednika w SVG – rysujemy samo półprzezroczyste tło
   const fl = cs.filter !== 'none' ? svgxFilter(cs.filter, x, y, r.width, r.height) : '';   // blur() i drop-shadow() mają natywny odpowiednik; inne funkcje filtra zostają w foreignObject
   if (fl === null) return null;
   const wrap = s => { const o = parseFloat(cs.opacity); if (fl) s = `<g filter="${fl}">${s}</g>`; return o >= 0 && o < 1 ? `<g opacity="${svgxNum(o)}">${s}</g>` : s; };
   if (fieldTag) { out = svgxField(node, tag, cs, r, base); if (out === null) return null; return wrap(out); }
-  const box = svgxBox(r, cs, base); if (box === null) return null;
-  out += box + (lines || '');
+  const box = svgxBox(r, cs, base, bgg); if (box === null) return null;
+  out += box + (lines ? lines.s : '');
   let kids = '';
   for (const ch of node.childNodes) { const s = svgxWalk(ch, base, tg || grad); if (s === null) return null; kids += s; }
   out += /hidden|clip/.test(cs.overflowX + cs.overflowY) ? svgxClip(node, cs, r, base, kids) : kids;
@@ -303,6 +326,7 @@ function panelSvgVector(list, bgOn) {
       body += `<foreignObject x="0" y="0" width="${W}" height="${H}">${new XMLSerializer().serializeToString(host.firstElementChild)}</foreignObject>`;
     });
   } finally { host.remove(); }
-  const bg = bgOn ? `<rect width="${W}" height="${H}"${svgxFill(safeColor(panel.bgColor, '#fff'), 'fill')}/>` : '';
+  const pg = bgOn && isGradient(panel.bgColor) ? svgxTextGrad(panel.bgColor, { left:0, top:0, width:W, height:H }, { x:0, y:0 }) : '';
+  const bg = bgOn ? `<rect width="${W}" height="${H}"${pg ? ` fill="${pg}"` : svgxFill(safeColor(panel.bgColor, '#fff'), 'fill')}/>` : '';
   return { vec, approx: svgxApprox, total: list.length, svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="'Segoe UI',Arial,sans-serif">${svgxDefs.length ? `<defs>${svgxDefs.join('')}</defs>` : ''}${bg}${body}</svg>` };
 }
