@@ -77,6 +77,21 @@ function svgxBox(r, cs, base) {
   return bg || any ? out : sh;
 }
 
+/* linie tabeli w gradiencie: w przeglądarce to tło komórek, tutaj prostokąty z jednym wspólnym gradientem.
+   null = komórka ma jeszcze inne tło obrazkowe (np. własny gradient), którego nie rysujemy wektorowo */
+let svgxLines = '';
+function svgxCellLines(node, cs, r, base) {
+  const g = svgxEl && svgxEl.type === 'table' && /^T[HD]$/.test(node.tagName) && cs.backgroundImage !== 'none' ? tblLineGrad(svgxEl) : null; if (!g) return null;
+  const tr = node.parentNode, tb = node.closest('table'), bw = +svgxEl.borderWidth, x = r.left - base.x, y = r.top - base.y, out = [];
+  if (tr.rowIndex < tb.rows.length - 1) out.push([x, y + r.height - bw, r.width, bw]);
+  if ((svgxEl.gridMode || 'all') === 'all' && node.cellIndex < tr.cells.length - 1) out.push([x + r.width - bw, y, bw, r.height]);
+  if ((cs.backgroundImage.match(/gradient\(/g) || []).length !== out.length) return null;
+  if (!svgxLines) {
+    const b = tb.parentNode.getBoundingClientRect(); svgxLines = 'tl' + (++svgxUid);
+    svgxDefs.push(gradSvg(g, svgxLines, { box:{ x:b.left - base.x, y:b.top - base.y, w:b.width, h:b.height }, css:true }));
+  }
+  return out.map(([a, b, w, h]) => `<rect x="${svgxNum(a)}" y="${svgxNum(b)}" width="${svgxNum(w)}" height="${svgxNum(h)}" fill="url(#${svgxLines})"/>`).join('');
+}
 // treść większa niż element z „overflow:hidden” (np. za niska tabela) jest na ekranie ucięta na wewnętrznej krawędzi ramki – tu robi to clipPath, dodawany tylko wtedy, gdy coś naprawdę wystaje
 function svgxClip(node, cs, r, base, s) {
   if (!s || (node.scrollHeight <= node.clientHeight + 1 && node.scrollWidth <= node.clientWidth + 1)) return s;
@@ -202,7 +217,8 @@ function svgxWalk(node, base, grad) {
   // gradient liter (tło przycięte do tekstu): rysujemy go jako wypełnienie gradientowe <text>
   let tg = null;
   if (cs.backgroundImage !== 'none' && (cs.backgroundClip === 'text' || cs.webkitBackgroundClip === 'text')) { tg = svgxTextGrad(cs.backgroundImage, r, base); if (!tg) return null; }
-  if ((cs.backgroundImage !== 'none' && !tg) || cs.transform !== 'none' || cs.clipPath !== 'none' || cs.mixBlendMode !== 'normal' || cs.textShadow !== 'none' || cs.maskImage !== 'none' || cs.animationName !== 'none') return null;   // efekty, których SVG nie odda wiernie – zostaje foreignObject
+  const lines = svgxCellLines(node, cs, r, base);
+  if ((cs.backgroundImage !== 'none' && !tg && lines === null) || cs.transform !== 'none' || cs.clipPath !== 'none' || cs.mixBlendMode !== 'normal' || cs.textShadow !== 'none' || cs.maskImage !== 'none' || cs.animationName !== 'none') return null;   // efekty, których SVG nie odda wiernie – zostaje foreignObject
   let out = '';
   if (cs.backdropFilter !== 'none') svgxApprox = true;   // rozmycie tła (szkło) nie ma odpowiednika w SVG – rysujemy samo półprzezroczyste tło
   const fl = cs.filter !== 'none' ? svgxFilter(cs.filter, x, y, r.width, r.height) : '';   // blur() i drop-shadow() mają natywny odpowiednik; inne funkcje filtra zostają w foreignObject
@@ -210,7 +226,7 @@ function svgxWalk(node, base, grad) {
   const wrap = s => { const o = parseFloat(cs.opacity); if (fl) s = `<g filter="${fl}">${s}</g>`; return o >= 0 && o < 1 ? `<g opacity="${svgxNum(o)}">${s}</g>` : s; };
   if (fieldTag) { out = svgxField(node, tag, cs, r, base); if (out === null) return null; return wrap(out); }
   const box = svgxBox(r, cs, base); if (box === null) return null;
-  out += box;
+  out += box + (lines || '');
   let kids = '';
   for (const ch of node.childNodes) { const s = svgxWalk(ch, base, tg || grad); if (s === null) return null; kids += s; }
   out += /hidden|clip/.test(cs.overflowX + cs.overflowY) ? svgxClip(node, cs, r, base, kids) : kids;
@@ -268,7 +284,7 @@ function panelSvgVector(list, bgOn) {
   svgxDefs = []; svgxUid = 0; svgxApprox = false;
   try {
     list.forEach(e => {
-      svgxEl = e;
+      svgxEl = e; svgxLines = '';
       const nd = svgxDefs.length;
       const html = () => controlHtml(e, { exp: true, snap: true, animT: null, pos: `position:absolute;left:${e.x}px;top:${e.y}px;width:${e.w}px;height:${e.h}px;${e.rot ? `transform:rotate(${e.rot}deg);` : ''}` });
       let g = null;

@@ -235,6 +235,9 @@ document.addEventListener('paste', e => {
   commit(); refresh(); toast(`Wklejono ${data.length} × ${Math.max(...data.map(d => d.length))} komórek`);
 });
 
+// gradient linii wewnętrznych = gradient obramowania; null, gdy obramowanie ma jeden kolor albo linii nie ma
+const tblLineGrad = el => +el.borderWidth > 0 && (el.gridMode || 'all') !== 'none' ? parseGradient(el.borderColor) : null;
+
 PB.register('table', {
   name:'Tabela', pl:'Tabela (nagłówek, kolumny, paski)', group:'Dane i obliczenia',
   caps:{ text:1, frame:1, editable:false, linkable:1 },
@@ -246,8 +249,8 @@ headBg:'#1e293b', headColor:'#ffffff', colBg:'#eef2f7', stripeColor:'#f8fafc' },
       const rows = tblRows(el), nr = rows.length, nc = rows[0].length, bw = Math.max(0, +el.borderWidth || 0), mode = el.gridMode || 'all';
       const hr = el.headerRow !== false, hc = !!el.headerCol, pad = Math.max(0, +el.cellPad ?? 8);
       const hb = safeColor(el.headBg, '#1e293b'), hcol = safeColor(el.headColor, '#ffffff'), cb = safeColor(el.colBg, '#eef2f7'), sb = safeColor(el.stripeColor, '#f8fafc');
-      const line = `${bw || 1}px solid ${bc}`;
-      const { cw, rh } = tblDims(el);
+      const line = `${bw || 1}px solid ${bc}`, lg = tblLineGrad(el);   // lg: linie w gradiencie obramowania, rysowane jako tło komórek (zwykłe obramowanie komórki ma tylko jeden kolor)
+      const { cw, rh } = tblDims(el), iw = (el.w - 2 * bw) / el.w, ih = (el.h - 2 * bw) / el.h, sum = (a, n) => a.slice(0, n).reduce((x, y) => x + y, 0);   // tabela leży wewnątrz ramki
       const cg = '<colgroup>' + cw.map(v => `<col style="width:${(v / el.w * 100).toFixed(3)}%">`).join('') + '</colgroup>';
       const rg = !exp && !live && !o.snap ? tcRange(el) : null;   // zaznaczone komórki (tylko w edytorze)
       const fx = exp || live || o.snap ? PBFX.calcTable(rows, id => fxModelVal(id)) : null;   // komórki „=…” (Podgląd, eksport, PNG)
@@ -264,7 +267,7 @@ headBg:'#1e293b', headColor:'#ffffff', colBg:'#eef2f7', stripeColor:'#f8fafc' },
           if (+st.fs) s += `font-size:${+st.fs}px;`;
           const stBg = st.bg ? `background:${safeColor(st.bg, 'transparent')};` : '';
           const selCell = rg && ri >= rg.r1 && ri <= rg.r2 && ci >= rg.c1 && ci <= rg.c2;
-          if (bw && mode !== 'none') {
+          if (bw && mode !== 'none' && !lg) {
             if (ri < nr - 1) s += `border-bottom:${line};`;
             if (mode === 'all' && ci < nc - 1) s += `border-right:${line};`;
           }
@@ -273,7 +276,17 @@ headBg:'#1e293b', headColor:'#ffffff', colBg:'#eef2f7', stripeColor:'#f8fafc' },
           else if (el.striped && (ri - (hr ? 1 : 0)) % 2 === 1) s += `background:${sb};`;
           s += stBg;
           if (st.b !== undefined) s += `font-weight:${st.b ? 700 : 400};`;
-          if (selCell) s += 'outline:2px solid #3b82f6;outline-offset:-2px;background-image:linear-gradient(rgba(59,130,246,.16),rgba(59,130,246,.16));';
+          if (selCell) s += 'outline:2px solid #3b82f6;outline-offset:-2px;';
+          const lay = selCell ? [['linear-gradient(rgba(59,130,246,.16),rgba(59,130,246,.16))', '0 0/auto']] : [];
+          if (lg) {
+            const x = bw + sum(cw, ci) * iw, y = bw + sum(rh, ri) * ih, w = cw[ci] * iw, h = rh[ri] * ih, cut = b => gradPart(lg, el.w, el.h, b);
+            if (ri < nr - 1) lay.push([cut({ x, y:y + h - bw, w, h:bw }), `0 100%/100% ${bw}px no-repeat`]);
+            if (mode === 'all' && ci < nc - 1) lay.push([cut({ x:x + w - bw, y, w:bw, h }), `100% 0/${bw}px 100% no-repeat`]);
+          }
+          if (lay.length) {   // tło komórki idzie pod linie: gradient jako ostatnia warstwa, a jeden kolor na jej końcu
+            const base = st.bg ? safeColor(st.bg, 'transparent') : isH ? hb : isC ? cb : el.striped && (ri - (hr ? 1 : 0)) % 2 === 1 ? sb : 'transparent';
+            s += `background:${lay.map(([g, at]) => g + ' ' + at).join(',')},${base};`;
+          }
           const fv = fx ? fx[ri][ci] : null;
           return `<${tag}${isH ? ' scope="col"' : isC ? ' scope="row"' : ''}${fv !== null && !o.snap ? ` data-pbc="${esc(txt)}"` : ''} style="${s}">${esc(fv !== null ? fv : txt)}</${tag}>`;
         }).join('') + '</tr>';

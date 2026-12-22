@@ -1,5 +1,10 @@
 # Historia zmian
 
+## 1.40.0 – 2026-12-22
+
+### Dodano
+- **Gradient na wewnętrznych liniach tabeli:** gdy obramowanie tabeli ma gradient, linie między komórkami też go mają i razem z ramką tworzą jedno ciągłe przejście. Działa w programie, w HTML, PNG, PDF i jako wektor w SVG. Wcześniej linie brały tylko pierwszy kolor gradientu.
+
 ## 1.39.0 – 2026-12-22
 
 ### Dodano

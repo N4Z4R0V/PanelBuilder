@@ -50,12 +50,24 @@ function parseGradient(s) {
   o.angle = ((o.angle % 360) + 360) % 360;
   return stops.length < 2 ? null : gradNew(stops, o);
 }
-function gradStr(g) {
-  const list = l => l.map(s => `${s.c} ${+s.p.toFixed(3)}%`).join(', ');
+function gradStr(g, at = p => +p.toFixed(3) + '%') {   // at: zapis położenia punktu gradientu liniowego
+  const list = l => l.map(s => `${s.c} ${g.type === 'radial' ? +s.p.toFixed(3) + '%' : at(s.p)}`).join(', ');
   if (g.type === 'radial') return `radial-gradient(${gradCentered(g) ? 'circle' : `${+(g.r * GRAD_R / 100).toFixed(2)}% ${+(g.r * GRAD_R / 100).toFixed(2)}% at ${g.cx}% ${g.cy}%`}, ${list(g.stops)})`;
   if (g.type === 'mirror') { const h = g.stops.map(s => ({ c:s.c, p:s.p / 2 })); return `repeating-linear-gradient(${g.angle}deg, ${list(h.concat(h.slice().reverse().map(s => ({ c:s.c, p:100 - s.p }))))})`; }
   if (g.type === 'repeat') { const k = 1 / gradLast(g) / g.rep * 100; return `repeating-linear-gradient(${g.angle}deg, ${list(g.stops.map(s => ({ c:s.c, p:s.p * k })))})`; }
   return `linear-gradient(${g.angle}deg, ${list(g.stops)})`;
+}
+/* Wycinek gradientu: jak gradient rozpięty na całym W × H wygląda w prostokącie { x, y, w, h }. Dzięki temu linie rysowane osobno w każdej komórce tabeli
+   układają się w jeden ciągły gradient. Położenia są w procentach wycinka (mogą wypadać poza nim), więc przejście zostaje ciągłe także po rozciągnięciu tabeli na telefonie. */
+function gradPart(g, W, H, b) {
+  const f = v => +v.toFixed(2), pc = (v, all) => f(v / all * 100) + '%';
+  if (g.type === 'radial') {
+    const mid = gradCentered(g), k = g.r * GRAD_R / 10000, rx = mid ? Math.hypot(W, H) / 2 : W * k, ry = mid ? rx : H * k;
+    return `radial-gradient(${pc(rx, b.w)} ${pc(ry, b.h)} at ${pc(g.cx / 100 * W - b.x, b.w)} ${pc(g.cy / 100 * H - b.y, b.h)}, ${g.stops.map(s => `${s.c} ${+s.p.toFixed(3)}%`).join(', ')})`;
+  }
+  const a = g.angle * Math.PI / 180, dx = Math.sin(a), dy = -Math.cos(a), len = (w, h) => Math.abs(w * dx) + Math.abs(h * dy), L = len(W, H);
+  const l = len(b.w, b.h), off = l / 2 - (b.x + b.w / 2 - W / 2) * dx - (b.y + b.h / 2 - H / 2) * dy;
+  return gradStr(g, p => pc((p / 100 - .5) * L + off, l));
 }
 const isGradient = c => !!parseGradient(c);
 
