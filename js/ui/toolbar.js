@@ -39,7 +39,7 @@ function buildToolbar() {
   // „Ikona” jest w lewym panelu, więc na pasku byłaby powtórzeniem (skrót E zostaje)
   const items = [['select', 'cursor', 'Wybierz', 'V'], ...Object.entries(TOOLS).filter(([id]) => id !== 'ellipse' && id !== 'rect' && id !== 'iconEl' && !groupOf(id)).map(([id, t]) => [id, t.icon, t.name, t.key.toUpperCase()])];
   $('#toolbar').innerHTML =
-    `<div class="tsplit"><button class="tool" data-act="insertimg" title="Wstaw zdjęcie lub zrzut ekranu (albo wklej Ctrl+V / przeciągnij plik na płótno)">${ic('camera', 'w-5 h-5')}<span>Zdjęcie</span></button>${caretBtn('data-imgcaret', 'Zdjęcie i zrzut ekranu')}</div><div class="sep mx-1.5 !h-9"></div>` +
+    `<div class="tsplit"><button class="tool" data-act="insertimg" title="Wstaw zdjęcie lub zrzut ekranu (albo wklej Ctrl+V / przeciągnij plik na płótno)">${ic('camera', 'w-5 h-5')}<span>Zdjęcie</span></button>${caretBtn('data-imgcaret', 'Zdjęcie i zrzut ekranu')}</div>` +
     items.map(([id, icon, name, key]) => (id === 'shapes' || id === 'annText' ? '<div class="tsplit">' : '') + `<button class="tool" data-act="tool:${id}" title="${name} (${key})">${id === 'shapes' ? shapeIconSvg() : ic(icon, 'w-5 h-5')}<span>${name}</span></button>` + (id === 'shapes' ? caretBtn('data-shcaret', 'Lista kształtów') + '</div>' : id === 'annText' ? caretBtn('data-txtcaret', 'Tekst: wstaw, znajdź i zamień') + '</div>' : '') + TOOL_GROUPS.filter(g => g.after === id).map(groupBtn).join('')).join('') +
     groupBtn(TOOL_GROUPS.find(g => g.id === 'region')) +
     `<div class="flex-1"></div>` +

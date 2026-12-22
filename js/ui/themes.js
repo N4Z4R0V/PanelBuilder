@@ -89,14 +89,13 @@ function themeTrack(owners, fn) {
   return n;
 }
 /* Zmiana w bieżącej karcie albo (ui.themeAll) we wszystkich. Dla pozostałych kart podstawiamy na chwilę ich stan pod zmienne globalne, żeby działał ten sam kod co w bieżącej. */
+let themeSets = null;   // na czas zmiany we wszystkich kartach: identyfikator wspólnej listy → jej nowa zawartość
 let themeSteps = [];   // zmiany obejmujące kilka kart: { idKarty: [krok przed, krok po] } – Ctrl+Z cofa je razem
 function themeRun(fn) {
   clearTimeout(themePeekT); themePeekOn = false;   // i tak zaraz rysujemy prawdziwy stan
   if (!ui.themeAll || tabs.length < 2) { const n = fn(); commit(); refresh(); return { n, cards:1 }; }
   const step = {}, was = hist[hi]; let cards = 0;
-  const n = fn(); if (n !== null) cards++;
-  commit(); if (hist[hi] !== was) step[activeTab] = [was, hist[hi]];
-  stashTab();
+  stashTab(); themeSets = new Map();
   const cur = { panel, elements, nextId, activeTab };
   try {
     tabs.filter(t => t.id !== cur.activeTab).forEach(t => {
@@ -108,6 +107,9 @@ function themeRun(fn) {
       t.hist = t.hist.slice(0, t.hi + 1).concat(s).slice(-100); t.hi = t.hist.length - 1; step[t.id] = [before, s];   // zawsze nowy krok, także gdy wynik jest równy wcześniejszemu
     });
   } finally { panel = cur.panel; elements = cur.elements; nextId = cur.nextId; activeTab = cur.activeTab; }
+  // bieżąca karta na końcu: jej zapis wyrównuje wspólną listę w pozostałych, a one mają ją już wtedy taką samą
+  const n = fn(); themeSets = null; if (n !== null) cards++;
+  commit(); if (hist[hi] !== was) step[activeTab] = [was, hist[hi]];
   if (Object.keys(step).length > 1) themeSteps = themeSteps.concat(step).slice(-20);
   autosave(); refresh(); return { n, cards };
 }
@@ -127,16 +129,26 @@ function themeReset() {
   const r = themeRun(themeResetCard);
   toast(r.cards > 1 ? 'Przywrócono kolory sprzed motywu w kartach: ' + r.cards : r.n || r.n === null ? 'Przywrócono kolory sprzed motywu' : 'Motyw wyłączony – ten panel nie ma zapamiętanych wcześniejszych kolorów');
 }
+// wspólna lista sprzed motywu: kolory pierwotne pamięta każda karta, która była otwarta przy jego włączeniu
+function themeSetBack() {
+  const key = panel.colorSet; if (themeSets && themeSets.has(key)) return themeSets.get(key);
+  const rec = Object.assign({}, ...clrMates().map(t => t.panel.clr0 || {}), panel.clr0);
+  const l = clrList().map(c => { const r = rec[c.id]; return Array.isArray(r) && r[1] === c.c ? { ...c, c:r[0] } : { ...c }; });
+  if (themeSets) themeSets.set(key, l); return l;
+}
 function themeResetCard() {
-  if (!panel.theme) return null;
+  const mates = clrMates().length > 0, back = mates && ui.themeAll ? themeSetBack() : null;
+  if (!panel.theme) { if (back) clrApplyList(panel, elements, back); return null; }   // karta bez motywu (np. nowa) też wraca do pierwotnej wspólnej listy
   let n = 0;
   const own = clrOwners();
   own.forEach(o => {
     Object.entries(o.th0 || {}).forEach(([p, r]) => { if (Array.isArray(r) && o[p] === r[1]) { if (r[0] === null) delete o[p]; else o[p] = r[0]; n++; } });
     delete o.th0;
   });
-  if (panel.clr0 && !clrMates().length) panel.colors = clrList().map(c => { const r = panel.clr0[c.id]; return Array.isArray(r) && r[1] === c.c ? { ...c, c:r[0] } : c; });   // wspólnej listy motyw nie zmieniał
-  own.forEach(o => Object.entries(o.clr || {}).forEach(([k, id]) => { const c = clrById(id); if (c) clrPut(o, k, c.c); }));   // o kolorze powiązanych miejsc decyduje lista
+  if (back) clrPutList(panel, back);
+  else if (panel.clr0 && !mates) panel.colors = clrList().map(c => { const r = panel.clr0[c.id]; return Array.isArray(r) && r[1] === c.c ? { ...c, c:r[0] } : c; });
+  // powrót tylko w tej karcie, gdy wspólna lista ma kolory motywu: elementy odzyskują swoje kolory, a powiązania z listą znikają
+  if (back || !mates || !panel.clr0) own.forEach(o => Object.entries(o.clr || {}).forEach(([k, id]) => { const c = clrById(id); if (c) clrPut(o, k, c.c); }));   // o kolorze powiązanych miejsc decyduje lista
   own.forEach(o => {
     Object.entries(o.ln0 || {}).forEach(([k, id]) => { const c = clrById(id); if (c && !(o.clr || {})[k] && clrGet(o, k) === c.c) o.clr = { ...o.clr, [k]:id }; });
     delete o.ln0;

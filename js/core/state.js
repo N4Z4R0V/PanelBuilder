@@ -143,7 +143,7 @@ function restore(i) {
   const d = JSON.parse(hist[i]), set = panel.colorSet, from = hist[hi];
   panel = d.panel; elements = d.elements; nextId = d.nextId;
   selIds = selIds.filter(id => byId(id));
-  hi = i; clrRestored(set); themeRestored(from, hist[i]); saveExported = false; autosave(); refresh();
+  hi = i; themeRestored(from, hist[i]); clrRestored(set); saveExported = false; autosave(); refresh();
 }
 /* =====================================================================
    KARTY (wiele paneli naraz) – każda ma własny stan i historię cofania

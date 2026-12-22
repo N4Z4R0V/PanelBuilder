@@ -175,13 +175,27 @@ function clrJoin(p) { if (panel.colorSet) { clrPutList(p, panel.colors); p.color
 // wczytany plik nigdy nie dołącza sam do otwartych kart: mógłby po cichu zmienić ich kolory
 function clrNewSets(list) { const m = {}; list.forEach(p => { if (p && p.colorSet) p.colorSet = m[p.colorSet] || (m[p.colorSet] = clrNew('').id); }); }
 
-/* motyw przemalowuje też listę; powiązane rysunki, których motyw nie rusza, zostają przy swoim kolorze i tracą powiązanie */
+/* motyw przemalowuje też listę; powiązane rysunki, których motyw nie rusza, zostają przy swoim kolorze i tracą powiązanie.
+   Wspólną listę zmienia tylko motyw dla wszystkich kart – inaczej zmiana w jednej karcie przemalowałaby po cichu pozostałe.
+   Wszystkie karty zestawu muszą dostać identyczną listę, więc liczymy ją raz (themeSets) i z elementów całego zestawu. */
 function clrTheme(th, prev) {
-  if (!clrList().length || clrMates().length) return;   // motyw dotyczy jednej karty, więc wspólnej listy nie rusza
-  const texts = new Set(elements.flatMap(e => clrParts(e).flatMap(o => Object.entries(o.clr || {}).filter(([k]) => THEME_TEXT.test(k)).map(([, id]) => id))));
+  if (!clrList().length) return;
+  const mates = clrMates(); if (mates.length && !ui.themeAll) return;
+  const ready = mates.length && themeSets && themeSets.get(panel.colorSet);
+  if (ready) panel.colors = ready.map(c => ({ ...c }));
+  else {
+    if (mates.length) {   // karty mogły mieć różne motywy: bierzemy ten, z którego pochodzą kolory listy
+      const from = [prev, ...mates.map(t => themeById(t.panel.theme))].find(p => p && clrList().some(c => [p.accent, themeAlt(p), p.text, p.border, p.surface].includes(c.c))); prev = from || prev;
+    }
+    clrThemeList(th, prev, mates.flatMap(t => t.elements).concat(elements));
+    if (mates.length && themeSets) themeSets.set(panel.colorSet, panel.colors);
+  }
+  elements.forEach(e => { if (!themeSkip(e)) clrParts(e).forEach(o => Object.entries(o.clr || {}).forEach(([k, id]) => { const c = clrById(id); if (c) clrPut(o, k, c.c); })); });
+}
+function clrThemeList(th, prev, els) {
+  const texts = new Set(els.flatMap(e => clrParts(e).flatMap(o => Object.entries(o.clr || {}).filter(([k]) => THEME_TEXT.test(k)).map(([, id]) => id))));
   let acc = false;   // drugi kolor z rolą akcentu dostaje jego odmianę, żeby gradienty z dwóch kolorów projektu nie zrobiły się płaskie
   panel.colors = clrList().map(c => { let n = clrHex(themeColor(c.c, th, prev, texts.has(c.id))) || c.c; if (n === th.accent) { if (acc) n = themeAlt(th); acc = true; } return { ...c, c:n }; });
-  elements.forEach(e => { if (!themeSkip(e)) clrParts(e).forEach(o => Object.entries(o.clr || {}).forEach(([k, id]) => { const c = clrById(id); if (c) clrPut(o, k, c.c); })); });
 }
 // akcje z inspektora; zwraca true, gdy trzeba zapisać krok historii
 function clrAct(k, p, v) {

@@ -1,5 +1,11 @@
 # Historia zmian
 
+## 1.43.0 – 2026-12-22
+
+### Zmieniono
+- **Wspólna lista kolorów zmienia się razem z motywem**, gdy zaznaczone jest „Zmieniaj wszystkie otwarte karty”. Elementy zostają z nią powiązane, a „Bez motywu” i Ctrl+Z przywracają listę we wszystkich kartach. Motyw zmieniany w jednej karcie nadal nie rusza wspólnej listy, żeby nie przemalować pozostałych.
+- Pasek narzędzi nie ma już linii podziału między „Zdjęcie” a „Wybierz”.
+
 ## 1.42.0 – 2026-12-22
 
 ### Dodano
