@@ -271,6 +271,7 @@ function renderSetupMenu() {
   const row = 'flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-xs text-ink-100 hover:bg-ink-800';
   const item = (k, icon, text, right = '') => `<button type="button" role="menuitem" class="${row}" data-setup="${k}">${icon}<span class="flex-1">${text}</span>${right}</button>`;
   setupMenu.innerHTML =
+    item('cmd', ic('search', 'w-4 h-4'), 'Wyszukiwarka poleceń', '<span class="text-[10px] text-ink-500" data-no-i18n>Ctrl+K</span>') +
     item('theme', ic(light ? 'moon' : 'sun', 'w-4 h-4'), light ? 'Przełącz na motyw ciemny' : 'Przełącz na motyw jasny') +
     item('lang', ic('globe', 'w-4 h-4'), 'Język interfejsu', `<span class="rounded bg-ink-700 px-1.5 py-0.5 text-[10px] font-bold text-ink-200" data-no-i18n>${PB.i18n.lang.toUpperCase()}</span>`) +
     item('labels', '<span class="w-4 text-center text-[10px] font-bold" data-no-i18n>Aa</span>', 'Pokaż napisy pod ikonami narzędzi', compact ? '' : '<span class="text-emerald-400" data-no-i18n>✓</span>') +
@@ -292,6 +293,7 @@ if (setupBtn) {
   setupMenu.addEventListener('click', e => {
     const b = e.target.closest('[data-setup]'); if (!b) return;
     closeSetup();
+    if (b.dataset.setup === 'cmd') { openCmd(); return; }
     if (b.dataset.setup === 'reset') { setTimeout(resetProgram, 0); return; }   // resetProgram pyta o potwierdzenie
     const src = { theme:'#btn-theme', lang:'#btn-lang', labels:'#tb-labels', help:'#btn-help' }[b.dataset.setup];
     if (src) setTimeout(() => $(src).click(), 0);   // po zamknięciu menu, żeby okno języka nie zamknęło się przy tym samym kliknięciu

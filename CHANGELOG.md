@@ -1,5 +1,10 @@
 # Historia zmian
 
+## 1.54.0 – 2026-12-22
+
+### Dodano
+- Wyszukiwarka poleceń (`Ctrl + K` albo menu Ustawienia): wpisz np. „PDF”, „motyw” lub „tabela”, aby od razu uruchomić funkcję, wybrać narzędzie, wstawić element, zmienić motyw, otworzyć szablon albo przejść do ustawień panelu lub innej karty. Szuka po polsku i angielsku, także bez polskich znaków.
+
 ## 1.53.0 – 2026-12-22
 
 ### Dodano
