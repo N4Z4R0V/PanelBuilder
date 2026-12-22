@@ -39,12 +39,21 @@ function tplThumb(t, boxW, boxH) {
 
 function useTemplate(t) { const wait = libLoad([t]); if (wait) wait.then(() => tplInsert(t)); else tplInsert(t); }
 function tplInsert(t) {
-  const d = PB.i18n.tpl(JSON.parse(JSON.stringify({ panel:t.panel, elements:t.elements, images:t.images })));
-  if (elements.length) newTab();
-  nextId = 1;
-  d.elements = d.elements.map((e, i) => ({ id:'el_' + (i + 1), ...e }));
-  d.nextId = d.elements.length + 1;
-  delete d.panel.colorSet; loadProject(d); tplColors(t.colors); commit(); refresh(); fitZoom();
+  const cards = [t, ...(Array.isArray(t.cards) ? t.cards : [])].filter(c => c && c.panel && Array.isArray(c.elements)), set = cards.length > 1 && t.colors ? clrNew('').id : '';
+  let first = null, list = null;
+  cards.forEach(c => {
+    const d = PB.i18n.tpl(JSON.parse(JSON.stringify({ panel:c.panel, elements:c.elements, images:c.images })));
+    if (elements.length || first) newTab();
+    nextId = 1;
+    d.elements = d.elements.map((e, i) => ({ id:'el_' + (i + 1), ...e }));
+    d.nextId = d.elements.length + 1;
+    delete d.panel.colorSet; loadProject(d);
+    if (!first) { first = activeTab; tplColors(t.colors); list = panel.colors; }
+    else if (list) { clrPutList(panel, list); list.forEach(x => clrAct('clrall', x.id)); }
+    if (set) panel.colorSet = set;   // karty jednego szablonu mają wspólne kolory: jedna zmiana przemalowuje całość
+    commit(); refresh(); fitZoom();
+  });
+  if (first) switchTab(first);
   closeTplModal(); toast('Załadowano szablon: ' + t.name);
 }
 // kolory projektu gotowego szablonu: [nazwa, kolor] – wszystkie miejsca z tym kolorem od razu są powiązane, więc szablon przemalowuje się jedną zmianą

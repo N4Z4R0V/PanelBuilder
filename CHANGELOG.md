@@ -1,5 +1,11 @@
 # Historia zmian
 
+## 1.56.0 – 2026-12-22
+
+### Dodano
+- Trzy szablony z nowymi funkcjami: „Protokół odbioru A4” (scalone komórki, pole pod warunkiem, podpisy), „Zamówienie w trzech krokach” (trzy karty z przejściami) i „Cennik z wyszukiwarką” (sortowanie, szukanie, zakładki).
+- Szablon może składać się z kilku kart. Karty mają wtedy wspólne kolory projektu.
+
 ## 1.55.0 – 2026-12-22
 
 ### Dodano
