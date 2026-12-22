@@ -1,5 +1,10 @@
 # Historia zmian
 
+## 1.44.2 – 2026-12-22
+
+### Naprawiono
+- PDF: między ciemnymi komórkami tabeli nie widać już cienkich jasnych kresek. To samo dotyczy obrazów (PNG, JPEG i innych) z bardzo dużego panelu lub z obróconą tabelą.
+
 ## 1.44.1 – 2026-12-22
 
 ### Naprawiono

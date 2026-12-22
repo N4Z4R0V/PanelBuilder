@@ -7,12 +7,12 @@ const PB_FAVICON = pbIconUri(false);
 /* kontener panelu (bieżący panel / elements) w wersji eksportowej */
 /* stack = tryb mobilny „jedna kolumna”: kolejność wizualna (CSS order) wg y, potem x; znaczniki data-pbs: t = tekst (wysokość auto),
    x = adnotacje / strzałki, d = dekoracyjny kontener bez tekstu – ukrywane w CSS tylko na wąskim ekranie */
-function panelContainerHtml(mode) {
+function panelContainerHtml(mode, seal) {   // seal: druk do PDF – tabele bez prześwitów między komórkami
   const list = elements.filter(e => !isHid(e) && inPanel(e)), stack = mode === 'stack';
   const rank = stack ? new Map([...list].sort((a, b) => a.y - b.y || a.x - b.x).map((e, i) => [e, i])) : null;
   const kind = e => (PB.widgets[e.type].caps || {}).ann ? 'x' : e.type === 'box' && !String(e.label || '').trim() ? 'd' : ['heading', 'text'].includes(e.type) ? 't' : '';
   const body = list.map(e => {
-    let h = controlHtml(e, { exp:true, pos:`position:absolute;left:${e.x}px;top:${e.y}px;width:${e.w}px;height:${e.h}px;${e.rot ? `transform:rotate(${e.rot}deg);` : ''}${stack ? `order:${rank.get(e)};` : ''}` });
+    let h = controlHtml(e, { exp:true, seal, pos:`position:absolute;left:${e.x}px;top:${e.y}px;width:${e.w}px;height:${e.h}px;${e.rot ? `transform:rotate(${e.rot}deg);` : ''}${stack ? `order:${rank.get(e)};` : ''}` });
     if (stack && kind(e)) h = h.replace(/^<([a-z0-9]+)/i, `<$1 data-pbs="${kind(e)}"`);
     return '  ' + h;
   }).join('\n');
@@ -155,7 +155,7 @@ function exportHtml(noMobile) {
     .pb-stack > [data-pbs="t"] { height:auto !important; min-height:1.6em; }
     .pb-stack > [data-pbs="x"], .pb-stack.pb-nodecor > [data-pbs="d"] { display:none !important; }
   }` : '';
-  const cont = mode === 'scale' ? `<div class="pb-fit" data-w="${panel.width}" data-h="${panel.height}" style="position:relative;width:${panel.width}px;height:${panel.height}px;">${panelContainerHtml()}</div>` : panelContainerHtml(mode);
+  const cont = mode === 'scale' ? `<div class="pb-fit" data-w="${panel.width}" data-h="${panel.height}" style="position:relative;width:${panel.width}px;height:${panel.height}px;">${panelContainerHtml()}</div>` : panelContainerHtml(mode, noMobile);
   const hiddenImgs = usedImgs(elements.filter(e => isHid(e) || !inPanel(e)));
   const data = JSON.stringify({ panel, elements, nextId, ...(Object.keys(hiddenImgs).length ? { images:hiddenImgs } : {}) }).replace(/</g, '\\u003c');
   return `<!DOCTYPE html>
@@ -406,10 +406,10 @@ const loadImg = src => new Promise((res, rej) => { const i = new Image(); i.onlo
 const visibleEls = () => elements.filter(e => !isHid(e) && inPanel(e));
 // rysuje wskazane elementy panelu na canvasie (SVG foreignObject); zwraca canvas i skalę
 // anim = { t, T } – klatka animacji w chwili t (s) pętli o długości T (animowany GIF); bez anim – obraz bez animacji
-function panelSvg(list, bgOn, anim) {
+function panelSvg(list, bgOn, anim, seal) {
   const W = panel.width, H = panel.height, wrap = document.createElement('div');
   wrap.style.cssText = `position:relative;width:${W}px;height:${H}px;overflow:hidden;${bgOn ? `background:${safeColor(panel.bgColor, '#fff')};` : ''}font-family:'Segoe UI',Arial,sans-serif;`;
-  wrap.innerHTML = list.map(e => controlHtml(e, { exp:true, snap:true, animT:anim ? anim.t : null, pos:`position:absolute;left:${e.x}px;top:${e.y}px;width:${e.w}px;height:${e.h}px;${e.rot ? `transform:rotate(${e.rot}deg);` : ''}` })).join('');
+  wrap.innerHTML = list.map(e => controlHtml(e, { exp:true, snap:true, seal:seal || (+e.rot || 0) % 90 !== 0, animT:anim ? anim.t : null, pos:`position:absolute;left:${e.x}px;top:${e.y}px;width:${e.w}px;height:${e.h}px;${e.rot ? `transform:rotate(${e.rot}deg);` : ''}` })).join('');
   if (anim) smilFreeze(wrap, anim.t, anim.T);
   const xml = new XMLSerializer().serializeToString(wrap);
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><foreignObject x="0" y="0" width="${W}" height="${H}">${xml}</foreignObject></svg>`;
@@ -483,7 +483,7 @@ function exportPdfAll(fit) {
       const last = i === tabs.length - 1;
       const mm = 96 / 25.4, land = panel.width >= panel.height, pw = (land ? F[1] : F[0]) * mm, ph = (land ? F[0] : F[1]) * mm, k = Math.min(pw / panel.width, ph / panel.height) * .998;   // każda karta skalowana na jedną stronę A3 lub A4 (poziomo/pionowo wg proporcji karty)
       css += `@page pg${i}{size:${PN} ${land ? 'landscape' : 'portrait'};margin:0}.pp${i}{page:pg${i};zoom:${k};width:${panel.width}px;height:${panel.height}px;background:${safeColor(panel.bgColor, '#fff')};${last ? '' : 'break-after:page;page-break-after:always;'}}`;
-      body += panelContainerHtml().replace('class="panel-container"', `class="panel-container pp${i}"`) + '\n';
+      body += panelContainerHtml('', true).replace('class="panel-container"', `class="panel-container pp${i}"`) + '\n';
       if (elements.some(e => e.type === 'calendar' && !isHid(e) && inPanel(e))) cal = true;
     });
   } finally { panel = keep.panel; elements = keep.elements; }
@@ -534,7 +534,7 @@ async function panelCanvas(list, bgOn, maxS, anim) {
   let seg = [], first = true;
   const flush = async () => {
     if (!seg.length && !first) return;
-    const img = await loadImg('data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(panelSvg(seg, first && bgOn, anim)))));
+    const img = await loadImg('data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(panelSvg(seg, first && bgOn, anim, s % 1 !== 0)))));
     ctx.save(); ctx.scale(s, s); ctx.drawImage(img, 0, 0, W, H); ctx.restore(); first = false; seg = [];
   };
   for (const e of list) { if (e.type === 'blur') { await flush(); canvasBlur(ctx, c, e, s); } else seg.push(e); }

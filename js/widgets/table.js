@@ -255,6 +255,19 @@ headBg:'#1e293b', headColor:'#ffffff', colBg:'#eef2f7', stripeColor:'#f8fafc' },
       const rg = !exp && !live && !o.snap ? tcRange(el) : null;   // zaznaczone komórki (tylko w edytorze)
       const fx = exp || live || o.snap ? PBFX.calcTable(rows, id => fxModelVal(id)) : null;   // komórki „=…” (Podgląd, eksport, PNG)
       const hasF = !!fx && fx.some(r => r.some(x => x !== null));
+      const cellBg = (ri, ci) => { const s = (el.cells || {})[ri + ',' + ci] || {}; return s.bg ? safeColor(s.bg, 'transparent') : hr && ri === 0 ? hb : hc && ci === 0 ? cb : el.striped && (ri - (hr ? 1 : 0)) % 2 === 1 ? sb : 'transparent'; };
+      /* o.seal (PDF i obraz w skali ułamkowej): komórki stykają się w ułamku piksela i prześwitywałoby między nimi tło, więc każda dostaje cień bez rozmycia,
+         który zachodzi pod następną. Obie muszą być kryjące, inaczej cień byłoby widać. */
+      const full = b => { const g = parseGradient(b); return g ? g.stops.every(s => clrHex(s.c)) : !!clrHex(b); };
+      const seal = (ri, ci) => {
+        const g = parseGradient(cellBg(ri, ci)), own = clrHex(cellBg(ri, ci)); if (!full(cellBg(ri, ci))) return '';
+        const to = (r2, c2, ln, at) => {
+          const b = cellBg(r2, c2); if (!full(b)) return '';
+          const col = (ln && !lg && clrHex(bc)) || own || clrHex(b) || (g && clrHex(g.stops[g.stops.length - 1].c)); return col ? `${at} 0 0 ${col}` : '';
+        };
+        const l = [ci < nc - 1 ? to(ri, ci + 1, bw && mode === 'all', '2px 0') : '', ri < nr - 1 ? to(ri + 1, ci, bw && mode !== 'none', '0 2px') : ''].filter(Boolean);
+        return l.length ? `box-shadow:${l.join(',')};` : '';
+      };
       const body = rows.map((r, ri) => {
         const isH = hr && ri === 0;
         return `<tr style="height:${rh[ri].toFixed(2)}px">` + r.map((txt, ci) => {
@@ -284,9 +297,9 @@ headBg:'#1e293b', headColor:'#ffffff', colBg:'#eef2f7', stripeColor:'#f8fafc' },
             if (mode === 'all' && ci < nc - 1) lay.push([cut({ x:x + w - bw, y, w:bw, h }), `100% 0/${bw}px 100% no-repeat`]);
           }
           if (lay.length) {   // tło komórki idzie pod linie: gradient jako ostatnia warstwa, a jeden kolor na jej końcu
-            const base = st.bg ? safeColor(st.bg, 'transparent') : isH ? hb : isC ? cb : el.striped && (ri - (hr ? 1 : 0)) % 2 === 1 ? sb : 'transparent';
-            s += `background:${lay.map(([g, at]) => g + ' ' + at).join(',')},${base};`;
+            s += `background:${lay.map(([g, at]) => g + ' ' + at).join(',')},${cellBg(ri, ci)};`;
           }
+          if (o.seal) s += seal(ri, ci);
           const fv = fx ? fx[ri][ci] : null;
           return `<${tag}${isH ? ' scope="col"' : isC ? ' scope="row"' : ''}${fv !== null && !o.snap ? ` data-pbc="${esc(txt)}"` : ''} style="${s}">${esc(fv !== null ? fv : txt)}</${tag}>`;
         }).join('') + '</tr>';
@@ -298,7 +311,7 @@ headBg:'#1e293b', headColor:'#ffffff', colBg:'#eef2f7', stripeColor:'#f8fafc' },
         acc = 0;
         rh.slice(0, -1).forEach((v, i) => { acc += v; hdl += `<div class="tblh" data-trow="${i}" style="top:calc(${(acc / el.h * 100).toFixed(3)}% - calc(5px * var(--iz)));left:0;height:calc(10px * var(--iz));width:100%;cursor:row-resize"></div>`; });
       }
-      return `<div${attrs}${hasF && !o.snap ? ' data-pbtbl' : ''} style="${common}${T}${frame}overflow:hidden;"><table style="width:100%;height:100%;border-collapse:collapse;table-layout:fixed;font:inherit;color:inherit;">${cg}${body}</table>${hdl}</div>`;
+      return `<div${attrs}${hasF && !o.snap ? ' data-pbtbl' : ''} style="${common}${T}${frame}overflow:hidden;"><table style="width:100%;height:100%;border-collapse:${o.seal ? 'separate;border-spacing:0' : 'collapse'};table-layout:fixed;font:inherit;color:inherit;">${cg}${body}</table>${hdl}</div>`;
     }
   },
   inspector: (e) => tablePicker(e),
