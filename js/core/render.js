@@ -37,6 +37,7 @@ function renderBoard() {
   board.classList.toggle('live', ui.live);
   board.classList.toggle('drawing', ui.tool !== 'select' && !ui.live);
 
+  visEditOff();
   const V = ui.live && visNeeded() ? visMap(elements.filter(e => !isOut(e) && inPanel(e))) : null;   // Podgląd: pokazywanie i ukrywanie jak na stronie
   board.innerHTML = elements.filter(e => !isHid(e) && !(ui.crop && ui.crop.id === e.id)).map(e => V && inPanel(e) ? elHtml(e).replace('<div', '<div' + V.attr(e)) : elHtml(e)).join('');
   if (ui.crop) renderCrop();

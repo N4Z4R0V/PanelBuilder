@@ -4,8 +4,9 @@
    Dane elementu (wszystkie opcjonalne):
      startOff – ukryty, dopóki nie pokaże go przycisk
      tabOf    – 'idZakładek:numer': widoczny tylko w tej zakładce
+     ifId, ifOp, ifVal – warunek: id pola (albo 'fx' = formuła w ifVal), porównanie i wartość; element widać, gdy jest spełniony
      action   – 'toggle' | 'show' | 'hide' | 'tab' (przycisk), actTo – 'idElementu', 'g:idGrupy' albo 'idZakładek:numer'
-   pbVis trafia też do wyeksportowanego HTML (toString) – musi zostać samodzielną funkcją globalną.
+   pbVis i pbCond trafiają też do wyeksportowanego HTML (toString) – muszą zostać samodzielnymi funkcjami globalnymi.
    ===================================================================== */
 const VIS_ACTS = ['toggle', 'show', 'hide', 'tab'];
 
@@ -35,16 +36,46 @@ function tabClick(el, x, y) {
   el.active = i + 1; commit(); refresh(); return true;
 }
 
+/* ---------- warunki ---------- */
+const COND_BOOL = [['on', 'jest zaznaczone'], ['off', 'nie jest zaznaczone']], COND_NUM = [['gt', 'jest większe niż'], ['lt', 'jest mniejsze niż'], ['eq', 'jest równe'], ['ne', 'jest różne od']];
+const COND_PICK = [['is', 'ma wybrane'], ['isnt', 'nie ma wybranego']], COND_FULL = [['full', 'jest wypełnione'], ['empty', 'jest puste']], COND_TEXT = [...COND_FULL, ['is', 'ma treść'], ['isnt', 'ma inną treść niż']];
+const COND_OPS = { checkbox:COND_BOOL, radio:COND_BOOL, switch:COND_BOOL, select:COND_PICK, radiogroup:COND_PICK, checklist:[['has', 'ma zaznaczone'], ['hasnt', 'nie ma zaznaczonego']], input:[...COND_TEXT, ...COND_NUM], textarea:COND_FULL, search:COND_TEXT, date:COND_FULL, time:COND_FULL,
+  slider:COND_NUM, rating:COND_NUM, range:COND_NUM, formula:COND_NUM };
+const condOpts = f => f.type === 'select' ? fxOptions(f.label).map(o => o.t) : f.type === 'radiogroup' || f.type === 'checklist' ? exOpts(f.label, 'Opcja', f.type === 'radiogroup').map(o => o.t) : null;
+const condOp = (e, f) => { const L = COND_OPS[f.type]; return L.some(o => o[0] === e.ifOp) ? e.ifOp : L[0][0]; };
+const condNoVal = op => ['on', 'off', 'full', 'empty'].includes(op);
+// warunek gotowy do sprawdzenia [ID pola, porównanie, wartość]; null = brak lub niedokończony (np. po usunięciu pola) i element jest widoczny
+function condOf(e) {
+  const v = String(e.ifVal ?? '').trim(); if (!e.ifId) return null;
+  if (e.ifId === 'fx') return v ? ['', 'fx', v] : null;
+  const f = byId(e.ifId); if (!f || f === e || !COND_OPS[f.type] || !f.aiId || isOut(f) || !inPanel(f)) return null;
+  const op = condOp(e, f), L = condOpts(f); return condNoVal(op) ? [f.aiId, op, ''] : v && (!L || L.includes(v)) ? [f.aiId, op, v] : null;
+}
+function pbCond(L, c, val, txt) {
+  var op = c[1], v = c[2], r, t;
+  if (op === 'fx') { r = L.evalAny(v, { v: val, t: txt }); return typeof r === 'string' ? r !== '' : r !== 0; }   // błąd w formule (NaN) nie ukrywa elementu
+  if (op === 'on') return val(c[0]) !== 0; if (op === 'off') return val(c[0]) === 0;
+  t = String(txt(c[0])).replace(/^\s+|\s+$/g, '');
+  if (op === 'full') return t !== ''; if (op === 'empty') return t === '';
+  if (op === 'is' || op === 'isnt') return (t.toLowerCase() === v.toLowerCase()) === (op === 'is');
+  if (op === 'has' || op === 'hasnt') return ((', ' + t + ', ').indexOf(', ' + v + ', ') >= 0) === (op === 'has');
+  // próg wpisuje się po swojemu: „4,5” to ułamek także w panelu z angielskim zapisem, a przecinek co trzy cyfry czyta się wg języka panelu
+  t = String(v).replace(/\s/g, ''); t = /^-?\d{1,3}([.,]\d{3})+/.test(t) ? L.num(t) : parseFloat(t.replace(',', '.')) || 0;
+  r = val(c[0]); return op === 'gt' ? r > t : op === 'lt' ? r < t : (Math.abs(r - t) < 1e-9) === (op === 'eq');
+}
+const condMet = e => { const c = condOf(e); return !c || pbCond(PBFX, c, id => fxModelVal(id), fxModelText); };
+const condNeeded = () => elements.some(e => !isOut(e) && inPanel(e) && condOf(e));
+
 /* ---------- kto co ukrywa ---------- */
 const visAct = e => e.type === 'button' && VIS_ACTS.includes(e.action);
 const visIds = to => /^g:/.test(to || '') ? elements.filter(e => e.groupId === to.slice(2)).map(e => e.id) : byId(to) ? [to] : [];
 const visTarget = e => !!e.startOff || elements.some(b => visAct(b) && b.action !== 'tab' && visIds(b.actTo).includes(e.id));
-const visNeeded = () => elements.some(e => !isOut(e) && inPanel(e) && (e.startOff || tabRef(e.tabOf) || (visAct(e) && (e.action === 'tab' ? tabRef(e.actTo) : visIds(e.actTo).length))));
+const visNeeded = () => elements.some(e => !isOut(e) && inPanel(e) && (e.startOff || tabRef(e.tabOf) || condOf(e) || (visAct(e) && (e.action === 'tab' ? tabRef(e.actTo) : visIds(e.actTo).length))));
 
 /* Okno i kontener zabierają ze sobą to, co na nich leży – bez grupowania. Element należy do najwyższego takiego podłoża pod swoim środkiem;
    okno lub kontener w oknie musi być od niego wyraźnie mniejszy, inaczej dwa okna ustawione w tym samym miejscu otwierałyby się razem. */
 function visMap(list) {
-  const own = new Map(), bases = list.filter(e => ['window', 'box'].includes(e.type) && visTarget(e)), pos = new Map(list.map((e, i) => [e, i]));
+  const own = new Map(), bases = list.filter(e => ['window', 'box'].includes(e.type) && (visTarget(e) || condOf(e))), pos = new Map(list.map((e, i) => [e, i]));
   if (bases.length) list.forEach(e => {
     const cx = e.x + e.w / 2, cy = e.y + e.h / 2, base = bases.includes(e);
     for (let i = bases.length - 1; i >= 0; i--) {
@@ -59,11 +90,19 @@ function visMap(list) {
   const T = e => { const r = tabRef(e.tabOf); return r && r.T !== e ? r : null; };
   // zakładki schowane w edytorze nie trafią na stronę, więc ich nieaktywna treść też zostaje ukryta
   const off = e => !!e.startOff || (!!T(e) && !list.includes(T(e).T) && tabHid(e));
-  const hid = (e, d = 0) => d < 20 && (off(e) || tabHid(e) || (!!T(e) && hid(T(e).T, d + 1)) || (own.has(e) && hid(own.get(e), d + 1)));
-  return { hid, attr: e => ` data-pbe="${esc(e.id)}"${own.has(e) ? ` data-pbp="${esc(own.get(e).id)}"` : ''}${T(e) && list.includes(T(e).T) ? ` data-pbtab="${esc(T(e).T.id)}:${T(e).n}"` : ''}${off(e) ? ' data-pbh' : ''}${hid(e) ? ' data-pbo' : ''}` };
+  const met = new Map(list.map(e => [e, condMet(e)]));
+  const hid = (e, d = 0) => d < 20 && (off(e) || met.get(e) === false || tabHid(e) || (!!T(e) && hid(T(e).T, d + 1)) || (own.has(e) && hid(own.get(e), d + 1)));
+  return { hid, attr: e => ` data-pbe="${esc(e.id)}"${own.has(e) ? ` data-pbp="${esc(own.get(e).id)}"` : ''}${T(e) && list.includes(T(e).T) ? ` data-pbtab="${esc(T(e).T.id)}:${T(e).n}"` : ''}${off(e) ? ' data-pbh' : ''}${condOf(e) ? ` data-pbif="${esc(JSON.stringify(condOf(e)))}"${met.get(e) ? '' : ' data-pbn'}` : ''}${hid(e) ? ' data-pbo' : ''}` };
 }
 // stan początkowy strony – taki widać w obrazach, SVG i PDF
-function startVisible(list) { if (!list.some(e => e.startOff || e.tabOf)) return list; const V = visMap(list); return list.filter(e => !V.hid(e)); }
+function startVisible(list) { if (!list.some(e => e.startOff || e.tabOf || e.ifId)) return list; const V = visMap(list); return list.filter(e => !V.hid(e)); }
+
+// edytor: przełącznik na liście warstw chowa elementy, których nie widać na starcie, żeby okna nie zasłaniały reszty panelu
+const visStartHid = () => elements.filter(e => !isOut(e) && (e.startOff || condOf(e)));
+function visEditOff() {
+  if (!ui.hideOff || ui.live) { ui.offSet = null; return; }
+  const list = elements.filter(e => !isOut(e)), V = visMap(list); ui.offSet = new Set(list.filter(e => V.hid(e)).map(e => e.id));
+}
 
 /* ---------- działanie na stronie i w Podglądzie ---------- */
 function pbVis(live) {
@@ -73,9 +112,9 @@ function pbVis(live) {
   function tabs(n) { return all('[role="tab"]', n); }
   function cur(n) { var t = tabs(n), i; for (i = 0; i < t.length; i++) if (t[i].getAttribute('aria-selected') === 'true') return i + 1; return 1; }
   function scan() { M = {}; all('[data-pbe]').forEach(function (n) { M[g(n, 'e')] = n; }); }
-  function own(n, d) { var t; return !!n && d < 20 && (n.hasAttribute('data-pbh') || (!!(t = g(n, 'tab').split(':'))[1] && own(M[t[0]], d + 1)) || own(M[g(n, 'p')], d + 1)); }
+  function own(n, a, d) { var t; return !!n && d < 20 && (n.hasAttribute(a) || (!!(t = g(n, 'tab').split(':'))[1] && own(M[t[0]], a, d + 1)) || own(M[g(n, 'p')], a, d + 1)); }
   function off(n, d) {
-    if (!n || d > 20) return false; if (n.hasAttribute('data-pbh')) return true;
+    if (!n || d > 20) return false; if (n.hasAttribute('data-pbh') || n.hasAttribute('data-pbn')) return true;
     var t = g(n, 'tab').split(':'), T = t[1] && M[t[0]];
     return (!!T && (cur(T) !== +t[1] || off(T, d + 1))) || off(M[g(n, 'p')], d + 1);
   }
@@ -121,24 +160,35 @@ function pbVis(live) {
     }
   }
   document.addEventListener('click', click); document.addEventListener('keydown', key);
-  // dla wysyłki formularza: 'own' = pole ukryte przyciskiem, 'tab' = w innej zakładce, '' = widoczne
-  pbVis.state = function (n) { scan(); return !n || !off(n, 0) ? '' : own(n, 0) ? 'own' : 'tab'; };
+  // warunki sprawdzane po każdej zmianie pola (hak formuł)
+  pbVis.cond = function (L, val) {
+    if (live && !live()) return; var ch = false;
+    all('[data-pbif]').forEach(function (n) {
+      var c, on = true; try { c = JSON.parse(g(n, 'if')); on = pbCond(L, c, val, L.txt); } catch (e) { }
+      if (on === n.hasAttribute('data-pbn')) { ch = true; if (on) n.removeAttribute('data-pbn'); else n.setAttribute('data-pbn', ''); }
+    });
+    if (ch) sync();
+  };
+  // dla wysyłki formularza: 'cond' = niespełniony warunek, 'own' = pole ukryte przyciskiem, 'tab' = w innej zakładce, '' = widoczne
+  pbVis.state = function (n) { scan(); return !n || !off(n, 0) ? '' : own(n, 'data-pbn', 0) ? 'cond' : own(n, 'data-pbh', 0) ? 'own' : 'tab'; };
   pbVis.open = function (n) { scan(); open(n, 0); };
   if (!live) sync();
 }
 pbVis(() => ui.live);
-const visInner = () => `${pbVis}\npbVis();`;
+const visInner = () => `${pbVis}\npbVis();${condNeeded() ? `\n${pbCond}\nPBFX.hooks.push(pbVis.cond);\nPBFX.run();` : ''}`;
 
 /* ---------- pola w prawym panelu ---------- */
+// napis elementu albo przetłumaczona nazwa typu (w opcji listy stoi obok ID, więc słownik sam by jej nie rozpoznał)
+const visName = (e, n = 28) => { const s = layerName(e); return (s === TYPES[e.type].name && PB.i18n.t ? PB.i18n.t(s) : s).replace(/\s+/g, ' ').slice(0, n); };
 const visTabOpts = self => elements.filter(e => e.type === 'tabs' && !self.includes(e)).flatMap(e => tabNames(e).map((n, i) => [e.id + ':' + (i + 1), `${e.aiId} › ${n}`]));
 function visGroups() {
   const m = new Map(); elements.forEach(e => { if (e.groupId) m.set(e.groupId, [...(m.get(e.groupId) || []), e]); });
-  return [...m].map(([id, l]) => ['g:' + id, `Grupa: ${l.map(layerName).join(', ').slice(0, 44)}`]);
+  return [...m].map(([id, l]) => ['g:' + id, `Grupa: ${l.map(e => visName(e)).join(', ').slice(0, 44)}`]);
 }
 // pola celu przycisku (js/widgets/basic.js)
 function visBtnFields(e, F) {
   if (!visAct(e)) return '';
-  const tab = e.action === 'tab', opts = tab ? visTabOpts([]) : [...visGroups(), ...[...elements].reverse().filter(x => x !== e).map(x => [x.id, `${layerName(x).slice(0, 30)} (${x.aiId})`])];
+  const tab = e.action === 'tab', opts = tab ? visTabOpts([]) : [...visGroups(), ...[...elements].reverse().filter(x => x !== e).map(x => [x.id, `${visName(x)} (${x.aiId})`])];
   if (!opts.length) return `<p class="text-[10px] leading-snug text-ink-500">${tab ? 'Najpierw dodaj element „Zakładki”.' : 'Najpierw dodaj element, który przycisk ma pokazywać lub ukrywać.'}</p>`;
   const L = tab ? [] : visIds(e.actTo).map(byId), off = L.length && L.every(x => x.startOff);
   return F.select(tab ? 'Która zakładka' : 'Element lub grupa', 'actTo', opts.some(o => o[0] === e.actTo) ? e.actTo : '', [['', '— wybierz —'], ...opts]) +
@@ -149,10 +199,23 @@ function visBtnFields(e, F) {
 function visFields(els, F) {
   const e = els[0], tabs = visTabOpts(els);
   return '<div class="group-title">Widoczność na stronie</div>' + F.check('Ukryty na starcie (pokaże go przycisk)', 'startOff', els.every(x => x.startOff)) +
-    (tabs.length ? F.select('Widoczny w zakładce', 'tabOf', tabRef(e.tabOf) ? tabRef(e.tabOf).T.id + ':' + tabRef(e.tabOf).n : '', [['', 'Zawsze'], ...tabs]) : '');
+    (tabs.length ? F.select('Widoczny w zakładce', 'tabOf', tabRef(e.tabOf) ? tabRef(e.tabOf).T.id + ':' + tabRef(e.tabOf).n : '', [['', 'Zawsze'], ...tabs]) : '') + condFields(e, els, F);
+}
+function condFields(e, els, F) {
+  const list = elements.filter(x => COND_OPS[x.type] && x.aiId && !els.includes(x)), f = list.find(x => x.id === e.ifId), fx = e.ifId === 'fx';
+  let h = F.select('Widoczny pod warunkiem', 'ifId', f ? f.id : fx ? 'fx' : '', [['', 'Bez warunku'], ...list.map(x => [x.id, `${visName(x)} (${x.aiId})`]), ['fx', 'Własna formuła…']]);
+  if (fx) h += F.area('Formuła warunku', 'ifVal', e.ifVal || '', { ph:'and({ilosc} > 10; {rabat} = 1)' }) + fxChips(e, 'ifVal') + '<p class="text-[10px] leading-snug text-ink-500">Element jest widoczny, gdy wynik jest prawdziwy (różny od zera).</p>';
+  if (f) {
+    const op = condOp(e, f), L = condOpts(f);
+    h += F.select('Pokaż, gdy to pole', 'ifOp', op, COND_OPS[f.type]);
+    if (!condNoVal(op)) h += L ? F.select('Która opcja', 'ifVal', L.includes(e.ifVal) ? e.ifVal : '', [['', '— wybierz —'], ...L.map(o => [o, o])]) : F.text('Wartość warunku', 'ifVal', e.ifVal || '', { ph:'np. 10' });
+  }
+  return h + (f || fx ? '<p class="text-[10px] leading-snug text-ink-500">Sprawdzane na bieżąco w Podglądzie i w wyeksportowanym HTML. Pole ukryte warunkiem nie jest wysyłane z formularzem.</p>' : '');
 }
 // kopie wskazują na skopiowane elementy; odnośnik do elementu spoza kopii zostaje, jeśli taki jest w tym panelu
-function visRemap(c, ids, groups) {
+function visRemap(c, ids, groups, names) {
+  if (c.ifId === 'fx') c.ifVal = String(c.ifVal || '').replace(/\{([^\s{}$]+)(\$?)\}/g, (m, id, t) => names[id] ? `{${names[id]}${t}}` : m);
+  else if (c.ifId) { if (ids[c.ifId]) c.ifId = ids[c.ifId]; else if (!byId(c.ifId)) ['ifId', 'ifOp', 'ifVal'].forEach(k => delete c[k]); }
   const el = v => { const [id, n] = v.split(':'), to = ids[id] || (byId(id) ? id : ''); return to && to + (n ? ':' + n : ''); };
   if (c.tabOf) { c.tabOf = el(c.tabOf); if (!c.tabOf) delete c.tabOf; }
   if (c.actTo) { const m = /^g:(.*)/.exec(c.actTo); c.actTo = m ? (groups[m[1]] ? 'g:' + groups[m[1]] : elements.some(e => e.groupId === m[1]) ? c.actTo : '') : el(c.actTo); if (!c.actTo) delete c.actTo; }

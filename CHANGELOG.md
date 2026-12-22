@@ -1,5 +1,13 @@
 # Historia zmian
 
+## 1.49.0 – 2026-12-22
+
+### Dodano
+- Element widoczny pod warunkiem („Akcje” → „Widoczny pod warunkiem”), np. pole „NIP” dopiero po zaznaczeniu „Chcę fakturę”. Warunek wybiera się z listy pól (zaznaczone, wybrana opcja, wypełnione, większe niż…) albo wpisuje jako formułę. Kontener i okno zabierają ze sobą to, co na nich leży.
+- Pole ukryte warunkiem nie blokuje wysyłki formularza i nie jest wysyłane.
+- Lista warstw: przełącznik „Ukryte na starcie” chowa w edytorze okna i pola, których na początku nie widać, żeby nie zasłaniały panelu.
+- Formuły: `{pole$}` działa też dla grupy opcji i listy pól (nazwy zaznaczonych).
+
 ## 1.48.0 – 2026-12-22
 
 ### Dodano

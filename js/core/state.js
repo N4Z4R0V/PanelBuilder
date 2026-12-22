@@ -34,7 +34,7 @@ const todayIso = () => { const d = new Date(); return `${d.getFullYear()}-${Stri
 /* ---------- Warstwy (jak w Photoshopie): panel.layers = lista od GÓRNEJ do dolnej, element ma pole layer ---------- */
 const layerById = id => (panel.layers || []).find(l => l.id === id);
 const isOut = e => !!e.hidden || (layerById(e.layer) || {}).visible === false;   // schowany w edytorze: nie trafia na stronę
-const isHid = e => isOut(e) || (!ui.live && tabHid(e));   // niewidoczny na płótnie: także treść nieaktywnej zakładki (js/widgets/visibility.js)
+const isHid = e => isOut(e) || (!ui.live && (tabHid(e) || (!!ui.offSet && ui.offSet.has(e.id))));   // niewidoczny na płótnie: także treść nieaktywnej zakładki (js/widgets/visibility.js)
 const isLock = e => !!e.locked || !!(layerById(e.layer) || {}).locked;
 function ensureLayers() {
   if (!Array.isArray(panel.layers) || !panel.layers.length) panel.layers = [{ id:'ly0', name:'Warstwa 1', visible:true, locked:false }];

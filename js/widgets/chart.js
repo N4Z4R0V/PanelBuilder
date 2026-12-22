@@ -200,7 +200,7 @@ function pbVizHook(L, val) {
     if (te) { te.textContent = r.tt; te.style.color = r.up ? '#15803d' : '#b91c1c'; te.style.background = r.up ? 'rgba(22,163,74,.12)' : 'rgba(220,38,38,.12)'; }
   });
 }
-PBFX.hooks.push(pbVizHook);
+PBFX.hooks.push(pbVizHook, pbVis.cond);
 PBFX.tipOff = () => !ui.live;   // w edytorze dymek tylko w Podglądzie
 PBFX.tipHide = pbChartTip(PBFX);
 pbTableUi(PBFX);

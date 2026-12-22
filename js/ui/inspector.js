@@ -322,6 +322,7 @@ function setSel(ids) {
   const old = selIds, tcId = ui.tc && ui.tc.id;
   ui.caseMenu = false; selIds = ids;
   if (ids.length === 1 && byId(ids[0]) && tabHid(byId(ids[0]))) { tabShow(byId(ids[0])); return refresh(); }   // element z innej zakładki (lista warstw, wyszukiwanie)
+  if (ui.hideOff && ids.length === 1 && ui.offSet && ui.offSet.has(ids[0])) { ui.hideOff = false; return refresh(); }   // wybrany element musi być widoczny
   if (ui.tc && !(ids.length === 1 && ids[0] === ui.tc.id)) ui.tc = null;
   if (ui.live || ui.crop || ui.tc || tcId) return refresh();
   const was = new Set(old), now = new Set(ids), hit = new Set();
@@ -393,7 +394,7 @@ function cloneEls(list, off) {
     return c;
   });
   out.forEach(c => ['fromId', 'toId'].forEach(k => { if (c[k]) { if (idMap[c[k]]) c[k] = idMap[c[k]]; else delete c[k]; } }));   // połączenia tylko wewnątrz kopiowanego zestawu
-  out.forEach(c => visRemap(c, idMap, gMap));
+  out.forEach(c => visRemap(c, idMap, gMap, aMap));
   out.forEach(c => { if (c.searchBy && aMap[c.searchBy]) c.searchBy = aMap[c.searchBy]; });   // tabela skopiowana razem ze swoim polem szukania
   out.forEach(c => { if (c.an) { c.an = c.an.filter(a => idMap[a.id]).map(a => ({ ...a, id: idMap[a.id] })); if (!c.an.length) delete c.an; } });   // kotwice punktowe tak samo
   return out;

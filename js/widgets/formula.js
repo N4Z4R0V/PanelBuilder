@@ -186,8 +186,12 @@ function pbFxLib() {
       var n = m[id]; if (!n) return '';
       if (n.type === 'checkbox' || n.type === 'radio') return n.checked ? L.yes : L.no;
       if (n.options && n.selectedIndex >= 0) return n.options[n.selectedIndex].text;
+      if (/^(radiogroup|group)$/.test(n.getAttribute('role')) && n.hasAttribute('data-value')) {   // grupa opcji i lista pól: nazwy zaznaczonych
+        var on = []; Array.prototype.forEach.call(n.querySelectorAll('input'), function (i) { if (i.checked) on.push(i.nextElementSibling.textContent); }); return on.join(', ');
+      }
       return String(n.value !== undefined && n.value !== '' ? n.value : n.textContent || '');
     };
+    L.txt = txt;
     var fs = document.querySelectorAll('[data-pbf]');
     for (var pass = 0; pass <= Math.min(fs.length, 8); pass++) Array.prototype.forEach.call(fs, function (f) {
       var v = L.evalAny(f.getAttribute('data-pbf'), { v: val, t: txt });
@@ -233,13 +237,16 @@ const fxModelText = id => {
     case 'checkbox': case 'radio': case 'switch': return e.checked ? PBFX.yes : PBFX.no;
     case 'input': case 'textarea': return String(e.label == null ? '' : e.label);
     case 'select': return fxOptions(e.label)[0].t;
+    case 'date': case 'time': return String(e.value || '');
+    case 'search': return String(e.label || '');
+    case 'radiogroup': case 'checklist': { const o = exOpts(e.label, 'Opcja', e.type === 'radiogroup'), on = [...exSet(e.value, o.length)]; return (e.type === 'radiogroup' ? on.slice(0, 1) : on.sort((a, b) => a - b)).map(k => o[k - 1].t).join(', '); }
   }
   return String(fxModelVal(id));
 };
 const fxEval = (e, depth = 0) => PBFX.evalAny(e.formula, { v: id => fxModelVal(id, depth), t: fxModelText });
 const fxFormat = (e, v) => PBFX.fmt(v, e.precision, e.prefix, e.suffix, e.group !== false);
 /* czy eksport potrzebuje skryptu przeliczającego */
-const fxNeeded = () => elements.some(e => !isOut(e) && inPanel(e) && (e.type === 'formula' || e.type === 'chart' || e.type === 'kpi' || (e.type === 'table' && (e.sortable || e.searchBy)) || (e.type === 'table' && tblRows(e).some(r => r.some(x => /^\s*=/.test(x))))));
+const fxNeeded = () => condNeeded() || elements.some(e => !isOut(e) && inPanel(e) && (e.type === 'formula' || e.type === 'chart' || e.type === 'kpi' || (e.type === 'table' && (e.sortable || e.searchBy)) || (e.type === 'table' && tblRows(e).some(r => r.some(x => /^\s*=/.test(x))))));
 const fxInner = () => `${pbChartSvg}\n${pbChartItems}\n${pbKpiCalc}\n${pbChartTip}\n${pbVizHook}\n${pbTableUi}\nvar PBFX = (${pbFxLib})();\nPBFX.setLoc(${JSON.stringify(panelLoc())});\nPBFX.hooks.push(pbVizHook);\nPBFX.start();\npbTableUi(PBFX);\n`;
 const fxScript = () => `<script>\n${fxInner()}<\/script>\n`;
 

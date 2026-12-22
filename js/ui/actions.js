@@ -25,6 +25,7 @@ document.addEventListener('click', e => {
       break;
     }
     case 'ly': if (layerOp(p, v)) break; return;
+    case 'visedit': ui.hideOff = !ui.hideOff; if (ui.hideOff) { visEditOff(); selIds = selIds.filter(i => !ui.offSet.has(i)); } refresh(); return;
     case 'elmv': if (moveElOrder(p, v)) break; return;
     case 'theme': applyPanelTheme(p); return;
     case 'themeann': toggleThemeAnn(); return;
