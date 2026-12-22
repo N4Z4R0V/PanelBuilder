@@ -1,5 +1,12 @@
 # Historia zmian
 
+## 1.31.0 – 2026-12-22
+
+### Dodano
+- **Wspólna lista kolorów projektu dla wszystkich kart**: po włączeniu przełącznika pod listą zmiana, dodanie, nazwanie lub usunięcie koloru działa we wszystkich otwartych kartach, a cofnięcie zmiany cofa ją wszędzie. Nowe karty przejmują tę listę.
+- Włączenie łączy listy kart bez zmiany wyglądu elementów. Wyłączenie zostawia każdej karcie jej własną kopię.
+- Karta wczytana z pliku lub szablonu nie dołącza sama do wspólnej listy, a motyw kolorystyczny, który dotyczy jednej karty, wspólnej listy nie zmienia.
+
 ## 1.30.0 – 2026-12-22
 
 ### Dodano

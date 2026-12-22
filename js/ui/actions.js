@@ -28,7 +28,7 @@ document.addEventListener('click', e => {
     case 'elmv': if (moveElOrder(p, v)) break; return;
     case 'theme': applyPanelTheme(p); return;
     case 'themeann': toggleThemeAnn(); return;
-    case 'clrun': case 'clradd': case 'clrdel': case 'clrall': case 'clrscan': if (clrAct(k, p, v)) break; return;
+    case 'clrun': case 'clradd': case 'clrdel': case 'clrall': case 'clrscan': case 'clrshare': if (clrAct(k, p, v)) break; return;
     case 'group': groupSel(); return;
     case 'ungroup': ungroupSel(); return;
     case 'connect': connectSel(); return;

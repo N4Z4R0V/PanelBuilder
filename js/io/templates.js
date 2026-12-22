@@ -43,7 +43,7 @@ function useTemplate(t) {
   nextId = 1;
   d.elements = d.elements.map((e, i) => ({ id:'el_' + (i + 1), ...e }));
   d.nextId = d.elements.length + 1;
-  loadProject(d); commit(); refresh(); fitZoom();
+  delete d.panel.colorSet; loadProject(d); commit(); refresh(); fitZoom();
   closeTplModal(); toast('Załadowano szablon: ' + t.name);
 }
 function closeTplModal() { const m = $('#tpl-modal'); if (m) m.remove(); }

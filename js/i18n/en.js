@@ -1038,6 +1038,8 @@ PB.i18n.register('en', 'English', {
     'Napraw': 'Fix', 'Napraw tę uwagę': 'Fix this issue', 'Poprawia kontrast (czarny lub biały tekst) i zbyt mały tekst; opisów nie da się wymyślić automatycznie': 'Fixes contrast (black or white text) and text that is too small; descriptions cannot be invented automatically',
     'Nie ma czego naprawić automatycznie': 'Nothing to fix automatically',
     'Kolory projektu': 'Project colors', 'Lista kolorów projektu jest pełna': 'The project color list is full', 'Panel nie ma jeszcze kolorów do powiązania': 'The panel has no colors to link yet', 'Dodaj kolor': 'Add color', 'Nazwa koloru': 'Color name',
+    'Wspólna lista dla wszystkich kart': 'Shared list for all tabs', 'Zmiana koloru działa wtedy we wszystkich otwartych kartach': 'A color change then applies in all open tabs',
+    'Karty mają razem za dużo kolorów projektu – usuń część z nich': 'The tabs have too many project colors in total – remove some of them',
     'Odłącz od koloru projektu': 'Unlink from the project color', 'Powiąż z kolorem projektu': 'Link to a project color',
     'Usuń punkt': 'Remove point',
     'Zmień kolor wszędzie, gdzie jest użyty': 'Change the color everywhere it is used', 'Liczba powiązanych miejsc': 'Number of linked places', 'Usuń z listy (elementy zachowują kolor)': 'Remove from the list (elements keep their color)',

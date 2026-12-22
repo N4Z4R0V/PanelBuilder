@@ -250,7 +250,7 @@ function loadTabsProject(d) {
   stashTab();
   if (replace) tabs.length = 0;
   Object.entries(d.images || {}).forEach(([k, v]) => { if (!imgs[k]) regImg(k, v); });
-  const added = [];
+  const added = []; clrNewSets(list.map(td => td.panel));
   list.forEach(td => {
     loadProject(td); const t = newTabRec();
     if (td.id && !tabs.some(x => x.id === String(td.id))) t.id = String(td.id);
@@ -264,7 +264,7 @@ function importText(raw) {
   if (text.startsWith('{')) {
     const d = JSON.parse(text); if (Array.isArray(d.tabs) && !d.panel) return loadTabsProject(d);
     if (!d.panel || !Array.isArray(d.elements)) throw new Error('To nie jest projekt PanelBuilder');
-    loadProject(d); commit(); refresh(); return toast('Wczytano projekt JSON');
+    delete d.panel.colorSet; loadProject(d); commit(); refresh(); return toast('Wczytano projekt JSON');
   }
   const doc = new DOMParser().parseFromString(raw, 'text/html');
   const emb = doc.getElementById('pb-project-data');
@@ -272,6 +272,7 @@ function importText(raw) {
     const d = JSON.parse(emb.textContent);
     Object.entries(d.images || {}).forEach(([k, v]) => { if (!imgs[k]) regImg(k, v); });
     (d.elements || []).forEach(el => { if (String(el.src).startsWith('pbimg:')) { const im0 = doc.getElementById(el.aiId), im = im0 && (im0.tagName === 'IMG' ? im0 : im0.querySelector('img')), s = im && im.getAttribute('src'); if (s) regImg(el.src.slice(6), s); } });
+    if (d.panel) delete d.panel.colorSet;
     loadProject(d); commit(); refresh(); fitZoom(); return toast('Wczytano zapisany projekt HTML'); }
 
   // dowolny HTML – parsowanie stylów inline

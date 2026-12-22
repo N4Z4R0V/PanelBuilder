@@ -137,13 +137,13 @@ function commit() {
   hist = hist.slice(0, hi + 1); hist.push(s);
   if (hist.length > 100) hist.shift();
   hi = hist.length - 1;
-  saveExported = false; autosave(); renderTop();
+  clrShare(); saveExported = false; autosave(); renderTop();
 }
 function restore(i) {
-  const d = JSON.parse(hist[i]);
+  const d = JSON.parse(hist[i]), set = panel.colorSet;
   panel = d.panel; elements = d.elements; nextId = d.nextId;
   selIds = selIds.filter(id => byId(id));
-  hi = i; saveExported = false; autosave(); refresh();
+  hi = i; clrRestored(set); saveExported = false; autosave(); refresh();
 }
 /* =====================================================================
    KARTY (wiele paneli naraz) – każda ma własny stan i historię cofania
@@ -165,7 +165,7 @@ function activate(t) {
 }
 function switchTab(id) { const t = tabs.find(x => x.id === id); if (!t || id === activeTab) return; stashTab(); activate(t); }
 function newTab() {
-  stashTab(); const t = newTabRec(); t.panel.title = 'Panel ' + (tabs.length + 1);
+  stashTab(); const t = newTabRec(); t.panel.title = 'Panel ' + (tabs.length + 1); clrJoin(t.panel);
   tabs.push(t); activate(t); return t;
 }
 function closeTab(id, force) {

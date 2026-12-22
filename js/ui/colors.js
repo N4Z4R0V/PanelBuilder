@@ -12,7 +12,7 @@ const clrList = () => Array.isArray(panel.colors) ? panel.colors : [];
 const clrById = id => clrList().find(c => c.id === id);
 // właściciele kolorów: panel, elementy i style komórek tabel (powiązanie w stylu komórki przesuwa się razem z nią)
 const clrParts = e => e.type === 'table' && e.cells ? [e, ...Object.values(e.cells).filter(s => s && typeof s === 'object')] : [e];
-const clrOwners = () => [panel, ...elements.flatMap(clrParts)];
+const clrOwners = (p = panel, els = elements) => [p, ...els.flatMap(clrParts)];
 // klucz „cecha” to zwykły kolor, a „cecha@2” – trzeci punkt gradientu zapisanego w tej cesze
 function clrGet(o, k) {
   const [p, i] = k.split('@'); if (i === undefined) return clrHex(o[p]);
@@ -24,10 +24,15 @@ function clrPut(o, k, hex) {
 }
 const clrNew = (c, name) => ({ id:'k' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name:name || PB.i18n.t('Kolor') + ' ' + (clrList().length + 1), c });
 
+function clrClean(l) {
+  const seen = new Set();
+  return (Array.isArray(l) ? l : []).filter(c => c && /^\w{1,40}$/.test(c.id) && clrHex(c.c) && !seen.has(c.id) && seen.add(c.id)).slice(0, CLR_MAX).map(c => ({ id:c.id, name:String(c.name || '').slice(0, 40), c:clrHex(c.c) }));
+}
 // wołane przed każdym zapisem kroku historii: porządkuje listę (plik mógł przyjść z zewnątrz) i zrywa nieaktualne powiązania
 function clrSync() {
+  if (panel.colorSet !== undefined && !/^\w{1,40}$/.test(panel.colorSet)) delete panel.colorSet;
   if (panel.colors !== undefined) {
-    const seen = new Set(), ok = clrList().filter(c => c && /^\w{1,40}$/.test(c.id) && clrHex(c.c) && !seen.has(c.id) && seen.add(c.id)).slice(0, CLR_MAX).map(c => ({ id:c.id, name:String(c.name || '').slice(0, 40), c:clrHex(c.c) }));
+    const ok = clrClean(panel.colors);
     if (JSON.stringify(ok) !== JSON.stringify(panel.colors)) panel.colors = ok;
     if (!panel.colors.length) delete panel.colors;
   }
@@ -109,15 +114,77 @@ function clrMark(prop, scope) {
   const names = [...new Set(JSON.parse(first).map(([, id]) => (clrById(id) || {}).name).filter(Boolean))].join(', ');
   return names ? `<button type="button" class="ib ib-sm on shrink-0" data-act="clrun:${prop}:${scope || ''}" title="Kolor projektu: ${esc(names)} – kliknij, aby odłączyć">${ic('link', 'w-3.5 h-3.5')}</button>` : '';
 }
+/* ---------- Wspólna lista: karty z tym samym panel.colorSet mają zawsze jednakowe kolory projektu ----------
+   Każda karta dalej przechowuje swoją kopię listy, więc plik z jedną kartą jest kompletny, a stary format się nie zmienia. */
+const clrMates = () => panel.colorSet ? tabs.filter(t => t.id !== activeTab && t.panel.colorSet === panel.colorSet) : [];
+const clrSame = p => JSON.stringify(p.colors || []) === JSON.stringify(panel.colors || []);
+const clrPutList = (p, l) => { if (l && l.length) p.colors = l.map(c => ({ ...c })); else delete p.colors; };
+// przenosi listę na inny panel razem z kolorami powiązanych miejsc; powiązania z usuniętym kolorem znikają
+function clrApplyList(p, els, l) {
+  const m = new Map((l || []).map(c => [c.id, c.c]));
+  clrPutList(p, l);
+  clrOwners(p, els).forEach(o => { clrCut(o, (_, id) => !m.has(id)); Object.entries(o.clr || {}).forEach(([k, id]) => clrPut(o, k, m.get(id))); });
+}
+// zmiana w karcie, której nie widać, ma tam własny krok cofania; gdy to powrót do sąsiedniego kroku (cofnięcie w bieżącej karcie), tylko się do niego przesuwamy
+function clrTabStep(t, fn) {
+  const snap = () => JSON.stringify({ panel:t.panel, elements:t.elements, nextId:t.nextId });
+  if (!t.hist.length) { t.hist = [snap()]; t.hi = 0; }
+  fn(); const s = snap();
+  if (t.hist[t.hi] === s) return;
+  if (t.hist[t.hi - 1] === s) t.hi--; else if (t.hist[t.hi + 1] === s) t.hi++;
+  else { t.hist = t.hist.slice(0, t.hi + 1).concat(s).slice(-100); t.hi = t.hist.length - 1; }
+}
+function clrShare() { clrMates().forEach(t => { if (!clrSame(t.panel)) clrTabStep(t, () => clrApplyList(t.panel, t.elements, panel.colors)); }); }
+// cofnięcie lub ponowienie: włączenie i wyłączenie wspólnej listy dotyczy wszystkich kart, które jeszcze nic po nim nie zmieniły
+function clrRestored(was) {
+  if (panel.colorSet !== was) {
+    // sąsiedni krok musi się różnić tylko listą i powiązaniami – inaczej to inna zmiana (np. wczytanie pliku) i nie wolno jej ruszać
+    const bare = (p, els) => JSON.stringify([p, els], (k, v) => k === 'clr' || k === 'colors' || k === 'colorSet' ? undefined : v);
+    tabs.filter(t => t.id !== activeTab && t.panel.colorSet === was).forEach(t => {
+      const now = bare(t.panel, t.elements), i = [t.hi - 1, t.hi + 1].find(n => { const d = t.hist[n] && JSON.parse(t.hist[n]); return d && d.panel.colorSet === panel.colorSet && bare(d.panel, d.elements) === now; });
+      if (i === undefined) return;
+      const d = JSON.parse(t.hist[i]); Object.assign(t, { panel:d.panel, elements:d.elements, nextId:d.nextId, hi:i });
+    });
+    const m = clrMates().find(t => !clrSame(t.panel)); if (m) clrApplyList(panel, elements, m.panel.colors);   // karta wraca do zestawu – obowiązuje jego obecna lista, nie ta sprzed cofnięcia
+  }
+  clrShare();
+}
+// włączenie: listy wszystkich kart są łączone tak, by żaden element nie zmienił koloru; wyłączenie: każda karta zostaje ze swoją kopią
+function clrToggleShare() {
+  const mates = clrMates();
+  if (panel.colorSet) { mates.forEach(t => clrTabStep(t, () => { delete t.panel.colorSet; })); delete panel.colorSet; return true; }
+  const all = clrClean(clrList()), plan = tabs.filter(t => t.id !== activeTab).map(t => {
+    const map = {};
+    clrClean(t.panel.colors).forEach(c => {
+      const own = all.find(x => x.id === c.id), hit = own && own.c === c.c ? own : all.find(x => x.c === c.c); if (hit) { map[c.id] = hit.id; return; }
+      const n = { id:own ? clrNew(c.c).id : c.id, name:c.name, c:c.c }; for (let i = 2; all.some(x => x.name === n.name); i++) n.name = `${c.name} (${i})`;
+      map[c.id] = n.id; all.push(n);
+    });
+    return { t, map };
+  });
+  if (all.length > CLR_MAX) { toast('Karty mają razem za dużo kolorów projektu – usuń część z nich'); return false; }
+  const set = clrNew('').id;
+  plan.forEach(({ t, map }) => clrTabStep(t, () => {
+    clrOwners(t.panel, t.elements).forEach(o => { if (o.clr) o.clr = Object.fromEntries(Object.entries(o.clr).map(([k, id]) => [k, map[id] || id])); });
+    clrPutList(t.panel, all); t.panel.colorSet = set;
+  }));
+  clrPutList(panel, all); panel.colorSet = set; return true;
+}
+// nowa karta przejmuje wspólną listę karty, z której ją otwarto
+function clrJoin(p) { if (panel.colorSet) { clrPutList(p, panel.colors); p.colorSet = panel.colorSet; } }
+// wczytany plik nigdy nie dołącza sam do otwartych kart: mógłby po cichu zmienić ich kolory
+function clrNewSets(list) { const m = {}; list.forEach(p => { if (p && p.colorSet) p.colorSet = m[p.colorSet] || (m[p.colorSet] = clrNew('').id); }); }
+
 /* motyw przemalowuje też listę; powiązane rysunki, których motyw nie rusza, zostają przy swoim kolorze i tracą powiązanie */
 function clrTheme(th, prev) {
-  if (!clrList().length) return;
+  if (!clrList().length || clrMates().length) return;   // motyw dotyczy jednej karty, więc wspólnej listy nie rusza
   panel.colors = clrList().map(c => ({ ...c, c:clrHex(themeColor(c.c, th, prev)) || c.c }));
   elements.forEach(e => { if (!themeSkip(e)) clrParts(e).forEach(o => Object.entries(o.clr || {}).forEach(([k, id]) => { const c = clrById(id); if (c) clrPut(o, k, c.c); })); });
 }
 // akcje z inspektora; zwraca true, gdy trzeba zapisać krok historii
 function clrAct(k, p, v) {
   if (k === 'clrun') { clrTargets({ dataset:{ prop:p, scope:v } }).forEach(o => clrCut(o, clrOfProp(p))); return true; }
+  if (k === 'clrshare') return clrToggleShare();
   if (k === 'clradd') { let c = '#2563eb'; for (let i = 0; clrList().some(x => x.c === c) && i < CLR_MAX; i++) c = ['#16a34a', '#ea580c', '#9333ea', '#0f172a', '#facc15', '#e11d48'][i] || '#' + (0x404040 + i * 0x0b0d11).toString(16); return !!clrAdd(c); }
   if (k === 'clrdel') { clrOwners().forEach(o => clrCut(o, (_, id) => id === p)); panel.colors = clrList().filter(c => c.id !== p); return true; }
   if (k === 'clrall') { const c = clrById(p); if (!c) return false; clrUses().forEach(u => { if (!u.id && u.c === c.c) clrTie(u.o, u.p, c.id); }); return true; }
@@ -130,12 +197,13 @@ function clrAct(k, p, v) {
 }
 function clrHtml() {
   const U = clrUses(), rows = clrList().map(c => {
-    const n = clrOwners().reduce((a, o) => a + Object.values(o.clr || {}).filter(i => i === c.id).length, 0), same = U.filter(u => !u.id && u.c === c.c).length;
+    const n = [...clrOwners(), ...clrMates().flatMap(t => clrOwners(t.panel, t.elements))].reduce((a, o) => a + Object.values(o.clr || {}).filter(i => i === c.id).length, 0), same = U.filter(u => !u.id && u.c === c.c).length;
     return `<div class="flex flex-col gap-1"><div class="flex items-center gap-1.5"><input type="color" class="clr !h-7 !w-9" data-clr-edit="${c.id}" value="${c.c}" title="Zmień kolor wszędzie, gdzie jest użyty"><input type="text" class="field min-w-0 flex-1" maxlength="40" data-clr-name="${c.id}" value="${esc(c.name)}" aria-label="Nazwa koloru"><span class="w-8 text-right text-[11px] text-ink-400" title="Liczba powiązanych miejsc">× ${n}</span><button type="button" class="ib ib-sm" data-act="clrdel:${c.id}" title="Usuń z listy (elementy zachowują kolor)">${ic('x', 'w-3.5 h-3.5')}</button></div>` +
       (same ? `<button type="button" class="btn btn-sm" data-act="clrall:${c.id}" title="Powiąż wszystkie miejsca, które mają dokładnie ten sam kolor">Powiąż takie same: ${same}</button>` : '') + '</div>';
   }).join('');
   return (rows || '<p class="text-[11px] leading-snug text-ink-500">Zmień kolor raz, a zmieni się wszędzie, gdzie jest powiązany. Kolor powiążesz w oknie wyboru koloru („Kolory projektu”).</p>') +
-    `<div class="flex gap-2"><button type="button" class="btn flex-1" data-act="clradd">${ic('plus')} Dodaj kolor</button>${rows ? '' : '<button type="button" class="btn flex-1" data-act="clrscan" title="Dodaje najczęstsze kolory panelu i od razu je wiąże">Z kolorów panelu</button>'}</div>`;
+    `<div class="flex gap-2"><button type="button" class="btn flex-1" data-act="clradd">${ic('plus')} Dodaj kolor</button>${rows ? '' : '<button type="button" class="btn flex-1" data-act="clrscan" title="Dodaje najczęstsze kolory panelu i od razu je wiąże">Z kolorów panelu</button>'}</div>` +
+    `<label class="chk" title="Zmiana koloru działa wtedy we wszystkich otwartych kartach"><input type="checkbox" data-act="clrshare" ${panel.colorSet ? 'checked' : ''}> Wspólna lista dla wszystkich kart</label>`;
 }
 document.addEventListener('input', e => { const id = e.target.dataset && e.target.dataset.clrEdit; if (id) { clrSet(id, e.target.value); renderBoard(); } });
 document.addEventListener('change', e => {
