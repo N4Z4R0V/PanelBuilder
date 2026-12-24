@@ -1,5 +1,10 @@
 # Historia zmian
 
+## 1.64.0 – 2026-12-24
+
+### Dodano
+- Pięć szablonów CV w formacie A4: proste do portali rekrutacyjnych (sam tekst w jednej kolumnie), eleganckie bordowe, dla programisty, na pierwszą pracę i menedżerskie z wynikami w liczbach.
+
 ## 1.63.0 – 2026-12-22
 
 ### Dodano

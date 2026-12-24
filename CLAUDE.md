@@ -1,4 +1,4 @@
-# CLAUDE.md – PanelBuilder (v1.63.0)
+# CLAUDE.md – PanelBuilder (v1.64.0)
 
 Wizualny kreator paneli HTML działający w całości w przeglądarce (drag & drop, eksport do HTML/obrazu/SVG/PDF). Szczegóły funkcji: `README.md`, historia: `CHANGELOG.md`. Repo: https://github.com/N4Z4R0V/PanelBuilder (demo: GitHub Pages z `main`).
 
