@@ -1,5 +1,10 @@
 # Historia zmian
 
+## 1.65.0 – 2026-12-25
+
+### Dodano
+- „Wczytaj → PDF do edycji”: teksty z PDF stają się zwykłymi polami tekstowymi z zachowanym położeniem, rozmiarem, kolorem i pogrubieniem, a obrazy, linie i tła zostają zablokowanym podkładem. Zawinięte wiersze łączą się w akapity. Skan bez warstwy tekstu wczytuje się jak dotąd, jako podkład.
+
 ## 1.64.0 – 2026-12-24
 
 ### Dodano

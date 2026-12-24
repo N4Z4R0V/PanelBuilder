@@ -54,7 +54,7 @@ document.body.appendChild(loadMenu);
 const closeLoadMenu = () => loadMenu.classList.add('hidden');
 function renderLoadMenu() {
   const it = (act, label, hint, tip) => `<button class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-xs text-ink-100 hover:bg-ink-800" data-lact="${act}" title="${tip}">${ic('upload', 'w-4 h-4')}<span class="flex-1">${label}</span><span class="text-[10px] text-ink-500">${hint}</span></button>`;
-  loadMenu.innerHTML = it('file', 'Projekt', '.html / .json', 'Wczytaj plik .html lub .json') + it('pdf', 'PDF jako podkład', 'zablokowany', 'Każda strona PDF = karta z zablokowanym tłem – rysujesz nad nim i zapisujesz nowy PDF') + it('svg', 'SVG jako kształty', 'edytowalne', 'Każda figura z pliku SVG staje się osobnym kształtem lub linią do edycji');
+  loadMenu.innerHTML = it('file', 'Projekt', '.html / .json', 'Wczytaj plik .html lub .json') + it('pdf', 'PDF jako podkład', 'zablokowany', 'Każda strona PDF = karta z zablokowanym tłem – rysujesz nad nim i zapisujesz nowy PDF') + it('pdftext', 'PDF do edycji', 'teksty', 'Teksty z PDF stają się polami do edycji, a obrazy i linie zostają zablokowanym tłem') + it('svg', 'SVG jako kształty', 'edytowalne', 'Każda figura z pliku SVG staje się osobnym kształtem lub linią do edycji');
 }
 $('#btn-load').addEventListener('click', e => {
   e.stopPropagation();
@@ -66,7 +66,8 @@ $('#btn-load').addEventListener('click', e => {
 loadMenu.addEventListener('click', e => {
   const b = e.target.closest('[data-lact]'); if (!b) return;
   closeLoadMenu(); if (ui.live) return;
-  $({ pdf:'#pdf-loader', svg:'#svg-loader' }[b.dataset.lact] || '#file-loader').click();
+  const k = b.dataset.lact; if (k === 'pdf' || k === 'pdftext') return openPdf(k === 'pdftext');
+  $(k === 'svg' ? '#svg-loader' : '#file-loader').click();
 });
 document.addEventListener('pointerdown', e => { if (!loadMenu.classList.contains('hidden') && !e.target.closest('#load-menu, #btn-load')) closeLoadMenu(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLoadMenu(); });
