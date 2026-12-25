@@ -232,7 +232,8 @@ function annStyle(els, e) {
   else if (all(SG_FOR)) s += strokeColor('Obrys', e);   // kształty i linie zaznaczone razem: wspólny kolor lub gradient
   else if (all(['blur'])) s += F.select('Tryb ukrywania', 'mode', e.mode || 'gauss', BLUR_MODES.map(m => [m[0], m[1]])) +
     ((e.mode || 'gauss') === 'solid' ? F.color('Kolor zamazania', 'maskColor', e.maskColor || '#000000') : F.num('Siła efektu (%) – skaluje się z wysokością', 'power', e.power ?? 100, { min:1, max:1000 })) +
-    F.num('Zaokrąglenie', 'radius', e.radius, { min:0, max:2000, fit:'half' }) + `<p class="text-[10px] text-ink-500">Obszar jest automatycznie powiększany o ${BLUR_PAD} px z każdej strony.</p>`;
+    F.num('Zaokrąglenie', 'radius', e.radius, { min:0, max:2000, fit:'half' }) + `<p class="text-[10px] text-ink-500">Obszar jest automatycznie powiększany o ${BLUR_PAD} px z każdej strony.</p>` +
+    '<button class="btn" data-act="redact" title="Treść pod zasłoną znika z projektu i ze wszystkich zapisanych plików">Usuń treść na stałe</button><p class="text-[10px] leading-snug text-ink-500">Bez tego zasłona tylko przykrywa: w HTML, PDF, SVG i JSON dane pod nią da się odczytać. Tekst i tabele pod zasłoną zamienią się w obraz.</p>';
   s += F.num('Krycie (%)', 'opacity', e.opacity, { min:0, max:100 });
   // „Cień” jest w zakładce Efekty (Cień prosty), żeby nie dublować przełącznika
   return s;

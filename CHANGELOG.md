@@ -1,5 +1,10 @@
 # Historia zmian
 
+## 1.67.0 – 2026-12-25
+
+### Dodano
+- Narzędzie „Ukryj” ma przycisk „Usuń treść na stałe”. Dane pod zasłoną znikają z projektu, więc nie da się ich odczytać z zapisanego HTML, PDF, SVG ani JSON. Teksty i tabele leżące pod zasłoną zamieniają się w obraz bez zakrytego fragmentu, a elementy zakryte w całości są usuwane. Polecenie dla wszystkich zasłon na karcie jest też w wyszukiwarce (`Ctrl + K`).
+
 ## 1.66.0 – 2026-12-25
 
 ### Dodano

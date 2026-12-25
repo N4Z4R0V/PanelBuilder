@@ -46,6 +46,7 @@ function cmdBuild() {
     ...(one && one.type === 'table' ? [['Wczytaj CSV', 'upload', 'tbl:csv', 'dane plik excel arkusz'], ...(one.searchBy ? [] : [['Dodaj pole szukania', 'search', 'tbl:addsearch', 'filtr tabela']])] : []), ...(one && one.type === 'chart' ? [['Wczytaj CSV', 'upload', 'chartcsv', 'dane plik excel arkusz']] : []),
     ...(sel.some(x => x.shared) && shMissing(sel).length ? [['Dodaj do brakujących kart', 'layers', 'sharedadd', 'wspólny shared']] : []), ...(sel.some(x => x.shared) && tabs.length > 1 ? [['Usuń ze wszystkich kart', 'trash', 'sharedel', 'wspólny shared']] : []),
     ...(many ? [['Grupuj', 'layers', 'group', 'połącz razem', 'Ctrl + G']] : []), ...(sel.some(x => x.groupId) ? [['Rozgrupuj', 'layers', 'ungroup', 'rozdziel', 'Ctrl + Shift + G']] : []),
+    ...(sel.every(x => x.type === 'blur') ? [['Usuń treść na stałe', 'blur', 'redact', 'ukryj zasłona dane cenzura redact']] : []),
     ...(sel.length === 2 ? [['Połącz strzałką', 'arrow', 'connect', 'łącznik connector', 'Ctrl + L']] : []),
     [sel.every(x => x.shared) ? 'Rozdziel wspólny element' : 'Wspólny na wszystkich kartach', 'layers', 'shared', 'nagłówek logo stopka header footer all tabs'],
     [sel[0].locked ? 'Odblokuj' : 'Zablokuj', 'lock', 'lock', 'blokada'], ['Na wierzch', 'front', 'z:front', 'kolejność warstwa order'], ['Na spód', 'back', 'z:back', 'kolejność warstwa order'],
@@ -68,7 +69,7 @@ function cmdBuild() {
   ]);
   add('Edycja', [
     ...(hi > 0 ? [['Cofnij', 'undo', undo, 'wstecz back', 'Ctrl + Z']] : []), ...(hi < hist.length - 1 ? [['Ponów', 'redo', redo, 'dalej', 'Ctrl + Y']] : []), ['Historia zmian', 'history', () => $('#btn-hist').click(), 'cofnij kroki'],
-    ['Znajdź i zamień', 'search', 'find', 'szukaj tekst search', 'Ctrl + F'], ['Zaznacz wszystko', 'rsel', () => setSel(elements.filter(x => !isHid(x)).map(x => x.id)), '', 'Ctrl + A'],
+    ['Znajdź i zamień', 'search', 'find', 'szukaj tekst search', 'Ctrl + F'], ...(elements.some(x => x.type === 'blur') ? [['Usuń na stałe treść pod zasłonami', 'blur', () => redactBlurs(), 'ukryj zasłona dane cenzura rozmycie redact']] : []), ['Zaznacz wszystko', 'rsel', () => setSel(elements.filter(x => !isHid(x)).map(x => x.id)), '', 'Ctrl + A'],
     ['Wklej', 'paste', 'cbpaste', 'schowek clipboard', 'Ctrl + V'], ['Dopasuj panel do elementów', 'crop', 'panel:fit', 'przytnij rozmiar trim size'], [ui.multi ? 'Zaznaczanie wielu: wyłącz' : 'Zaznaczanie wielu: włącz', 'rsel', () => setMulti(!ui.multi), 'dotyk kilka touch'],
     ['Importuj style', 'upload', 'stlimp', 'wygląd wczytaj json'], ...(styleLoad().length ? [['Eksportuj style', 'download', 'stlexp', 'wygląd zapisz json']] : []), ['Wyczyść panel', 'trash', () => $('#btn-clear').click(), 'usuń wszystko']
   ]);

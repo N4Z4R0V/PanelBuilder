@@ -87,6 +87,7 @@ document.addEventListener('click', e => {
     case 'pin': ui.sticky = !ui.sticky; syncToolbar(); return;
     case 'imgout': closeSaveMenu(); exportImage(p || 'png'); return;   // zapis obrazu – osobna nazwa, bo „img:*” to przyciski elementu Obrazek
     case 'svg': exportSvg(); return;
+    case 'redact': redactBlurs(els); return;
     case 'dljsonall': saveAllJson(); return;
     case 'dljson': saveBlob(new Blob([projectJson()], { type:'application/json' }), fileBase() + '.json').then(ok => ok && toast('Zapisano plik JSON')); return;
     case 'dlhtml': saveBlob(new Blob([exportHtml()], { type:'text/html' }), fileBase() + '.html').then(ok => ok && toast('Zapisano plik HTML')); return;
