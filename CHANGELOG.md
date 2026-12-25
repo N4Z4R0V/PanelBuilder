@@ -1,5 +1,11 @@
 # Historia zmian
 
+## 1.66.0 – 2026-12-25
+
+### Dodano
+- Przy wczytywaniu PDF z wieloma stronami wybierasz, które strony mają wejść, np. `1, 3, 5-8` (najwyżej 20 naraz). Działa dla podkładu i dla „PDF do edycji”.
+- PDF zabezpieczony hasłem można wczytać: program pyta o hasło i nigdzie go nie zapisuje.
+
 ## 1.65.0 – 2026-12-25
 
 ### Dodano

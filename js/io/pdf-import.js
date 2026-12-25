@@ -154,17 +154,64 @@ function pdfTextEls(items) {
   });
 }
 const pdfBlank = ctx => { const d = new Uint32Array(ctx.getImageData(0, 0, ctx.canvas.width, ctx.canvas.height).data.buffer); return d.every(p => p === 0xffffffff); };
+/* „1, 3, 5-8” → numery stron w podanej kolejności, bez powtórek; „5-” = do końca */
+function pdfPages(text, total) {
+  const list = [], bad = err => ({ list:[], err }), parts = String(text).replace(/\s*[-\u2013\u2014]\s*/g, '-').split(/[,;\s]+/).filter(Boolean);
+  if (!parts.length) return bad('Wpisz numery stron, np. 1, 3, 5-8');
+  for (const p of parts) {
+    const m = /^(\d+)(-(\d*))?$/.exec(p); if (!m) return bad('Wpisz numery stron, np. 1, 3, 5-8');
+    const a = +m[1], b = !m[2] ? a : m[3] ? +m[3] : total; if (a < 1 || b < 1 || a > total || b > total) return bad(`Ten plik ma strony od 1 do ${total}`);
+    for (let i = a; ; i += a <= b ? 1 : -1) { if (!list.includes(i)) list.push(i); if (i === b) break; }
+  }
+  return list.length > PDF_MAX_PAGES ? bad(`Wybrano stron: ${list.length}. Naraz można wczytać najwyżej ${PDF_MAX_PAGES}`) : { list, err:'' };
+}
+/* okno z jednym polem (strony albo hasło); zwraca wpisaną wartość, a po anulowaniu null. check(wartość) = [czy można wczytać, komunikat] */
+function pdfAsk({ title, name, label, value = '', type = 'text', check }) {
+  return new Promise(res => {
+    const back = document.activeElement, m = document.createElement('div'); m.id = 'pdf-modal'; m.className = 'fixed inset-0 z-[190] flex items-center justify-center bg-black/60 p-4';
+    m.innerHTML = `<div role="dialog" aria-modal="true" aria-label="${title}" class="w-[420px] max-w-full rounded-xl border border-ink-600 bg-ink-900 p-4 shadow-2xl">
+      <div class="mb-1 flex items-center justify-between"><h2 class="text-sm font-bold text-ink-50">${title}</h2><button type="button" class="ib" data-pdfx title="Zamknij (Esc)" aria-label="Zamknij">${ic('x', 'w-4 h-4')}</button></div>
+      <p class="mb-3 truncate text-xs text-ink-400" data-no-i18n>${esc(name)}</p>
+      <label class="fld"><span class="lbl">${label}</span><input class="field" id="pdf-ask" type="${type}" autocomplete="off" spellcheck="false" aria-describedby="pdf-ask-info"></label>
+      <p id="pdf-ask-info" role="status" class="mt-1.5 min-h-[1.25rem] text-[11px] text-ink-400"></p>
+      <div class="mt-3 flex justify-end gap-2"><button type="button" class="btn" data-pdfx>Anuluj</button><button type="button" class="btn btn-on" id="pdf-ask-ok">Wczytaj</button></div></div>`;
+    const q = s => m.querySelector(s), inp = q('#pdf-ask'), ok = q('#pdf-ask-ok'); inp.value = value;
+    const show = () => { const [can, info, bad] = check(inp.value); ok.disabled = !can; ok.classList.toggle('opacity-50', !can); q('#pdf-ask-info').textContent = info; q('#pdf-ask-info').classList.toggle('text-red-400', !!bad); };
+    const close = v => { m.remove(); if (back && back.isConnected) back.focus({ preventScroll:true }); res(v); };
+    m.addEventListener('input', show);
+    m.addEventListener('click', e => { if (e.target === m || e.target.closest('[data-pdfx]')) close(null); else if (e.target.closest('#pdf-ask-ok')) close(inp.value); });
+    m.addEventListener('keydown', e => {
+      if (e.key === 'Escape') { e.preventDefault(); close(null); }
+      else if (e.key === 'Enter' && !e.isComposing && e.target === inp) { e.preventDefault(); if (!ok.disabled) close(inp.value); }
+      else if (e.key === 'Tab') { const l = [...m.querySelectorAll('button, input')].filter(n => !n.disabled), i = l.indexOf(document.activeElement); e.preventDefault(); l[(i + (e.shiftKey ? -1 : 1) + l.length) % l.length].focus(); }
+      e.stopPropagation();   // litery i Delete nie mogą trafić do płótna
+    });
+    document.body.appendChild(m); show(); inp.focus(); inp.select();
+  });
+}
 /* edit = teksty jako pola do edycji (menu „PDF do edycji”); bez tego cała strona jest podkładem */
 async function importPdfFile(file, edit) {
-  if (!file) return;
+  if (!file || $('#pdf-modal')) return;   // drugi plik upuszczony pod otwartym oknem
   toast('Wczytuję PDF…');
-  let doc, hook = null, texts = 0;   // hook: przechwytywanie liter bieżącej strony, używane też przez płótna pomocnicze PDF.js
+  let task, doc, stop = false, hook = null, texts = 0;   // hook: przechwytywanie liter bieżącej strony, używane też przez płótna pomocnicze PDF.js
   try {
     const lib = await loadPdfJs();
-    doc = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported:false, ...(edit ? { canvasFactory:{ create:(w, h) => hook.factory.create(w, h), reset:(o, w, h) => hook.factory.reset(o, w, h), destroy:o => hook.factory.destroy(o) } } : {}) }).promise;
-    const n = Math.min(doc.numPages, PDF_MAX_PAGES), base = (file.name || 'rysunek').replace(/\.pdf$/i, '');
-    for (let i = 1; i <= n; i++) {
-      const page = await doc.getPage(i), v1 = page.getViewport({ scale: 96 / 72 });   // 96 DPI: A3 = 1587 × 1123 px, jak w szablonach rysunku
+    task = lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported:false, ...(edit ? { canvasFactory:{ create:(w, h) => hook.factory.create(w, h), reset:(o, w, h) => hook.factory.reset(o, w, h), destroy:o => hook.factory.destroy(o) } } : {}) });
+    let wrong = false;   // PDF.js pyta ponownie, dopóki hasło nie pasuje; samego hasła nigdzie nie zapisujemy
+    task.onPassword = async send => {
+      const pass = await pdfAsk({ title:'Plik PDF jest zabezpieczony hasłem', name:file.name, label:'Hasło', type:'password', check:v => [!!v, wrong && !v ? 'Hasło jest nieprawidłowe. Spróbuj ponownie' : '', wrong && !v] });
+      wrong = true; stop = pass === null; send(stop ? new Error('anulowano') : pass);
+    };
+    doc = await task.promise;
+    const N = doc.numPages, base = (file.name || 'rysunek').replace(/\.pdf$/i, '');
+    let list = [1];
+    if (N > 1) {
+      const v = await pdfAsk({ title:'Które strony wczytać?', name:file.name, label:'Strony', value:'1-' + Math.min(N, PDF_MAX_PAGES), check:t => { const r = pdfPages(t, N); return [!r.err, r.err || `Wybrano stron: ${r.list.length} z ${N}`, r.err]; } });
+      if (v === null) { stop = true; return; }
+      list = pdfPages(v, N).list; toast('Wczytuję PDF…');
+    }
+    for (const [i, no] of list.entries()) {
+      const page = await doc.getPage(no), v1 = page.getViewport({ scale: 96 / 72 });   // 96 DPI: A3 = 1587 × 1123 px, jak w szablonach rysunku
       const k = Math.min(1, PDF_MAX_PX / Math.max(v1.width, v1.height)), W = Math.round(v1.width * k), H = Math.round(v1.height * k);
       const vp = page.getViewport({ scale: 96 / 72 * k * PDF_QUALITY }), c = document.createElement('canvas');
       c.width = Math.round(vp.width); c.height = Math.round(vp.height);
@@ -174,18 +221,18 @@ async function importPdfFile(file, edit) {
       await page.render({ canvasContext: ctx, viewport: vp }).promise;
       const under = edit && pdfBlank(ctx) && items.some(t => t.ink.length) ? null : c;   // strona z samym tekstem nie potrzebuje podkładu
       let url = under && c.toDataURL('image/png'); if (under && url.length > 40e6) url = c.toDataURL('image/jpeg', .97);   // PNG bez strat; JPEG tylko dla ogromnych, fotograficznych stron
-      if (i > 1 || elements.length) newTab();   // każda strona = osobna karta; pierwsza trafia do pustej bieżącej karty
-      panel.title = n > 1 ? `${base} (${i}/${n})` : base; panel.bgColor = '#ffffff';
+      if (i || elements.length) newTab();   // każda strona = osobna karta; pierwsza trafia do pustej bieżącej karty
+      panel.title = N > 1 ? `${base} (${no}/${N})` : base; panel.bgColor = '#ffffff';
       if (under) placeImage(url, c.width, c.height, base, null, null, { w:W, h:H }); else { panel.width = W; panel.height = H; }
       if (edit) { const list = pdfTextEls(items); texts += list.length; elements.push(...list); commit(); setSel([]); refresh(); fitZoom(); }
       page.cleanup();
     }
-    const cut = doc.numPages > n;
-    if (edit) toast(!texts ? 'W tym PDF nie ma tekstu do edycji (np. skan) – strony są podkładem' : cut ? `Pola tekstowe z PDF: ${texts} (strony: ${n} z ${doc.numPages})` : `Pola tekstowe z PDF: ${texts}. Krój pisma może się różnić od oryginału`);
-    else toast(cut ? `Zaimportowano ${n} z ${doc.numPages} stron (limit ${PDF_MAX_PAGES}). PDF jest zablokowanym podkładem – rysuj nad nim` : 'PDF jest zablokowanym podkładem – rysuj nad nim, a zapis PDF zachowa go razem z dodatkami');
+    if (edit) toast(!texts ? 'W tym PDF nie ma tekstu do edycji (np. skan) – strony są podkładem' : `Pola tekstowe z PDF: ${texts}. Krój pisma może się różnić od oryginału`);
+    else toast('PDF jest zablokowanym podkładem – rysuj nad nim, a zapis PDF zachowa go razem z dodatkami');
   } catch (err) {
-    console.error(err); toast('Nie udało się wczytać PDF (plik uszkodzony, zabezpieczony hasłem albo brak lib/pdfjs)');
-  } finally { if (doc) doc.destroy(); }
+    if (stop) return;   // rezygnacja w oknie hasła to nie błąd
+    console.error(err); toast('Nie udało się wczytać PDF (plik uszkodzony albo brak lib/pdfjs)');
+  } finally { if (task) task.destroy(); }
 }
 let pdfEdit = false;
 const openPdf = edit => { pdfEdit = edit; $('#pdf-loader').click(); };
