@@ -1288,6 +1288,7 @@ PB.i18n.register('en', 'English', {
     ['^Pola tekstowe z PDF: (\\d+)\\. Krój pisma może się różnić od oryginału$', 'Text fields from the PDF: {1}. The typeface may differ from the original'],
     ['^Usunięto treść pod zasłoną\\. Elementy zamienione na obraz: (\\d+)$', 'The content under the cover has been removed. Elements turned into images: {1}'],
     ['^Kartki: (\\d+) \\((\\d+) × (\\d+)\\), plakat (.+) × (.+) cm$', 'Sheets: {1} ({2} × {3}), poster {4} × {5} cm'],
+    ['^Strony wczytane jako obraz, bo nie da się ich wiernie zapisać wektorowo: (\\d+)$', 'Pages loaded as an image because they cannot be reproduced as vectors: {1}'],
     ['^Karty: (\\d+), strony wydruku: (\\d+)$', 'Tabs: {1}, printed pages: {2}'],
     ['^Karty: (\\d+), kartki do złożenia: (\\d+)$', 'Tabs: {1}, sheets to fold: {2}'],
     ['^Za dużo kartek: (\\d+)\\. Najwięcej można wydrukować (\\d+)$', 'Too many sheets: {1}. You can print up to {2}'],

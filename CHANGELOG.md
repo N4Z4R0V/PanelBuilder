@@ -1,5 +1,10 @@
 # Historia zmian
 
+## 1.70.0 – 2026-12-25
+
+### Zmieniono
+- Strona wczytana z PDF (podkład i „PDF do edycji”) jest teraz wektorowa, a nie zamieniana w obraz. Linie, kształty i litery zostają ostre w każdym powiększeniu, także po ponownym zapisie do PDF, a zdjęcia mają pierwotną rozdzielczość. Miękkie cienie i maski wchodzą jako małe obrazy tylko w swoim miejscu. Strona, której nie da się wiernie oddać, wczytuje się jak dawniej, a program o tym informuje.
+
 ## 1.69.0 – 2026-12-25
 
 ### Dodano

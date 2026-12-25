@@ -1,6 +1,6 @@
 'use strict';
 /* =====================================================================
-   IMPORT PDF JAKO PODKŁAD: każda strona PDF zamienia się w zablokowany obraz tła (karta o rozmiarze strony, 96 DPI),
+   IMPORT PDF JAKO PODKŁAD: każda strona PDF zamienia się w zablokowany, wektorowy obraz tła (karta o rozmiarze strony, 96 DPI; pdf-vector.js),
    nad którym rysujesz narzędziami z paska; zapis PDF / PNG zachowuje podkład razem z dodatkami.
    PDF.js (lib/pdfjs, Apache 2.0) ładuje się dopiero przy pierwszym imporcie; działa też z file:// (worker w głównym wątku).
    ===================================================================== */
@@ -39,6 +39,11 @@ const pdfMeasure = (() => {
     ctx.font = `${r.italic ? 'italic ' : ''}${r.weight} ${r.fs}px '${r.family}',system-ui,sans-serif`; return ctx.measureText(s);
   };
 })();
+/* kroje używane na stronie; PDF.js zna je dopiero po wczytaniu listy rysowania */
+async function pdfFonts(page, rec) {
+  const { fnArray, argsArray } = await page.getOperatorList(), S = window.pdfjsLib.OPS.setFont, ids = new Set(); fnArray.forEach((f, i) => { if (f === S) ids.add(argsArray[i][0]); });
+  await Promise.all([...ids].map(id => Promise.race([new Promise(res => page.commonObjs.get(id, f => rec.font(f).then(res))), new Promise(res => setTimeout(res, 3000))])));
+}
 /* napisy strony w układzie obróconym razem z tekstem: u – wzdłuż linii, v – w dół (dla zwykłego tekstu u = x, v = linia bazowa) */
 async function pdfTextItems(page, view) {
   const tc = await page.getTextContent(); if (!tc.items.some(i => i.str && i.str.trim())) return [];
@@ -58,7 +63,7 @@ async function pdfTextItems(page, view) {
   return out;
 }
 /* płótno, które oddaje litery napisom zamiast je rysować; q = pikseli płótna na piksel karty */
-function pdfInkHook(items, q) {
+function pdfInkHook(items, q, rec) {
   let last = null;
   const take = (ctx, x, y) => {
     if (typeof ctx.fillStyle !== 'string') return false;
@@ -86,8 +91,8 @@ function pdfInkHook(items, q) {
     font.getPathGenerator = function (objs, ch) { const draw = get.call(font, objs, ch); return (ctx, size) => { if (!box.fn(ctx, 0, 0)) draw(ctx, size); }; };
   });
   return { wrap, factory:{
-    create(w, h) { const canvas = document.createElement('canvas'); canvas.width = w; canvas.height = h; const context = group(canvas.getContext('2d')); context.pbNew = true; return { canvas, context }; },
-    reset(o, w, h) { o.canvas.width = w; o.canvas.height = h; o.context.pbNew = true; o.context.pbBack = null; },
+    create(w, h) { const canvas = document.createElement('canvas'); canvas.width = w; canvas.height = h; const context = group(rec.record(canvas.getContext('2d'))); context.pbNew = true; return { canvas, context }; },
+    reset(o, w, h) { o.canvas.width = w; o.canvas.height = h; o.canvas.pvRec.init(); o.context.pbNew = true; o.context.pbBack = null; },
     destroy(o) { o.canvas.width = o.canvas.height = 0; o.canvas = o.context = null; }
   } };
 }
@@ -193,10 +198,11 @@ function pdfAsk({ title, name, label, value = '', type = 'text', check }) {
 async function importPdfFile(file, edit) {
   if (!file || $('#pdf-modal')) return;   // drugi plik upuszczony pod otwartym oknem
   toast('Wczytuję PDF…');
-  let task, doc, stop = false, hook = null, texts = 0;   // hook: przechwytywanie liter bieżącej strony, używane też przez płótna pomocnicze PDF.js
+  let task, doc, stop = false, hook = null, rec = null, texts = 0, flat = 0;   // hook: przechwytywanie liter bieżącej strony, używane też przez płótna pomocnicze PDF.js
   try {
     const lib = await loadPdfJs();
-    task = lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported:false, ...(edit ? { canvasFactory:{ create:(w, h) => hook.factory.create(w, h), reset:(o, w, h) => hook.factory.reset(o, w, h), destroy:o => hook.factory.destroy(o) } } : {}) });
+    task = lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported:false, disableFontFace:true, useSystemFonts:true,   // disableFontFace: litery przychodzą jako ścieżki, więc wchodzą do SVG
+      canvasFactory:{ create:(w, h) => hook.factory.create(w, h), reset:(o, w, h) => hook.factory.reset(o, w, h), destroy:o => hook.factory.destroy(o) } });
     let wrong = false;   // PDF.js pyta ponownie, dopóki hasło nie pasuje; samego hasła nigdzie nie zapisujemy
     task.onPassword = async send => {
       const pass = await pdfAsk({ title:'Plik PDF jest zabezpieczony hasłem', name:file.name, label:'Hasło', type:'password', check:v => [!!v, wrong && !v ? 'Hasło jest nieprawidłowe. Spróbuj ponownie' : '', wrong && !v] });
@@ -217,10 +223,11 @@ async function importPdfFile(file, edit) {
       c.width = Math.round(vp.width); c.height = Math.round(vp.height);
       const ctx = c.getContext('2d'); ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, c.width, c.height);
       const items = edit ? await pdfTextItems(page, page.getViewport({ scale: 96 / 72 * k })) : [];
-      if (edit) { hook = pdfInkHook(items, PDF_QUALITY); hook.wrap(ctx); }
-      await page.render({ canvasContext: ctx, viewport: vp }).promise;
+      rec = pdfRecorder(); await pdfFonts(page, rec);
+      hook = pdfInkHook(items, PDF_QUALITY, rec); hook.wrap(rec.record(ctx));
+      rec.start(); try { await page.render({ canvasContext: ctx, viewport: vp }).promise; } finally { rec.stop(); }
       const under = edit && pdfBlank(ctx) && items.some(t => t.ink.length) ? null : c;   // strona z samym tekstem nie potrzebuje podkładu
-      let url = under && c.toDataURL('image/png'); if (under && url.length > 40e6) url = c.toDataURL('image/jpeg', .97);   // PNG bez strat; JPEG tylko dla ogromnych, fotograficznych stron
+      let url = under && await rec.svg(c); if (under && !url) { flat++; url = c.toDataURL('image/png'); } if (under && url.length > 40e6) url = c.toDataURL('image/jpeg', .97);   // PNG bez strat; JPEG tylko dla ogromnych, fotograficznych stron
       if (i || elements.length) newTab();   // każda strona = osobna karta; pierwsza trafia do pustej bieżącej karty
       panel.title = N > 1 ? `${base} (${no}/${N})` : base; panel.bgColor = '#ffffff';
       if (under) placeImage(url, c.width, c.height, base, null, null, { w:W, h:H }); else { panel.width = W; panel.height = H; }
@@ -228,7 +235,7 @@ async function importPdfFile(file, edit) {
       page.cleanup();
     }
     if (edit) toast(!texts ? 'W tym PDF nie ma tekstu do edycji (np. skan) – strony są podkładem' : `Pola tekstowe z PDF: ${texts}. Krój pisma może się różnić od oryginału`);
-    else toast('PDF jest zablokowanym podkładem – rysuj nad nim, a zapis PDF zachowa go razem z dodatkami');
+    else toast(flat ? `Strony wczytane jako obraz, bo nie da się ich wiernie zapisać wektorowo: ${flat}` : 'PDF jest zablokowanym podkładem – rysuj nad nim, a zapis PDF zachowa go razem z dodatkami');
   } catch (err) {
     if (stop) return;   // rezygnacja w oknie hasła to nie błąd
     console.error(err); toast('Nie udało się wczytać PDF (plik uszkodzony albo brak lib/pdfjs)');

@@ -907,11 +907,17 @@ document.getElementById('app').addEventListener('load', async () => {
         made.push(newTab()); await importPdfFile(mkPdf('0.9 g 50 690 300 40 re f 0 g BT /F1 12 Tf 1 0 0 1 60 700 Tm (On a box) Tj ET'), true);
         r.under = elements.length === 2 && elements[0].type === 'image' && elements[0].locked === true && elements[1].label === 'On a box';
         const im = new Image(); im.src = imgSrc(elements[0]); await im.decode(); const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; const x = c.getContext('2d'); x.drawImage(im, 0, 0); const d = x.getImageData(230, 540, 1000, 180).data; let min = 255; for (let i = 0; i < d.length; i += 4) min = Math.min(min, d[i]); r.clean = min > 200;
+        // podkład jest wektorem: figury, linia, przycięcie i litery zamiast pikseli, taki sam na obrazie PNG; strona, której nie da się oddać, zostaje obrazem
+        const draw = 'q 100 500 200 100 re W n 1 0 0 rg 50 450 200 100 re f Q 0 0 1 RG 4 w [12 6] 0 d 60 400 m 300 400 l S 0 g BT /F2 40 Tf 1 0 0 1 60 300 Tm (Vector) Tj ET', dec = e => { const s = imgSrc(e, true); return /^data:image\\/svg\\+xml;base64,/.test(s) ? new TextDecoder().decode(Uint8Array.from(atob(s.split(',')[1]), c => c.charCodeAt(0))) : ''; };
+        made.push(newTab()); await importPdfFile(mkPdf(draw)); const V = dec(elements[0]), pv = (await panelCanvas(visibleEls(), true, 1)).c, at = (px, py) => [...pv.getContext('2d').getImageData(Math.round(px * 96 / 72), Math.round((842 - py) * 96 / 72), 1, 1).data].slice(0, 3).join();
+        r.vec = elements.length === 1 && /<path [^>]*stroke-dasharray/.test(V) && /<clipPath/.test(V) && /<text[^>]*>V/.test(V) && !/<image/.test(V) && elements[0].nw === 3173;
+        r.png = at(150, 520) === '255,0,0' && at(80, 480) === '255,255,255' && at(65, 400) === '0,0,255'; r.print = exportHtml(true).includes('data:image/svg+xml;base64,'); r.p2d = window.Path2D.name === 'Path2D' && ![...document.fonts].some(f => /^g_d/.test(f.family));
+        const pr0 = pdfRecorder; try { pdfRecorder = () => { const q = pr0(); q.doc.bad = 'test'; return q; }; made.push(newTab()); await importPdfFile(mkPdf(draw)); r.flat = elements.length === 1 && /^data:image\\/png/.test(imgSrc(elements[0], true)); } finally { pdfRecorder = pr0; }
         made.push(newTab()); await importPdfFile(mkPdf('BT 3 Tr /F1 12 Tf 1 0 0 1 60 700 Tm (Scan layer) Tj ET'), true); r.scan = elements.length === 1 && elements[0].type === 'image';
       } finally { made.forEach(t => closeTab(t.id, true)); switchTab(t0); refresh(); }
       return r; })()`);
     const ptr = await Promise.race([ptx, new Promise(res => setTimeout(() => res({ timeout: false }), 60000))]);
-    t('PDF do edycji: teksty jako pola, reszta jako podkład', Object.keys(ptr).length === 13 && Object.values(ptr).every(Boolean), ptr);
+    t('PDF do edycji: teksty jako pola, reszta jako podkład', Object.keys(ptr).length === 18 && Object.values(ptr).every(Boolean), ptr);
     // PDF: wybór stron i hasło (plik testowy: 3 strony, hasło „tajne”)
     const ppw = ev(`(async () => {
       const r = {}, t0 = activeTab, before = tabs.length, made = () => tabs.filter(t => !keep.includes(t.id)), keep = tabs.map(t => t.id), L = (s, n) => pdfPages(s, n || 9).list.join();
