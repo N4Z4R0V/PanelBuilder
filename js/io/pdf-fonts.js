@@ -27,7 +27,7 @@ function pdfParseFont(buf, name) {
   return { v, t, upm, count, nh, glyph, width, ttf:!!t.glyf, vari:!!t.fvar, bbox:[36, 38, 40, 42].map(o => i16(t.head[0] + o)), asc:i16(t.hhea[0] + 4), desc:i16(t.hhea[0] + 6), under:t.post ? [i16(t.post[0] + 8), i16(t.post[0] + 10)] : [-100, 50], angle:t.post ? v.getInt32(t.post[0] + 4) / 65536 : 0 };
 }
 /* plik kroju z samymi użytymi literami; numery liter zostają bez zmian, więc reszta tabel jest po prostu wyzerowana i dobrze się pakuje */
-function pdfSubset(f, used) {
+function pdfSubset(f, used, cmap) {
   const { v, t } = f, all = new Uint8Array(v.buffer); if (!f.ttf) { const [o, n] = t['CFF ']; return all.slice(o, o + n); }
   const long = v.getInt16(t.head[0] + 50) === 1, at = g => t.glyf[0] + (long ? v.getUint32(t.loca[0] + g * 4) : v.getUint16(t.loca[0] + g * 2) * 2);
   const keep = new Set([0, ...used]), todo = [...keep];
@@ -40,7 +40,7 @@ function pdfSubset(f, used) {
   loca.setUint32(f.count * 4, len); const glyf = new Uint8Array(len); parts.forEach(([o, d]) => glyf.set(d, o));
   const hmtx = all.slice(t.hmtx[0], t.hmtx[0] + t.hmtx[1]); for (let g = 0; g < f.nh - 1; g++) if (!keep.has(g)) hmtx.fill(0, g * 4, g * 4 + 4);
   const head = all.slice(t.head[0], t.head[0] + t.head[1]), hd = new DataView(head.buffer); hd.setInt16(50, 1); hd.setUint32(8, 0);
-  const T = { glyf, head, hmtx, loca:new Uint8Array(loca.buffer) }; ['cvt ', 'fpgm', 'hhea', 'maxp', 'prep'].forEach(k => { if (t[k]) T[k] = all.subarray(t[k][0], t[k][0] + t[k][1]); });
+  const T = { glyf, head, hmtx, loca:new Uint8Array(loca.buffer) }; ['cvt ', 'fpgm', 'hhea', 'maxp', 'prep'].forEach(k => { if (t[k]) T[k] = all.subarray(t[k][0], t[k][0] + t[k][1]); }); if (cmap) T.cmap = cmap;
   const keys = Object.keys(T).sort(), n = keys.length, size = 12 + n * 16 + keys.reduce((s, k) => s + ((T[k].length + 3) & ~3), 0), out = new Uint8Array(size), d = new DataView(out.buffer), e = Math.floor(Math.log2(n));
   d.setUint32(0, 0x10000); d.setUint16(4, n); d.setUint16(6, 16 << e); d.setUint16(8, e); d.setUint16(10, n * 16 - (16 << e));
   const sum = (o, l) => { let s = 0; for (let i = 0; i < l; i += 4) s = (s + d.getUint32(o + i)) >>> 0; return s; };

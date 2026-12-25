@@ -1,5 +1,10 @@
 # Historia zmian
 
+## 1.72.0 – 2026-12-25
+
+### Dodano
+- „Zapisz → PDF → Formularz do wypełniania”: pola tekstowe, daty, listy, pola zaznaczane, przełączniki i grupy opcji działają w czytniku PDF. Odbiorca wpisuje dane, zapisuje plik i odsyła go albo drukuje. Pola wyglądają tak jak na panelu, polskie litery działają, a przycisk „Wyczyść pola formularza” przywraca wartości początkowe. Element wspólny dla kilku kart jest jednym polem: wpisana wartość pojawia się na każdej stronie. Suwak, ocena, podpis, wybór pliku i pola obrócone są tylko narysowane, a wyniki formuł nie przeliczają się w PDF – program o tym informuje po zapisie. „Pobierz PDF” działa jak dotąd, bez pól do edycji.
+
 ## 1.71.1 – 2026-12-25
 
 ### Naprawiono

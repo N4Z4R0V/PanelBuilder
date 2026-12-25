@@ -6,7 +6,7 @@
    w <foreignObject> – dzięki temu eksport nigdy nic nie gubi. */
 
 const SVGX_TAGS = new Set(['DIV', 'SPAN', 'B', 'I', 'U', 'STRONG', 'EM', 'P', 'BR', 'SMALL', 'SUB', 'SUP', 'A', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'BUTTON', 'LABEL', 'TABLE', 'THEAD', 'TBODY', 'TFOOT', 'TR', 'TD', 'TH', 'CAPTION', 'UL', 'OL', 'LI']);
-let svgxDefs = [], svgxUid = 0, svgxApprox = false, svgxEl = null;   // definicje (filtry cieni) zbierane osobno i wstawiane na początku pliku
+let svgxDefs = [], svgxUid = 0, svgxApprox = false, svgxEl = null, svgxForm = null;   // definicje (filtry cieni) zbierane osobno i wstawiane na początku pliku
 const svgxNum = n => Math.round(n * 100) / 100;
 const svgxEsc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 // kolor „rgba(r,g,b,a)” → [kolor, krycie]; null = przezroczysty
@@ -184,11 +184,22 @@ function svgxClip(node, cs, r, base, s) {
   return `<g clip-path="url(#${id})">${s}</g>`;
 }
 
+/* pole zaznaczane w wybranym stanie; przezroczyste pole to przełącznik z widgets/basic.js */
+function svgxTick(node, on, cs, r, base) {
+  if (parseFloat(cs.opacity) !== 0) { const was = svgxForm; svgxForm = null; try { return svgxField({ type:node.type, checked:on }, 'INPUT', cs, r, base); } finally { svgxForm = was; } }
+  const x = r.left - base.x, y = r.top - base.y, acc = safeColor(svgxEl.accent, '#2563eb'), h = r.height;
+  return `<rect x="${svgxNum(x)}" y="${svgxNum(y)}" width="${svgxNum(r.width)}" height="${svgxNum(h)}" rx="${svgxNum(h / 2)}"${svgxFill(on ? acc : '#cbd5e1', 'fill')}/><circle cx="${svgxNum(on ? x + r.width - h / 2 : x + h / 2)}" cy="${svgxNum(y + h / 2)}" r="${svgxNum(h / 2 - 2)}" fill="#fff"/>`;
+}
+
 // pola formularzy: ramka z DOM-u + natywnie narysowana zawartość (tekst, znacznik, suwak); null = nieobsługiwany typ
 function svgxField(node, tag, cs, r, base) {
-  if (parseFloat(cs.opacity) === 0) return '';   // ukryty przełącznik (rysowany osobno przez span-y)
   const x = r.left - base.x, y = r.top - base.y, w = r.width, h = r.height, cx = x + w / 2, cy = y + h / 2;
-  const type = tag === 'INPUT' ? (node.type || 'text') : tag.toLowerCase();
+  const type = tag === 'INPUT' ? (node.type || 'text') : tag.toLowerCase(), form = svgxForm && svgxForm.on(svgxEl) ? svgxForm : null;
+  if (form && (type === 'checkbox' || type === 'radio')) {   // formularz PDF: czytnik sam przełącza dwa gotowe rysunki, więc ze strony pole znika
+    form.out.push({ el:svgxEl, kind:type === 'radio' ? 'radio' : 'check', on:node.checked, box:[x, y, w, h], label:node.parentNode.textContent.trim() || (node.closest('label') || node).textContent.trim(), svg:[false, true].map(on => svgxTick(node, on, cs, r, base)) });
+    if (parseFloat(cs.opacity) === 0) node.nextElementSibling.style.display = 'none'; return '';
+  }
+  if (parseFloat(cs.opacity) === 0) return '';   // ukryty przełącznik (rysowany osobno przez span-y)
   const acc = cs.accentColor && cs.accentColor !== 'auto' ? cs.accentColor : 'rgb(0,117,255)', grey = '#767676';
   if (type === 'checkbox') {
     return `<rect x="${svgxNum(x + .5)}" y="${svgxNum(y + .5)}" width="${svgxNum(w - 1)}" height="${svgxNum(h - 1)}" rx="2"` + (node.checked ? svgxFill(acc, 'fill') + svgxFill(acc, 'stroke') : ' fill="#fff"' + ` stroke="${grey}"`) + '/>' +
@@ -231,6 +242,12 @@ function svgxField(node, tag, cs, r, base) {
     txt.split('\n').forEach(par => { let cur = ''; par.split(' ').forEach(wd => { const t = cur ? cur + ' ' + wd : wd; if (cur && cv.measureText(t).width > avail) { rows.push(cur); cur = wd; } else cur = t; }); rows.push(cur); });
     rows.forEach((s, i) => { out += svgxText(s, tx, y + bt + pt + lh * (i + .5), cs, anchor, col); });
   } else out += svgxText(txt, tx, cy, cs, anchor, col);
+  if (form) {   // formularz PDF: wartość przechodzi do pola, na stronie zostaje ramka, ikona i strzałka
+    const line = type !== 'textarea', L = Math.max(0, pl - PF_PAD), R = type === 'select' ? 0 : Math.max(0, pr - PF_PAD) + (/^(date|time)/.test(type) ? 18 : 0), T = line ? 0 : Math.max(0, pt - PF_PAD);
+    form.out.push({ el:svgxEl, kind:type === 'textarea' ? 'area' : type === 'password' ? 'secret' : ['date', 'time', 'select'].includes(type) ? type : 'text', value:dim ? '' : txt, hint:node.placeholder || '', opts:type === 'select' ? [...node.options].map(o => o.text) : null, svg:dim ? '' : out.slice(box.length),
+      box:[x + bl + L, y + bt + T, Math.max(1, w - bl - br - L - R), Math.max(1, h - 2 * bt - T)], align:{ middle:1, end:2 }[anchor] || 0, cs:{ size:parseFloat(cs.fontSize), family:cs.fontFamily, weight:+cs.fontWeight || 400, italic:cs.fontStyle !== 'normal', color:cs.color } });
+    out = box;
+  }
   if (type === 'date' || type === 'time' || type === 'datetime-local') {
     // ikona kalendarza / zegara, którą przeglądarka rysuje sama po prawej stronie pola (poza DOM-em)
     const ix = x + w - br - pr - 8, st = `${svgxFill(cs.color, 'stroke')} fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"`;
@@ -422,17 +439,17 @@ function pdfSafe(html, e) {
 }
 
 // buduje wektorowy SVG panelu; zwraca { svg, vec, total } (vec = ile elementów zamieniono na natywny SVG)
-function panelSvgVector(list, bgOn) {
+function panelSvgVector(list, bgOn, form = null) {   // form – zbiera pola formularza do PDF (pdf-form.js)
   const W = panel.width, H = panel.height, host = document.createElement('div');
   host.setAttribute('aria-hidden', 'true');
   host.style.cssText = `position:fixed;left:-99999px;top:0;width:${W}px;height:${H}px;overflow:hidden;font-family:'Segoe UI',Arial,sans-serif;pointer-events:none;`;
   const out = document.createElement('div'); out.style.cssText = 'all:initial'; out.attachShadow({ mode:'open' }).append(host); document.body.appendChild(out);   // shadow root: style programu nie zmieniają pomiaru (element może nazywać się np. „area”)
   let body = '', vec = 0;
-  svgxDefs = []; svgxUid = 0; svgxApprox = false;
+  svgxDefs = []; svgxUid = 0; svgxApprox = false; svgxForm = form;
   try {
     list.forEach(e => {
       svgxEl = e; svgxLines = '';
-      const nd = svgxDefs.length;
+      const nd = svgxDefs.length, nf = svgxForm ? svgxForm.out.length : 0;
       const html = () => controlHtml(e, { exp: true, snap: true, animT: null, pos: `position:absolute;left:${e.x}px;top:${e.y}px;width:${e.w}px;height:${e.h}px;${e.rot ? `transform:rotate(${e.rot}deg);` : ''}` });
       let g = null, bm = '';
       // mieszanie z tłem działa tylko na grupie leżącej wprost w rysunku, więc przechodzi z elementu na nią
@@ -447,10 +464,10 @@ function panelSvgVector(list, bgOn) {
       const add = s => { body += bm ? `<g style="mix-blend-mode:${bm}">${s}</g>` : s; };
       if (g) { add(g); vec++; return; }
       // zapas: ten element jako HTML w foreignObject (z obrotem, jak w zwykłym eksporcie); filtry zebrane po drodze są już zbędne
-      svgxDefs.length = nd;
+      svgxDefs.length = nd; if (svgxForm) svgxForm.out.length = nf;   // takie pole zostaje rysunkiem razem z wartością
       add(`<foreignObject x="0" y="0" width="${W}" height="${H}">${new XMLSerializer().serializeToString(put())}</foreignObject>`);
     });
-  } finally { out.remove(); }
+  } finally { out.remove(); svgxForm = null; }
   const pg = bgOn && isGradient(panel.bgColor) ? svgxTextGrad(panel.bgColor, { left:0, top:0, width:W, height:H }, { x:0, y:0 }) : '';
   const bg = bgOn ? `<rect width="${W}" height="${H}"${pg ? ` fill="${pg}"` : svgxFill(safeColor(panel.bgColor, '#fff'), 'fill')}/>` : '';
   return { vec, approx: svgxApprox, total: list.length, svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="'Segoe UI',Arial,sans-serif">${svgxDefs.length ? `<defs>${svgxDefs.join('')}</defs>` : ''}${bg}${body}</svg>` };

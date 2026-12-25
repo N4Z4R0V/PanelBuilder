@@ -377,38 +377,40 @@ function pdfLinks(list) {
     return [...h.querySelectorAll('a[href]')].flatMap(a => /^(https?|mailto|tel):/i.test(a.getAttribute('href')) ? [...a.getClientRects()].filter(r => r.width && r.height).map(r => ({ url:a.href, x:r.left, y:r.top, w:r.width, h:r.height })) : []);
   } finally { h.remove(); }
 }
-/* tworzy plik: list = karty { panel, elements }, stopka tylko przy kilku kartach (jak w druku) */
-async function pdfBuild(cards, book) {
-  const file = pdfFile(), W = pdfWriter(file, book), pages = [], root = file.add(''), tree = file.add(''), foot = String(cards[0].panel.pdfFoot || '').trim(), num = cards[0].panel.pdfNum === true, many = cards.length > 1, FH = many && (foot || num) ? 12 * 96 / 25.4 : 0;
+/* tworzy plik: list = karty { panel, elements }, stopka tylko przy kilku kartach (jak w druku); fill = pola do wypełniania */
+async function pdfBuild(cards, book, fill) {
+  const file = pdfFile(), W = pdfWriter(file, book), pages = [], root = file.add(''), tree = file.add(''), foot = String(cards[0].panel.pdfFoot || '').trim(), num = cards[0].panel.pdfNum === true, many = cards.length > 1, FH = many && (foot || num) ? 12 * 96 / 25.4 : 0, F = fill ? pdfForm(file, W, book, String(cards[0].panel.locale || '')) : null;
   for (const [i, t] of cards.entries()) {
     // stan programu podmienia się tylko na czas synchronicznego rysowania karty, bo użytkownik może w tym czasie pracować
     const use = fn => { const k = { panel, elements }; panel = t.panel; elements = t.elements; try { return fn(); } finally { panel = k.panel; elements = k.elements; } };
-    const cov = await pdfCovers(use(visibleEls), use); let svg, links; try { svg = use(() => panelSvgVector(cov.list, true)); links = use(() => pdfLinks(cov.list)); } finally { cov.done(); }
+    const cov = await pdfCovers(use(visibleEls), use), got = fill ? pdfFields(cov.list) : null; let svg, links; try { svg = use(() => panelSvgVector(cov.list, true, got)); links = use(() => pdfLinks(cov.list)); } finally { cov.done(); }
     if (svg.approx) W.stat.glass = true;
     const w = t.panel.width, h = t.panel.height, paper = pdfPaper(w, h), mm = 72 / 25.4, size = paper && { A5:[148, 210], A4:[210, 297], A3:[297, 420], A2:[420, 594] }[paper.slice(0, 2)].map(v => v * mm), [pw, ph] = size ? (/landscape/.test(paper) ? [size[1], size[0]] : size) : [w * .75, h * .75];
     const k = Math.min(pw / w, (ph - FH * .75) / h), x = (pw - w * k) / 2, m = [k, 0, 0, -k, x, ph]; if (!FH && size) { m[0] = pw / w; m[3] = -ph / h; m[4] = 0; }
     let c = await W.draw(svg.svg, m);
     if (FH) { const L = 10 * 96 / 25.4, y = ph / .75 - 6.5 * 96 / 25.4, tx = (s, a, X) => s ? `<text x="${X}" y="${y}" text-anchor="${a}" font-size="12" fill="#475569" font-family="'Segoe UI',Arial,sans-serif">${esc(s)}</text>` : ''; c += '\n' + await W.draw(`<svg xmlns="http://www.w3.org/2000/svg" width="${pw / .75}" height="${ph / .75}">${tx(foot, 'start', L)}${tx(num ? use(() => pxt('page')).replace('{n}', i + 1).replace('{N}', cards.length) : '', 'end', pw / .75 - L)}</svg>`, [.75, 0, 0, -.75, 0, ph]); }
     const an = links.map(l => { const [x0, y1] = pmPt(m, l.x, l.y), [x1, y0] = pmPt(m, l.x + l.w, l.y + l.h); return file.add(`<</Type/Annot/Subtype/Link/Border[0 0 0]/Rect[${[x0, y0, x1, y1].map(pfN).join(' ')}]/A<</S/URI/URI(${encodeURI(decodeURI(l.url)).replace(/[()\\]/g, '\\$&')})>>>>`); });
-    pages.push(file.add(`<</Type/Page/Parent ${tree} 0 R/MediaBox[0 0 ${pfN(pw)} ${pfN(ph)}]/Resources ${file.R} 0 R/Group<</S/Transparency/CS/DeviceRGB>>/Contents ${file.add('<<>>', c)} 0 R${an.length ? `/Annots[${an.map(a => a + ' 0 R').join(' ')}]` : ''}>>`));
+    const pid = file.add(''); if (F) { an.push(...await F.page(i, got, m, pid)); if (got.missed()) W.stat.flat = true; } pages.push(pid);
+    file.objs[pid - 1].dict = `<</Type/Page/Parent ${tree} 0 R/MediaBox[0 0 ${pfN(pw)} ${pfN(ph)}]/Resources ${file.R} 0 R/Group<</S/Transparency/CS/DeviceRGB>>/Contents ${file.add('<<>>', c)} 0 R${an.length ? `/Annots[${an.map(a => a + ' 0 R').join(' ')}]${F ? '/Tabs/R' : ''}` : ''}>>`;
   }
-  W.fonts(); file.objs[tree - 1].dict = `<</Type/Pages/Kids[${pages.map(p => p + ' 0 R').join(' ')}]/Count ${pages.length}>>`; file.objs[root - 1].dict = `<</Type/Catalog/Pages ${tree} 0 R/Lang(${String(cards[0].panel.locale || 'pl-PL').replace(/[^\w-]/g, '')})/ViewerPreferences<</DisplayDocTitle true>>>>`;
+  W.fonts(); const acro = F ? F.finish() : ''; W.stat.fields = F ? F.count : 0; file.objs[tree - 1].dict = `<</Type/Pages/Kids[${pages.map(p => p + ' 0 R').join(' ')}]/Count ${pages.length}>>`; file.objs[root - 1].dict = `<</Type/Catalog/Pages ${tree} 0 R/Lang(${String(cards[0].panel.locale || 'pl-PL').replace(/[^\w-]/g, '')})/ViewerPreferences<</DisplayDocTitle true>>${acro}>>`;
   const d = new Date(), z = v => String(v).padStart(2, '0'), info = file.add(`<</Title ${pfHex(cards[0].panel.title || 'Panel')}/Producer(PanelBuilder)/CreationDate(D:${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())})>>`);
   return { blob:await file.bytes(root, info), stat:W.stat };
 }
 /* „Pobierz PDF”: gotowy plik bez okna drukowania; bez dostępu do krojów zostaje zapis przez drukowanie */
 let pdfBusy = false;
-async function downloadPdf(all) {
-  if (pdfBusy) return; pdfBusy = true; let place = null;
+async function downloadPdf(all, fill) {
+  if (pdfBusy) return; if (fill && !formAny(all)) return toast('Nie ma tu pól do wypełnienia – dodaj je z grupy „Pola formularza”'); pdfBusy = true; let place = null;
   try {
+    if (fill && (!window.queryLocalFonts || !window.CompressionStream)) return toast('Formularz PDF można utworzyć w Chrome lub Edge na komputerze');
     if (!window.queryLocalFonts || !window.CompressionStream) { toast('Ta przeglądarka nie pozwala utworzyć pliku od razu – w oknie drukowania wybierz „Zapisz jako PDF”'); if (all) exportPdfAll('A4'); else exportPdf(); return; }
     // zgoda na kroje już jest: od razu pytamy o miejsce zapisu, jak przy innych plikach; pierwszy raz najpierw musi paść pytanie o kroje
     const name = fileBase() + '.pdf', known = pdfFontList || await navigator.permissions.query({ name:'local-fonts' }).then(p => p.state === 'granted', () => false), ask = pdfFontBook();
     if (known && window.showSaveFilePicker) try { place = await savePlace(name, 'application/pdf'); } catch (err) { if (err.name === 'AbortError') return; }
-    const book = await ask; if (!book) return toast('Bez zgody na użycie krojów pisma plik PDF zapiszesz przez okno drukowania: Zapisz → PDF → Dopasuj do A4');
+    const book = await ask; if (!book) return toast(fill ? 'Bez zgody na użycie krojów pisma nie da się utworzyć formularza PDF' : 'Bez zgody na użycie krojów pisma plik PDF zapiszesz przez okno drukowania: Zapisz → PDF → Dopasuj do A4');
     toast('Tworzę plik PDF…'); stashTab();
-    const cards = structuredClone((all ? tabs : [{ panel, elements }]).map(t => ({ panel:t.panel, elements:t.elements }))), r = await pdfBuild(cards, book);   // kopia: zmiany w trakcie zapisu nie trafią do pliku w połowie
-    if (await saveBlob(r.blob, name, place)) toast(r.stat.lost ? 'Zapisano PDF, ale część zdjęć nie dała się wczytać' : r.stat.glass ? 'Zapisano PDF – rozmycie tła (szkło) nie ma odpowiednika w PDF i zostało pominięte' : 'Zapisano PDF');
+    const cards = structuredClone((all ? tabs : [{ panel, elements }]).map(t => ({ panel:t.panel, elements:t.elements }))), r = await pdfBuild(cards, book, fill);   // kopia: zmiany w trakcie zapisu nie trafią do pliku w połowie
+    if (await saveBlob(r.blob, name, place)) toast(r.stat.lost ? 'Zapisano PDF, ale część zdjęć nie dała się wczytać' : r.stat.glass ? 'Zapisano PDF – rozmycie tła (szkło) nie ma odpowiednika w PDF i zostało pominięte' : r.stat.flat ? 'Zapisano formularz PDF – część pól jest tylko narysowana (np. suwak, podpis, wynik formuły)' : fill ? 'Zapisano formularz PDF' : 'Zapisano PDF');
   } catch (err) { console.error(err); toast('Nie udało się utworzyć PDF'); } finally {
     pdfBusy = false;
     if (place) try { if (!(await place.getFile()).size) await place.remove(); } catch {}   // okno zapisu zakłada pusty plik; nie zostaje, gdy zapis się nie udał
