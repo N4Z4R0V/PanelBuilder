@@ -27,7 +27,7 @@ function renderSaveMenu() {
     `<button class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-xs text-ink-100 hover:bg-ink-800" data-savepng>${ic('download', 'w-4 h-4')}<span class="flex-1">Obraz</span><span class="text-[10px] text-ink-500">PNG, JPEG, BMP… ${cur}x</span>${ic('chevron', 'w-3.5 h-3.5')}</button>` +
     (saveMenuPng ? sub : '') + it('svg', 'SVG', 'wektor') +
     `<button class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-xs text-ink-100 hover:bg-ink-800" data-savepdf>${ic('download', 'w-4 h-4')}<span class="flex-1">PDF</span><span class="text-[10px] text-ink-500">druk</span>${ic('chevron', 'w-3.5 h-3.5')}</button>` +
-    (saveMenuPdf ? subItem('pdf:A3', 'Dopasuj do A3', 'Ta karta – cały panel skalowany na jedną stronę A3') + subItem('pdf:A4', 'Dopasuj do A4', 'Ta karta – cały panel skalowany na jedną stronę A4') + subItem('pdfall:A3', `Wszystkie karty – A3 (${tabs.length} str.)`, 'Każda karta na osobnej stronie A3') + subItem('pdfall:A4', `Wszystkie karty – A4 (${tabs.length} str.)`, 'Każda karta na osobnej stronie A4') : '');
+    (saveMenuPdf ? subItem('pdf:A3', 'Dopasuj do A3', 'Ta karta – cały panel skalowany na jedną stronę A3') + subItem('pdf:A4', 'Dopasuj do A4', 'Ta karta – cały panel skalowany na jedną stronę A4') + subItem('pdfall:A3', `Wszystkie karty – A3 (${tabs.length} str.)`, 'Każda karta na osobnej stronie A3') + subItem('pdfall:A4', `Wszystkie karty – A4 (${tabs.length} str.)`, 'Każda karta na osobnej stronie A4') + subItem('poster', 'Plakat z kilku kartek…', 'Duży panel podzielony na kartki A4 lub A3 do sklejenia') : '');
 }
 $('#btn-save').addEventListener('click', e => {
   e.stopPropagation();

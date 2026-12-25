@@ -99,6 +99,7 @@ document.addEventListener('click', e => {
     case 'ifrdl': saveBlob(new Blob([exportIframe()], { type:'text/html' }), fileBase() + '-iframe.html').then(ok => ok && toast('Zapisano kod iframe')); return;
     case 'pdf': exportPdf(p); return;
     case 'pdfall': exportPdfAll(p); return;
+    case 'poster': openPoster(); return;
     case 'cbcopy': doCopy(false, true); return;
     case 'cbpaste': pasteClipboard(); return;
     case 'rg':

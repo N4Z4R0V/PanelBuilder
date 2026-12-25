@@ -1,5 +1,10 @@
 # Historia zmian
 
+## 1.68.0 – 2026-12-25
+
+### Dodano
+- „Zapisz → PDF → Plakat z kilku kartek…”: duży panel drukuje się na kilku kartkach A4 lub A3 do sklejenia. Wybierasz liczbę kartek w poziomie, szerokość w centymetrach albo prawdziwy rozmiar 1:1. Kartki mają zakładkę na klej, znaki cięcia i numery, a podział widać na podglądzie.
+
 ## 1.67.0 – 2026-12-25
 
 ### Dodano
