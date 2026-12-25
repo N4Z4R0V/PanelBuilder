@@ -3,7 +3,7 @@
    PASEK GÓRNY
    ===================================================================== */
 function setLive(on) {
-  ui.live = on; ui.tool = 'select'; $('#toolbar').classList.toggle('hidden', on); setSel([]);
+  ui.live = on; goLog = []; ui.tool = 'select'; $('#toolbar').classList.toggle('hidden', on); setSel([]);
   $('#left').classList.toggle('hidden', on); inspector.classList.toggle('hidden', on);
   const b = $('#btn-preview'); b.classList.toggle('btn-on', on);
   b.innerHTML = on ? `${ic('pencil')} Edycja` : `${ic('play')} Podgląd`;

@@ -172,6 +172,10 @@
 #area { touch-action:pan-x pan-y; }   /* jeden palec przewija, szczypnięcie obsługuje canvas-nav (nie zoom strony) */
 .el { position:absolute; z-index:1; cursor:move; touch-action:none; }
 #board [data-pbo] { display:none !important; }
+#board.live [data-pbgo] { cursor:pointer; }
+#board [data-pbscr]::-webkit-scrollbar { display:none; }
+#board:not(.live) .el.hot { outline: calc(1.5px * var(--iz)) dashed #a855f7; }
+#phone { position:absolute; left:0; top:0; pointer-events:none; z-index:2; }
 .el.locked { cursor:default; }
 #board:not(.live) .el:hover { outline: calc(1px * var(--iz)) dashed rgba(59,130,246,.85); }
 #board:not(.live) .el:has(.dimbox):hover { outline:none; }
@@ -386,6 +390,7 @@
 <script src="js/widgets/table.js"></script>
 <script src="js/widgets/web.js"></script>
 <script src="js/widgets/visibility.js"></script>
+<script src="js/widgets/phone.js"></script>
 <script src="js/widgets/flow.js"></script>
 <script src="js/widgets/annotations.js"></script>
 <script src="js/widgets/dimension.js"></script>
@@ -405,6 +410,7 @@
 <script src="js/ui/themes.js"></script>
 <script src="js/ui/colors.js"></script>
 <script src="js/ui/shared.js"></script>
+<script src="js/ui/phone-parts.js"></script>
 <script src="js/ui/shortcuts.js"></script>
 <script src="js/ui/find.js"></script>
 <script src="js/ui/commands.js"></script>

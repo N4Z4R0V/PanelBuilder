@@ -1,5 +1,16 @@
 # Historia zmian
 
+## 1.73.0 – 2026-12-26
+
+### Dodano
+- Makiety aplikacji mobilnych: sekcja „Makieta telefonu” w ustawieniach panelu ustawia ekran iPhone'a, telefonu z Androidem lub iPada i rysuje wokół niego ramkę. Ramkę widać w edytorze, w Podglądzie, na stronie HTML oraz na zapisanym obrazie i SVG (można ją tam wyłączyć). Na prawdziwym telefonie ramka znika, a ekran wypełnia całą szerokość. Nowa karta otwarta obok makiety dostaje ten sam ekran.
+- Przewijany ekran: panel wyższy od ekranu przewija się w Podglądzie i na stronie, a wybrane elementy (np. górny pasek i dolne menu) stoją w miejscu – „Akcje → Przy przewijaniu”.
+- Do innej karty prowadzi już nie tylko przycisk, ale też ikona, obraz, tekst, kontener lub kształt („Akcje → Przejście po kliknięciu”). Doszło „Wstecz”, które wraca do poprzednio oglądanej karty, i animacje: wsunięcie z boku, od dołu i przenikanie.
+- Grupa „Ekran telefonu” na liście elementów: pasek stanu, górny pasek, dolne menu, lista, kafelek, przycisk „+”, wysuwany panel, powiadomienie, rozmowa, klawiatura i niewidoczne pole klikalne. Części dopasowują się do szerokości ekranu i same stają na swoim miejscu.
+
+### Naprawiono
+- Formularz PDF i inne pliki nie zapisują się już po cichu w folderze pobierania, gdy przeglądarka nie otworzy okna zapisu. Program pokazuje wtedy przycisk „Wybierz miejsce zapisu…”, a jeśli wybranego pliku nie da się nadpisać (np. jest otwarty w innym programie), mówi, gdzie plik trafił. Przy pierwszym zapisie PDF pytanie o miejsce pojawia się od razu po zgodzie na kroje pisma, a nie dopiero po utworzeniu pliku.
+
 ## 1.72.0 – 2026-12-25
 
 ### Dodano

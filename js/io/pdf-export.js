@@ -408,6 +408,7 @@ async function downloadPdf(all, fill) {
     const name = fileBase() + '.pdf', known = pdfFontList || await navigator.permissions.query({ name:'local-fonts' }).then(p => p.state === 'granted', () => false), ask = pdfFontBook();
     if (known && window.showSaveFilePicker) try { place = await savePlace(name, 'application/pdf'); } catch (err) { if (err.name === 'AbortError') return; }
     const book = await ask; if (!book) return toast(fill ? 'Bez zgody na użycie krojów pisma nie da się utworzyć formularza PDF' : 'Bez zgody na użycie krojów pisma plik PDF zapiszesz przez okno drukowania: Zapisz → PDF → Dopasuj do A4');
+    if (!place && window.showSaveFilePicker && navigator.userActivation && navigator.userActivation.isActive) try { place = await savePlace(name, 'application/pdf'); } catch (err) { if (err.name === 'AbortError') return; }   // po zgodzie na kroje: o miejsce też pytamy przed tworzeniem pliku
     toast('Tworzę plik PDF…'); stashTab();
     const cards = structuredClone((all ? tabs : [{ panel, elements }]).map(t => ({ panel:t.panel, elements:t.elements }))), r = await pdfBuild(cards, book, fill);   // kopia: zmiany w trakcie zapisu nie trafią do pliku w połowie
     if (await saveBlob(r.blob, name, place)) toast(r.stat.lost ? 'Zapisano PDF, ale część zdjęć nie dała się wczytać' : r.stat.glass ? 'Zapisano PDF – rozmycie tła (szkło) nie ma odpowiednika w PDF i zostało pominięte' : r.stat.flat ? 'Zapisano formularz PDF – część pól jest tylko narysowana (np. suwak, podpis, wynik formuły)' : fill ? 'Zapisano formularz PDF' : 'Zapisano PDF');

@@ -30,8 +30,9 @@ function renderBoard() {
   ensureLayers(); sortLayers(); syncLinks();
   const z = ui.zoom, single = selIds.length === 1;
   stage.style.width = panel.width * z + 'px';
-  stage.style.height = panel.height * z + 'px';
-  Object.assign(board.style, { width: panel.width + 'px', height: panel.height + 'px', background: safeColor(panel.bgColor, '#fff'), transform: `scale(${z})` });
+  const VH = ui.live ? phH() : panel.height;
+  stage.style.height = VH * z + 'px';
+  Object.assign(board.style, { width: panel.width + 'px', height: VH + 'px', background: safeColor(panel.bgColor, '#fff'), transform: `scale(${z})` });
   board.style.setProperty('--iz', 1 / z); board.style.setProperty('--gs', GRID + 'px');
   board.classList.toggle('grid', ui.grid && !ui.live);
   board.classList.toggle('live', ui.live);
@@ -39,7 +40,12 @@ function renderBoard() {
 
   visEditOff();
   const V = ui.live && visNeeded() ? visMap(elements.filter(e => !isOut(e) && inPanel(e))) : null;   // Podgląd: pokazywanie i ukrywanie jak na stronie
-  board.innerHTML = elements.filter(e => !isHid(e) && !(ui.crop && ui.crop.id === e.id)).map(e => V && inPanel(e) ? elHtml(e).replace('<div', '<div' + V.attr(e)) : elHtml(e)).join('');
+  const list = elements.filter(e => !isHid(e) && !(ui.crop && ui.crop.id === e.id)), html = e => V && inPanel(e) ? elHtml(e).replace('<div', '<div' + V.attr(e)) : elHtml(e);
+  const scr = ui.live && phScr(), was = scr && board.dataset.scr === activeTab ? board.querySelector('[data-pbscr]') : null, top = was ? was.scrollTop : 0;   // odświeżenie Podglądu nie przewija ekranu na początek
+  phLive = scr ? phStuck(list) : new Map(); board.dataset.scr = scr ? activeTab : '';
+  board.innerHTML = scr ? phScreen(list, phLive, html) : list.map(html).join('');
+  if (top) board.querySelector('[data-pbscr]').scrollTop = top;
+  phDraw();
   if (ui.crop) renderCrop();
 
   $('#empty-hint').classList.toggle('hidden', elements.length > 0 || ui.live);
@@ -83,8 +89,8 @@ function elHtml(el) {
       curved = true;
     }
   }
-  const posCss = `left:${el.x}px;top:${el.y}px;width:${el.w}px;height:${el.h}px;${fxBlendCss(el)}${el.rot ? `transform:rotate(${el.rot}deg);` : ''}`;
-  return `<div class="el${sel ? ' sel' : ''}${isLock(el) ? ' locked' : ''}${isLine(el) ? ' is-line' : ''}${curved ? ' curved' : ''}${!ui.live && !inPanel(el) ? ' outside' : ''}" data-id="${el.id}" style="${posCss}">${controlHtml(el, { pos:'width:100%;height:100%;', live:ui.live })}${handles}</div>`;
+  const posCss = `left:${el.x}px;top:${phY(el, phLive.get(el))}px;width:${el.w}px;height:${el.h}px;${fxBlendCss(el)}${el.rot ? `transform:rotate(${el.rot}deg);` : ''}`;
+  return `<div class="el${sel ? ' sel' : ''}${isLock(el) ? ' locked' : ''}${isLine(el) ? ' is-line' : ''}${curved ? ' curved' : ''}${!ui.live && !inPanel(el) ? ' outside' : ''}${!ui.live && goHot(el) ? ' hot' : ''}" data-id="${el.id}"${ui.live && el.type !== 'button' && goIs(el) ? goLink(el) : ''} style="${posCss}">${controlHtml(el, { pos:'width:100%;height:100%;', live:ui.live })}${handles}</div>`;
 }
 function refreshEl(el) {
   const n = board.querySelector(`.el[data-id="${el.id}"]`);

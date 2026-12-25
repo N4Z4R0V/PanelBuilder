@@ -150,7 +150,7 @@ function renderInspector() {
   const tabBar = tabs.length > 1 ? `<div role="tablist" aria-label="Sekcje panelu" class="itabs">${tabs.map(([id, n]) => `<button type="button" role="tab" id="itb-${id}" data-itab="${id}" aria-selected="${cur === id}" aria-controls="itab-${id}" tabindex="${cur === id ? 0 : -1}">${n}</button>`).join('')}</div>` : '';
   const actions = `<div class="act-grid grid grid-cols-2 gap-2"><button class="btn" data-act="dup" title="Ctrl+D">${ic('copy')} Duplikuj</button><button class="btn btn-danger" data-act="del" title="Delete">${ic('trash')} Usuń</button>${more.join('')}</div>`;
   const title = multi ? `Zaznaczono ${els.length} elementy` : TYPES[t].name;
-  const body = id => `<div class="sec-body itab-body${id === 'act' ? ' itab-act' : ''}">${id === 'fx' ? fxFields(els, e) : id === 'anim' ? flowFields(e) : `<div class="flex flex-col gap-2">${stylesHtml(els)}</div><hr class="my-1 border-ink-700">${visFields(els, F)}<hr class="my-1 border-ink-700">${shFields(els)}${actions}`}</div>`;
+  const body = id => `<div class="sec-body itab-body${id === 'act' ? ' itab-act' : ''}">${id === 'fx' ? fxFields(els, e) : id === 'anim' ? flowFields(e) : `<div class="flex flex-col gap-2">${stylesHtml(els)}</div><hr class="my-1 border-ink-700">${goActFields(els, F)}${phStickField(els, F)}${visFields(els, F)}<hr class="my-1 border-ink-700">${shFields(els)}${actions}`}</div>`;
   const props = sec('pos', multi ? 'Wyrównanie' : 'Pozycja i rozmiar', pos) + (content ? sec('content', 'Treść', content) : '') + dimSec + radSec + ai + valid + font + sec('style', 'Wygląd', style);
   inspector.innerHTML = head(title, multi ? '' : esc(e.aiId), tabBar) + pane('props', props) + (fxHas ? pane('fx', body('fx')) : '') + (animHas ? pane('anim', body('anim')) : '') + pane('act', body('act'));
 }
@@ -248,6 +248,7 @@ function panelInspector() {
       <div class="grid grid-cols-3 gap-1.5">${PANEL_SIZES.map(([n, s]) => `<button class="btn !px-1 ${panel.width + 'x' + panel.height === s ? 'btn-on' : ''}" data-act="preset:${s}" title="${s.replace('x', ' × ')} px">${n}</button>`).join('')}<button class="btn !px-1" data-act="preset:swap" title="Zamień szerokość z wysokością (pion ↔ poziom)">⟲ Obróć</button></div>
       <p class="text-[10px] leading-snug text-ink-500">Arkusze A liczone przy 96 DPI (A4 = 794 × 1123 px).</p>
       ${F.color('Kolor tła', 'bgColor', panel.bgColor, { scope:'panel' })}`) +
+    sec('p-phone', 'Makieta telefonu', phHtml()) +
     sec('p-theme', 'Motywy kolorystyczne', `${tabs.length > 1 ? `<label class="chk"><input type="checkbox" data-act="themeall" ${ui.themeAll ? 'checked' : ''}> Zmieniaj wszystkie otwarte karty</label>${!ui.themeAll && clrMates().length ? '<p class="text-[10px] leading-snug text-ink-500">Karty mają wspólną listę kolorów. Zmieni się razem z motywem, gdy zaznaczysz to pole.</p>' : ''}` : ''}<button type="button" class="btn${panel.theme ? '' : ' btn-on'}" data-act="themeoff" aria-pressed="${!panel.theme}" title="Przywraca kolory sprzed motywu; zmienione potem ręcznie zostają">Bez motywu</button><div class="grid grid-cols-2 gap-1.5">${THEMES.map(t => themeBtn(t)).join('')}</div>${themeOwnHtml()}<label class="chk"><input type="checkbox" data-act="themeann" ${panel.themeAnn ? "checked" : ""}> Zmieniaj też rysunki</label><p class="text-[10px] leading-snug text-ink-500">Kolory elementów są dobierane wg roli (akcent, tło, tekst, obrys). Zmianę cofniesz przez Ctrl+Z.</p>`) +
     sec('p-colors', 'Kolory projektu', clrHtml()) +
     sec('p-canvas', 'Marginesy i dopasowanie', `<div class="flex items-end gap-2"><label class="fld w-24 shrink-0"><span class="lbl">Margines (px)</span><input class="field" type="number" id="margin-val" min="1" max="1000" value="${ui.margin || 40}" title="O ile px powiększyć płótno z każdej strony"></label><button class="btn min-w-0 flex-1" data-act="panel:margin" title="Powiększa płótno z każdej strony o podany margines i przesuwa elementy – miejsce na strzałki i numery kroków">${ic('plus')} Dodaj margines</button></div><button class="btn" data-act="panel:fit" title="Ustawia rozmiar panelu dokładnie na obrys wszystkich elementów (bez marginesu)">${ic('fit')} Dopasuj panel do zawartości</button>`) +
@@ -277,7 +278,7 @@ function panelInspector() {
 }
 
 function buildPalette() {
-  const meta = id => id.startsWith('stamp:') ? { icon:STAMPS[id.slice(6)].icon, name:STAMPS[id.slice(6)].name, pl:STAMPS[id.slice(6)].pl } : TOOLS[id] ? { icon:TOOLS[id].icon, name:TOOLS[id].name, pl:TOOLS[id].name } : { icon:id, name:TYPES[id].name, pl:TYPES[id].pl };
+  const meta = id => partOf(id) || (id.startsWith('stamp:') ? { icon:STAMPS[id.slice(6)].icon, name:STAMPS[id.slice(6)].name, pl:STAMPS[id.slice(6)].pl } : TOOLS[id] ? { icon:TOOLS[id].icon, name:TOOLS[id].name, pl:TOOLS[id].name } : { icon:id, name:TYPES[id].name, pl:TYPES[id].pl });
   $('#palette').innerHTML =
     GROUPS.map(([g, types]) => `<div class="group-title">${g}</div><div class="grid grid-cols-2 gap-2">` +
       types.map(t => { const m = meta(t); return `<button class="tile" draggable="true" data-type="${t}" title="${esc(m.pl)}">${ic(m.icon, 'w-5 h-5')}<span>${m.name}</span></button>`; }).join('') + '</div>').join('');
@@ -361,7 +362,7 @@ function setZoom(z) {
   renderBoard(); renderFtb(); renderRegionBar();
 }
 function fitZoom() {
-  const z = Math.min((area.clientWidth - 112) / panel.width, (area.clientHeight - 140) / panel.height, 1.5);
+  const z = Math.min((area.clientWidth - 112) / panel.width, (area.clientHeight - 140) / (ui.live ? phH() : panel.height), 1.5);
   setZoom(Math.floor(z * 20) / 20);
   centerBoard();
 }
@@ -375,7 +376,8 @@ function centerBoard() {
 /* =====================================================================
    OPERACJE NA ELEMENTACH
    ===================================================================== */
-function addEl(id, x, y) {
+function addEl(id, x, y, dropped) {
+  if (partOf(id)) return addPart(id, x, y, dropped);
   const st = id.startsWith('stamp:') ? STAMPS[id.slice(6)] : null;
   if (st) id = 'box';
   const t = TOOLS[id], type = t ? t.type : id;

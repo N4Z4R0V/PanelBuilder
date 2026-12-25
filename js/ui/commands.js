@@ -83,7 +83,7 @@ function cmdBuild() {
     ['Skróty klawiszowe', 'gear', openShortcuts, 'klawisze pomoc help keys', '?'], ['Przewodnik: jak zacząć', 'sparkles', openWelcome, 'pomoc instrukcja help'], ['Zresetuj program', 'trash', resetProgram, 'usuń dane ustawienia fabryczne reset']
   ]);
   add('Ustawienia panelu', [
-    ['p-main', 'Wymiary i tło', 'rozmiar format A4 A3 A5 nazwa kolor tła size background'], ['p-theme', 'Motywy kolorystyczne', 'własny motyw kolory'], ['p-colors', 'Kolory projektu', 'paleta marka palette brand'], ['p-canvas', 'Marginesy i dopasowanie', 'margines'],
+    ['p-main', 'Wymiary i tło', 'rozmiar format A4 A3 A5 nazwa kolor tła size background'], ['p-phone', 'Makieta telefonu', 'ramka iphone android aplikacja mobilna ekran przewijany mobile app mockup frame'], ['p-theme', 'Motywy kolorystyczne', 'własny motyw kolory'], ['p-colors', 'Kolory projektu', 'paleta marka palette brand'], ['p-canvas', 'Marginesy i dopasowanie', 'margines'],
     ['p-scale', 'Skala rysunku (wymiary)', 'rysunek techniczny 1:10'], ['p-mobile', 'Eksport HTML na telefonie', 'mobilny responsywny mobile responsive'], ['p-card', 'Strona z kilku kart', 'menu witryna website'], ['p-pdf', 'Stopka w PDF', 'numer strony page number'],
     ['p-form', 'Dane formularza', 'pamiętaj zapamiętaj remember'], ['p-locale', 'Język i format panelu', 'data liczby kalendarz date numbers'], ['p-a11y', 'Dostępność', 'audyt kontrast wcag'], ['p-guides', 'Linijki i prowadnice', 'linijka']
   ].map(([id, name, kw]) => [name, 'gear', () => cmdSection(id), kw]).concat([
@@ -91,8 +91,8 @@ function cmdBuild() {
     ['Dodaj kolor', 'plus', cmdIn('p-colors', 'clradd'), 'kolory projektu paleta'], ...(clrList().length ? [] : [['Dodaj kolory z panelu', 'pick', cmdIn('p-colors', 'clrscan'), 'kolory projektu paleta']]), ['Wspólna lista dla wszystkich kart', 'layers', cmdIn('p-colors', 'clrshare'), 'kolory projektu paleta'],
     ...((panel.guides || []).length ? [['Usuń wszystkie prowadnice', 'trash', 'clearguides', 'linijka wyczyść']] : [])
   ]));
-  add('Rozmiar panelu', [...PANEL_SIZES.map(([n, s]) => [n, 'crop', 'preset:' + s, s + ' format arkusz wymiary']), ['Obróć panel (pion / poziom)', 'redo', 'preset:swap', 'zamień szerokość wysokość orientacja']]);
-  add('Element', $$('#palette [data-type]').map(b => { const id = b.dataset.type, st = id.startsWith('stamp:') ? STAMPS[id.slice(6)] : null, m = st || TOOLS[id] || TYPES[id]; return [m.name, st ? st.icon : TOOLS[id] ? TOOLS[id].icon : id, () => b.click(), (m.pl || '') + ' ' + PB.i18n.t(m.pl || '') + ' dodaj wstaw insert']; }));
+  add('Rozmiar panelu', [...PANEL_SIZES.map(([n, s]) => [n, 'crop', 'preset:' + s, s + ' format arkusz wymiary']), ['Obróć panel (pion / poziom)', 'redo', 'preset:swap', 'zamień szerokość wysokość orientacja'], ...PHONES.map(([n, s], i) => ['Ekran ' + n, 'smartphone', 'phone:' + i, s + ' telefon makieta aplikacja mobile app phone frame']), [+panel.screenH ? 'Wyłącz przewijany ekran' : 'Włącz przewijany ekran', 'smartphone', 'phscr', 'telefon makieta scroll']]);
+  add('Element', $$('#palette [data-type]').map(b => { const id = b.dataset.type, st = partOf(id) || (id.startsWith('stamp:') ? STAMPS[id.slice(6)] : null), m = st || TOOLS[id] || TYPES[id]; return [m.name, st ? st.icon : TOOLS[id] ? TOOLS[id].icon : id, () => b.click(), (m.pl || '') + ' ' + PB.i18n.t(m.pl || '') + ' dodaj wstaw insert']; }));
   add('Komponent', compList().map(c => [c.name, 'copy', () => insertComponent(c.id), '', '', true]));
   add('Narzędzie', [['Wybierz', 'cursor', () => setTool('select'), 'strzałka kursor zaznacz', 'V'],
     ['Wypełnij', 'fill', () => setTool('fill'), 'wiadro kolor zamaluj', 'F'], ['Selektor kolorów', 'pick', () => setTool('pick'), 'pipeta pobierz kolor eyedropper', 'I'],

@@ -1032,15 +1032,16 @@ document.getElementById('app').addEventListener('load', async () => {
       const clickReady = async sel => { for (let i = 0; i < 50 && !$('#save-ready'); i++) await W(); const b = $('#save-ready ' + sel); if (b) b.click(); return !!b; };
       try {
         toast = s => { said = s; }; window.queryLocalFonts = async () => [{ family: 'X', style: 'Regular', postscriptName: 'X', blob: async () => new Blob([new Uint8Array(64)]) }]; pdfFontList = await window.queryLocalFonts();
-        window.showSaveFilePicker = async o => { log.push(o.suggestedName.slice(-4) + Object.keys(o.types[0].accept)); if (mode === 'abort') throw er('AbortError'); if (mode === 'late') { mode = ''; throw er('SecurityError'); } return h; };
+        window.showSaveFilePicker = async o => { log.push(o.suggestedName.slice(-4) + Object.keys(o.types[0].accept)); if (mode === 'abort') throw er('AbortError'); if (mode === 'late') { mode = ''; throw er('SecurityError'); } if (mode === 'busy') { mode = ''; throw er('NotAllowedError'); } return h; };
         await downloadPdf(); r.asks = log.join() === '.pdfapplication/pdf,write' && size > 500 && PB.i18n.t(said) === 'PDF saved';
         log = []; said = ''; mode = 'abort'; await downloadPdf(); r.cancel = log.length === 1 && said === '' && !pdfBusy;
+        log = []; mode = 'busy'; const pz = saveBlob(new Blob(['a']), 'a.pdf'); r.busy = await clickReady('[data-ok]') && await pz === true && log[2] === 'write';
         log = []; mode = 'late'; let p = saveBlob(new Blob(['a']), 'a.gif'); r.button = await clickReady('[data-ok]'); r.late = await p === true && log.length === 3 && log[2] === 'write' && !$('#save-ready');
         log = []; mode = 'late'; p = saveBlob(new Blob(['a']), 'a.gif'); await clickReady('[data-no]'); r.no = await p === false && log.length === 1;
         log = []; size = 0; mode = ''; const pb = pdfBuild, ce = console.error; try { console.error = () => {}; pdfBuild = async () => { throw new Error('x'); }; await downloadPdf(); } finally { pdfBuild = pb; console.error = ce; } r.fail = log[1] === 'remove' && log.length === 2 && PB.i18n.t(said) === 'Could not create the PDF';
       } finally { window.showSaveFilePicker = S; window.queryLocalFonts = Q; pdfFontList = L0; toast = ts; const m = $('#save-ready'); if (m) m.remove(); }
       return r; })()`);
-    t('PDF pyta o miejsce zapisu', Object.keys(plc).length === 6 && Object.values(plc).every(Boolean), plc);
+    t('PDF pyta o miejsce zapisu', Object.keys(plc).length === 7 && Object.values(plc).every(Boolean), plc);
     // formularz PDF: pola czyta PDF.js, a wypełniony plik po zapisaniu ma nowe wartości
     const pfm = await ev(`(async () => {
       const r = {}, t0 = activeTab, mine = [], SP = window.showSaveFilePicker, Q = window.queryLocalFonts, L0 = pdfFontList, sb = saveBlob, ts = toast, all = tabs; let got = null, said = '', no = 0;
@@ -1066,6 +1067,28 @@ document.getElementById('app').addEventListener('load', async () => {
       } finally { window.showSaveFilePicker = SP; window.queryLocalFonts = Q; pdfFontList = L0; saveBlob = sb; toast = ts; closeSaveMenu(); mine.forEach(t => closeTab(t.id, true)); switchTab(t0); }
       return r; })()`);
     t('formularz PDF do wypełniania', Object.keys(pfm).length === 17 && Object.values(pfm).every(Boolean), pfm);
+    // makiety aplikacji: ramka, przewijany ekran, gotowe części, przejścia z animacją
+    const phn = await ev(`(async () => { const r = {}, t0 = activeTab, mine = [], keep = tabs, W = n => new Promise(q => setTimeout(q, n)); let html = ''; try { stashTab(); tabs = []; const A = newTab(); mine.push(A);
+      phSet(0); panel.title = 'Ekran A'; r.size = panel.width === 393 && panel.height === 852 && panel.frame === 'ios' && panel.mobileMode === 'scale'; phScroll(); commit(); refresh(); r.scr = phScr() && phH() === 852 && panel.height === 1278;
+      const nav = addPart('part:nav', 0, 0), bar = addPart('part:appbar', 0, 0); r.edge = nav.y + nav.h === 1278 && bar.y === 0 && nav.stick === 'b'; addPart('part:status', 0, 0); r.below = elements[elements.length - 1].y >= 52;
+      const card = addPart('part:card', 0, 0), y0 = card.y; addPart('part:list', 0, 0); addPart('part:list', 0, 0); addPart('part:list', 0, 0); r.grow = panel.height > 1278 && nav.y + nav.h === panel.height; const h0 = panel.height; panel.height += 100; commit(); r.pin = nav.y + nav.h === h0 + 100 && card.y === y0;
+      const im = elements.find(e => e.type === 'image'); im.goTo = 'next'; im.goFx = 'push'; const loose = mk('text', { x: 20, y: nav.y + 20, w: 60, h: 20, label: 'x' }); elements.push(loose); r.ride = phStuck(elements).get(loose) === 'b' && !phStuck(elements).has(im);
+      commit(); refresh(); r.line = !!document.querySelector('#phone svg') && !board.querySelector('[data-pbscr]');
+      const B = newTab(true); mine.push(B); panel.title = 'Ekran B'; r.join = panel.width === 393 && panel.height === 852 && panel.frame === 'ios' && !phScr(); const hot = addPart('part:hot', 200, 300); hot.goTo = 'back'; commit(); refresh(); r.hot = !!board.querySelector('.el.hot');
+      stashTab(); html = exportSite(); r.single = !/data-pbghost|role="link"/.test(exportHtml());
+      switchTab(A.id); setLive(true); refresh(); const S = board.querySelector('[data-pbscr]'); S.scrollTop = 90; renderBoard(); r.live = board.offsetHeight === 852 && board.querySelector('[data-pbscr]').scrollTop === 90 && !S.contains(board.querySelector('[data-id="' + nav.id + '"]'));
+      board.querySelector('[data-id="' + im.id + '"]').click(); r.go = activeTab === B.id && (matchMedia('(prefers-reduced-motion: reduce)').matches || board.querySelectorAll('[data-pbghost]').length === 1); await W(700); r.clean = !board.querySelector('[data-pbghost]');
+      board.querySelector('[data-pbgo=back]').click(); r.back = activeTab === A.id; setLive(false);
+      const pic = await phCanvas(visibleEls(), 1); r.img = pic.c.width === 417 && pic.c.height === 876; const sv = new DOMParser().parseFromString(phSvg().svg, 'image/svg+xml'); r.svg = !sv.querySelector('parsererror') && sv.documentElement.getAttribute('width') === '417'; panel.frameImg = false; r.off = (await phCanvas(visibleEls(), 1)).c.height === panel.height; delete panel.frameImg;
+      } finally { setLive(false); tabs = [...keep, ...mine]; mine.forEach(t => closeTab(t.id, true)); switchTab(t0); setSel([]); refresh(); } return { r, html }; })()`);
+    t('makieta telefonu: ramka, przewijanie, części, przejścia', Object.keys(phn.r).length === 18 && Object.values(phn.r).every(Boolean), phn.r);
+    {
+      const pf = await frag(w, phn.html), pd = pf.contentDocument, pw = pf.contentWindow, on = () => [...pd.querySelectorAll('.pb-card')].findIndex(n => !n.hidden), pr = {};
+      pr.dev = pd.querySelectorAll('.pb-dev').length === 2 && pd.querySelectorAll('.pb-dev .panel-container').length === 2; pr.scr = pd.querySelector('.panel-container').offsetHeight > 0 && pd.querySelector('[data-pbscr]').scrollHeight > pd.querySelector('[data-pbscr]').clientHeight;
+      pd.querySelector('[role="link"][data-pbgo="next"]').click(); pr.go = on() === 1; await wait(700); pr.clean = !pd.querySelector('[data-pbghost]');
+      const bk = pd.querySelectorAll('.pb-card')[1].querySelector('[data-pbgo="back"]'); pr.name = !!bk.getAttribute('aria-label'); bk.dispatchEvent(new pw.KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); await wait(300); pr.back = on() === 0; pf.remove();
+      t('makieta telefonu na stronie z kart', Object.values(pr).every(Boolean), pr);
+    }
     const ltt = ev(`(() => { const r = {}, one = (k, o) => panelSvgVector([mk(k, { x: 5, y: 5, w: 120, h: 60, ...o })], false), X = s => new DOMParser().parseFromString(s, 'image/svg+xml');
       const chk = one('text', { tag: 'ul', marker: 'check', label: 'Raz' }), up = one('text', { tag: 'ul', label: 'Raz' }); r.check = chk.vec === 1 && [...X(chk.svg).querySelectorAll('text')].map(n => n.textContent).join() === '✔,Raz'; r.disc = up.vec === 1 && X(up.svg).querySelectorAll('circle').length === 1;
       const html = document.createElement('div'); html.innerHTML = controlHtml(mk('text', { tag: 'ul', marker: 'check', label: 'Raz' }), { pos: '', exp: true }); r.attr = html.firstElementChild.style.listStyleType.includes('✔');

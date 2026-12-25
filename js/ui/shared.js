@@ -13,14 +13,14 @@ const shKeys = els => new Set(els.filter(e => e.shared).map(e => e.shared));
 const shMissing = els => shOthers().filter(t => els.some(e => !e.shared || !shIn(t.elements, e.shared)));
 /* Przypięcie do krawędzi: pinX = 'r' (odstęp od prawej) lub 'w' (rozciągnięcie z panelem), pinY = 'b' (odstęp od dołu).
    Do kopii trafia odstęp od krawędzi, a nie położenie, więc karty mogą mieć różne rozmiary. */
-const shEdge = (e, p, k) => k === 'x' && e.pinX === 'r' || k === 'w' && e.pinX === 'w' ? p.width : k === 'y' && e.pinY === 'b' ? p.height : 0;
+const shEdge = (e, p, k) => k === 'x' && e.pinX === 'r' || k === 'w' && e.pinX === 'w' ? p.width : k === 'y' && (e.pinY === 'b' || e.stick === 'b') ? p.height : 0;   // stick: dolny pasek makiety telefonu, także niewspólny
 const shGeo = (e, k, v) => Math.round((k === 'w' ? Math.max(10, v) : v) * 100) / 100;
 // zmiana rozmiaru panelu: przypięte elementy idą za krawędzią, chyba że ten sam krok ustawił je inaczej (np. dopasowanie panelu do treści)
 function shPins(from) {
-  if (!from || !elements.some(e => e.shared && (e.pinX || e.pinY))) return false;
+  if (!from || !elements.some(e => e.stick === 'b' || (e.shared && (e.pinX || e.pinY)))) return false;
   const d = JSON.parse(from), P = d.panel, ids = []; if (P.width === panel.width && P.height === panel.height) return false;
   elements.forEach(e => {
-    const w = e.shared && d.elements.find(x => x.id === e.id); if (!w || ['x', 'y', 'w', 'h'].some(k => w[k] !== e[k])) return;
+    const w = (e.shared || e.stick === 'b') && d.elements.find(x => x.id === e.id); if (!w || ['x', 'y', 'w', 'h'].some(k => w[k] !== e[k])) return;
     ['x', 'y', 'w'].forEach(k => { const v = shGeo(e, k, e[k] + shEdge(e, panel, k) - shEdge(e, P, k)); if (v !== e[k]) { e[k] = v; ids.push(e.id); } });
   });
   if (ids.length) syncLinks(new Set(ids));

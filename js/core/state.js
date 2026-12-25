@@ -167,6 +167,7 @@ function activate(t) {
 function switchTab(id) { const t = tabs.find(x => x.id === id); if (!t || id === activeTab) return; stashTab(); activate(t); }
 function newTab(withShared) {   // karta otwierana przez użytkownika dostaje wspólne elementy; karta pod wczytywany plik zostaje pusta
   stashTab(); const t = newTabRec(); t.panel.title = 'Panel ' + (tabs.length + 1); clrJoin(t.panel); ['pdfFoot', 'pdfNum'].forEach(k => { if (panel[k]) t.panel[k] = panel[k]; });
+  if (withShared && (panel.frame || +panel.screenH)) Object.assign(t.panel, { width:panel.width, height:phH(), bgColor:panel.bgColor, frame:panel.frame, mobileMode:panel.mobileMode, ...(+panel.screenH && elements.some(e => e.shared) ? { screenH:panel.screenH } : {}) });   // następny ekran tej samej aplikacji
   if (withShared) shJoin(t);
   tabs.push(t); activate(t); return t;
 }

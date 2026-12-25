@@ -6,22 +6,34 @@
    ===================================================================== */
 /* przełączanie kart na stronie: menu, przyciski i adres z #nazwą-karty (działa „Wstecz” i link do karty) – trafia do eksportu przez toString */
 function pbCards() {
-  var C = Array.prototype.slice.call(document.querySelectorAll('.pb-card')), cur = -1;
+  var C = Array.prototype.slice.call(document.querySelectorAll('.pb-card')), cur = -1, H = [];   // H = skąd ktoś przyszedł i jaką animacją
   function near(n) { return n && n.closest ? C.indexOf(n.closest('.pb-card')) : -1; }
   function find(id) { for (var i = 0; i < C.length; i++) if (C[i].id === id) return i; return -1; }
   function hash() { try { return decodeURIComponent(location.hash.slice(1)); } catch (e) { return ''; } }
-  function show(i) {
-    if (i === cur) return; var first = cur < 0; cur = i;
+  function screen(i) { return C[i].querySelector('.panel-container'); }
+  function show(i, fx, back) {
+    if (i === cur) return; var first = cur < 0, old = !first && fx ? pbGhost(screen(cur)) : null; cur = i;
     C.forEach(function (c, j) { c.hidden = j !== i; });
     Array.prototype.forEach.call(document.querySelectorAll('.pb-nav a'), function (a) { if (a.getAttribute('data-pbgo') === C[i].id) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     document.title = C[i].getAttribute('data-title'); if (!first) window.scrollTo(0, 0);
+    if (old) pbSlide(screen(i), old, fx, back);
   }
-  function go(i) { if (i < 0 || i >= C.length || i === cur) return; show(i); try { history.pushState(null, '', '#' + encodeURIComponent(C[i].id)); } catch (e) { } }
-  function back() { var h = hash(), i = h ? find(h) : 0; if (i >= 0) show(i); }
+  function depth() { try { return (history.state && history.state.pb) || 0; } catch (e) { return 0; } }
+  function go(i, fx) { if (i < 0 || i >= C.length || i === cur) return; H.push({ i: cur, fx: fx }); show(i, fx); try { history.pushState({ pb: H.length }, '', '#' + encodeURIComponent(C[i].id)); } catch (e) { } }
+  function back() {
+    var h = hash(), i = h ? find(h) : 0, d = depth(), p = d < H.length ? H[d] : null; if (i < 0) return;
+    if (p) H.length = d; else if (d > H.length) H.push({ i: cur, fx: '' });
+    show(i, p && p.i === i ? p.fx : '', true);
+  }
+  function ret() {   // przycisk „Wstecz”; bez historii przeglądarki (np. w ramce) wystarcza własna lista
+    var p = H.length && H[H.length - 1];
+    if (p && depth() === H.length) history.back(); else if (p) { H.pop(); show(p.i, p.fx, true); } else go(cur - 1);
+  }
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('[data-pbgo]'), to; if (!b || (b.tagName === 'A' && (e.ctrlKey || e.metaKey || e.shiftKey))) return;   // Ctrl + klik: karta w nowym oknie
-    e.preventDefault(); to = b.getAttribute('data-pbgo'); go(to === 'next' ? cur + 1 : to === 'prev' ? cur - 1 : find(to));
+    e.preventDefault(); to = b.getAttribute('data-pbgo'); if (to === 'back') ret(); else go(to === 'next' ? cur + 1 : to === 'prev' ? cur - 1 : find(to), b.getAttribute('data-pbfx'));
   });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.getAttribute && e.target.getAttribute('role') === 'link' && e.target.hasAttribute('data-pbgo')) { e.preventDefault(); e.target.click(); } });
   window.addEventListener('popstate', back); window.addEventListener('hashchange', back);
   pbCards.open = function (n) { go(near(n)); };   // np. karta z błędnie wypełnionym polem
   show(Math.max(0, find(hash())));
@@ -45,30 +57,32 @@ function siteCards() {
       if (e.ifId && e.ifId !== 'fx') e.ifId = id(e.ifId);
       if (e.actTo) e.actTo = /^g:/.test(e.actTo) ? 'g:' + id(e.actTo.slice(2)) : id(e.actTo);
       if (e.type === 'radio') e.group = id(e.group || 'grupa1');   // ta sama nazwa grupy na dwóch kartach to dwie osobne grupy
-      if (e.goTo && !/^(next|prev)$/.test(e.goTo)) e.goTo = slugs[tabs.findIndex(x => x.id === e.goTo)] || '';
+      if (e.goTo && !/^(next|prev|back)$/.test(e.goTo)) e.goTo = slugs[tabs.findIndex(x => x.id === e.goTo)] || '';
     });
     return { tab: t, slug: slugs[i], names, panel: t.panel, elements: els };
   });
 }
+let siteOn = false;   // trwa składanie strony ze wszystkich kart: tylko w niej przejścia mają dokąd prowadzić
 function exportSite() {
   const cards = siteCards(), keep = { panel, elements }, need = {}, on = (k, v) => { if (v) need[k] = need[k] || v; };
   let css = '', body = '', images = {}, lang = '', loc = null;
   try {
+    siteOn = true;
     cards.forEach((c, i) => {
       ({ panel, elements } = c);
-      const mode = ['scale', 'stack'].includes(panel.mobileMode) ? panel.mobileMode : 'fixed', R = `.pbk${i}`, size = `width:${panel.width}px;height:${panel.height}px;`;
+      const mode = phMode(['scale', 'stack'].includes(panel.mobileMode) ? panel.mobileMode : 'fixed'), R = `.pbk${i}`, size = `width:${panel.width}px;height:${phH()}px;`;
       const html = panelContainerHtml(mode);
       css += `\n${R} .panel-container{position:relative;${size}background:${safeColor(panel.bgColor, '#fff')};box-shadow:0 8px 24px rgba(0,0,0,.12);border-radius:6px;overflow:hidden}` +
-        (mode === 'fixed' ? '' : `\n@media screen and (max-width:639px){${R}{padding:0;background:#fff}${R} .panel-container{box-shadow:none;border-radius:0}}`) + (mode === 'stack' ? '\n' + stackCss(R).join('\n') : '');
+        (mode === 'fixed' ? '' : `\n@media screen and (max-width:639px){${R}{padding:0;background:#fff}${R} .panel-container{box-shadow:none;border-radius:0}}`) + (mode === 'stack' ? '\n' + stackCss(R).join('\n') : '') + phCss(R + ' ');
       body += `<section class="pb-card pbk${i}" id="${esc(c.slug)}" data-title="${esc(panel.title || '')}" aria-label="${esc(panel.title || '')}"${panel.remember === true ? '' : ' data-pbnokeep'}${i ? ' hidden' : ''}>\n` +
-        (mode === 'scale' ? `<div class="pb-fit" data-w="${panel.width}" data-h="${panel.height}" style="position:relative;${size}">${html}</div>` : html) + '\n</section>\n';
+        phWrap(mode === 'scale' ? `<div class="pb-fit" data-w="${panel.width}" data-h="${phH()}"${phFull()} style="position:relative;${size}">${html}</div>` : html) + '\n</section>\n';
       if (!i) lang = panelLoc().slice(0, 2);
-      on('fit', mode === 'scale'); on('cal', calNeeded()); on('sig', sigNeeded()); on('vis', visNeeded()); on('cond', condNeeded()); on('submit', submitNeeded()); on('keep', keepNeeded());
+      on('fit', mode === 'scale'); on('dev', !!phDev()); on('go', elements.some(goIs)); on('slide', elements.some(e => goIs(e) && e.goFx)); on('cal', calNeeded()); on('sig', sigNeeded()); on('vis', visNeeded()); on('cond', condNeeded()); on('submit', submitNeeded()); on('keep', keepNeeded());
       if (fxNeeded()) { need.fx = true; loc = loc || panelLoc(); }
       Object.assign(images, usedImgs(elements.filter(e => isOut(e) || !inPanel(e))));
     });
     panel = { ...cards[0].panel, locale: loc || cards[0].panel.locale };   // zapis liczb w formułach: wg pierwszej karty, która je ma
-    const js = [need.fit && `${pbFitPanel}\npbFitPanel();`, need.cal && calScript(), need.sig && sigInner(), need.fx && fxInner(), need.vis && visInner(!!need.cond), need.submit && submitInner(), need.keep && keepInner(), `${pbCards}\npbCards();`].filter(Boolean);
+    const js = [need.fit && `${pbFitPanel}\npbFitPanel();`, need.cal && calScript(), need.sig && sigInner(), need.fx && fxInner(), need.vis && visInner(!!need.cond), need.submit && submitInner(), need.keep && keepInner(), need.slide && `${pbGhost}\n${pbSlide}`, `${pbCards}\npbCards();`].filter(Boolean);
     const menu = cards.filter(c => c.panel.inMenu !== false), title = cards[0].panel.title || 'panel';
     const data = JSON.stringify({ v:3, active:cards[0].tab.id, tabs:cards.map(c => ({ id:c.tab.id, panel:c.panel, elements:c.tab.elements, nextId:c.tab.nextId, names:c.names })), ...(Object.keys(images).length ? { images } : {}) }).replace(/</g, '\\u003c');
     return `<!DOCTYPE html>
@@ -85,7 +99,7 @@ body{margin:0;font-family:'Segoe UI',Arial,sans-serif;background:#f0f2f5}
 .pb-nav a:hover{background:#e2e8f0}
 .pb-nav a[aria-current]{background:#0f172a;color:#fff}
 .pb-card{display:flex;justify-content:safe center;box-sizing:border-box;padding:24px 0}
-.pb-card[hidden]{display:none}${need.vis ? '\n[data-pbo]{display:none!important}' : ''}${css}
+.pb-card[hidden]{display:none}${need.go ? '\n[data-pbgo]{cursor:pointer}' : ''}${need.dev ? '\n@media screen and (max-width:639px){.pb-nav{display:none}}' : ''}${need.vis ? '\n[data-pbo]{display:none!important}' : ''}${css}
 @media print{.pb-nav{display:none}.pb-card,.pb-card[hidden]{display:block;padding:0;break-after:page}.pb-card:last-child{break-after:auto}}
 </style>
 </head>
@@ -96,7 +110,7 @@ ${js.map(s => `<script>\n${s}\n<\/script>\n`).join('')}<!-- Metadane PanelBuilde
 <script id="pb-project-data" type="application/json">${data}<\/script>
 </body>
 </html>`;
-  } finally { panel = keep.panel; elements = keep.elements; }
+  } finally { siteOn = false; panel = keep.panel; elements = keep.elements; }
 }
 
 /* Gotowa strona w nowej karcie przeglądarki, bez zapisywania pliku. Kolejne użycie odświeża tę samą kartę.
@@ -114,12 +128,8 @@ function openSite() {
   try { w.focus(); } catch {}
 }
 
-/* przycisk „Przejdź do karty”: ustawienia i działanie w Podglądzie */
+/* przycisk „Przejdź do karty”: ustawienia (działanie w Podglądzie: js/widgets/phone.js) */
 const goFields = (e, F) => e.action !== 'card' ? '' :
-  F.select('Która karta', 'goTo', e.goTo || 'next', [['next', 'Następna karta'], ['prev', 'Poprzednia karta'], ...tabs.map(t => [t.id, (t.id === activeTab ? panel : t.panel).title || 'Bez nazwy'])]) +
+  F.select('Która karta', 'goTo', e.goTo || 'next', goOpts()) + goFxField(e, F) +
   '<p class="text-[10px] leading-snug text-ink-500">Działa w Podglądzie i na stronie ze wszystkich kart („Zapisz” → HTML → „Wszystkie karty – strona z menu”). W eksporcie jednej karty przycisk nic nie robi. W Podglądzie wpisane dane nie przechodzą między kartami – całość sprawdzisz przyciskiem „Otwórz stronę” obok listy kart.</p>';
-document.addEventListener('click', e => {
-  const b = ui.live && e.target.closest && e.target.closest('#board [data-pbgo]'); if (!b) return;
-  const to = b.dataset.pbgo, i = tabs.findIndex(t => t.id === activeTab) + (to === 'next' ? 1 : -1), t = /^(next|prev)$/.test(to) ? tabs[i] : tabs.find(x => x.id === to);
-  if (t) switchTab(t.id); else toast('Nie ma takiej karty');
-});
+

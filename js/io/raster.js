@@ -228,7 +228,7 @@ async function encodeGifAnim(list, sc) {
   const T = smilCycle(probe); if (!(T > 0)) return null;
   const s = Math.min(sc, Math.sqrt(1.5e6 / (W * H)));
   let delay = 5, n = Math.round(T * 100 / delay); if (n > 240) { delay = Math.ceil(T * 100 / 240); n = Math.max(1, Math.round(T * 100 / delay)); }
-  const grab = async t => { const { c } = await panelCanvas(list, true, s, { t, T }), f = flatCanvas(c, '#ffffff'); return f.getContext('2d').getImageData(0, 0, f.width, f.height); };
+  const grab = async t => { const { c } = await phCanvas(list, s, { t, T }), f = flatCanvas(c, '#ffffff'); return f.getContext('2d').getImageData(0, 0, f.width, f.height); };
   const smp = []; for (let k = 0; k < 4; k++) smp.push(await grab(T * k / 4));
   const all = new Uint8ClampedArray(smp.reduce((a, m) => a + m.data.length, 0)); let o = 0; smp.forEach(m => { all.set(m.data, o); o += m.data.length; });
   const pal = medianCut({ data:all }, 256), memo = paletteMemo(), w = smp[0].width, h = smp[0].height, frames = [];
@@ -262,7 +262,7 @@ async function exportImage(fmt) {
       const blob = await encodeGifAnim(list, sc);
       if (blob) { if (await saveBlob(blob, fileBase() + '.gif')) toast('Zapisano animowany GIF'); return; }
     }
-    const { c, s } = await panelCanvas(list, true, fmt === 'ico' ? 512 / Math.max(panel.width, panel.height) : sc);   // ikona: dłuższy bok 512 px (2× największego rozmiaru), wybrana rozdzielczość nie ma znaczenia
+    const { c, s } = await phCanvas(list, fmt === 'ico' ? 512 / Math.max(panel.width, panel.height) : sc);   // ikona: dłuższy bok 512 px (2× największego rozmiaru), wybrana rozdzielczość nie ma znaczenia
     if (fmt !== 'png' && c.width * c.height > 4e6) toast('Przygotowuję obraz ' + F.label + '…');
     await new Promise(r => setTimeout(r, 30));   // pozwala wyświetlić komunikat przed dłuższym kodowaniem
     const blob = await encodeImage(c, fmt, Math.round(96 * s));

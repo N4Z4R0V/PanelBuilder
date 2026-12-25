@@ -8,20 +8,22 @@ const PB_FAVICON = pbIconUri(false);
 /* stack = tryb mobilny „jedna kolumna”: kolejność wizualna (CSS order) wg y, potem x; znaczniki data-pbs: t = tekst (wysokość auto),
    x = adnotacje / strzałki, d = dekoracyjny kontener bez tekstu – ukrywane w CSS tylko na wąskim ekranie */
 function panelContainerHtml(mode, seal) {   // seal: druk do PDF – tabele bez prześwitów między komórkami
-  const all = elements.filter(e => !isOut(e) && inPanel(e)), list = seal ? startVisible(all) : all, V = !seal && visNeeded() ? visMap(all) : null, stack = mode === 'stack';
+  const all = elements.filter(e => !isOut(e) && inPanel(e)), list = seal ? startVisible(all) : all, V = !seal && visNeeded() ? visMap(all) : null, stack = mode === 'stack', stuck = seal ? new Map() : phStuck(all);
   const rank = stack ? new Map([...list].sort((a, b) => a.y - b.y || a.x - b.x).map((e, i) => [e, i])) : null;
   const kind = e => (PB.widgets[e.type].caps || {}).ann ? 'x' : e.type === 'box' && !String(e.label || '').trim() ? 'd' : ['heading', 'text'].includes(e.type) ? 't' : '';
-  const body = list.map(e => {
-    let h = controlHtml(e, { exp:true, seal, pos:`position:absolute;left:${e.x}px;top:${e.y}px;width:${e.w}px;height:${e.h}px;${e.rot ? `transform:rotate(${e.rot}deg);` : ''}${stack ? `order:${rank.get(e)};` : ''}` });
+  const html = e => {
+    const s = stuck.get(e);   // na telefonie ekran bywa niższy lub wyższy niż w projekcie, dlatego dolny pasek liczymy od dołu
+    let h = controlHtml(e, { exp:true, seal, pos:`position:absolute;left:${e.x}px;${s === 'b' ? `bottom:${panel.height - e.y - e.h}px` : `top:${e.y}px`};width:${e.w}px;height:${e.h}px;${e.rot ? `transform:rotate(${e.rot}deg);` : ''}${stack ? `order:${rank.get(e)};` : ''}` });
     if (seal) h = pdfSafe(h, e);
     if (V) h = h.replace(/^<([a-z0-9]+)/i, m => m + V.attr(e));
     if (stack && kind(e)) h = h.replace(/^<([a-z0-9]+)/i, `<$1 data-pbs="${kind(e)}"`);
+    if (siteOn && e.type !== 'button' && goIs(e)) h = h.replace(/^<([a-z0-9]+)/i, m => m + goLink(e));
     return '  ' + h;
-  }).join('\n');
+  };
   /* ochrona przed spamem: ukryte pole-pułapka (boty wypełniają je, ludzie nie widzą) – wypełnione = formularz nie jest wysyłany */
   const trap = elements.some(e => e.type === 'button' && ['post', 'json'].includes(e.action) && e.honeypot !== false && !isOut(e) && inPanel(e))
     ? `\n  <div data-pbhp aria-hidden="true" style="position:absolute!important;left:-9999px!important;top:auto!important;width:1px!important;height:1px!important;overflow:hidden;opacity:0"><input type="text" name="website" tabindex="-1" autocomplete="off"></div>` : '';
-  return `<div class="panel-container${stack ? ' pb-stack' + (panel.stackHideDecor === true ? ' pb-nodecor' : '') : ''}">\n${body}\n${trap}\n</div>`;
+  return `<div class="panel-container${stack ? ' pb-stack' + (panel.stackHideDecor === true ? ' pb-nodecor' : '') : ''}">\n${!seal && phScr() ? phScreen(list, stuck, html, trap) : `${list.map(html).join('\n')}\n${trap}`}\n</div>`;
 }
 /* skalowanie panelu do szerokości ekranu (tryb „scale”) – trafia do eksportu przez toString */
 function pbFitPanel() {
@@ -29,9 +31,11 @@ function pbFitPanel() {
   var c = f.firstElementChild; if (!c) return;
   var W = +f.getAttribute('data-w'), H = +f.getAttribute('data-h');
   function fit() {
-    var w = window.innerWidth, s = w >= 200 && w < 640 ? w / W : 1;
-    c.style.transformOrigin = '0 0'; c.style.transform = s < 1 ? 'scale(' + s + ')' : '';
-    f.style.width = s < 1 ? '100%' : W + 'px'; f.style.height = Math.ceil(H * s) + 'px'; f.style.overflow = s < 1 ? 'hidden' : '';
+    // z = makieta ekranu: wypełnia telefon także wtedy, gdy jest szerszy, a przewijana ('s') bierze całą jego wysokość
+    var w = window.innerWidth, z = f.getAttribute('data-full'), s = w >= 200 && w < 640 ? w / W : 1, m = s < 1 || (!!z && w >= 200 && w < 640), h = H;
+    if (m && z === 's') h = Math.ceil(window.innerHeight / s); if (z === 's') c.style.height = h === H ? '' : h + 'px';
+    c.style.transformOrigin = '0 0'; c.style.transform = m ? 'scale(' + s + ')' : ''; if (!m) s = 1;
+    f.style.width = m ? '100%' : W + 'px'; f.style.height = (z === 's' ? Math.floor(h * s) : Math.ceil(H * s)) + 'px'; f.style.overflow = m ? 'hidden' : '';
   }
   fit(); window.addEventListener('resize', fit);
   });
@@ -43,8 +47,8 @@ function pbSnap() {
   var out = [];
   Array.prototype.forEach.call(document.querySelectorAll('[data-pbtype]'), function (n) {
     var c = n.closest('.panel-container'), t = n, i; if (!c) return;
-    while (t.parentNode && t.parentNode !== c) t = t.parentNode;
-    if (t.parentNode !== c) return;
+    while (t.parentNode && t.parentNode !== c && !t.parentNode.hasAttribute('data-pbscr')) t = t.parentNode;   // data-pbscr: przewijana część ekranu
+    if (!t.parentNode) return;
     for (i = 0; i < out.length; i++) if (out[i][0] === t) return;
     out.push([t, t.outerHTML]);
   });
@@ -108,7 +112,7 @@ function pbKeep(name, tmp) {
 function pbSubmit(e) {
   var tg = e.target, k;
   function keyOf(n) { return n.getAttribute('data-pbid') || n.id; }
-  function topOf(n) { var c = n.closest('.panel-container'), t = n; while (t.parentNode && t.parentNode !== c) t = t.parentNode; return t; }
+  function topOf(n) { var c = n.closest('.panel-container'), t = n; while (t.parentNode && t.parentNode !== c && !t.parentNode.hasAttribute('data-pbscr')) t = t.parentNode; return t; }
   function clearErr(key) {
     Array.prototype.forEach.call(document.querySelectorAll('.pb-err'), function (d) {
       if (key == null || d.getAttribute('data-pbfor') === key) d.parentNode.removeChild(d);
@@ -252,7 +256,7 @@ const keepInner = () => `${pbKeep}\npbKeep(${JSON.stringify(String(panel.title |
 const submitInner = () => `${pbSnap}\n${pbReset}\n${pbSubmit}\npbSubmit.s = pbSnap();\n['click', 'input', 'change'].forEach(function (n) { document.addEventListener(n, pbSubmit); });`;
 const submitScript = () => submitNeeded() ? `<script>\n${submitInner()}\n<\/script>\n` : '';
 function exportHtml(noMobile) {
-  const mode = noMobile ? 'fixed' : ['scale', 'stack'].includes(panel.mobileMode) ? panel.mobileMode : 'fixed';
+  const mode = noMobile ? 'fixed' : phMode(['scale', 'stack'].includes(panel.mobileMode) ? panel.mobileMode : 'fixed'), H = noMobile ? panel.height : phH(), dev = h => noMobile ? h : phWrap(h);
   const mobCss = mode === 'scale' ? `
   @media screen and (max-width:639px) { body { display:block; min-height:0; background:#fff; } .panel-container { box-shadow:none; border-radius:0; } }` : mode === 'stack' ? `
   @media screen and (max-width:639px) {
@@ -262,7 +266,7 @@ function exportHtml(noMobile) {
     .pb-stack > [data-pbs="t"] { height:auto !important; min-height:1.6em; }
     .pb-stack > [data-pbs="x"], .pb-stack.pb-nodecor > [data-pbs="d"] { display:none !important; }
   }` : '';
-  const cont = mode === 'scale' ? `<div class="pb-fit" data-w="${panel.width}" data-h="${panel.height}" style="position:relative;width:${panel.width}px;height:${panel.height}px;">${panelContainerHtml()}</div>` : panelContainerHtml(mode, noMobile);
+  const cont = dev(mode === 'scale' ? `<div class="pb-fit" data-w="${panel.width}" data-h="${H}"${phFull()} style="position:relative;width:${panel.width}px;height:${H}px;">${panelContainerHtml()}</div>` : panelContainerHtml(mode, noMobile));
   const hiddenImgs = usedImgs(elements.filter(e => isOut(e) || !inPanel(e)));
   const data = JSON.stringify({ panel, elements, nextId, ...(Object.keys(hiddenImgs).length ? { images:hiddenImgs } : {}) }).replace(/</g, '\\u003c');
   return `<!DOCTYPE html>
@@ -274,7 +278,7 @@ function exportHtml(noMobile) {
 <link rel="icon" type="image/svg+xml" href="${PB_FAVICON}">
 <style>
   body { margin:0; font-family:'Segoe UI',Arial,sans-serif; background:#f0f2f5; display:flex; justify-content:center; align-items:center; min-height:100vh; }
-  .panel-container { position:relative; width:${panel.width}px; height:${panel.height}px; background:${safeColor(panel.bgColor, '#fff')}; box-shadow:0 8px 24px rgba(0,0,0,.12); border-radius:6px; overflow:hidden; }${!noMobile && visNeeded() ? '\n  [data-pbo] { display:none !important; }' : ''}${mobCss}
+  .panel-container { position:relative; width:${panel.width}px; height:${H}px; background:${safeColor(panel.bgColor, '#fff')}; box-shadow:0 8px 24px rgba(0,0,0,.12); border-radius:6px; overflow:hidden; }${!noMobile && visNeeded() ? '\n  [data-pbo] { display:none !important; }' : ''}${mobCss}${noMobile ? '' : phCss()}
 </style>
 </head>
 <body>
@@ -290,17 +294,17 @@ ${mode === 'scale' ? `<script>\n${pbFitPanel}\npbFitPanel();\n<\/script>\n` : ''
    i widzące tylko własny kontener, więc kilka paneli na jednej stronie nie koliduje, a reszta strony nie jest ruszana.
    ===================================================================== */
 function exportFragment() {
-  const mode = ['scale', 'stack'].includes(panel.mobileMode) ? panel.mobileMode : 'fixed';
+  const mode = phMode(['scale', 'stack'].includes(panel.mobileMode) ? panel.mobileMode : 'fixed'), H = phH();
   const rid = 'pb-' + Math.random().toString(36).slice(2, 8), R = '#' + rid;
-  const cont = mode === 'scale' ? `<div class="pb-fit" data-w="${panel.width}" data-h="${panel.height}" style="position:relative;width:${panel.width}px;height:${panel.height}px;">${panelContainerHtml()}</div>` : panelContainerHtml(mode);
+  const cont = phWrap(mode === 'scale' ? `<div class="pb-fit" data-w="${panel.width}" data-h="${H}"${phDev() ? ' data-full="1"' : ''} style="position:relative;width:${panel.width}px;height:${H}px;">${panelContainerHtml()}</div>` : panelContainerHtml(mode));   // we wklejonym fragmencie panel nie zajmuje całego ekranu telefonu
   const css = [
     `${R}{all:initial;display:block;max-width:100%;overflow-x:auto;font-family:'Segoe UI',Arial,sans-serif;line-height:normal;text-align:left;color:#000}`,
     `${R} *,${R} *::before,${R} *::after{box-sizing:revert}`,
-    `${R} .panel-container{position:relative;width:${panel.width}px;height:${panel.height}px;background:${safeColor(panel.bgColor, '#fff')};border-radius:6px;overflow:hidden}`,
+    `${R} .panel-container{position:relative;width:${panel.width}px;height:${H}px;background:${safeColor(panel.bgColor, '#fff')};border-radius:6px;overflow:hidden}`,
     ...(visNeeded() ? [`${R} [data-pbo]{display:none!important}`] : []),
     ...(mode === 'scale' ? [`@media screen and (max-width:639px){${R} .panel-container{border-radius:0}}`] : []),
-    ...(mode === 'stack' ? stackCss(R) : [])
-  ].join('\n');
+    ...(mode === 'stack' ? stackCss(R) : []), phCss(R + ' ').trim()
+  ].filter(Boolean).join('\n');
   const code = [
     mode === 'scale' ? `${pbFitPanel}\npbFitPanel();` : '',
     calNeeded() ? calScript() : '',
@@ -319,7 +323,7 @@ function exportIframe() {
   const page = exportHtml().replace(/<!-- Metadane PanelBuilder[\s\S]*?<\/script>\s*/, '')
     .replace('background:#f0f2f5;', 'background:transparent;').replace('box-shadow:0 8px 24px rgba(0,0,0,.12); ', '');
   const srcdoc = page.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
-  return `<!-- PanelBuilder: ${String(panel.title || '').replace(/--+/g, '-')} – panel w ramce iframe (w pełni odizolowany od stylów strony) -->\n<iframe title="${esc(panel.title)}" loading="lazy" style="display:block;border:0;width:${panel.width}px;max-width:100%;aspect-ratio:${panel.width} / ${panel.height};" srcdoc="${srcdoc}"></iframe>\n`;
+  return `<!-- PanelBuilder: ${String(panel.title || '').replace(/--+/g, '-')} – panel w ramce iframe (w pełni odizolowany od stylów strony) -->\n<iframe title="${esc(panel.title)}" loading="lazy" style="display:block;border:0;width:${panel.width}px;max-width:100%;aspect-ratio:${panel.width} / ${phH()};" srcdoc="${srcdoc}"></iframe>\n`;
 }
 async function copyText(s) {
   try { await navigator.clipboard.writeText(s); return true; } catch {}
@@ -516,8 +520,8 @@ const loadImg = src => new Promise((res, rej) => { const i = new Image(); i.onlo
 const visibleEls = () => startVisible(elements.filter(e => !isOut(e) && inPanel(e)));
 // rysuje wskazane elementy panelu na canvasie (SVG foreignObject); zwraca canvas i skalę
 // anim = { t, T } – klatka animacji w chwili t (s) pętli o długości T (animowany GIF); bez anim – obraz bez animacji
-function panelSvg(list, bgOn, anim, seal) {
-  const W = panel.width, H = panel.height, wrap = document.createElement('div');
+function panelSvg(list, bgOn, anim, seal, H = panel.height) {
+  const W = panel.width, wrap = document.createElement('div');
   wrap.style.cssText = `position:relative;width:${W}px;height:${H}px;overflow:hidden;${bgOn ? `background:${safeColor(panel.bgColor, '#fff')};` : ''}font-family:'Segoe UI',Arial,sans-serif;`;
   wrap.innerHTML = list.map(e => controlHtml(e, { exp:true, snap:true, seal:seal || (+e.rot || 0) % 90 !== 0, animT:anim ? anim.t : null, pos:`position:absolute;left:${e.x}px;top:${e.y}px;width:${e.w}px;height:${e.h}px;${e.rot ? `transform:rotate(${e.rot}deg);` : ''}` })).join('');
   if (anim) smilFreeze(wrap, anim.t, anim.T);
@@ -545,17 +549,20 @@ function saveReady(name) {
 async function saveBlob(blob, name, place) {
   if (window.showSaveFilePicker) {
     try {
-      const h = place || await savePlace(name, blob.type).catch(async err => { if (err.name !== 'SecurityError') throw err; return await saveReady(name) ? savePlace(name, blob.type) : null; });
+      const h = place || await savePlace(name, blob.type).catch(async err => { if (err.name === 'AbortError') throw err; pbWarn('savePlace', err); return await saveReady(name) ? savePlace(name, blob.type) : null; });
       if (!h) return false;
       const w = await h.createWritable(); await w.write(blob); await w.close(); return true;
-    } catch (err) { if (err && err.name === 'AbortError') return false; }
+    } catch (err) {   // np. wybrany plik jest otwarty w innym programie; zapis zastępczy nie może się odbyć po cichu
+      if (err && err.name === 'AbortError') return false;
+      pbWarn('saveBlob', err); setTimeout(() => toast('Nie udało się zapisać w wybranym miejscu – plik jest w folderze pobierania'), 50);
+    }
   }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000); return true;
 }
 async function exportSvg() {
   try {
-    const r = panelSvgVector(visibleEls(), true);   // wektorowo: natywne rect/text/image/svg, reszta w foreignObject (js/io/svg-export.js)
+    const r = phSvg();   // wektorowo: natywne rect/text/image/svg, reszta w foreignObject (js/io/svg-export.js)
     if (await saveBlob(new Blob(['<?xml version="1.0" encoding="UTF-8"?>\n' + r.svg], { type:'image/svg+xml' }), fileBase() + '.svg'))
       toast(r.vec !== r.total ? 'Zapisano SVG – wektorowo: ' + r.vec + ' z ' + r.total + ' elementów' : r.approx ? 'Zapisano SVG – rozmycie tła (szkło) nie ma odpowiednika w SVG i zostało pominięte' : 'Zapisano SVG');
   } catch (err) { console.error(err); toast('Nie udało się wygenerować SVG'); }
@@ -655,15 +662,15 @@ function canvasBlur(ctx, c, e, s) {
   }
   ctx.restore();
 }
-async function panelCanvas(list, bgOn, maxS, anim) {
-  const W = panel.width, H = panel.height;
+async function panelCanvas(list, bgOn, maxS, anim, H = panel.height) {   // H: sam pierwszy ekran makiety (js/widgets/phone.js)
+  const W = panel.width;
   const s = Math.min(maxS, 8000 / Math.max(W, H)), c = document.createElement('canvas');
   c.width = Math.round(W * s); c.height = Math.round(H * s);
   const ctx = c.getContext('2d');
   let seg = [], first = true;
   const flush = async () => {
     if (!seg.length && !first) return;
-    const img = await loadImg('data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(panelSvg(seg, first && bgOn, anim, s % 1 !== 0)))));
+    const img = await loadImg('data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(panelSvg(seg, first && bgOn, anim, s % 1 !== 0, H)))));
     ctx.save(); ctx.scale(s, s); ctx.drawImage(img, 0, 0, W, H); ctx.restore(); first = false; seg = [];
   };
   for (const e of list) { if (e.type === 'blur') { await flush(); canvasBlur(ctx, c, e, s); } else seg.push(e); }
