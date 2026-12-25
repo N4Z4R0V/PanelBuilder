@@ -1,5 +1,10 @@
 # Historia zmian
 
+## 1.69.0 – 2026-12-25
+
+### Dodano
+- „Zapisz → PDF → Kilka kart na arkuszu…”: 2, 4, 6, 8 lub 9 kart na jednej stronie A4 albo A3, z odstępem i ramką do wyboru. Układ „Broszura do złożenia” ustawia karty tak, żeby po wydruku dwustronnym i złożeniu na pół szły po kolei. Stopka i numery stron z ustawień PDF są pod każdą kartą.
+
 ## 1.68.0 – 2026-12-25
 
 ### Dodano
