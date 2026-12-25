@@ -1,4 +1,4 @@
-# CLAUDE.md – PanelBuilder (v1.71.0)
+# CLAUDE.md – PanelBuilder (v1.71.1)
 
 Wizualny kreator paneli HTML działający w całości w przeglądarce (drag & drop, eksport do HTML/obrazu/SVG/PDF). Szczegóły funkcji: `README.md`, historia: `CHANGELOG.md`. Repo: https://github.com/N4Z4R0V/PanelBuilder (demo: GitHub Pages z `main`).
 
@@ -27,7 +27,7 @@ Wizualny kreator paneli HTML działający w całości w przeglądarce (drag & dr
 - `js/io/` – `export-import.js`, `svg-export.js` (wektorowy SVG: natywne rect/text/image/svg, pola formularzy, tabele i cienie; filtry i rozmycia w foreignObject), `svg-import.js` (SVG jako edytowalne kształty i teksty), `raster.js`, `pdf-export.js` (PDF bez okna drukowania: SVG panelu → polecenia PDF, rozmyte efekty jako obrazy w swoim miejscu), `pdf-fonts.js` (kroje z komputera przez `queryLocalFonts`, w pliku tylko użyte litery), `poster.js` (plakat z kartek A4/A3 do sklejenia, kilka kart na arkuszu i broszura), `site.js` (wszystkie karty jako jedna strona HTML z menu), `pdf-vector.js` (rysowanie PDF.js zapisane jako SVG), `pdf-import.js` (podkład i PDF do edycji), `csv.js` (jeden lub kilka plików CSV do tabeli i wykresu), `templates.js`.
 - `js/i18n/` – `i18n.js` (rdzeń), `en.js`, `en-examples.js`.
 - `examples/` – szablony (`manifest.js`, `more.js`, `more2.js`, `more3.js`, `drawing.js`; `index.json` – opcjonalny, celowo pusty). Szablon z kilku kart: pierwsza w `panel` + `elements`, następne w `cards` = `[{ panel, elements }]`; własne szablony mają też `nextId` i `cid` (dawne id karty, dla przycisków „Przejdź do karty”).
-- `tests/index.html` – testy automatyczne (173).
+- `tests/index.html` – testy automatyczne (174).
 
 ## Uruchamianie i testy
 - Aplikacja: otwórz `index.html` w przeglądarce (`file://` działa).

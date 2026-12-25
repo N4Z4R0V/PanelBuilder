@@ -705,6 +705,8 @@ PB.i18n.register('en', 'English', {
     'Przez okno drukowania': 'Through the print window',
     'Tworzę plik PDF…': 'Creating the PDF file…',
     'Zapisano PDF': 'PDF saved',
+    'Plik jest gotowy': 'The file is ready',
+    'Wybierz miejsce zapisu…': 'Choose where to save…',
     'Zapisano PDF, ale część zdjęć nie dała się wczytać': 'PDF saved, but some pictures could not be loaded',
     'Zapisano PDF – rozmycie tła (szkło) nie ma odpowiednika w PDF i zostało pominięte': 'PDF saved – background blur (glass) has no PDF equivalent and was skipped',
     'Nie udało się utworzyć PDF': 'Could not create the PDF',

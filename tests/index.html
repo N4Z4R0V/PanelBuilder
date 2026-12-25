@@ -1000,7 +1000,7 @@ document.getElementById('app').addEventListener('load', async () => {
     t('kilka kart na arkuszu i broszura', Object.keys(nup).length === 11 && Object.values(nup).every(Boolean), nup);
     // PDF bez okna drukowania: mały własny krój zamiast krojów komputera, a gotowy plik czyta PDF.js
     const pdl = await ev(`(async () => {
-      const r = {}, t0 = activeTab, mine = [], Q = window.queryLocalFonts, L0 = pdfFontList, sb = saveBlob, pr = printHtml, ts = toast, all = tabs; let got = null, said = '', printed = 0;
+      const r = {}, t0 = activeTab, mine = [], Q = window.queryLocalFonts, L0 = pdfFontList, SP = window.showSaveFilePicker, sb = saveBlob, pr = printHtml, ts = toast, all = tabs; let got = null, said = '', printed = 0;
       const ttf = () => {
         const u16 = (...a) => a.flatMap(v => [v >> 8 & 255, v & 255]), u32 = v => u16(v >>> 16, v & 65535), N = 96, box = [...u16(1), ...u16(50, 0, 450, 700), ...u16(3), ...u16(0), 1, 1, 1, 1, ...u16(50, 400, 0, -400), ...u16(0, 0, 700, 0), 0, 0];
         const T = { 'OS/2': [...u16(4, 500, 400, 5, 0), ...Array(86).fill(0)], cmap: [...u16(0, 1, 3, 10), ...u32(12), ...u16(12, 0), ...u32(28), ...u32(0), ...u32(1), ...u32(32), ...u32(126), ...u32(1)], glyf: Array.from({ length: N }, () => box).flat(), head: [...u32(65536), ...u32(0), ...u32(0), ...u32(0x5f0f3cf5), ...u16(0, 1000), ...Array(16).fill(0), ...u16(50, 0, 450, 700, 0, 8, 2, 1, 0)],
@@ -1010,7 +1010,7 @@ document.getElementById('app').addEventListener('load', async () => {
       const face = { family: 'Segoe UI', style: 'Regular', fullName: 'Segoe UI', postscriptName: 'Test', blob: async () => ttf() };
       const mkT = (title, w, h, els) => { const t = newTab(); panel.title = title; panel.width = w; panel.height = h; panel.pdfFoot = ''; panel.pdfNum = false; elements = els(); commit(); refresh(); mine.push(t); };
       try {
-        saveBlob = async (b, n) => { got = { b, n }; return true; }; printHtml = () => { printed++; }; toast = s => { said = s; };
+        window.showSaveFilePicker = undefined; saveBlob = async (b, n) => { got = { b, n }; return true; }; printHtml = () => { printed++; }; toast = s => { said = s; };
         mkT('Pierwsza', 400, 300, () => [mk('box', { x: 10, y: 10, w: 100, h: 60, bgColor: '#ff0000', borderWidth: 0, label: '' }), mk('text', { x: 10, y: 100, w: 200, h: 40, rich: true, label: '<a href="https://example.com/a">Ab</a>' })]); mkT('Druga', 794, 1123, () => [mk('text', { x: 20, y: 20, w: 200, h: 40, label: 'Cd' })]);
         window.queryLocalFonts = async () => []; pdfFontList = null; await downloadPdf(); r.refused = !got && !printed && /print window/.test(PB.i18n.t(said));
         window.queryLocalFonts = undefined; await downloadPdf(); r.old = !got && printed === 1;
@@ -1022,9 +1022,25 @@ document.getElementById('app').addEventListener('load', async () => {
         const raw = new TextDecoder('latin1').decode(await got.b.arrayBuffer()); r.vector = !/Subtype *.Image/.test(raw) && raw.split('/FontFile2').length === 2; r.state = activeTab === mine[1].id && panel.title === 'Druga';
         const p = pdfPath('M0 0a5 5 0 0110 0'); r.arc = p.length === 3 && Math.abs(p[2][5] - 10) < 1e-6 && Math.abs(p[1][6] + 5) < 1e-6;
         saveMenuPdf = true; renderSaveMenu(); r.menu = !!saveMenu.querySelector('[data-act="pdfdl"]') && !!saveMenu.querySelector('[data-act="pdfdl:all"]'); closeSaveMenu();
-      } finally { window.queryLocalFonts = Q; pdfFontList = L0; saveBlob = sb; printHtml = pr; toast = ts; tabs = all; mine.forEach(t => closeTab(t.id, true)); switchTab(t0); }
+      } finally { window.queryLocalFonts = Q; pdfFontList = L0; window.showSaveFilePicker = SP; saveBlob = sb; printHtml = pr; toast = ts; tabs = all; mine.forEach(t => closeTab(t.id, true)); switchTab(t0); }
       return r; })()`);
     t('PDF bez okna drukowania', Object.keys(pdl).length === 11 && Object.values(pdl).every(Boolean), pdl);
+    // miejsce zapisu: okno „Zapisz jako” także dla PDF, a po utracie kliknięcia dodatkowy przycisk
+    const plc = await ev(`(async () => {
+      const r = {}, S = window.showSaveFilePicker, L0 = pdfFontList, Q = window.queryLocalFonts, ts = toast; let log = [], said = '', size = 0, mode = ''; const W = () => new Promise(f => setTimeout(f, 60)), er = n => Object.assign(new Error(n), { name: n });
+      const h = { createWritable: async () => ({ write: async b => { size = b.size; log.push('write'); }, close: async () => {} }), getFile: async () => ({ size }), remove: async () => log.push('remove') };
+      const clickReady = async sel => { for (let i = 0; i < 50 && !$('#save-ready'); i++) await W(); const b = $('#save-ready ' + sel); if (b) b.click(); return !!b; };
+      try {
+        toast = s => { said = s; }; window.queryLocalFonts = async () => [{ family: 'X', style: 'Regular', postscriptName: 'X', blob: async () => new Blob([new Uint8Array(64)]) }]; pdfFontList = await window.queryLocalFonts();
+        window.showSaveFilePicker = async o => { log.push(o.suggestedName.slice(-4) + Object.keys(o.types[0].accept)); if (mode === 'abort') throw er('AbortError'); if (mode === 'late') { mode = ''; throw er('SecurityError'); } return h; };
+        await downloadPdf(); r.asks = log.join() === '.pdfapplication/pdf,write' && size > 500 && PB.i18n.t(said) === 'PDF saved';
+        log = []; said = ''; mode = 'abort'; await downloadPdf(); r.cancel = log.length === 1 && said === '' && !pdfBusy;
+        log = []; mode = 'late'; let p = saveBlob(new Blob(['a']), 'a.gif'); r.button = await clickReady('[data-ok]'); r.late = await p === true && log.length === 3 && log[2] === 'write' && !$('#save-ready');
+        log = []; mode = 'late'; p = saveBlob(new Blob(['a']), 'a.gif'); await clickReady('[data-no]'); r.no = await p === false && log.length === 1;
+        log = []; size = 0; mode = ''; const pb = pdfBuild, ce = console.error; try { console.error = () => {}; pdfBuild = async () => { throw new Error('x'); }; await downloadPdf(); } finally { pdfBuild = pb; console.error = ce; } r.fail = log[1] === 'remove' && log.length === 2 && PB.i18n.t(said) === 'Could not create the PDF';
+      } finally { window.showSaveFilePicker = S; window.queryLocalFonts = Q; pdfFontList = L0; toast = ts; const m = $('#save-ready'); if (m) m.remove(); }
+      return r; })()`);
+    t('PDF pyta o miejsce zapisu', Object.keys(plc).length === 6 && Object.values(plc).every(Boolean), plc);
     const ltt = ev(`(() => { const r = {}, one = (k, o) => panelSvgVector([mk(k, { x: 5, y: 5, w: 120, h: 60, ...o })], false), X = s => new DOMParser().parseFromString(s, 'image/svg+xml');
       const chk = one('text', { tag: 'ul', marker: 'check', label: 'Raz' }), up = one('text', { tag: 'ul', label: 'Raz' }); r.check = chk.vec === 1 && [...X(chk.svg).querySelectorAll('text')].map(n => n.textContent).join() === '✔,Raz'; r.disc = up.vec === 1 && X(up.svg).querySelectorAll('circle').length === 1;
       const html = document.createElement('div'); html.innerHTML = controlHtml(mk('text', { tag: 'ul', marker: 'check', label: 'Raz' }), { pos: '', exp: true }); r.attr = html.firstElementChild.style.listStyleType.includes('✔');

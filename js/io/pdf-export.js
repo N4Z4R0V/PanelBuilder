@@ -399,13 +399,18 @@ async function pdfBuild(cards, book) {
 /* „Pobierz PDF”: gotowy plik bez okna drukowania; bez dostępu do krojów zostaje zapis przez drukowanie */
 let pdfBusy = false;
 async function downloadPdf(all) {
-  if (pdfBusy) return; pdfBusy = true;
+  if (pdfBusy) return; pdfBusy = true; let place = null;
   try {
-    const ask = pdfFontBook();   // od razu po kliknięciu, bo tylko wtedy przeglądarka może zapytać o zgodę
     if (!window.queryLocalFonts || !window.CompressionStream) { toast('Ta przeglądarka nie pozwala utworzyć pliku od razu – w oknie drukowania wybierz „Zapisz jako PDF”'); if (all) exportPdfAll('A4'); else exportPdf(); return; }
+    // zgoda na kroje już jest: od razu pytamy o miejsce zapisu, jak przy innych plikach; pierwszy raz najpierw musi paść pytanie o kroje
+    const name = fileBase() + '.pdf', known = pdfFontList || await navigator.permissions.query({ name:'local-fonts' }).then(p => p.state === 'granted', () => false), ask = pdfFontBook();
+    if (known && window.showSaveFilePicker) try { place = await savePlace(name, 'application/pdf'); } catch (err) { if (err.name === 'AbortError') return; }
     const book = await ask; if (!book) return toast('Bez zgody na użycie krojów pisma plik PDF zapiszesz przez okno drukowania: Zapisz → PDF → Dopasuj do A4');
     toast('Tworzę plik PDF…'); stashTab();
     const cards = structuredClone((all ? tabs : [{ panel, elements }]).map(t => ({ panel:t.panel, elements:t.elements }))), r = await pdfBuild(cards, book);   // kopia: zmiany w trakcie zapisu nie trafią do pliku w połowie
-    if (await saveBlob(r.blob, fileBase() + '.pdf')) toast(r.stat.lost ? 'Zapisano PDF, ale część zdjęć nie dała się wczytać' : r.stat.glass ? 'Zapisano PDF – rozmycie tła (szkło) nie ma odpowiednika w PDF i zostało pominięte' : 'Zapisano PDF');
-  } catch (err) { console.error(err); toast('Nie udało się utworzyć PDF'); } finally { pdfBusy = false; }
+    if (await saveBlob(r.blob, name, place)) toast(r.stat.lost ? 'Zapisano PDF, ale część zdjęć nie dała się wczytać' : r.stat.glass ? 'Zapisano PDF – rozmycie tła (szkło) nie ma odpowiednika w PDF i zostało pominięte' : 'Zapisano PDF');
+  } catch (err) { console.error(err); toast('Nie udało się utworzyć PDF'); } finally {
+    pdfBusy = false;
+    if (place) try { if (!(await place.getFile()).size) await place.remove(); } catch {}   // okno zapisu zakłada pusty plik; nie zostaje, gdy zapis się nie udał
+  }
 }

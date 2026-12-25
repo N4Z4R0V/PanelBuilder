@@ -1,5 +1,10 @@
 # Historia zmian
 
+## 1.71.1 – 2026-12-25
+
+### Naprawiono
+- „Pobierz PDF” pyta o miejsce zapisu, tak jak inne pliki, zamiast zapisywać od razu w folderze pobierania. Jeśli plik powstaje tak długo, że przeglądarka nie otworzy już okna zapisu (np. długi animowany GIF), program pokazuje przycisk „Wybierz miejsce zapisu…”.
+
 ## 1.71.0 – 2026-12-25
 
 ### Dodano

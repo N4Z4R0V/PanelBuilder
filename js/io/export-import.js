@@ -526,11 +526,27 @@ function panelSvg(list, bgOn, anim, seal) {
 }
 const fileBase = () => ((panel.title || 'panel').normalize('NFC').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'panel');
 // Zapis pliku: showSaveFilePicker (okno „Zapisz jako”) → <a download>. Zwraca true tylko po faktycznym zapisaniu.
-async function saveBlob(blob, name) {
-  const ext = (name.split('.').pop() || '').toLowerCase();
+// place: miejsce wybrane wcześniej przez savePlace, gdy plik powstaje dłużej
+function savePlace(name, type) { const ext = (name.split('.').pop() || '').toLowerCase(); return window.showSaveFilePicker({ suggestedName: name, types: [{ description: ext.toUpperCase(), accept: { [type || 'application/octet-stream']: ['.' + ext] } }] }); }
+// przeglądarka otwiera okno zapisu tylko kilka sekund po kliknięciu; gdy plik powstawał dłużej, potrzebne jest nowe
+function saveReady(name) {
+  return new Promise(done => {
+    const back = document.activeElement, m = document.createElement('div'); m.id = 'save-ready'; m.className = 'fixed inset-0 z-[190] flex items-center justify-center bg-black/60 p-4';
+    m.innerHTML = `<div role="dialog" aria-modal="true" aria-label="Plik jest gotowy" class="w-[360px] max-w-full rounded-xl border border-ink-600 bg-ink-900 p-4 shadow-2xl"><h2 class="text-sm font-semibold text-ink-50">Plik jest gotowy</h2><p class="mt-1 break-words text-xs text-ink-400" data-no-i18n>${esc(name)}</p><div class="mt-4 flex justify-end gap-2"><button type="button" class="btn" data-no>Anuluj</button><button type="button" class="btn btn-primary" data-ok>Wybierz miejsce zapisu…</button></div></div>`;
+    const end = v => { m.remove(); if (back && back.focus) back.focus(); done(v); };
+    m.addEventListener('click', e => { if (e.target.closest('[data-ok]')) end(true); else if (e.target === m || e.target.closest('[data-no]')) end(false); });
+    m.addEventListener('keydown', e => {
+      e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); end(false); }
+      if (e.key === 'Tab') { e.preventDefault(); const b = [...m.querySelectorAll('button')]; b[document.activeElement === b[0] ? 1 : 0].focus(); }
+    });
+    document.body.appendChild(m); m.querySelector('[data-ok]').focus();
+  });
+}
+async function saveBlob(blob, name, place) {
   if (window.showSaveFilePicker) {
     try {
-      const h = await window.showSaveFilePicker({ suggestedName: name, types: [{ description: ext.toUpperCase(), accept: { [blob.type || 'application/octet-stream']: ['.' + ext] } }] });
+      const h = place || await savePlace(name, blob.type).catch(async err => { if (err.name !== 'SecurityError') throw err; return await saveReady(name) ? savePlace(name, blob.type) : null; });
+      if (!h) return false;
       const w = await h.createWritable(); await w.write(blob); await w.close(); return true;
     } catch (err) { if (err && err.name === 'AbortError') return false; }
   }
