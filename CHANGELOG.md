@@ -1,5 +1,17 @@
 # Historia zmian
 
+## 1.71.0 – 2026-12-25
+
+### Dodano
+- „Zapisz → PDF → Pobierz PDF”: gotowy plik wektorowy bez okna drukowania, z jednej karty albo ze wszystkich. Tekst da się zaznaczyć i wyszukać, odnośniki są klikalne, a strona ma dokładnie rozmiar panelu. Do pliku trafiają tylko użyte litery krojów z komputera, dlatego przeglądarka raz pyta o zgodę na ich użycie. Rozmyte cienie i podobne efekty wchodzą jako małe obrazy w swoim miejscu. Działa w Chrome i Edge na komputerze; w innych przeglądarkach otwiera się okno drukowania.
+
+### Zmieniono
+- W zapisie SVG wektorami są teraz także listy, teksty zapisane wielkimi literami, zaokrąglone zdjęcia i dzisiejszy dzień w kalendarzu. Mieszanie z tłem działa, a suwaki i kolorowe paski przy zaokrąglonych rogach wyglądają jak na panelu.
+
+### Naprawiono
+- Lista ze znakami „✔” psuła zapis panelu do obrazu.
+- W zapisie SVG plakietki o pełnym zaokrągleniu wychodziły jako elipsy, elementy z pochyleniem 3D traciły pochylenie, a teksty pisane od prawej do lewej były przesunięte.
+
 ## 1.70.0 – 2026-12-25
 
 ### Zmieniono

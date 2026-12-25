@@ -85,7 +85,7 @@ const renderText = (el, c) => { const { attrs, common, T, frame, flex, lab, labg
         const tg = ['p', 'blockquote', 'ul', 'ol'].includes(el.tag) ? el.tag : 'div';
         if (tg === 'ul' || tg === 'ol') {
           const items = String(el.label).split('\n').filter(s => s.trim());
-          const ls = tg === 'ol' ? 'decimal' : el.marker === 'check' ? '"✔  "' : 'disc';
+          const ls = tg === 'ol' ? 'decimal' : el.marker === 'check' ? "'✔  '" : 'disc';   // apostrofy, bo napis trafia do atrybutu style="…"
           return `<${tg}${attrs} style="${common}${T}${frame}display:block;margin:0;padding:2px 6px 2px 1.7em;overflow:hidden;list-style:${ls};">${items.map(s => `<li>${esc(s)}</li>`).join('')}</${tg}>`;
         }
         const ex = (tg === 'blockquote' ? 'margin:0;border-left:4px solid #94a3b8;' : 'margin:0;') + (el.rich ? 'display:block;' : 'white-space:pre-wrap;');

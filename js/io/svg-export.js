@@ -5,7 +5,7 @@
    bierzemy z prawdziwego DOM-u. Element, którego nie umiemy wiernie zamienić (filtry, rozmycie tła, cienie wewnętrzne itp.), zostaje
    w <foreignObject> – dzięki temu eksport nigdy nic nie gubi. */
 
-const SVGX_TAGS = new Set(['DIV', 'SPAN', 'B', 'I', 'U', 'STRONG', 'EM', 'P', 'BR', 'SMALL', 'SUB', 'SUP', 'A', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'BUTTON', 'LABEL', 'TABLE', 'THEAD', 'TBODY', 'TFOOT', 'TR', 'TD', 'TH', 'CAPTION']);
+const SVGX_TAGS = new Set(['DIV', 'SPAN', 'B', 'I', 'U', 'STRONG', 'EM', 'P', 'BR', 'SMALL', 'SUB', 'SUP', 'A', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'BUTTON', 'LABEL', 'TABLE', 'THEAD', 'TBODY', 'TFOOT', 'TR', 'TD', 'TH', 'CAPTION', 'UL', 'OL', 'LI']);
 let svgxDefs = [], svgxUid = 0, svgxApprox = false, svgxEl = null;   // definicje (filtry cieni) zbierane osobno i wstawiane na początku pliku
 const svgxNum = n => Math.round(n * 100) / 100;
 const svgxEsc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -26,13 +26,31 @@ function svgxText(s, x, y, cs, anchor, color, grad) {
     (cs.textDecorationLine !== 'none' ? ` text-decoration="${cs.textDecorationLine}"` : '') + (grad ? ` fill="${grad}"` : svgxFill(c, 'fill') + (col ? '' : ' fill="none"')) + `>${svgxEsc(s)}</text>`;
 }
 
+// cień wewnętrzny bez rozmycia i przesunięcia to zwykła obwódka (np. dzisiejszy dzień w kalendarzu)
+const SVGX_RING = /(?:^|\s)0px 0px 0px ([\d.]+)px inset/;
+const svgxRings = (cs, x, y, w, h, rad) => cs.boxShadow === 'none' ? '' : cs.boxShadow.split(/,\s*(?=rgba?\()/).filter(p => SVGX_RING.test(p)).reverse().map(p => {
+  const s = parseFloat(SVGX_RING.exec(p)[1]), hf = s / 2, r = Math.max(0, rad - hf);
+  return `<rect x="${svgxNum(x + hf)}" y="${svgxNum(y + hf)}" width="${svgxNum(Math.max(0, w - s))}" height="${svgxNum(Math.max(0, h - s))}"${r ? ` rx="${svgxNum(r)}"` : ''} fill="none"${svgxFill(/rgba?\([^)]*\)/.exec(p)[0], 'stroke')} stroke-width="${s}"/>`;
+}).join('');
+/* różne boki przy zaokrąglonych rogach (np. kolorowy pasek z lewej): każdy bok to jego wycinek wspólnego pierścienia, rozdzielony po przekątnej rogu */
+function svgxSides(sides, x, y, w, h, rad) {
+  const W = ['Top', 'Right', 'Bottom', 'Left'].map(s => (sides.find(b => b && b.s === s) || { wd:0 }).wd), [t, r, b, l] = W, rr = Math.min(rad, w / 2, h / 2), n = svgxNum;
+  const box = (x, y, w, h, c) => `M${n(x + c[0][0])} ${n(y)}H${n(x + w - c[1][0])}A${n(c[1][0])} ${n(c[1][1])} 0 0 1 ${n(x + w)} ${n(y + c[1][1])}V${n(y + h - c[2][1])}A${n(c[2][0])} ${n(c[2][1])} 0 0 1 ${n(x + w - c[2][0])} ${n(y + h)}H${n(x + c[3][0])}A${n(c[3][0])} ${n(c[3][1])} 0 0 1 ${n(x)} ${n(y + h - c[3][1])}V${n(y + c[0][1])}A${n(c[0][0])} ${n(c[0][1])} 0 0 1 ${n(x + c[0][0])} ${n(y)}Z`;
+  const inn = (a, b) => rr > a && rr > b ? [rr - a, rr - b] : [0, 0], ring = box(x, y, w, h, [[rr, rr], [rr, rr], [rr, rr], [rr, rr]]) + box(x + l, y + t, Math.max(0, w - l - r), Math.max(0, h - t - b), [inn(l, t), inn(r, t), inn(r, b), inn(l, b)]);
+  const k = Math.min(w / ((l + r) || 1e-6), h / ((t + b) || 1e-6)), P = [[x + l * k, y + t * k], [x + w - r * k, y + t * k], [x + w - r * k, y + h - b * k], [x + l * k, y + h - b * k]], C = [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
+  return sides.map((s, i) => {
+    if (!s) return ''; const j = (i + 1) % 4, id = 'bs' + (++svgxUid); svgxDefs.push(`<clipPath id="${id}"><path d="M${[C[i], C[j], P[j], P[i]].map(p => p.map(n).join(' ')).join('L')}Z"/></clipPath>`);
+    return `<path clip-path="url(#${id})" fill-rule="evenodd" d="${ring}"${svgxFill(s.col, 'fill')}/>`;
+  }).join('');
+}
+
 // cienie zewnętrzne (box-shadow) jako rozmyte prostokąty z filtrem; null = cień wewnętrzny lub nierozpoznany (wtedy zostaje foreignObject)
 function svgxShadows(cs, x, y, w, h, rad) {
   if (cs.boxShadow === 'none') return '';
   let out = '';
   const parts = cs.boxShadow.split(/,\s*(?=rgba?\()/);
   for (let i = parts.length - 1; i >= 0; i--) {   // pierwszy cień leży na wierzchu, więc rysujemy od końca
-    const p = parts[i], cm = /rgba?\([^)]*\)/.exec(p); if (!cm || /inset/.test(p)) return null;
+    const p = parts[i], cm = /rgba?\([^)]*\)/.exec(p); if (!cm) return null; if (/inset/.test(p)) { if (SVGX_RING.test(p)) continue; return null; }   // obwódkę wewnątrz dorysowuje svgxRings
     const n = p.replace(cm[0], '').trim().split(/\s+/).map(parseFloat); if (n.length < 2 || n.some(isNaN)) return null;
     const [dx, dy, blur = 0, spread = 0] = n, k = svgxColor(cm[0]); if (!k) continue;
     let f = '';
@@ -63,8 +81,13 @@ function svgxOver(node) {
   return { x:all(right), y:all(down), lx:onX ? SVGX_OVER : 0, ly:onY ? SVGX_OVER : 0 };
 }
 // tło, obrys (także różny na bokach) i cień prostokąta elementu; null = coś, czego SVG nie odda wiernie
+// promień rogu; przy procentach (kółko rozciągnięte w elipsę) ex, ey to nadwyżka w poziomie i w pionie
+function svgxRad(cs, w, h) {
+  const v = cs.borderTopLeftRadius, n = parseFloat(v) || 0; if (!/%/.test(v)) return [Math.min(n, w / 2, h / 2), 0, 0];   // „999px” to pełne zaokrąglenie, a nie elipsa
+  const p = Math.min(50, n) / 100, m = Math.min(w, h); return [m * p, (w - m) * p, (h - m) * p];
+}
 function svgxBox(r, cs, base, grad, over = SVGX_OVER0) {
-  const x = r.left - base.x, y = r.top - base.y, w = r.width, h = r.height, rad = parseFloat(cs.borderTopLeftRadius) || 0;
+  const x = r.left - base.x, y = r.top - base.y, w = r.width, h = r.height, [rad, ex, ey] = svgxRad(cs, w, h);
   const sides = ['Top', 'Right', 'Bottom', 'Left'].map(s => {
     const wd = parseFloat(cs['border' + s + 'Width']) || 0, st = cs['border' + s + 'Style'];
     return wd && st !== 'none' && st !== 'hidden' ? { s, wd, st, col: cs['border' + s + 'Color'] } : null;
@@ -75,7 +98,7 @@ function svgxBox(r, cs, base, grad, over = SVGX_OVER0) {
   const bg = grad ? [grad.fill, grad.a] : svgxColor(cs.backgroundColor), fill = grad ? ` fill="${grad.fill}"` : svgxFill(cs.backgroundColor, 'fill');
   // CSS nie rysuje cienia pod elementem; w SVG prześwitywałby przez przezroczyste tło, więc taki przypadek zostaje w foreignObject
   if (sh && (!bg || bg[1] < 1)) return null;
-  const dash = (b, wd) => b.st === 'dashed' ? ` stroke-dasharray="${wd * 3} ${wd * 2}"` : b.st === 'dotted' ? ` stroke-dasharray="${wd} ${wd}"` : '';
+  const dash = (b, wd) => b.st === 'dashed' ? ` stroke-dasharray="${wd * 3} ${wd * 2}"` : b.st === 'dotted' ? ` stroke-dasharray="0 ${wd * 2}" stroke-linecap="round"` : '';
   let out = sh;
   if (same) {
     const b = sides[0], hf = b.wd / 2;
@@ -84,16 +107,31 @@ function svgxBox(r, cs, base, grad, over = SVGX_OVER0) {
   } else {
     if (bg) out += `<rect x="${svgxNum(x)}" y="${svgxNum(y)}" width="${svgxNum(w + over.x)}" height="${svgxNum(h + over.y)}"` + (rad ? ` rx="${svgxNum(rad)}"` : '') + fill + '/>';
     // każdy bok osobną linią (np. dolna kreska komórki tabeli, lewy pasek ostrzeżenia)
-    sides.forEach(b => {
+    if (rad && any && sides.every(b => !b || b.st === 'solid')) out += svgxSides(sides, x, y, w, h, rad);
+    else sides.forEach(b => {
       if (!b) return; const hf = b.wd / 2, full = (svgxColor(b.col) || [0, 0])[1] === 1 ? 1 : 0;
       const [x1, y1, x2, y2] = b.s === 'Top' ? [x, y + hf, x + w, y + hf] : b.s === 'Bottom' ? [x, y + h - hf, x + w + over.lx * full, y + h - hf] : b.s === 'Left' ? [x + hf, y, x + hf, y + h] : [x + w - hf, y, x + w - hf, y + h + over.ly * full];
       out += `<line x1="${svgxNum(x1)}" y1="${svgxNum(y1)}" x2="${svgxNum(x2)}" y2="${svgxNum(y2)}"` + svgxFill(b.col, 'stroke') + ` stroke-width="${b.wd}"` + dash(b, b.wd) + '/>';
     });
   }
+  if (!any || same) { const bw = any ? sides[0].wd : 0; out += svgxRings(cs, x + bw, y + bw, w - bw * 2, h - bw * 2, Math.max(0, rad - bw)); }
+  if (ex || ey) out = out.replace(/ rx="([\d.]+)"/g, (_, v) => ` rx="${svgxNum(+v + ex)}" ry="${svgxNum(+v + ey)}"`);
   // gradient ramki i poświaty (border-image) – te same kształty co w przeglądarce, wstawione jako zwykłe ścieżki
   const fr = cs.borderImageSource && cs.borderImageSource !== 'none' ? svgxEl && fxFrame(svgxEl) : null;
   if (fr) { svgxDefs.push(fr.defs); return `${out}<g transform="translate(${svgxNum(x)} ${svgxNum(y)})">${fr.body}</g>`; }
-  return bg || any ? out : sh;
+  return out;
+}
+// znacznik pozycji listy: przeglądarka rysuje go poza DOM-em, w odstępach liczonych od wysokości pisma; null = nieznany rodzaj
+function svgxMarker(li, cs, base) {
+  const type = cs.listStyleType; if (type === 'none' || cs.display !== 'list-item') return '';
+  const rg = document.createRange(); rg.selectNodeContents(li); const t = rg.getClientRects()[0]; if (!t) return '';
+  const cv = document.createElement('canvas').getContext('2d'); cv.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; const asc = cv.measureText('x').fontBoundingBoxAscent, off = Math.floor(asc * 2 / 3), s = Math.floor((off + 1) / 2), x = li.getBoundingClientRect().left - base.x + parseFloat(cs.paddingLeft) - off - 8, y = t.top - base.y + Math.floor(3 * (asc - off) / 2);
+  if (type === 'disc') return `<circle cx="${svgxNum(x + s / 2)}" cy="${svgxNum(y + s / 2)}" r="${svgxNum(s / 2)}"${svgxFill(cs.color, 'fill')}/>`;
+  if (type === 'circle') return `<circle cx="${svgxNum(x + s / 2)}" cy="${svgxNum(y + s / 2)}" r="${svgxNum(s / 2 - .5)}" fill="none"${svgxFill(cs.color, 'stroke')}/>`;
+  if (type === 'square') return `<rect x="${svgxNum(x)}" y="${svgxNum(y)}" width="${s}" height="${s}"${svgxFill(cs.color, 'fill')}/>`;
+  if (type === 'decimal') return svgxText(([...li.parentNode.children].indexOf(li) + (li.parentNode.start || 1)) + '.', li.getBoundingClientRect().left - base.x + parseFloat(cs.paddingLeft) - cv.measureText(' ').width, t.top + t.height / 2 - base.y, cs, 'end');
+  if (/^".*"$/.test(type)) return svgxText(type.slice(1, -1).replace(/\s+$/, ''), li.getBoundingClientRect().left - base.x + parseFloat(cs.paddingLeft) - cv.measureText(type.slice(1, -1)).width, t.top + t.height / 2 - base.y, cs);
+  return null;
 }
 
 // warstwy tła złożone z samych gradientów → lista napisów CSS; null = jest tam coś jeszcze (np. zdjęcie)
@@ -134,9 +172,14 @@ function svgxCellLines(node, cs, r, base, count) {
 }
 // treść większa niż element z „overflow:hidden” (np. za niska tabela) jest na ekranie ucięta na wewnętrznej krawędzi ramki – tu robi to clipPath, dodawany tylko wtedy, gdy coś naprawdę wystaje
 function svgxClip(node, cs, r, base, s) {
-  if (!s || (node.scrollHeight <= node.clientHeight + 1 && node.scrollWidth <= node.clientWidth + 1)) return s;
+  // to samo dotyczy tła wchodzącego w zaokrąglony róg (np. kolorowy pasek kafelka z liczbą)
+  const [br] = svgxRad(cs, r.width, r.height), k = br * .29, corner = () => k > 1 && [...node.children].some(c => {
+    const q = c.getBoundingClientRect(), v = getComputedStyle(c); if (!q.width || !q.height || (v.backgroundImage === 'none' && !svgxColor(v.backgroundColor))) return false;
+    return (q.left < r.left + k || q.right > r.right - k) && (q.top < r.top + k || q.bottom > r.bottom - k);
+  });
+  if (!s || (node.scrollHeight <= node.clientHeight + 1 && node.scrollWidth <= node.clientWidth + 1 && !corner())) return s;
   const px = p => parseFloat(cs[p]) || 0, pad = node.tagName === 'INPUT' ? 1 : 0;   // jednowierszowe pole ucina tekst już przed marginesem wewnętrznym
-  const [t, rt, b, l] = ['Top', 'Right', 'Bottom', 'Left'].map(k => px(`border${k}Width`) + pad * px('padding' + k)), rad = Math.max(0, (parseFloat(cs.borderTopLeftRadius) || 0) - Math.max(t, l)), id = 'cl' + (++svgxUid);
+  const [t, rt, b, l] = ['Top', 'Right', 'Bottom', 'Left'].map(k => px(`border${k}Width`) + pad * px('padding' + k)), rad = Math.max(0, br - Math.max(t, l)), id = 'cl' + (++svgxUid);
   svgxDefs.push(`<clipPath id="${id}"><rect x="${svgxNum(r.left - base.x + l)}" y="${svgxNum(r.top - base.y + t)}" width="${svgxNum(Math.max(0, r.width - l - rt))}" height="${svgxNum(Math.max(0, r.height - t - b))}"${rad ? ` rx="${svgxNum(rad)}"` : ''}/></clipPath>`);
   return `<g clip-path="url(#${id})">${s}</g>`;
 }
@@ -161,9 +204,9 @@ function svgxField(node, tag, cs, r, base) {
   }
   if (type === 'range') {
     const mn = parseFloat(node.min) || 0, mx = node.max === '' ? 100 : parseFloat(node.max), v = Math.min(1, Math.max(0, ((parseFloat(node.value) || 0) - mn) / ((mx - mn) || 1)));
-    const tr = Math.min(8, h / 2), tx = x + tr, tw = Math.max(0, w - 2 * tr), px = tx + tw * v;
-    return `<rect x="${svgxNum(tx)}" y="${svgxNum(cy - 2)}" width="${svgxNum(tw)}" height="4" rx="2" fill="#d1d5db"/><rect x="${svgxNum(tx)}" y="${svgxNum(cy - 2)}" width="${svgxNum(px - tx)}" height="4" rx="2"${svgxFill(acc, 'fill')}/>` +
-      `<circle cx="${svgxNum(px)}" cy="${svgxNum(cy)}" r="${svgxNum(Math.min(7, h / 2))}"${svgxFill(acc, 'fill')}/>`;
+    const tr = Math.min(8, h / 2), px = x + tr + Math.max(0, w - 2 * tr) * v, th = Math.min(8, h);   // tor i uchwyt jak w przeglądarce
+    return `<rect x="${svgxNum(x + .5)}" y="${svgxNum(cy - th / 2 + .5)}" width="${svgxNum(Math.max(0, w - 1))}" height="${svgxNum(th - 1)}" rx="${svgxNum(th / 2 - .5)}" fill="#efefef" stroke="#b2b2b2"/>` + (v > 0 ? `<rect x="${svgxNum(x)}" y="${svgxNum(cy - th / 2)}" width="${svgxNum(px - x)}" height="${svgxNum(th)}" rx="${svgxNum(th / 2)}"${svgxFill(acc, 'fill')}/>` : '') +
+      `<circle cx="${svgxNum(px)}" cy="${svgxNum(cy)}" r="${svgxNum(tr)}"${svgxFill(acc, 'fill')}/>`;
   }
   if (!['text', 'password', 'search', 'email', 'tel', 'url', 'number', 'date', 'time', 'datetime-local', 'color', 'select', 'textarea'].includes(type)) return null;
   const box = svgxBox(r, cs, base); if (box === null) return null;
@@ -179,7 +222,7 @@ function svgxField(node, tag, cs, r, base) {
     if (!txt) { txt = node.placeholder || (type === 'time' ? '--:--' : ''); dim = true; }
   }
   const al = cs.textAlign, anchor = al === 'center' ? 'middle' : al === 'right' || al === 'end' ? 'end' : '', avail = Math.max(0, w - bl - br - pl - pr);
-  const tx = anchor === 'middle' ? cx : anchor === 'end' ? x + w - br - pr : x + bl + pl, col = dim ? '#757575' : cs.color;
+  const tx = anchor === 'middle' ? cx : anchor === 'end' ? x + w - br - pr : x + bl + pl + (type === 'select' ? 4 : 0), col = dim ? '#757575' : cs.color;
   let out = box;
   if (type === 'textarea') {
     // łamanie słów wg zmierzonej szerokości, tak jak w polu
@@ -214,7 +257,7 @@ function svgxLinesOf(node) {
     rg.setStart(node, i); rg.setEnd(node, i + 1);
     const r = rg.getClientRects()[0]; if (!r || (!r.width && txt[i] !== ' ')) continue;
     const mid = r.top + r.height / 2, L = lines.find(l => Math.abs(l.mid - mid) < r.height / 3);
-    if (L) { L.s += txt[i]; L.right = Math.max(L.right, r.right); } else lines.push({ mid, left: r.left, right: r.right, s: txt[i], h: r.height });
+    if (L) { L.s += txt[i]; L.left = Math.min(L.left, r.left); L.right = Math.max(L.right, r.right); } else lines.push({ mid, left: r.left, right: r.right, s: txt[i], h: r.height });
   }
   return lines;
 }
@@ -223,8 +266,9 @@ function svgxWalk(node, base, grad) {
   if (node.nodeType === 3) {
     const txt = node.nodeValue; if (!txt.trim()) return '';
     const cs = getComputedStyle(node.parentNode);
-    if (cs.textTransform !== 'none' || cs.writingMode !== 'horizontal-tb') return null;
-    return svgxLinesOf(node).map(L => svgxText(L.s.replace(/\s+$/, ''), L.left - base.x, L.mid - base.y, cs, '', '', grad)).join('');   // każdy wiersz to osobny <text>
+    if (cs.writingMode !== 'horizontal-tb') return null;
+    const tt = cs.textTransform, big = tt === 'uppercase' ? s => s.toLocaleUpperCase() : tt === 'lowercase' ? s => s.toLocaleLowerCase() : tt === 'none' ? s => s : null; if (!big) return null;
+    return svgxLinesOf(node).map(L => svgxText(big(L.s).replace(/\s+$/, ''), L.left - base.x, L.mid - base.y, cs, '', '', grad)).join('');   // każdy wiersz to osobny <text>
   }
   if (node.nodeType !== 1) return '';
   const tag = node.tagName.toUpperCase(), cs = getComputedStyle(node);
@@ -245,14 +289,16 @@ function svgxWalk(node, base, grad) {
     inner = inner.replace(/currentColor/g, col);   // kolor „bieżący” bierzemy z komputowanego stylu, nie z dziedziczenia (edytory różnie je czytają)
     // cechy prezentacyjne ustawione na samym <svg> (np. fill, stroke) dziedziczą dzieci – przenosimy je na grupę
     const inh = ['fill', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin', 'fill-rule'].filter(a => node.hasAttribute(a)).map(a => ` ${a}="${svgxEsc(node.getAttribute(a).replace(/currentColor/g, col))}"`).join('');
-    const op = parseFloat(cs.opacity);
-    return `<g transform="translate(${svgxNum(tx)} ${svgxNum(ty)})${sx === 1 && sy === 1 ? '' : ` scale(${+sx.toFixed(4)} ${+sy.toFixed(4)})`}"${inh}${op < 1 ? ` opacity="${svgxNum(op)}"` : ''}>${inner}</g>`;
+    const op = parseFloat(cs.opacity), font = /<text/.test(inner) ? ` font-family="${svgxEsc(cs.fontFamily)}" font-size="${cs.fontSize}" font-weight="${cs.fontWeight}" font-style="${cs.fontStyle}"` : '';   // napisy w rysunku dziedziczą krój elementu
+    return `<g transform="translate(${svgxNum(tx)} ${svgxNum(ty)})${sx === 1 && sy === 1 ? '' : ` scale(${+sx.toFixed(4)} ${+sy.toFixed(4)})`}"${inh}${font}${op < 1 ? ` opacity="${svgxNum(op)}"` : ''}>${inner}</g>`;
   }
   if (tag === 'IMG') {
-    const src = node.getAttribute('src') || ''; if (!src || parseFloat(cs.borderTopLeftRadius) > 0) return null;
+    const src = node.getAttribute('src') || ''; if (!src) return null;
     const fit = cs.objectFit, par = fit === 'cover' ? 'xMidYMid slice' : fit === 'contain' || fit === 'scale-down' ? 'xMidYMid meet' : 'none';
     const bw = parseFloat(cs.borderTopWidth) || 0, box = svgxBox(r, cs, base); if (box === null) return null;   // ramka leży wokół zdjęcia, które zajmuje jej środek
-    return `${box}<image x="${svgxNum(r.left - base.x + bw)}" y="${svgxNum(r.top - base.y + bw)}" width="${svgxNum(Math.max(0, r.width - 2 * bw))}" height="${svgxNum(Math.max(0, r.height - 2 * bw))}" href="${svgxEsc(src)}" preserveAspectRatio="${par}"/>`;
+    const at = `x="${svgxNum(r.left - base.x + bw)}" y="${svgxNum(r.top - base.y + bw)}" width="${svgxNum(Math.max(0, r.width - 2 * bw))}" height="${svgxNum(Math.max(0, r.height - 2 * bw))}"`, [rd, ex, ey] = svgxRad(cs, r.width, r.height); let clip = '';
+    if (rd > bw) { const id = 'im' + (++svgxUid); svgxDefs.push(`<clipPath id="${id}"><rect ${at} rx="${svgxNum(rd - bw + ex)}" ry="${svgxNum(rd - bw + ey)}"/></clipPath>`); clip = ` clip-path="url(#${id})"`; }   // zaokrąglone zdjęcie
+    return `${box}<image ${at} href="${svgxEsc(src)}" preserveAspectRatio="${par}"${clip}/>`;
   }
   if (tag === 'COLGROUP' || tag === 'COL' || tag === 'STYLE') return '';
   const fieldTag = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
@@ -272,7 +318,7 @@ function svgxWalk(node, base, grad) {
   if (fieldTag) { out = svgxField(node, tag, cs, r, base); if (out === null) return null; return wrap(out); }
   const box = svgxBox(r, cs, base, bgg, tag === 'TD' || tag === 'TH' ? svgxOver(node) : undefined); if (box === null) return null;
   out += box + (lines ? lines.s : '');
-  let kids = '';
+  let kids = tag === 'LI' ? svgxMarker(node, cs, base) : ''; if (kids === null) return null;
   for (const ch of node.childNodes) { const s = svgxWalk(ch, base, tg || grad); if (s === null) return null; kids += s; }
   out += /hidden|clip/.test(cs.overflowX + cs.overflowY) ? svgxClip(node, cs, r, base, kids) : kids;
   return wrap(out);
@@ -380,7 +426,7 @@ function panelSvgVector(list, bgOn) {
   const W = panel.width, H = panel.height, host = document.createElement('div');
   host.setAttribute('aria-hidden', 'true');
   host.style.cssText = `position:fixed;left:-99999px;top:0;width:${W}px;height:${H}px;overflow:hidden;font-family:'Segoe UI',Arial,sans-serif;pointer-events:none;`;
-  document.body.appendChild(host);
+  const out = document.createElement('div'); out.style.cssText = 'all:initial'; out.attachShadow({ mode:'open' }).append(host); document.body.appendChild(out);   // shadow root: style programu nie zmieniają pomiaru (element może nazywać się np. „area”)
   let body = '', vec = 0;
   svgxDefs = []; svgxUid = 0; svgxApprox = false;
   try {
@@ -388,22 +434,23 @@ function panelSvgVector(list, bgOn) {
       svgxEl = e; svgxLines = '';
       const nd = svgxDefs.length;
       const html = () => controlHtml(e, { exp: true, snap: true, animT: null, pos: `position:absolute;left:${e.x}px;top:${e.y}px;width:${e.w}px;height:${e.h}px;${e.rot ? `transform:rotate(${e.rot}deg);` : ''}` });
-      let g = null;
-      host.innerHTML = html();
-      const root = host.firstElementChild;
-      if (root) {
+      let g = null, bm = '';
+      // mieszanie z tłem działa tylko na grupie leżącej wprost w rysunku, więc przechodzi z elementu na nią
+      const put = () => { host.innerHTML = html(); const r = host.firstElementChild; if (r && r.style.mixBlendMode) { bm = r.style.mixBlendMode; r.style.mixBlendMode = ''; } return r; };
+      const root = put();
+      if (root && !e.tiltX && !e.tiltY) {   // perspektywy SVG nie ma
         // pomiar bez obrotu: obrót nakładamy później transformacją grupy
         root.style.transform = '';
         const rr = root.getBoundingClientRect(), s = svgxWalk(root, { x: rr.left - e.x, y: rr.top - e.y });
         if (s !== null) g = `<g id="${svgxEsc(e.id)}"` + (e.rot ? ` transform="rotate(${e.rot} ${svgxNum(e.x + e.w / 2)} ${svgxNum(e.y + e.h / 2)})"` : '') + `>${s}</g>`;
       }
-      if (g) { body += g; vec++; return; }
+      const add = s => { body += bm ? `<g style="mix-blend-mode:${bm}">${s}</g>` : s; };
+      if (g) { add(g); vec++; return; }
       // zapas: ten element jako HTML w foreignObject (z obrotem, jak w zwykłym eksporcie); filtry zebrane po drodze są już zbędne
       svgxDefs.length = nd;
-      host.innerHTML = html();
-      body += `<foreignObject x="0" y="0" width="${W}" height="${H}">${new XMLSerializer().serializeToString(host.firstElementChild)}</foreignObject>`;
+      add(`<foreignObject x="0" y="0" width="${W}" height="${H}">${new XMLSerializer().serializeToString(put())}</foreignObject>`);
     });
-  } finally { host.remove(); }
+  } finally { out.remove(); }
   const pg = bgOn && isGradient(panel.bgColor) ? svgxTextGrad(panel.bgColor, { left:0, top:0, width:W, height:H }, { x:0, y:0 }) : '';
   const bg = bgOn ? `<rect width="${W}" height="${H}"${pg ? ` fill="${pg}"` : svgxFill(safeColor(panel.bgColor, '#fff'), 'fill')}/>` : '';
   return { vec, approx: svgxApprox, total: list.length, svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="'Segoe UI',Arial,sans-serif">${svgxDefs.length ? `<defs>${svgxDefs.join('')}</defs>` : ''}${bg}${body}</svg>` };
