@@ -102,6 +102,7 @@ document.addEventListener('click', e => {
     case 'pdfall': exportPdfAll(p); return;
     case 'poster': openPoster(); return;
     case 'nup': openNup(); return;
+    case 'screens': openScreens(); return;
     case 'cbcopy': doCopy(false, true); return;
     case 'cbpaste': pasteClipboard(); return;
     case 'rg':

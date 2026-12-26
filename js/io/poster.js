@@ -42,7 +42,7 @@ function pstHtml(o) {
 const pstSel = (o, k, name, opts) => `<label class="fld" data-pstrow="${k}"><span class="lbl">${name}</span><select class="field" data-pst="${k}">${opts.map(([v, n]) => `<option value="${v}" ${String(o[k]) === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`;
 const pstNum = (o, k, name, min, max) => `<label class="fld" data-pstrow="${k}"><span class="lbl">${name}</span><input class="field" type="number" data-pst="${k}" min="${min}" max="${max}" value="${o[k]}"></label>`;
 const pstCheck = (o, k, name) => `<label class="flex items-center gap-2 text-xs text-ink-200"><input type="checkbox" class="accent-brand" data-pst="${k}" ${o[k] ? 'checked' : ''}>${name}</label>`;
-function pstModal({ title, fields, note, o, show, go }) {
+function pstModal({ title, fields, note, o, show, go, ok = 'Drukuj / zapisz PDF' }) {   // go() zwraca stronę do wydruku albo nic, gdy samo zapisuje plik
   const back = document.activeElement, m = document.createElement('div'); m.id = 'pst-modal'; m.className = 'fixed inset-0 z-[190] flex items-center justify-center bg-black/60 p-4';
   m.innerHTML = `<div role="dialog" aria-modal="true" aria-label="${title}" class="max-h-[92vh] w-[640px] max-w-full overflow-y-auto rounded-xl border border-ink-600 bg-ink-900 p-4 shadow-2xl">
     <div class="mb-3 flex items-center justify-between"><h2 class="text-sm font-bold text-ink-50">${title}</h2><button type="button" class="ib" data-pstx title="Zamknij (Esc)" aria-label="Zamknij">${ic('x', 'w-4 h-4')}</button></div>
@@ -50,10 +50,10 @@ function pstModal({ title, fields, note, o, show, go }) {
       <div class="flex min-h-[220px] flex-wrap items-center justify-center gap-2 rounded-lg border border-ink-700 bg-ink-950 p-2" id="pst-view" aria-hidden="true"></div></div>
     <p id="pst-info" role="status" class="mt-3 text-xs text-ink-200"></p>
     <p id="pst-note" class="mt-1 text-[11px] leading-snug text-ink-500">${note}</p>
-    <div class="mt-3 flex justify-end gap-2"><button type="button" class="btn" data-pstx>Anuluj</button><button type="button" class="btn btn-on" id="pst-ok">Drukuj / zapisz PDF</button></div></div>`;
+    <div class="mt-3 flex justify-end gap-2"><button type="button" class="btn" data-pstx>Anuluj</button><button type="button" class="btn btn-on" id="pst-ok">${ok}</button></div></div>`;
   const q = s => m.querySelector(s), close = () => { m.remove(); if (back && back.isConnected) back.focus({ preventScroll:true }); };
   const fresh = () => { const ok = show(q), b = q('#pst-ok'); b.disabled = !ok; b.classList.toggle('opacity-50', !ok); q('#pst-info').classList.toggle('text-red-400', !ok); };
-  const run = () => { if (q('#pst-ok').disabled) return; const r = go(); close(); printHtml(r.html, true, { w:r.W * 96 / 25.4, h:r.H * 96 / 25.4 }); };
+  const run = () => { if (q('#pst-ok').disabled) return; const r = go(); close(); if (r) printHtml(r.html, true, { w:r.W * 96 / 25.4, h:r.H * 96 / 25.4 }); };
   m.addEventListener('input', e => {
     const k = e.target.dataset.pst; if (!k) return;
     if (e.target.type === 'checkbox') o[k] = e.target.checked; else if (e.target.type === 'number') { const v = parseFloat(e.target.value); if (!isFinite(v)) return; o[k] = clamp(k === 'n' ? Math.round(v) : v, +e.target.min, +e.target.max); } else o[k] = e.target.value;

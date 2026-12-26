@@ -1094,6 +1094,24 @@ document.getElementById('app').addEventListener('load', async () => {
       ' for (let k = 0; k < 9; k++) tabs.forEach(t => { if (reach.has(t.id)) t.elements.forEach(e => { if (ids.includes(e.goTo)) reach.add(e.goTo); }); }); r[a.id] = tabs.length === a.cards.length + 1 && reach.size === tabs.length && all.every(([t, e]) => (!e.goTo || e.goTo === "back" || ids.includes(e.goTo)) && (!e.actTo || t.elements.some(x => x.id === e.actTo)) && e.x >= 0 && e.x + e.w <= t.panel.width + 1 && e.y + e.h <= t.panel.height + 1) && tabs.every(t => new Set(t.elements.map(e => e.aiId)).size === t.elements.length); }' +
       ' const d = document.createElement("div"); d.innerHTML = tplThumb(PB.examples.find(e => e.id === "app-shop"), 232, 168); r.thumb = d.querySelectorAll("path[fill=\'" + PH_BODY + "\']").length === 3; return r; } finally { tabs = keep; activate(tabs.find(t => t.id === t0)); refresh(); } })()');
     t('szablony aplikacji z kilku ekranów', Object.keys(apt).length === 6 && Object.values(apt).every(Boolean), apt);
+    // plansza ekranów: rozmieszczenie, strzałki omijające ekrany, osobne identyfikatory w SVG, zapis PNG, stan programu bez zmian
+    const bdt = await ev(`(async () => {
+      const r = {}, t0 = activeTab, keep = tabs, sb = saveBlob, pk = window.showSaveFilePicker, sc = localStorage.getItem('panelbuilder_pngscale'); let blob = null, name = '';
+      try {
+        localStorage.setItem('panelbuilder_pngscale', '1'); window.showSaveFilePicker = undefined; saveBlob = async (b, n) => { blob = b; name = n; return true; };
+        stashTab(); tabs = []; newTab(); useTemplate(PB.examples.find(e => e.id === 'app-shop')); stashTab();
+        const o = { ...bdOpt, title:'T <b>', cols:'2' }, st = () => JSON.stringify([panel, elements]), s0 = st(), C = tabs.map(t => bdCard(t, o)), p = bdPlan(C, o), L = bdRoute(p, C), all = bdLinks(C, 'all').length;
+        r.grid = p.cols === 2 && p.rows === 2 && bdPlan(C, { ...o, cols:'0' }).cols === 4 && C[0].h === 852 + 24 && bdCard(tabs[0], { ...o, long:true }).h > C[0].h && bdCard(tabs[0], { ...o, frame:false }).w === 393;
+        r.links = L.length === 5 && all > 5 && bdLinks(C, 'none').length === 0;
+        r.clear = L.every(l => l.pts.every((q, i) => { if (!i) return true; const a = l.pts[i - 1], x0 = Math.min(a[0], q[0]), x1 = Math.max(a[0], q[0]), y0 = Math.min(a[1], q[1]), y1 = Math.max(a[1], q[1]); return (x0 === x1 || y0 === y1) && !p.pos.some(b => x1 > b.x + 1 && x0 < b.x + b.w - 1 && y1 > b.y + 1 && y0 < b.y + b.h - 1); }));
+        const svg = await (await bdFileSvg(C, p, o)).text(), d = new DOMParser().parseFromString(svg, 'image/svg+xml'), ids = [...d.querySelectorAll('[id]')].map(n => n.id);
+        r.svg = !d.querySelector('parsererror') && ids.length > 4 && new Set(ids).size === ids.length && [...svg.matchAll(/url\\(#([\\w-]+)\\)/g)].every(m => ids.includes(m[1])) && d.documentElement.querySelectorAll(':scope > svg').length === 4;
+        openScreens(); const m = $('#pst-modal'); r.view = m.querySelectorAll('#pst-view image').length === 4 && /^Screens: 4, image \\d+ × \\d+ px$/.test(PB.i18n.t($('#pst-info').textContent)); $('#pst-ok').click();
+        for (let i = 0; i < 100 && !blob; i++) await new Promise(f => setTimeout(f, 50)); const im = await createImageBitmap(blob), q = bdPlan(C, bdOpt); r.png = blob.type === 'image/png' && /[.]png$/.test(name) && im.width === q.W && im.height === q.H && !$('#pst-modal');
+        r.state = st() === s0; tabs = [tabs[0]]; openScreens(); r.one = !$('#pst-modal');
+      } finally { saveBlob = sb; window.showSaveFilePicker = pk; sc === null ? localStorage.removeItem('panelbuilder_pngscale') : localStorage.setItem('panelbuilder_pngscale', sc); tabs = keep; activate(tabs.find(t => t.id === t0)); refresh(); }
+      return r; })()`);
+    t('plansza ze wszystkimi ekranami', Object.keys(bdt).length === 8 && Object.values(bdt).every(Boolean), bdt);
     const ltt = ev(`(() => { const r = {}, one = (k, o) => panelSvgVector([mk(k, { x: 5, y: 5, w: 120, h: 60, ...o })], false), X = s => new DOMParser().parseFromString(s, 'image/svg+xml');
       const chk = one('text', { tag: 'ul', marker: 'check', label: 'Raz' }), up = one('text', { tag: 'ul', label: 'Raz' }); r.check = chk.vec === 1 && [...X(chk.svg).querySelectorAll('text')].map(n => n.textContent).join() === '✔,Raz'; r.disc = up.vec === 1 && X(up.svg).querySelectorAll('circle').length === 1;
       const html = document.createElement('div'); html.innerHTML = controlHtml(mk('text', { tag: 'ul', marker: 'check', label: 'Raz' }), { pos: '', exp: true }); r.attr = html.firstElementChild.style.listStyleType.includes('✔');

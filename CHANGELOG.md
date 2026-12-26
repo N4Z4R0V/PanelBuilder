@@ -1,5 +1,10 @@
 # Historia zmian
 
+## 1.75.0 – 2026-12-26
+
+### Dodano
+- **Plansza ze wszystkimi ekranami** („Zapisz → Obraz”) – wszystkie karty projektu obok siebie na jednym obrazie PNG, w SVG albo na jednej stronie PDF. Ekrany mają numery i nazwy, a strzałki pokazują, dokąd prowadzi kliknięcie. Można dodać tytuł, wybrać tło i liczbę ekranów w rzędzie, ukryć ramki telefonów albo pokazać całą treść przewijanych ekranów.
+
 ## 1.74.0 – 2026-12-26
 
 ### Dodano

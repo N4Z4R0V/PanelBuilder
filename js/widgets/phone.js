@@ -71,9 +71,9 @@ async function phCanvas(list, scale, anim) {
   if (D.cam) g.fill(new Path2D(phCam(D.cam)));
   return { c:out, s };
 }
-function phSvg() {
-  if (!phImg()) return panelSvgVector(visibleEls(), true);
-  const list = phShot(visibleEls()), keep = panel, D = phDev(), H = phH(), W = panel.width, p = D.pad; let r;
+function phSvg(els = visibleEls()) {
+  if (!phImg()) return panelSvgVector(els, true);
+  const list = phShot(els), keep = panel, D = phDev(), H = phH(), W = panel.width, p = D.pad; let r;
   try { panel = { ...panel, height:H }; r = panelSvgVector(list, true); } finally { panel = keep; }
   const w = W + 2 * p, h = H + 2 * p;
   return { ...r, svg:`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><defs><clipPath id="phclip"><path d="${phRect(p, p, W, H, D.r)}"/></clipPath></defs><path d="${phRect(0, 0, w, h, D.R)}" fill="${PH_BODY}"/><g clip-path="url(#phclip)">${r.svg.replace('<svg ', `<svg x="${p}" y="${p}" `)}</g>${D.cam ? `<path transform="translate(${p} ${p})" d="${phCam(D.cam)}" fill="${PH_BODY}"/>` : ''}</svg>` };
