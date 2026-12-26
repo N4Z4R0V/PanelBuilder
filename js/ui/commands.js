@@ -51,7 +51,7 @@ function cmdBuild() {
     [sel.every(x => x.shared) ? 'Rozdziel wspólny element' : 'Wspólny na wszystkich kartach', 'layers', 'shared', 'nagłówek logo stopka header footer all tabs'],
     [sel[0].locked ? 'Odblokuj' : 'Zablokuj', 'lock', 'lock', 'blokada'], ['Na wierzch', 'front', 'z:front', 'kolejność warstwa order'], ['Na spód', 'back', 'z:back', 'kolejność warstwa order'],
     ['Powiel w siatce…', 'grid', 'grid', 'kopie rozmnóż'], ['Zapisz jako komponent…', 'copy', 'savecomp', 'własny element'],
-    ['Odznacz', 'cursor', () => setSel([]), 'wyczyść zaznaczenie', 'Esc'], ['Właściwości', 'gear', () => cmdTab('props'), 'ustawienia elementu'], ['Efekty', 'sparkles', () => cmdTab('fx'), 'cień poświata szkło rozmycie shadow glow blur'], ['Animacja', 'play', () => cmdTab('anim'), 'ruch motion'], ['Akcje', 'bolt', () => cmdTab('act'), 'styl widoczność warunek pokaż ukryj visibility']
+    ['Odznacz', 'cursor', () => setSel([]), 'wyczyść zaznaczenie', 'Esc'], ['Właściwości', 'gear', () => cmdTab('props'), 'ustawienia elementu'], ['Treść', 'text', () => cmdTab('content'), 'tekst kliknięcie przejście do karty przewijanie widoczność warunek walidacja pokaż ukryj content click visibility'], ['Efekty', 'sparkles', () => cmdTab('fx'), 'cień poświata szkło rozmycie shadow glow blur'], ['Animacja', 'play', () => cmdTab('anim'), 'ruch motion'], ['Akcje', 'bolt', () => cmdTab('act'), 'styl duplikuj usuń grupuj komponent wspólny style']
   ]);
   if (sel.length) add('Styl', styleLoad().map((s, i) => [s.name, 'copy', 'stluse:' + i, 'zastosuj wygląd style', '', true]));
   add('Plik', [

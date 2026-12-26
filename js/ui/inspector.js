@@ -72,7 +72,7 @@ function renderInspector() {
   if (!multi && WS && WS.inspector) content += WS.inspector(e, F, { any, all });  const ai = multi ? '' : sec('ai', 'Identyfikator', F.text('ID elementu', 'aiId', e.aiId, { ph:'np. btn_rot_x' }) + F.text('Opis dla czytników ekranu (aria-label)', 'ariaLabel', e.ariaLabel, { ph:'np. Adres e-mail' }) + F.area('Rola / opis (data-role)', 'aiNote', e.aiNote, { rows:3, ph:'Np. Obraca obiekt w osi X o podany kąt' }));
 
   // Walidacja (pola formularza wysyłane przyciskiem)
-  const valid = !multi && VALIDATABLE.has(t) ? sec('valid', 'Walidacja przy wysyłce',
+  const valid = !multi && VALIDATABLE.has(t) ? '<div class="group-title">Walidacja przy wysyłce</div>' + (
     F.check('Pole wymagane', 'required', e.required) +
     (FORMAT_TYPES.has(t) ? F.select('Format wartości', 'validate', e.validate || '', [['', 'Dowolny tekst'], ['email', 'Adres e-mail'], ['url', 'Adres www (https://…)'], ['tel', 'Numer telefonu'], ['number', 'Liczba']]) : '') +
     (e.validate === 'number' && FORMAT_TYPES.has(t) ? `<div class="grid grid-cols-2 gap-2">${F.text('Minimum', 'vmin', e.vmin, { ph: 'bez limitu' })}${F.text('Maksimum', 'vmax', e.vmax, { ph: 'bez limitu' })}</div>` : '') +
@@ -144,15 +144,16 @@ function renderInspector() {
   if (!multi && linkable(e)) more.push(`<button class="btn" data-act="addchild" title="Tab – nowy blok potomny połączony strzałką (Mind Map)">${ic('plus')} Potomek</button>`);
   if (!multi && isLine(e) && (e.fromId || e.toId)) more.push(`<button class="btn" data-act="unlink" title="Odłącz oba końce od elementów">Odłącz od elementów</button>`);
   const fxHas = !els.some(x => FX_NO.includes(x.type)), animHas = !multi && all(['arrow', 'line', 'pen', 'shape', 'box']);
-  const tabs = [['props', 'Właściwości', true], ['fx', 'Efekty', fxHas], ['anim', 'Animacja', animHas], ['act', 'Akcje', true]].filter(x => x[2]), cur = tabs.some(x => x[0] === ui.itab) ? ui.itab : 'props';
+  const tabs = [['props', 'Właściwości', true], ['content', 'Treść', true], ['fx', 'Efekty', fxHas], ['anim', 'Animacja', animHas], ['act', 'Akcje', true]].filter(x => x[2]), cur = tabs.some(x => x[0] === ui.itab) ? ui.itab : 'props';
   // panele wszystkich zakładek są w DOM (nieaktywne ukryte) – przełączanie nie przebudowuje pól i nie gubi ich stanu
   const pane = (id, body) => `<div role="tabpanel" id="itab-${id}" aria-labelledby="itb-${id}" data-itab-pane="${id}" ${cur === id ? '' : 'hidden'}>${body}</div>`;
   const tabBar = tabs.length > 1 ? `<div role="tablist" aria-label="Sekcje panelu" class="itabs">${tabs.map(([id, n]) => `<button type="button" role="tab" id="itb-${id}" data-itab="${id}" aria-selected="${cur === id}" aria-controls="itab-${id}" tabindex="${cur === id ? 0 : -1}">${n}</button>`).join('')}</div>` : '';
   const actions = `<div class="act-grid grid grid-cols-2 gap-2"><button class="btn" data-act="dup" title="Ctrl+D">${ic('copy')} Duplikuj</button><button class="btn btn-danger" data-act="del" title="Delete">${ic('trash')} Usuń</button>${more.join('')}</div>`;
   const title = multi ? `Zaznaczono ${els.length} elementy` : TYPES[t].name;
-  const body = id => `<div class="sec-body itab-body${id === 'act' ? ' itab-act' : ''}">${id === 'fx' ? fxFields(els, e) : id === 'anim' ? flowFields(e) : `<div class="flex flex-col gap-2">${stylesHtml(els)}</div><hr class="my-1 border-ink-700">${goActFields(els, F)}${phStickField(els, F)}${visFields(els, F)}<hr class="my-1 border-ink-700">${shFields(els)}${actions}`}</div>`;
-  const props = sec('pos', multi ? 'Wyrównanie' : 'Pozycja i rozmiar', pos) + (content ? sec('content', 'Treść', content) : '') + dimSec + radSec + ai + valid + font + sec('style', 'Wygląd', style);
-  inspector.innerHTML = head(title, multi ? '' : esc(e.aiId), tabBar) + pane('props', props) + (fxHas ? pane('fx', body('fx')) : '') + (animHas ? pane('anim', body('anim')) : '') + pane('act', body('act'));
+  // zakładka „Treść”: ikona i wykres mają długie ustawienia, więc działanie po kliknięciu stoi przed nimi, żeby nie zginęło na dole
+  const body = id => `<div class="sec-body itab-body${id === 'act' ? ' itab-act' : ''}">${id === 'fx' ? fxFields(els, e) : id === 'anim' ? flowFields(e) : id === 'content' ? [...(!multi && ['icon', 'chart'].includes(t) ? [goActFields(els, F), phStickField(els, F), content] : [content, goActFields(els, F), phStickField(els, F)]), valid, visFields(els, F)].filter(Boolean).join('<hr class="my-1 border-ink-700">') : `<div class="flex flex-col gap-2">${stylesHtml(els)}</div><hr class="my-1 border-ink-700">${shFields(els)}${actions}`}</div>`;
+  const props = sec('pos', multi ? 'Wyrównanie' : 'Pozycja i rozmiar', pos) + ai + font + sec('style', 'Wygląd', style);
+  inspector.innerHTML = head(title, multi ? '' : esc(e.aiId), tabBar) + pane('props', props) + pane('content', dimSec + radSec + body('content')) + (fxHas ? pane('fx', body('fx')) : '') + (animHas ? pane('anim', body('anim')) : '') + pane('act', body('act'));
 }
 
 /* Kolor główny adnotacji (dla „Szybkich stylów” i paska narzędzi) */
@@ -523,7 +524,7 @@ inspector.addEventListener('toggle', e => {
   e.target.open ? ui.open.add(s) : ui.open.delete(s);
 }, true);
 
-/* Zakładki panelu właściwości (Właściwości / Efekty / Animacja): wybór zostaje przy zmianie zaznaczenia */
+/* Zakładki panelu właściwości (Właściwości / Treść / Efekty / Animacja / Akcje): wybór zostaje przy zmianie zaznaczenia */
 function setInspTab(id, focus) {
   ui.itab = id;
   inspector.querySelectorAll('[data-itab]').forEach(b => { const on = b.dataset.itab === id; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; if (on && focus) b.focus(); });

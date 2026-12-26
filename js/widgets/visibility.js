@@ -195,7 +195,7 @@ function visBtnFields(e, F) {
     (L.length ? `<button type="button" class="btn w-full justify-center" data-act="visoff" aria-pressed="${!!off}" title="Element ukryty na starcie pojawia się dopiero po kliknięciu przycisku">${ic(off ? 'eyeoff' : 'eye')} ${off ? 'Na starcie ukryty' : 'Na starcie widoczny'}</button>` : '') +
     `<p class="text-[10px] leading-snug text-ink-500">${tab ? 'Przycisk otwiera wybraną zakładkę.' : 'Razem z oknem lub kontenerem pokazuje się wszystko, co na nim leży.'} Działa w Podglądzie i w wyeksportowanym HTML.</p>`;
 }
-// zakładka „Akcje”: widoczność na stronie (także dla wielu elementów naraz)
+// zakładka „Treść”: widoczność na stronie (także dla wielu elementów naraz)
 function visFields(els, F) {
   const e = els[0], tabs = visTabOpts(els);
   return '<div class="group-title">Widoczność na stronie</div>' + F.check('Ukryty na starcie (pokaże go przycisk)', 'startOff', els.every(x => x.startOff)) +

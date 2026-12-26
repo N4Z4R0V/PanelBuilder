@@ -25,10 +25,10 @@ function phHtml() {
     F.select('Ramka', 'frame', panel.frame || '', [['', 'Bez ramki'], ['ios', 'iPhone'], ['android', 'Android'], ['tablet', 'Tablet']]).replace('data-prop="frame"', 'data-prop="frame" data-scope="panel"') +
     (phDev() ? `<label class="chk"><input type="checkbox" data-prop="frameImg" data-scope="panel" ${panel.frameImg !== false ? 'checked' : ''}> Ramka także na zapisanym obrazie i SVG</label>` : '') +
     `<label class="chk"><input type="checkbox" data-act="phscr" ${scr ? 'checked' : ''}> Przewijany ekran</label>` +
-    (scr ? F.num('Wysokość ekranu', 'screenH', panel.screenH, { scope:'panel', min:100, max:3840 }) + `<p class="text-[10px] leading-snug text-ink-500">Część panelu poniżej fioletowej linii pojawia się po przewinięciu. Długość całej treści to „Wysokość” panelu. Paski stojące w miejscu ustawisz w zakładce „Akcje”: „Przy przewijaniu”.</p>` : '') +
+    (scr ? F.num('Wysokość ekranu', 'screenH', panel.screenH, { scope:'panel', min:100, max:3840 }) + `<p class="text-[10px] leading-snug text-ink-500">Część panelu poniżej fioletowej linii pojawia się po przewinięciu. Długość całej treści to „Wysokość” panelu. Paski stojące w miejscu ustawisz w zakładce „Treść”: „Przy przewijaniu”.</p>` : '') +
     '<p class="text-[10px] leading-snug text-ink-500">Każda karta to jeden ekran aplikacji. Gotowe paski, listy i karty są w palecie „Ekran telefonu”. Działanie sprawdzisz w Podglądzie i przyciskiem „Otwórz stronę”; na prawdziwym telefonie ramka znika, a ekran wypełnia całą szerokość. PDF pokazuje cały panel bez ramki.</p>';
 }
-const phStickField = (els, F) => !phScr() ? '' : '<div class="group-title">Przewijany ekran</div>' + F.select('Przy przewijaniu', 'stick', els[0].stick || '', [['', 'Przesuwa się z treścią'], ['t', 'Stoi przy górze ekranu'], ['b', 'Stoi przy dole ekranu']]) + '<hr class="my-1 border-ink-700">';
+const phStickField = (els, F) => !phScr() ? '' : '<div class="group-title">Przewijany ekran</div>' + F.select('Przy przewijaniu', 'stick', els[0].stick || '', [['', 'Przesuwa się z treścią'], ['t', 'Stoi przy górze ekranu'], ['b', 'Stoi przy dole ekranu']]);
 
 /* ---------- gotowe części ---------- */
 /* make(W, k) → [typ, cechy] od lewego górnego rogu części; k = { bg, ios, gid }. at: 't' góra ekranu, 'b' dół, '' pod dotychczasową treścią */

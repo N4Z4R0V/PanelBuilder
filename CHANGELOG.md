@@ -1,5 +1,10 @@
 # Historia zmian
 
+## 1.76.0 – 2026-12-26
+
+### Zmieniono
+- Nowa zakładka **„Treść”** w prawym panelu. Są w niej razem: treść elementu, działanie po kliknięciu, zachowanie przy przewijaniu, widoczność na stronie i walidacja pola. Dotąd przycisk miał przejście do karty we „Właściwościach”, a ikona, tekst czy obraz w „Akcjach”. W „Akcjach” zostały style, wspólne elementy i polecenia, np. „Duplikuj” i „Grupuj”.
+
 ## 1.75.0 – 2026-12-26
 
 ### Dodano

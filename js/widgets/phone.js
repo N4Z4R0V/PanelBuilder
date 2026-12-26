@@ -135,12 +135,12 @@ const goName = to => { const t = tabs.find(x => x.id === to); return t ? (t.id =
 const goHot = e => e.type === 'box' && goIs(e) && !+e.borderWidth && (!e.bgColor || e.bgColor === 'transparent') && !String(e.label || '').trim();   // niewidoczne pole klikalne: w edytorze dostaje obrys
 const goOpts = () => [['next', 'Następna karta'], ['prev', 'Poprzednia karta'], ['back', 'Wstecz (poprzednio oglądana karta)'], ...tabs.map(t => [t.id, (t.id === activeTab ? panel : t.panel).title || 'Bez nazwy'])];
 const goFxField = (e, F) => F.select('Animacja przejścia', 'goFx', e.goFx || '', GO_FX);
-// zakładka „Akcje”: przejście dla elementów innych niż przycisk
+// zakładka „Treść”: przejście dla elementów innych niż przycisk
 function goActFields(els, F) {
   const l = els.filter(e => GO_TYPES.has(e.type)); if (!l.length) return '';
   const e = l[0];
   return '<div class="group-title">Przejście po kliknięciu</div>' + F.select('Która karta', 'goTo', e.goTo || '', [['', 'Żadna'], ...goOpts()]) +
-    (e.goTo ? goFxField(e, F) + '<p class="text-[10px] leading-snug text-ink-500">Działa w Podglądzie i na stronie ze wszystkich kart. „Wstecz” wraca do karty, z której ktoś przyszedł, i odtwarza animację od tyłu.</p>' : '') + '<hr class="my-1 border-ink-700">';
+    (e.goTo ? goFxField(e, F) + '<p class="text-[10px] leading-snug text-ink-500">Działa w Podglądzie i na stronie ze wszystkich kart. „Wstecz” wraca do karty, z której ktoś przyszedł, i odtwarza animację od tyłu.</p>' : '');
 }
 
 /* Podgląd: historia oglądanych kart */

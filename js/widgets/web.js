@@ -35,7 +35,7 @@ PB.register('tabs', {
     }
   },
   inspector: (e, F) => F.text('Zakładki (po przecinku)', 'label', e.label) + F.num('Aktywna zakładka (nr)', 'active', e.active || 1, { min:1, max:99 }) +
-    '<p class="text-[10px] leading-snug text-ink-500">Treść zakładki: zaznacz elementy i w „Akcje” wybierz „Widoczny w zakładce”. Potem klikaj zakładki na płótnie, aby zobaczyć ich zawartość. Strona, obrazy i PDF zaczynają od aktywnej.</p>'
+    '<p class="text-[10px] leading-snug text-ink-500">Treść zakładki: zaznacz elementy i w „Treść” wybierz „Widoczny w zakładce”. Potem klikaj zakładki na płótnie, aby zobaczyć ich zawartość. Strona, obrazy i PDF zaczynają od aktywnej.</p>'
 });
 PB.register('alert', {
   name:'Alert', pl:'Alert / ramka informacji (info, sukces, ostrzeżenie, błąd)', group:'Przyciski i status',

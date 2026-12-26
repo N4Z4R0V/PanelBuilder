@@ -203,7 +203,7 @@ board.addEventListener('dblclick', e => {
   const node = pointAt(e); if (!node) return;
   const el = byId(node.dataset.id);
   if (el && el.type === 'image' && imgSrc(el, false)) { startCrop(el.id); return; }
-  if (el && el.type === 'html') { setSel([el.id]); inspector.querySelector('[data-prop="code"]')?.focus(); return; }
+  if (el && el.type === 'html') { setSel([el.id]); setInspTab('content'); inspector.querySelector('[data-prop="code"]')?.focus(); return; }
   if (el && el.type === 'table') { if (!isLock(el)) { const h = tblCellAt(el, e); openCellEditor(el, h.r, h.c); } return; }
   editEl(el);
 });

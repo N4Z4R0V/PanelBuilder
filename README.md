@@ -36,7 +36,7 @@ Wizualny kreator paneli HTML działający w całości w przeglądarce. Układasz
 - **Układ** – wyrównanie (do zaznaczenia, kluczowego elementu lub panelu), równe odstępy, rozkład po okręgu, grupowanie, ta sama szerokość / wysokość i powielanie w siatce.
 - **Kształty i style** – operacje Suma / Różnica / Część wspólna, uchwyty gwiazd i zaokrągleń, styczne splajnu, przycinanie obrazu do kształtu, kopiowanie i własne style (z eksportem do pliku), historia kroków, import SVG jako edytowalnych kształtów oraz kontrola dostępności panelu.
 - **Edycja linii** – linię łamaną i splajn poprawiasz punkt po punkcie (przeciąganie, dodawanie i usuwanie punktów, domykanie, groty na końcach, wypełnienie); bazgroły można uprościć do splajnu.
-- **Panel właściwości** w czterech zakładkach: Właściwości, Efekty, Animacja i Akcje (style i polecenia), z nagłówkiem przypiętym podczas przewijania.
+- **Panel właściwości** w pięciu zakładkach: Właściwości, Treść (także działanie po kliknięciu, przewijanie i widoczność), Efekty, Animacja i Akcje (style i polecenia), z nagłówkiem przypiętym podczas przewijania.
 - **Linijki i prowadnice**, siatka, przyciąganie.
 - **Projekt ze wszystkimi kartami** – „Zapisz → JSON → Wszystkie karty” zapisuje wszystkie zakładki w jednym pliku .json do dalszej edycji.
 - **Zakładki** i wiele paneli w jednym projekcie (karty można duplikować i przestawiać przeciąganiem), **wspólne elementy** na wszystkich kartach (nagłówek, logo lub stopkę zmieniasz raz; można je przypiąć do dolnej lub prawej krawędzi albo rozciągnąć na szerokość, gdy karty mają różne rozmiary), galeria szablonów i presety.
