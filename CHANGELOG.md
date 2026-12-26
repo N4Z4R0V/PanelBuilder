@@ -1,5 +1,11 @@
 # Historia zmian
 
+## 1.74.0 – 2026-12-26
+
+### Dodano
+- **Szablony aplikacji z kilku ekranów** – nowa kategoria „Aplikacje mobilne” w galerii: logowanie i profil (5 ekranów), sklep (4), czat (3) i finanse (3). Ekrany są w ramce telefonu i są już połączone przejściami, a dłuższe się przewijają. Wystarczy zmienić teksty i kolory; obrazki zastępują ikony, więc szablony działają bez internetu.
+- Galeria pokazuje makiety jako ekrany w ramkach telefonów, obok siebie.
+
 ## 1.73.0 – 2026-12-26
 
 ### Dodano

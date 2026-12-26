@@ -36,7 +36,27 @@ function tplFetchExtra() {
 
 /* miniatura: render widgetów w trybie „snap” w skali; na czas renderu podmieniamy globalne panel / elements (formuły widzą dane szablonu) */
 const tplThumbCache = new Map();
+/* makieta aplikacji: pierwsze ekrany obok siebie, każdy w swojej ramce */
+function tplPhones(t, boxW, boxH) {
+  const key = t.id + '|' + boxW, keep = { panel, elements, selIds }, list = tplCards(t).slice(0, 3); let html = '';
+  if (!t.mine && tplThumbCache.has(key)) return tplThumbCache.get(key);
+  try {
+    selIds = [];
+    html = list.map(c => {
+      panel = { ...DEFAULT_PANEL(), ...c.panel }; elements = tplIds(JSON.parse(JSON.stringify(c.elements)), t.mine).map(normalize);
+      const D = phDev() || { pad:0, r:0, R:0 }, W = panel.width, H = phH(), s = Math.min((boxW - 8 * (list.length + 1)) / list.length / (W + 2 * D.pad), (boxH - 12) / (H + 2 * D.pad));
+      const inner = phShot(startVisible(elements.filter(e => !isOut(e)))).map(e => controlHtml(e, { exp:true, snap:true, pos:`position:absolute;left:${e.x}px;top:${e.y}px;width:${e.w}px;height:${e.h}px;${e.rot ? `transform:rotate(${e.rot}deg);` : ''}` })).join('');
+      return `<div style="width:${(W + 2 * D.pad) * s}px;height:${(H + 2 * D.pad) * s}px;position:relative;flex:none;color-scheme:light"><div style="position:absolute;left:0;top:0;transform:scale(${s});transform-origin:0 0;padding:${D.pad}px;border-radius:${D.R}px;background:${PH_BODY}"><div style="position:relative;width:${W}px;height:${H}px;overflow:hidden;border-radius:${D.r}px;background:${safeColor(panel.bgColor, '#fff')};font-family:'Segoe UI',Arial,sans-serif;pointer-events:none">${inner}</div>` +
+        `${D.cam ? `<svg style="position:absolute;left:${D.pad}px;top:${D.pad}px" width="${W}" height="${H}" aria-hidden="true"><path d="${phCam(D.cam)}" fill="${PH_BODY}"/></svg>` : ''}</div></div>`;
+    }).join('');
+  } catch (err) { console.error(err); }
+  finally { panel = keep.panel; elements = keep.elements; selIds = keep.selIds; }
+  html = `<div style="width:${boxW}px;height:${boxH}px;display:flex;align-items:center;justify-content:center;gap:8px;overflow:hidden">${html}</div>`;
+  if (!t.mine) tplThumbCache.set(key, html);
+  return html;
+}
 function tplThumb(t, boxW, boxH) {
+  if (Object.hasOwn(PH_FRAMES, t.panel.frame || '')) return tplPhones(t, boxW, boxH);
   const key = t.id + '|' + boxW;
   if (!t.mine && tplThumbCache.has(key)) return tplThumbCache.get(key);
   const keep = { panel, elements, selIds }, W = +t.panel.width || 640, H = +t.panel.height || 400, s = Math.min(boxW / W, boxH / H);
