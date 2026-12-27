@@ -1,5 +1,10 @@
 # Historia zmian
 
+## 1.76.1 – 2026-12-27
+
+### Usunięto
+- Grupa „Ekran telefonu” z palety (pasek stanu, dolne menu, klawiatura i inne kafelki mobilne). Ramka telefonu, przewijany ekran, przejścia między kartami i szablony aplikacji zostają.
+
 ## 1.76.0 – 2026-12-26
 
 ### Zmieniono

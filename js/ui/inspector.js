@@ -279,7 +279,7 @@ function panelInspector() {
 }
 
 function buildPalette() {
-  const meta = id => partOf(id) || (id.startsWith('stamp:') ? { icon:STAMPS[id.slice(6)].icon, name:STAMPS[id.slice(6)].name, pl:STAMPS[id.slice(6)].pl } : TOOLS[id] ? { icon:TOOLS[id].icon, name:TOOLS[id].name, pl:TOOLS[id].name } : { icon:id, name:TYPES[id].name, pl:TYPES[id].pl });
+  const meta = id => id.startsWith('stamp:') ? { icon:STAMPS[id.slice(6)].icon, name:STAMPS[id.slice(6)].name, pl:STAMPS[id.slice(6)].pl } : TOOLS[id] ? { icon:TOOLS[id].icon, name:TOOLS[id].name, pl:TOOLS[id].name } : { icon:id, name:TYPES[id].name, pl:TYPES[id].pl };
   $('#palette').innerHTML =
     GROUPS.map(([g, types]) => `<div class="group-title">${g}</div><div class="grid grid-cols-2 gap-2">` +
       types.map(t => { const m = meta(t); return `<button class="tile" draggable="true" data-type="${t}" title="${esc(m.pl)}">${ic(m.icon, 'w-5 h-5')}<span>${m.name}</span></button>`; }).join('') + '</div>').join('');
@@ -377,8 +377,7 @@ function centerBoard() {
 /* =====================================================================
    OPERACJE NA ELEMENTACH
    ===================================================================== */
-function addEl(id, x, y, dropped) {
-  if (partOf(id)) return addPart(id, x, y, dropped);
+function addEl(id, x, y) {
   const st = id.startsWith('stamp:') ? STAMPS[id.slice(6)] : null;
   if (st) id = 'box';
   const t = TOOLS[id], type = t ? t.type : id;

@@ -27,7 +27,7 @@ board.addEventListener('dragleave', e => { if (!e.relatedTarget || !board.contai
 board.addEventListener('drop', e => {
   hideCross();
   const type = e.dataTransfer.getData('application/x-pb-type'); if (!type || ui.live) return;
-  e.preventDefault(); const p = toPanel(e); addEl(type, p.x, p.y, true);
+  e.preventDefault(); const p = toPanel(e); addEl(type, p.x, p.y);
 });
 
 const marquee = $('#marquee');

@@ -1070,21 +1070,21 @@ document.getElementById('app').addEventListener('load', async () => {
       } finally { window.showSaveFilePicker = SP; window.queryLocalFonts = Q; pdfFontList = L0; saveBlob = sb; toast = ts; closeSaveMenu(); mine.forEach(t => closeTab(t.id, true)); switchTab(t0); }
       return r; })()`);
     t('formularz PDF do wypełniania', Object.keys(pfm).length === 17 && Object.values(pfm).every(Boolean), pfm);
-    // makiety aplikacji: ramka, przewijany ekran, gotowe części, przejścia z animacją
+    // makiety aplikacji: ramka, przewijany ekran, przejścia z animacją
     const phn = await ev(`(async () => { const r = {}, t0 = activeTab, mine = [], keep = tabs, W = n => new Promise(q => setTimeout(q, n)); let html = ''; try { stashTab(); tabs = []; const A = newTab(); mine.push(A);
       phSet(0); panel.title = 'Ekran A'; r.size = panel.width === 393 && panel.height === 852 && panel.frame === 'ios' && panel.mobileMode === 'scale'; phScroll(); commit(); refresh(); r.scr = phScr() && phH() === 852 && panel.height === 1278;
-      const nav = addPart('part:nav', 0, 0), bar = addPart('part:appbar', 0, 0); r.edge = nav.y + nav.h === 1278 && bar.y === 0 && nav.stick === 'b'; addPart('part:status', 0, 0); r.below = elements[elements.length - 1].y >= 52;
-      const card = addPart('part:card', 0, 0), y0 = card.y; addPart('part:list', 0, 0); addPart('part:list', 0, 0); addPart('part:list', 0, 0); r.grow = panel.height > 1278 && nav.y + nav.h === panel.height; const h0 = panel.height; panel.height += 100; commit(); r.pin = nav.y + nav.h === h0 + 100 && card.y === y0;
-      const im = elements.find(e => e.type === 'image'); im.goTo = 'next'; im.goFx = 'push'; const loose = mk('text', { x: 20, y: nav.y + 20, w: 60, h: 20, label: 'x' }); elements.push(loose); r.ride = phStuck(elements).get(loose) === 'b' && !phStuck(elements).has(im);
+      const nav = mk('box', { x: 0, y: 1198, w: 393, h: 80, stick: 'b' }), bar = mk('box', { x: 0, y: 0, w: 393, h: 52, stick: 't' }), im = mk('image', { x: 16, y: 100, w: 200, h: 140 }); elements.push(nav, bar, im); commit(); r.parts = !document.querySelector('#palette [data-type^="part:"]');
+      panel.height += 100; commit(); r.pin = nav.y + nav.h === 1378 && im.y === 100;
+      im.goTo = 'next'; im.goFx = 'push'; const loose = mk('text', { x: 20, y: nav.y + 20, w: 60, h: 20, label: 'x' }); elements.push(loose); r.ride = phStuck(elements).get(loose) === 'b' && !phStuck(elements).has(im);
       commit(); refresh(); r.line = !!document.querySelector('#phone svg') && !board.querySelector('[data-pbscr]');
-      const B = newTab(true); mine.push(B); panel.title = 'Ekran B'; r.join = panel.width === 393 && panel.height === 852 && panel.frame === 'ios' && !phScr(); const hot = addPart('part:hot', 200, 300); hot.goTo = 'back'; commit(); refresh(); r.hot = !!board.querySelector('.el.hot');
+      const B = newTab(true); mine.push(B); panel.title = 'Ekran B'; r.join = panel.width === 393 && panel.height === 852 && panel.frame === 'ios' && !phScr(); const hot = mk('box', { x: 120, y: 272, w: 160, h: 56, label: '', bgColor: 'transparent', borderWidth: 0, goTo: 'back' }); elements.push(hot); commit(); refresh(); r.hot = !!board.querySelector('.el.hot');
       stashTab(); html = exportSite(); r.single = !/data-pbghost|role="link"/.test(exportHtml());
       switchTab(A.id); setLive(true); refresh(); const S = board.querySelector('[data-pbscr]'); S.scrollTop = 90; renderBoard(); r.live = board.offsetHeight === 852 && board.querySelector('[data-pbscr]').scrollTop === 90 && !S.contains(board.querySelector('[data-id="' + nav.id + '"]'));
       board.querySelector('[data-id="' + im.id + '"]').click(); r.go = activeTab === B.id && (matchMedia('(prefers-reduced-motion: reduce)').matches || board.querySelectorAll('[data-pbghost]').length === 1); await W(700); r.clean = !board.querySelector('[data-pbghost]');
       board.querySelector('[data-pbgo=back]').click(); r.back = activeTab === A.id; setLive(false);
       const pic = await phCanvas(visibleEls(), 1); r.img = pic.c.width === 417 && pic.c.height === 876; const sv = new DOMParser().parseFromString(phSvg().svg, 'image/svg+xml'); r.svg = !sv.querySelector('parsererror') && sv.documentElement.getAttribute('width') === '417'; panel.frameImg = false; r.off = (await phCanvas(visibleEls(), 1)).c.height === panel.height; delete panel.frameImg;
       } finally { setLive(false); tabs = [...keep, ...mine]; mine.forEach(t => closeTab(t.id, true)); switchTab(t0); setSel([]); refresh(); } return { r, html }; })()`);
-    t('makieta telefonu: ramka, przewijanie, części, przejścia', Object.keys(phn.r).length === 18 && Object.values(phn.r).every(Boolean), phn.r);
+    t('makieta telefonu: ramka, przewijanie, przejścia', Object.keys(phn.r).length === 16 && Object.values(phn.r).every(Boolean), phn.r);
     {
       const pf = await frag(w, phn.html), pd = pf.contentDocument, pw = pf.contentWindow, on = () => [...pd.querySelectorAll('.pb-card')].findIndex(n => !n.hidden), pr = {};
       pr.dev = pd.querySelectorAll('.pb-dev').length === 2 && pd.querySelectorAll('.pb-dev .panel-container').length === 2; pr.scr = pd.querySelector('.panel-container').offsetHeight > 0 && pd.querySelector('[data-pbscr]').scrollHeight > pd.querySelector('[data-pbscr]').clientHeight;

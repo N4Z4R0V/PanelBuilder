@@ -92,7 +92,7 @@ function cmdBuild() {
     ...((panel.guides || []).length ? [['Usuń wszystkie prowadnice', 'trash', 'clearguides', 'linijka wyczyść']] : [])
   ]));
   add('Rozmiar panelu', [...PANEL_SIZES.map(([n, s]) => [n, 'crop', 'preset:' + s, s + ' format arkusz wymiary']), ['Obróć panel (pion / poziom)', 'redo', 'preset:swap', 'zamień szerokość wysokość orientacja'], ...PHONES.map(([n, s], i) => ['Ekran ' + n, 'smartphone', 'phone:' + i, s + ' telefon makieta aplikacja mobile app phone frame']), [+panel.screenH ? 'Wyłącz przewijany ekran' : 'Włącz przewijany ekran', 'smartphone', 'phscr', 'telefon makieta scroll']]);
-  add('Element', $$('#palette [data-type]').map(b => { const id = b.dataset.type, st = partOf(id) || (id.startsWith('stamp:') ? STAMPS[id.slice(6)] : null), m = st || TOOLS[id] || TYPES[id]; return [m.name, st ? st.icon : TOOLS[id] ? TOOLS[id].icon : id, () => b.click(), (m.pl || '') + ' ' + PB.i18n.t(m.pl || '') + ' dodaj wstaw insert']; }));
+  add('Element', $$('#palette [data-type]').map(b => { const id = b.dataset.type, st = id.startsWith('stamp:') ? STAMPS[id.slice(6)] : null, m = st || TOOLS[id] || TYPES[id]; return [m.name, st ? st.icon : TOOLS[id] ? TOOLS[id].icon : id, () => b.click(), (m.pl || '') + ' ' + PB.i18n.t(m.pl || '') + ' dodaj wstaw insert']; }));
   add('Komponent', compList().map(c => [c.name, 'copy', () => insertComponent(c.id), '', '', true]));
   add('Narzędzie', [['Wybierz', 'cursor', () => setTool('select'), 'strzałka kursor zaznacz', 'V'],
     ['Wypełnij', 'fill', () => setTool('fill'), 'wiadro kolor zamaluj', 'F'], ['Selektor kolorów', 'pick', () => setTool('pick'), 'pipeta pobierz kolor eyedropper', 'I'],
