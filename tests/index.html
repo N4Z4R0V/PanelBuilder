@@ -963,6 +963,28 @@ document.getElementById('app').addEventListener('load', async () => {
       } finally { printHtml = pr; delete imgs.tajneimg; setSel([]); closeTab(t1.id, true); switchTab(t0); }
       return r; })()`);
     const rdr = await rda; t('trwałe usuwanie treści pod zasłoną', Object.keys(rdr).length === 11 && Object.values(rdr).every(Boolean), rdr);
+    // pytanie przed zapisem: tylko gdy pod zasłoną naprawdę coś jest i tylko dla plików, z których da się to odczytać
+    const rga = ev(`(async () => {
+      const r = {}, t0 = activeTab, A = newTab(), sv = saveBlob, out = []; let B;
+      const wait = async f => { for (let i = 0; i < 100 && !f(); i++) await new Promise(q => setTimeout(q, 50)); return !!f(); }, md = () => document.querySelector('#red-modal'), press = k => md().querySelector('[data-red="' + k + '"]').click();
+      try {
+        saveBlob = async (b, n) => { out.push([n, await b.text()]); return true; };
+        panel.width = 600; panel.height = 300; panel.title = 'Karta A'; elements = [mk('text', { x: 20, y: 40, w: 400, h: 30, label: 'TAJNE55', fontSize: 16 })]; commit(); refresh();
+        cmdAct('svg'); r.plain = await wait(() => out.length === 1) && !md();
+        const cover = mk('blur', { x: 300, y: 40, w: 80, h: 20 }); elements.push(cover); commit(); cmdAct('svg'); r.empty = await wait(() => out.length === 2) && !md();
+        cover.x = 20; commit(); cmdAct('dljson'); r.json = await wait(() => out.length === 3) && !md();
+        cmdAct('svg'); r.ask = await wait(md) && out.length === 3 && !md().querySelector('[data-no-i18n]'); press(''); await new Promise(q => setTimeout(q, 80)); r.no = !md() && out.length === 3;
+        cmdAct('dlhtml'); await wait(md); press('keep'); r.keep = await wait(() => out.length === 4) && out[3][1].includes('TAJNE55') && elements.length === 2;
+        B = newTab(); panel.title = 'Karta B'; elements = [mk('text', { x: 20, y: 40, w: 200, h: 30, label: 'Jawne' })]; commit(); refresh();
+        cmdAct('svg'); r.other = await wait(() => out.length === 5) && !md();
+        cmdAct('dlsite'); await wait(md); r.names = md().querySelector('[data-no-i18n]').textContent === 'Karta A'; press('clean');
+        r.clean = await wait(() => out.length === 6) && !out[5][1].includes('TAJNE55') && out[5][1].includes('Jawne') && activeTab === B.id && !A.elements.some(e => e.type === 'blur');
+        cmdAct('dlsite'); r.done = await wait(() => out.length === 7) && !md(); switchTab(A.id); undo(); r.undo = elements[0].label === 'TAJNE55';
+        elements = [mk('image', { x: 0, y: 0, w: 100, h: 100, src: 'https://example.com/a.png' }), mk('blur', { x: 10, y: 10, w: 40, h: 40 })]; commit(); cmdAct('svg'); r.web = await wait(md); press('clean'); await new Promise(q => setTimeout(q, 300)); r.stop = out.length === 7 && !md();
+        r.acts = ['pdf:A4', 'pdfdl', 'poster', 'fragcopy', 'ifrdl'].every(a => redAll(a) === false) && ['pdfdl:all', 'pdfdl:formall', 'pdfall:A3', 'nup', 'dlsite'].every(a => redAll(a) === true) && ['imgout:png', 'dljson', 'panelcopy', 'dup'].every(a => redAll(a) === null);
+      } finally { saveBlob = sv; if (md()) press(''); if (B) closeTab(B.id, true); closeTab(A.id, true); switchTab(t0); setSel([]); refresh(); }
+      return r; })()`);
+    const rgr = await rga; t('ostrzeżenie przed zapisem danych pod zasłoną', Object.keys(rgr).length === 14 && Object.values(rgr).every(Boolean), rgr);
     // plakat: podział na kartki, wymiary, znaki, zdjęcia bez powtarzania treści, okno i liczba stron
     const pst = ev(`(() => {
       const r = {}, t0 = activeTab, t1 = newTab(), pr = printHtml, keep = pstOpt; let out = '', size = null;

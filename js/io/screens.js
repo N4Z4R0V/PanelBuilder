@@ -125,8 +125,9 @@ async function bdSave(cards, p, o) {
 }
 function openScreens() {
   if ($('#pst-modal') || ui.live) return;
-  const list = structuredClone(nupTabs().map(t => ({ id:t.id, panel:t.panel, elements:t.elements }))); if (list.length < 2) return toast('Plansza potrzebuje co najmniej dwóch niepustych kart');
-  const o = bdOpt = { ...bdOpt }, made = {}; let cards, p;
+  const load = () => structuredClone(nupTabs().map(t => ({ id:t.id, panel:t.panel, elements:t.elements })));
+  let list = load(), made = {}; if (list.length < 2) return toast('Plansza potrzebuje co najmniej dwóch niepustych kart');
+  const o = bdOpt = { ...bdOpt }; let cards, p;
   const build = () => { const k = o.frame + '/' + o.long; cards = made[k] = made[k] || list.map(t => bdCard(t, o)); p = bdPlan(cards, o); };
   const pic = c => c.pic = c.pic || 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(c.use(() => phSvg(c.list)).svg);
   pstModal({
@@ -140,6 +141,9 @@ function openScreens() {
       q('#pst-view').innerHTML = `<svg width="${p.W * s}" height="${p.H * s}" viewBox="0 0 ${p.W} ${p.H}">${bdDeco(p, cards, o)}${cards.map((c, i) => `<image href="${pic(c)}" x="${p.pos[i].x}" y="${p.pos[i].y}" width="${c.w}" height="${c.h}"/>`).join('')}</svg>`;
       return true;
     },
-    go:() => { bdSave(cards, p, o); }
+    go:() => {
+      if (o.fmt === 'png') { bdSave(cards, p, o); return; }   // gotowy obraz; w SVG i PDF treść pod zasłoną „Ukryj” zostaje
+      redAsk(tabs).then(a => { if (a === 'clean') { list = load(); made = {}; build(); } if (a) bdSave(cards, p, o); });
+    }
   });
 }

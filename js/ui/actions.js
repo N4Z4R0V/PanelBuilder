@@ -7,7 +7,9 @@ document.addEventListener('click', e => {
   const [k, p, ...r] = a.dataset.act.split(':'), v = r.join(':');
   const els = selected();
   const wr = PB.dispatchAction(els, k, p, v);   // akcje widgetĂłw (tbl:*, tc:*, calnav:*, iconset:* â€¦)
-  if (wr !== null) { if (wr) { commit(); refresh(); } return; }  switch (k) {
+  if (wr !== null) { if (wr) { commit(); refresh(); } return; }
+  if (redGuard(a.dataset.act)) return;   // pod zasłoną „Ukryj” mogą być dane: najpierw pytanie, potem ten sam zapis
+  switch (k) {
     case 'ltab': ui.ltab = p; renderLeftTabs(); return;
     case 'tool': setTool(p); return;
     case 'rich': richCmd(p); return;

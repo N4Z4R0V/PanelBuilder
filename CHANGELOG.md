@@ -1,5 +1,10 @@
 # Historia zmian
 
+## 1.78.0 – 2026-12-27
+
+### Dodano
+- **Ostrzeżenie przed zapisem**, gdy pod zasłoną „Ukryj” została treść. Zasłona tylko ją przykrywa, więc w HTML, SVG i PDF tekst lub zdjęcie da się odczytać. Okno pozwala usunąć dane i od razu zapisać, zapisać mimo to albo zrezygnować. Przy kilku kartach podaje, na których są dane.
+
 ## 1.77.0 – 2026-12-27
 
 ### Zmieniono

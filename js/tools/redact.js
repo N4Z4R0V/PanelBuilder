@@ -43,15 +43,20 @@ function redPatch(c, s, b) {
   if (mode === 'frost') { k.ctx.fillStyle = 'rgba(255,255,255,.35)'; k.ctx.fillRect(0, 0, k.c.width, k.c.height); }
   return { r:k.r, url:k.c.toDataURL('image/png'), w:k.c.width, h:k.c.height };
 }
-/* element bez treści pod zasłonami: null = nic pod nimi nie ma, { gone } = nic z niego nie zostało, inaczej obraz */
-async function redElement(e, covers) {
-  const img = e.type === 'image' && e.nw ? e.nw / (e.w / (+e.cw || 1)) : 0, s0 = clamp(Math.max(3, img), 1, 8), one = { ...e, opacity:100, startOff:false };
-  const { c, s } = await panelCanvas([one], false, s0), back = RED_BACK.includes(e.type) ? (await panelCanvas([{ ...one, label:'', url:'' }], false, s0)).c : null;
-  const hit = covers.filter(b => {
-    const p = redPixels(redCut(c, s, b, 0)), q = back && redPixels(redCut(back, s, b, 0));
+/* zasłony, pod którymi element naprawdę coś rysuje; use – podstawia kartę, której dotyczy pytanie */
+async function redHits(e, covers, s0, grow = 0, use = fn => fn()) {
+  const one = { ...e, opacity:100, startOff:false };
+  const { c, s } = await use(() => panelCanvas([one], false, s0)), back = RED_BACK.includes(e.type) ? (await use(() => panelCanvas([{ ...one, label:'', url:'' }], false, s0))).c : null;
+  const hit = use(() => covers.filter(b => {
+    const p = redPixels(redCut(c, s, b, grow)), q = back && redPixels(redCut(back, s, b, grow));
     for (let i = 0; i < p.length; i += 4) if (q ? Math.abs(p[i] - q[i]) + Math.abs(p[i + 1] - q[i + 1]) + Math.abs(p[i + 2] - q[i + 2]) + Math.abs(p[i + 3] - q[i + 3]) > 12 : p[i + 3]) return true;
     return e.type === 'html';   // własny kod może mieć treść, której obraz nie pokazuje
-  });
+  }));
+  return { c, s, hit };
+}
+/* element bez treści pod zasłonami: null = nic pod nimi nie ma, { gone } = nic z niego nie zostało, inaczej obraz */
+async function redElement(e, covers) {
+  const img = e.type === 'image' && e.nw ? e.nw / (e.w / (+e.cw || 1)) : 0, { c, s, hit } = await redHits(e, covers, clamp(Math.max(3, img), 1, 8));
   if (!hit.length) return null;
   const ctx = c.getContext('2d'), scan = () => {
     const d = ctx.getImageData(0, 0, c.width, c.height).data, W = c.width; let x0 = W, y0 = c.height, x1 = -1, y1 = -1, solid = 0;
@@ -66,13 +71,17 @@ async function redElement(e, covers) {
   o.drawImage(c, -x * s, -y * s);
   return { x, y, w, h, nw:out.width, nh:out.height, url:jpg ? out.toDataURL('image/jpeg', .95) : out.toDataURL('image/png') };
 }
+// zasłony nad każdym elementem, który może mieć pod nimi dane: [[element, zasłony]]
+const redUnder = (all, covers) => all.map((e, i) => [e, RED_SKIP.includes(e.type) || (RED_BACK.includes(e.type) && !String(e.label || '').trim() && e.type === 'box') ? [] : covers.filter(b => all.indexOf(b) > i && redHit(redBox(e, 60), redBox(b, BLUR_PAD)))]).filter(x => x[1].length);
+const redWeb = ([e, c]) => e.type === 'image' && e.src && !/^(pbimg:|data:)/.test(e.src) && c.some(b => redHit(redBox(e), redBox(b, BLUR_PAD)));   // zdjęcia z adresu www nie da się sprawdzić ani przerobić
+const redCovers = list => list.filter(e => e.type === 'blur' && !isOut(e) && inPanel(e));
 let redBusy = false;
 async function redactBlurs(list) {
-  const covers = (list || elements).filter(e => e.type === 'blur' && !isOut(e) && inPanel(e));
+  const covers = redCovers(list || elements);
   if (redBusy) return; if (!covers.length) return toast('Na tej karcie nie ma zasłon narzędzia „Ukryj”');
-  const all = elements.slice(), at = e => all.indexOf(e), under = all.map(e => [e, RED_SKIP.includes(e.type) || (RED_BACK.includes(e.type) && !String(e.label || '').trim() && e.type === 'box') ? [] : covers.filter(b => at(b) > at(e) && redHit(redBox(e, 60), redBox(b, BLUR_PAD)))]).filter(x => x[1].length);
+  const all = elements.slice(), at = e => all.indexOf(e), under = redUnder(all, covers);
   // zdjęcia z adresu www przeglądarka nie pozwala przerobić; lepiej nic nie zmieniać niż zostawić dane i obiecać, że zniknęły
-  if (under.some(([e, c]) => e.type === 'image' && e.src && !/^(pbimg:|data:)/.test(e.src) && c.some(b => redHit(redBox(e), redBox(b, BLUR_PAD))))) return toast('Pod zasłoną jest zdjęcie z adresu www – wstaw je do projektu z pliku i spróbuj ponownie');
+  if (under.some(redWeb)) return toast('Pod zasłoną jest zdjęcie z adresu www – wstaw je do projektu z pliku i spróbuj ponownie');
   redBusy = true; toast('Usuwam treść pod zasłoną…');
   const from = hist[hi], tab = activeTab;
   try {
@@ -94,4 +103,60 @@ async function redactBlurs(list) {
     toast(shared ? 'Usunięto treść pod zasłoną. Na innych kartach wspólne elementy zostały bez zmian – sprawdź je' : pics ? `Usunięto treść pod zasłoną. Elementy zamienione na obraz: ${pics}` : 'Usunięto treść pod zasłoną');
   } catch (err) { console.error(err); toast('Nie udało się usunąć treści – projekt bez zmian'); }
   finally { redBusy = false; }
+}
+
+/* ---------- pytanie przed zapisem ---------- */
+/* Zapisy, w których treść pod zasłoną zostaje w pliku; true = dotyczy wszystkich kart. Obrazy są bezpieczne, bo zasłona jest w nich wtopiona,
+   a .json to projekt do dalszej pracy, zapisywany często – pytanie tylko by przeszkadzało. */
+const RED_ACTS = { svg:false, dlhtml:false, fragcopy:false, fragdl:false, ifrcopy:false, ifrdl:false, pdf:false, poster:false, dlsite:true, pdfall:true, nup:true };
+const redAll = act => { const [k, p = ''] = act.split(':'); return k === 'pdfdl' ? /all$/.test(p) : Object.hasOwn(RED_ACTS, k) ? RED_ACTS[k] : null; };
+const redUse = t => fn => { const k = { panel, elements }; panel = t.panel; elements = t.elements; try { return fn(); } finally { panel = k.panel; elements = k.elements; } };
+const redHas = t => redUse(t)(() => redCovers(t.elements).length > 0);
+/* karty z danymi pod zasłoną; liczy się to, co element rysuje pod nią, a nie sam jego prostokąt (krótki napis w szerokim polu) */
+async function redLeaks(cards) {
+  const out = [];
+  for (const t of cards) {
+    const use = redUse(t), L = use(() => { const all = t.elements.filter(e => !isOut(e)); return redUnder(all, redCovers(all)); });
+    let leak = use(() => L.some(redWeb));
+    for (const [e, c] of L) { if (leak) break; try { leak = (await redHits(e, c, 1, -1, use)).hit.length > 0; } catch (err) { pbWarn('redLeaks', err); leak = true; } }   // nie da się sprawdzić: lepiej zapytać
+    if (leak) out.push(t);
+  }
+  return out;
+}
+function redModal(names) {
+  return new Promise(done => {
+    const back = document.activeElement, m = document.createElement('div'); m.id = 'red-modal'; m.className = 'fixed inset-0 z-[195] flex items-center justify-center bg-black/60 p-4';
+    m.innerHTML = `<div role="dialog" aria-modal="true" aria-labelledby="red-t" aria-describedby="red-d" class="w-[440px] max-w-full rounded-xl border border-ink-600 bg-ink-900 p-4 shadow-2xl"><h2 id="red-t" class="text-sm font-semibold text-ink-50">Pod zasłoną są dane</h2>
+      <p id="red-d" class="mt-2 text-xs leading-relaxed text-ink-300">Zasłona „Ukryj” tylko przykrywa treść. W tym pliku nadal da się ją odczytać lub skopiować.</p>
+      ${names.length ? `<p class="mt-2 max-h-24 overflow-y-auto break-words text-xs text-ink-300"><span>Karty:</span> <b class="text-ink-50" data-no-i18n>${esc(names.join(', '))}</b></p>` : ''}
+      <p class="mt-2 text-[11px] leading-snug text-ink-500">Usunięcie zamienia zasłonięte elementy na obraz, na stałe także w projekcie. Cofniesz je przez Ctrl+Z.</p>
+      <div class="mt-4 flex flex-wrap justify-end gap-2"><button type="button" class="btn" data-red="">Anuluj</button><button type="button" class="btn" data-red="keep">Zapisz mimo to</button><button type="button" class="btn btn-primary" data-red="clean">Usuń dane i zapisz</button></div></div>`;
+    const end = v => { m.remove(); if (back && back.isConnected) back.focus(); done(v); };
+    m.addEventListener('click', e => { const b = e.target.closest('[data-red]'); if (b) end(b.dataset.red); else if (e.target === m) end(''); });
+    m.addEventListener('keydown', e => {
+      e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); end(''); }
+      if (e.key === 'Tab') { e.preventDefault(); const l = [...m.querySelectorAll('button')], i = l.indexOf(document.activeElement); l[(i + (e.shiftKey ? l.length - 1 : 1)) % l.length].focus(); }
+    });
+    document.body.appendChild(m); m.querySelector('[data-red=clean]').focus();
+  });
+}
+/* '' = rezygnacja, 'keep' = zapis bez zmian, 'clean' = dane usunięte, można zapisać */
+async function redAsk(cards) {
+  if ($('#red-modal')) return '';
+  stashTab(); const list = cards.filter(redHas), bad = list.length ? await redLeaks(list) : [];
+  if (!bad.length) return 'keep';
+  const a = await redModal(tabs.length > 1 && cards.length > 1 ? bad.map(t => t.panel.title || '–') : []); if (a !== 'clean') return a;
+  const from = activeTab;
+  for (const t of bad) { switchTab(t.id); await redactBlurs(); }
+  switchTab(from); stashTab();
+  return (await redLeaks(bad.map(t => tabs.find(x => x.id === t.id)).filter(Boolean))).length ? '' : a;   // nie udało się usunąć: powód podał już redactBlurs, a plik z danymi nie powstaje
+}
+let redPass = '', redAsking = false;
+/* true = zapis poczeka na odpowiedź; bez zasłon na kartach nic się nie zmienia i zapis rusza od razu */
+function redGuard(act) {
+  const all = redAll(act); if (all === null || redPass === act) return false;
+  stashTab(); const cards = all ? tabs : tabs.filter(t => t.id === activeTab); if (!cards.some(redHas)) return false;
+  if (redAsking) return true; redAsking = true;
+  redAsk(cards).catch(err => { console.error(err); return 'keep'; }).then(a => { redAsking = false; if (a) { redPass = act; try { cmdAct(act); } finally { redPass = ''; } } });
+  return true;
 }
