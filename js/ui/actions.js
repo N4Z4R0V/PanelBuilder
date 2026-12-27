@@ -170,13 +170,14 @@ document.addEventListener('click', e => {
     case 'vis': { const x = byId(p); x.hidden = !x.hidden; if (x.hidden) selIds = selIds.filter(i => i !== x.id); break; }
     case 'dup': duplicateSel(); return;
     case 'del': deleteSel(); return;
-    case 'preset': { const [w, h] = p === 'swap' ? [panel.height, panel.width] : p.split('x').map(Number); if (p === 'swap' && phScr()) { phSize(phH(), panel.width); break; } if (p !== 'swap') { delete panel.frame; delete panel.screenH; } panel.width = w; panel.height = h; break; }
+    case 'preset': { const [w, h] = sizePick([PAPER_SIZES, SCREEN_SIZES].find(l => l.some(x => x[1] === p)) || [], p); delete panel.frame; delete panel.screenH; panel.width = w; panel.height = h; break; }
+    case 'orient': if (p === 'p' ? panel.width > phH() : panel.width < phH()) phSize(phH(), panel.width); break;
     case 'phone': phSet(p); break;
     case 'phscr': phScroll(); break;
     default: return;
   }
   commit(); refresh();
-  if (k === 'preset' || k === 'phone' || k === 'phscr' || (k === 'img' && p === 'fitpanel')) fitZoom();
+  if (k === 'preset' || k === 'orient' || k === 'phone' || k === 'phscr' || (k === 'img' && p === 'fitpanel')) fitZoom();
 });
 
 // szybka ścieżka dla efektów wyglądu: przy przeciąganiu suwaka / zmianie liczby odświeża tylko zaznaczone elementy, najwyżej raz na klatkę

@@ -35,9 +35,12 @@ PB.i18n.register('en', 'English', {
     'Ta przeglądarka nie utworzy planszy w PDF – zapisz ją jako PNG lub SVG': 'This browser cannot create the board as a PDF – save it as PNG or SVG',
     'Bez zgody na użycie krojów pisma planszę zapiszesz jako PNG lub SVG': 'Without permission to use fonts, you can save the board as PNG or SVG',
     /* --- makiety aplikacji --- */
-    'Makieta telefonu': 'Phone mockup',
+    'Telefon i tablet': 'Phone and tablet', 'Ekran komputera': 'Computer screen', 'Arkusze do druku': 'Print sheets',
+    'Położenie panelu': 'Panel orientation', 'Pionowo': 'Portrait', 'Poziomo': 'Landscape', 'Panel pionowo': 'Portrait panel', 'Panel poziomo': 'Landscape panel',
     'Ramka': 'Frame',
     'Bez ramki': 'No frame',
+    'Ramka iPhone': 'iPhone frame', 'Ramka Android': 'Android frame', 'Ramka tabletu': 'Tablet frame',
+    'Obudowa wokół ekranu. Na prawdziwym telefonie znika, a PDF pokazuje panel bez niej.': 'Casing around the screen. It disappears on a real phone, and the PDF shows the panel without it.',
     'Ramka także na zapisanym obrazie i SVG': 'Frame also in the saved image and SVG',
     'Przewijany ekran': 'Scrolling screen',
     'Włącz przewijany ekran': 'Turn the scrolling screen on',
@@ -45,7 +48,6 @@ PB.i18n.register('en', 'English', {
     'Wysokość ekranu': 'Screen height',
     'Koniec pierwszego ekranu': 'End of the first screen',
     'Część panelu poniżej fioletowej linii pojawia się po przewinięciu. Długość całej treści to „Wysokość” panelu. Paski stojące w miejscu ustawisz w zakładce „Treść”: „Przy przewijaniu”.': 'The part of the panel below the purple line appears after scrolling. The length of the whole content is the panel “Height”. Set which bars stay in place in the “Content” tab: “When scrolling”.',
-    'Każda karta to jeden ekran aplikacji. Gotowe ekrany są w szablonach, w grupie „Aplikacje mobilne”. Działanie sprawdzisz w Podglądzie i przyciskiem „Otwórz stronę”; na prawdziwym telefonie ramka znika, a ekran wypełnia całą szerokość. PDF pokazuje cały panel bez ramki.': 'Each tab is one app screen. Ready-made screens are in the templates, in the “Mobile apps” group. Try it out in Preview and with the “Open page” button; on a real phone the frame disappears and the screen fills the full width. PDF shows the whole panel without the frame.',
     'Przy przewijaniu': 'When scrolling',
     'Przesuwa się z treścią': 'Moves with the content',
     'Stoi przy górze ekranu': 'Stays at the top of the screen',
@@ -861,7 +863,7 @@ PB.i18n.register('en', 'English', {
     'Tryb ukrywania': 'Hiding mode',
     'Siła efektu (%) – skaluje się z wysokością': 'Effect strength (%) – scales with height',
     'Rozmycia nie można wypełnić': 'A blur cannot be filled',
-    'Zamień szerokość z wysokością (pion ↔ poziom)': 'Swap width and height (portrait ↔ landscape)',
+
 
     /* --- warstwy --- */
     'Warstwa': 'Layer',
@@ -901,7 +903,7 @@ PB.i18n.register('en', 'English', {
     'Ta karta jest już pusta': 'This tab is already empty',
     'Obraz': 'Image',
     'Arkusze A liczone przy 96 DPI (A4 = 794 × 1123 px).': 'A sheets are calculated at 96 DPI (A4 = 794 × 1123 px).',
-    'A3 pion': 'A3 portrait', 'A3 poziom': 'A3 landscape', 'A4 pion': 'A4 portrait', 'A4 poziom': 'A4 landscape', 'A5 pion': 'A5 portrait',
+
     'Full HD': 'Full HD',
     'Desktop': 'Desktop', 'Tablet': 'Tablet', 'Mobile': 'Mobile',
     '1x (96 DPI)': '1x (96 DPI)', '2x (192 DPI)': '2x (192 DPI)', '3x (300 DPI)': '3x (300 DPI)',
@@ -1330,7 +1332,7 @@ PB.i18n.register('en', 'English', {
     'Dodaj margines wokół panelu': 'Add a margin around the panel',
     'Dodaj kolory z panelu': 'Add colors from the panel',
     'Usuń wszystkie prowadnice': 'Delete all guides',
-    'Obróć panel (pion / poziom)': 'Rotate the panel (portrait / landscape)',
+
     'Motyw koloruje też adnotacje': 'Theme also colors annotations',
     'Motyw na wszystkich kartach naraz': 'Theme on all tabs at once',
     'Selektor kolorów': 'Color eyedropper',
@@ -1366,7 +1368,6 @@ PB.i18n.register('en', 'English', {
     'Zaznaczenie prostokątne': 'Rectangular selection'
   },
   rules: [
-    ['^Ekran (iPhone.*|Android.*|iPad)$', '{1} screen'],
     ['^Kolor projektu: (.+) – kliknij, aby odłączyć$', 'Project color: {1} – click to unlink'],
     ['^Powiąż takie same: (\\d+)$', 'Link identical ones: {1}'],
     ['^Znaleziono: (\\d+)$', 'Found: {1}'],

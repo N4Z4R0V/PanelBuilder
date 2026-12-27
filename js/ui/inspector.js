@@ -240,16 +240,31 @@ function annStyle(els, e) {
   return s;
 }
 
-const PANEL_SIZES = [['Okno','580x340'],['A4 pion','794x1123'],['A4 poziom','1123x794'],['A5 pion','559x794'],['A3 pion','1123x1587'],['A3 poziom','1587x1123'],['Letter','816x1056'],['Kwadrat','800x800'],['Mobile','375x667'],['Tablet','768x1024'],['Desktop','1280x720'],['Full HD','1920x1080']];
+// rozmiary w naturalnym położeniu; drugie daje przełącznik „Pionowo / Poziomo”, więc nie ma osobnych przycisków „pion” i „poziom”
+const PAPER_SIZES = [['A5','559x794'],['A4','794x1123'],['A3','1123x1587'],['A2','1587x2245']], SCREEN_SIZES = [['Okno','580x340'],['Kwadrat','800x800'],['Desktop','1280x720'],['Full HD','1920x1080']];
+const sizeIs = s => { const [w, h] = s.split('x').map(Number), H = phH(); return (panel.width === w && H === h) || (panel.width === h && H === w); };
+// kolejny rozmiar z tej samej grupy zostaje w położeniu wybranym wcześniej (np. A4 poziomo → A3 poziomo)
+function sizePick(list, s) {
+  const [w, h] = s.split('x').map(Number), cur = list.find(x => sizeIs(x[1])), turned = !!cur && panel.width !== +cur[1].split('x')[0];
+  return turned ? [h, w] : [w, h];
+}
+const sizeBtn = (n, s, act) => `<button class="btn !px-1 ${sizeIs(s) ? 'btn-on' : ''}" data-act="${act}" aria-pressed="${sizeIs(s)}" title="${s.replace('x', ' × ')} px">${n}</button>`;
+const sizeBtns = (list, cols) => `<div class="grid ${cols} gap-1.5">${list.map(([n, s]) => sizeBtn(n, s, 'preset:' + s)).join('')}</div>`;
+const orientBtn = (id, name, on, box) => `<button class="btn ${on ? 'btn-on' : ''}" data-act="orient:${id}" aria-pressed="${on}"><span class="shrink-0 rounded-[2px] border-[1.5px] border-current ${box}" aria-hidden="true"></span>${name}</button>`;
 function panelInspector() {
   return head('Panel', `${panel.width} × ${panel.height} px`) +
     sec('p-main', 'Wymiary i tło', `
       ${F.text('Nazwa panelu', 'title', panel.title, { scope:'panel' })}
       <div class="grid grid-cols-2 gap-2">${F.num('Szerokość', 'width', panel.width, { scope:'panel', min:1, max:3840 })}${F.num('Wysokość', 'height', panel.height, { scope:'panel', min:1, max:3840 })}</div>
-      <div class="grid grid-cols-3 gap-1.5">${PANEL_SIZES.map(([n, s]) => `<button class="btn !px-1 ${panel.width + 'x' + panel.height === s ? 'btn-on' : ''}" data-act="preset:${s}" title="${s.replace('x', ' × ')} px">${n}</button>`).join('')}<button class="btn !px-1" data-act="preset:swap" title="Zamień szerokość z wysokością (pion ↔ poziom)">⟲ Obróć</button></div>
+      <div class="grid grid-cols-2 gap-1.5" role="group" aria-label="Położenie panelu">${orientBtn('p', 'Pionowo', panel.width < phH(), 'h-3.5 w-2.5')}${orientBtn('l', 'Poziomo', panel.width > phH(), 'h-2.5 w-3.5')}</div>
+      ${F.color('Kolor tła', 'bgColor', panel.bgColor, { scope:'panel' })}
+      <div class="group-title !pb-0">Ekran komputera</div>
+      ${sizeBtns(SCREEN_SIZES, 'grid-cols-4')}
+      <div class="group-title !pb-0">Arkusze do druku</div>
+      ${sizeBtns(PAPER_SIZES, 'grid-cols-4')}
       <p class="text-[10px] leading-snug text-ink-500">Arkusze A liczone przy 96 DPI (A4 = 794 × 1123 px).</p>
-      ${F.color('Kolor tła', 'bgColor', panel.bgColor, { scope:'panel' })}`) +
-    sec('p-phone', 'Makieta telefonu', phHtml()) +
+      <div class="group-title !pb-0">Telefon i tablet</div>
+      ${phHtml()}`) +
     sec('p-theme', 'Motywy kolorystyczne', `${tabs.length > 1 ? `<label class="chk"><input type="checkbox" data-act="themeall" ${ui.themeAll ? 'checked' : ''}> Zmieniaj wszystkie otwarte karty</label>${!ui.themeAll && clrMates().length ? '<p class="text-[10px] leading-snug text-ink-500">Karty mają wspólną listę kolorów. Zmieni się razem z motywem, gdy zaznaczysz to pole.</p>' : ''}` : ''}<button type="button" class="btn${panel.theme ? '' : ' btn-on'}" data-act="themeoff" aria-pressed="${!panel.theme}" title="Przywraca kolory sprzed motywu; zmienione potem ręcznie zostają">Bez motywu</button><div class="grid grid-cols-2 gap-1.5">${THEMES.map(t => themeBtn(t)).join('')}</div>${themeOwnHtml()}<label class="chk"><input type="checkbox" data-act="themeann" ${panel.themeAnn ? "checked" : ""}> Zmieniaj też rysunki</label><p class="text-[10px] leading-snug text-ink-500">Kolory elementów są dobierane wg roli (akcent, tło, tekst, obrys). Zmianę cofniesz przez Ctrl+Z.</p>`) +
     sec('p-colors', 'Kolory projektu', clrHtml()) +
     sec('p-canvas', 'Marginesy i dopasowanie', `<div class="flex items-end gap-2"><label class="fld w-24 shrink-0"><span class="lbl">Margines (px)</span><input class="field" type="number" id="margin-val" min="1" max="1000" value="${ui.margin || 40}" title="O ile px powiększyć płótno z każdej strony"></label><button class="btn min-w-0 flex-1" data-act="panel:margin" title="Powiększa płótno z każdej strony o podany margines i przesuwa elementy – miejsce na strzałki i numery kroków">${ic('plus')} Dodaj margines</button></div><button class="btn" data-act="panel:fit" title="Ustawia rozmiar panelu dokładnie na obrys wszystkich elementów (bez marginesu)">${ic('fit')} Dopasuj panel do zawartości</button>`) +

@@ -1,5 +1,13 @@
 # Historia zmian
 
+## 1.77.0 – 2026-12-27
+
+### Zmieniono
+- „Makieta telefonu” jest teraz częścią sekcji „Wymiary i tło”. Rozmiary są w trzech grupach: ekran komputera, arkusze do druku, telefon i tablet.
+- Telefon i tablet mają po jednym rozmiarze: „Mobile” (393 × 852) i „Tablet” (820 × 1180), a obok jest lista ramek. Inny rozmiar wpisuje się w pola szerokości i wysokości.
+- Zamiast „Obróć” są przyciski **„Pionowo”** i **„Poziomo”**. Działają dla każdego rozmiaru, a kolejny rozmiar z tej samej grupy zostaje w wybranym położeniu.
+- Nowy arkusz **A2**. Zapisuje się w PDF w prawdziwym formacie papieru. Zniknął rozmiar „Letter”.
+
 ## 1.76.1 – 2026-12-27
 
 ### Usunięto
