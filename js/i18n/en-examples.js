@@ -114,7 +114,14 @@ PB.i18n.register('en', 'English', {
     'dni urlopu w okresie': 'days of leave in the period',
     'Święta': 'Holidays', 'Urlop na żądanie': 'Emergency leave', 'Zastępstwo: P. Zieliński': 'Substitute: P. Zieliński',
     'Uwaga: wnioski urlopowe należy składać z co najmniej 14-dniowym wyprzedzeniem. Zastępstwa uzgadnia kierownik działu.': 'Note: leave requests must be submitted at least 14 days in advance. Substitutes are arranged by the department manager.',
+    'PROFIL': 'PROFILE', 'ZAINTERESOWANIA': 'INTERESTS',
+    'Stan urlopów 2026': 'Leave balance 2026', 'Przysługuje': 'Entitled', 'Wykorzystane': 'Used', 'Zaplanowane': 'Planned', 'Pozostało': 'Remaining',
     /* faktura */
+    'Integracja z systemem sprzedaży': 'Sales system integration', 'Opieka techniczna (miesiące)': 'Technical support (months)',
+    'Dane do przelewu\nBank Przykładowy S.A.\n00 0000 0000 0000 0000 0000 0000\nTytuł: faktura 2026/12/001': 'Bank transfer details\nExample Bank\n00 0000 0000 0000 0000 0000 0000\nReference: invoice 2026/12/001',
+    'Uwagi\nGwarancja na wykonane prace: 12 miesięcy.\nPrace rozliczono na podstawie protokołu odbioru.': 'Notes\nWarranty on completed work: 12 months.\nWork settled on the basis of the handover report.',
+    'Podpis wystawcy': 'Issuer’s signature', 'Podpis odbiorcy': 'Recipient’s signature', 'Dziękujemy za współpracę.': 'Thank you for your business.',
+
     'Nr dokumentu: 2026/12/001': 'Document no.: 2026/12/001',
     'Data wystawienia: 12.12.2026': 'Issue date: 12.12.2026',
     'Termin płatności: 26.12.2026': 'Payment due: 26.12.2026',

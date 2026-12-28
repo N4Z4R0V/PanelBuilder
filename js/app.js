@@ -8,6 +8,8 @@ PB.state = {
   byId, selected, mk, normalize, commit, setSel, refresh
 };
 PB.render = { board: renderBoard, element: elHtml, control: controlHtml, toolbar: renderFtb, inspector: renderInspector, layers: renderLayers };
+// bez któregoś pliku elementy tracą typ albo wygląd – taki stan nie może nadpisać zapisanego projektu
+if ((window.pbMissing || []).length) saveNow = autosave = () => {};
 initTop(); buildPalette(); renderLeftTabs();
 let savedActive = null;
 try {
@@ -29,5 +31,5 @@ try {
 } catch {}
 if (!tabs.length) tabs.push(newTabRec());
 { const a = tabs.find(t => t.id === savedActive) || tabs[0]; activeTab = a.id; applyTab(a); }
-commit(); refresh(); fitZoom(); imgBoot();
+commit(); refresh(); fitZoom(); if (!(window.pbMissing || []).length) imgBoot();
 window.addEventListener('resize', () => { if (selIds.length) positionFtb(); });

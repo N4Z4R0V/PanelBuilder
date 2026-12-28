@@ -1154,6 +1154,7 @@ PB.i18n.register('en', 'English', {
     'Zacznij od pustego panelu': 'Start with an empty panel',
     'Wybierz szablon': 'Choose a template',
     'Przewodnik: jak zacząć': 'Guide: how to start',
+    'Program nie wczytał się w całości, więc części elementów nie widać. Odśwież stronę – do tego czasu zmiany nie są zapisywane.': 'The program did not load completely, so some elements are not visible. Refresh the page – until then, changes are not saved.',
     'Dostępna nowa wersja PanelBuilder.': 'A new version of PanelBuilder is available.',
     'Odśwież': 'Reload',
     'Później': 'Later',

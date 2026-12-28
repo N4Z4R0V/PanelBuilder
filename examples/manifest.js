@@ -43,7 +43,7 @@
   /* ---------- 2. Nowoczesne CV A4 ---------- */
   const side = '#ffffff', cvH = (id, y, t) => hd(id, 290, y, 480, 28, t, { fontSize:17, textColor:'#1e3a8a' });
   const cvLine = (id, y) => E('divider', id, '', 290, y - 5, 480, 12, '', { bgColor:G('#1e3a8a', '#93c5fd'), thickness:2 });
-  const job = (n, y, t, m, d) => [txt('job_t' + n, 290, y, 480, 22, t, { fontSize:14, fontWeight:'700', textColor:'#0f172a' }), txt('job_m' + n, 290, y + 22, 480, 18, m, { fontSize:12, textColor:'#64748b' }), txt('job_d' + n, 290, y + 44, 480, 70, d, { fontSize:12.5, textColor:'#334155' })];
+  const job = (n, y, t, m, d) => [txt('job_t' + n, 290, y, 480, 24, t, { fontSize:15, fontWeight:'700', textColor:'#0f172a' }), txt('job_m' + n, 290, y + 24, 480, 20, m, { fontSize:12.5, textColor:'#64748b' }), txt('job_d' + n, 290, y + 46, 480, 68, d, { tag:'ul', fontSize:13.5, lineHeight:150 })];
   const skills = ['Marketing cyfrowy', 'SEO / SEM', 'Analityka (GA4)', 'Copywriting', 'Zarządzanie projektami'];
   const skVals = [92, 85, 78, 88, 80];
   const cv = [
@@ -51,27 +51,31 @@
     E('image', 'avatar', 'Zdjęcie profilowe (użyj „Koło (Awatar)”)', 50, 40, 160, 160, '', { radius:999, borderWidth:4, borderColor:'#ffffff', bgColor:'#93c5fd', textColor:'#1e3a8a' }),
     hd('cv_name', 24, 216, 212, 56, 'Anna Nowak', { fontSize:26, textColor:side }),
     txt('cv_role', 24, 276, 212, 22, 'Specjalistka ds. marketingu', { fontSize:13, textColor:'#dbeafe' }),
-    txt('lbl_contact', 24, 330, 212, 18, 'KONTAKT', { fontSize:11, fontWeight:'700', textColor:'#dbeafe' }),
-    ...[['mail', 'mail', 'anna.nowak@example.com'], ['phone', 'phone', '+48 600 123 456'], ['city', 'pin', 'Poznań, Polska'], ['www', 'link', 'linkedin.com/in/annanowak']].flatMap(([k, i, t], n) => [ico('ic_' + k, 24, 356 + n * 26, 16, i, '#dbeafe'), txt('cv_' + k, 48, 354 + n * 26, 188, 20, t, { fontSize:12, textColor:side })]),
-    txt('lbl_skills', 24, 486, 212, 18, 'UMIEJĘTNOŚCI', { fontSize:11, fontWeight:'700', textColor:'#dbeafe' }),
-    ...skills.flatMap((s, i) => [txt('sk_l' + i, 24, 512 + i * 46, 212, 18, s, { fontSize:12, textColor:side }), E('progress', 'sk_p' + i, 'Poziom umiejętności', 24, 536 + i * 46, 212, 8, '', { value:skVals[i], bgColor:'#334155', accent:'#dbeafe', radius:4 })]),
-    txt('lbl_lang', 24, 760, 212, 18, 'JĘZYKI', { fontSize:11, fontWeight:'700', textColor:'#dbeafe' }),
-    txt('lang1', 24, 786, 212, 20, 'Angielski – C1', { fontSize:12, textColor:side }),
-    txt('lang2', 24, 812, 212, 20, 'Niemiecki – B1', { fontSize:12, textColor:side }),
-    E('qrcode', 'cv_qr', 'Wizytówka: telefon po zeskanowaniu zapisze kontakt', 70, 890, 120, 120, '', { qrKind:'vcard', qrName:'Anna Nowak', qrPhone:'+48 600 123 456', qrMail:'anna.nowak@example.com', codeColor:'#0f172a', radius:10 }),
-    txt('cv_qr_t', 24, 1018, 212, 20, 'Zeskanuj, aby zapisać kontakt', { fontSize:11, textColor:'#dbeafe', textAlign:'center' }),
-    cvH('h_profile', 48, 'Profil'), cvLine('ln_profile', 82),
-    txt('cv_profile', 290, 94, 480, 90, 'Marketerka z 7-letnim doświadczeniem w e-commerce i SaaS. Prowadzę kampanie płatne i organiczne, buduję lejki sprzedażowe oraz raporty oparte na danych. Szukam roli, w której połączę strategię z praktycznym działaniem.', { fontSize:12.5 }),
-    cvH('h_exp', 206, 'Doświadczenie'), cvLine('ln_exp', 240),
-    ...job(1, 254, 'Starsza specjalistka ds. marketingu – Sklep Online S.A.', '2021 – obecnie · Poznań', 'Prowadzenie budżetu 1,2 mln zł rocznie, wzrost sprzedaży z kanałów płatnych o 38%, wdrożenie automatyzacji e-mail.'),
-    ...job(2, 392, 'Specjalistka ds. SEO – Agencja Wzrost', '2018 – 2021 · Warszawa', 'Audyty techniczne i contentowe dla 25 klientów, podwojenie ruchu organicznego w serwisach e-commerce.'),
-    ...job(3, 530, 'Młodsza specjalistka – Studio Reklamy', '2016 – 2018 · Poznań', 'Obsługa social mediów, przygotowanie newsletterów i raportów miesięcznych.'),
-    cvH('h_edu', 668, 'Wykształcenie'), cvLine('ln_edu', 702),
-    txt('edu1', 290, 716, 480, 40, 'Magister zarządzania, specjalność marketing – Uniwersytet Ekonomiczny w Poznaniu\n2014 – 2016', { fontSize:12.5 }),
-    txt('edu2', 290, 768, 480, 40, 'Licencjat ekonomii – Uniwersytet Ekonomiczny w Poznaniu\n2011 – 2014', { fontSize:12.5 }),
-    cvH('h_int', 836, 'Zainteresowania'), cvLine('ln_int', 870),
-    txt('cv_int', 290, 884, 480, 50, 'Fotografia podróżnicza, bieganie, planszówki, wolontariat w schronisku.', { fontSize:12.5 }),
-    txt('cv_rodo', 290, 1060, 480, 40, 'Wyrażam zgodę na przetwarzanie moich danych osobowych dla potrzeb rekrutacji.', { fontSize:11, textColor:'#64748b' })
+    txt('lbl_contact', 24, 326, 212, 18, 'KONTAKT', { fontSize:12, fontWeight:'700', textColor:'#dbeafe' }),
+    ...[['mail', 'mail', 'anna.nowak@example.com'], ['phone', 'phone', '+48 600 123 456'], ['city', 'pin', 'Poznań, Polska'], ['www', 'link', 'linkedin.com/in/annanowak']].flatMap(([k, i, t], n) => [ico('ic_' + k, 24, 354 + n * 28, 16, i, '#dbeafe'), txt('cv_' + k, 48, 352 + n * 28, 200, 20, t, { fontSize:13, textColor:side })]),
+    txt('lbl_skills', 24, 488, 212, 18, 'UMIEJĘTNOŚCI', { fontSize:12, fontWeight:'700', textColor:'#dbeafe' }),
+    ...skills.flatMap((s, i) => [txt('sk_l' + i, 24, 514 + i * 48, 212, 20, s, { fontSize:13, textColor:side }), E('progress', 'sk_p' + i, 'Poziom umiejętności', 24, 538 + i * 48, 212, 8, '', { value:skVals[i], bgColor:'#334155', accent:'#dbeafe', radius:4 })]),
+    txt('lbl_lang', 24, 772, 212, 18, 'JĘZYKI', { fontSize:12, fontWeight:'700', textColor:'#dbeafe' }),
+    txt('lang1', 24, 798, 212, 20, 'Angielski – C1', { fontSize:13, textColor:side }),
+    txt('lang2', 24, 822, 212, 20, 'Niemiecki – B1', { fontSize:13, textColor:side }),
+    txt('lbl_tools', 24, 866, 212, 18, 'NARZĘDZIA', { fontSize:12, fontWeight:'700', textColor:'#dbeafe' }),
+    txt('cv_tools', 24, 890, 212, 44, 'Google Ads, Canva\nHubSpot, WordPress', { fontSize:13, lineHeight:160, textColor:side }),
+    E('qrcode', 'cv_qr', 'Wizytówka: telefon po zeskanowaniu zapisze kontakt', 70, 958, 120, 120, '', { qrKind:'vcard', qrName:'Anna Nowak', qrPhone:'+48 600 123 456', qrMail:'anna.nowak@example.com', codeColor:'#0f172a', radius:10 }),
+    txt('cv_qr_t', 24, 1084, 212, 20, 'Zeskanuj, aby zapisać kontakt', { fontSize:11, textColor:'#dbeafe', textAlign:'center' }),
+    cvH('h_profile', 40, 'Profil'), cvLine('ln_profile', 74),
+    txt('cv_profile', 290, 84, 480, 96, 'Marketerka z 7-letnim doświadczeniem w e-commerce i SaaS. Prowadzę kampanie płatne i organiczne, buduję lejki sprzedażowe oraz raporty oparte na danych. Szukam roli, w której połączę strategię z praktycznym działaniem.', { fontSize:13.5, lineHeight:155 }),
+    cvH('h_exp', 200, 'Doświadczenie'), cvLine('ln_exp', 234),
+    ...job(1, 246, 'Starsza specjalistka ds. marketingu – Sklep Online S.A.', '2021 – obecnie · Poznań', 'Prowadzenie budżetu reklamowego 1,2 mln zł rocznie\nWzrost sprzedaży z kanałów płatnych o 38%\nWdrożenie automatyzacji e-mail'),
+    ...job(2, 378, 'Specjalistka ds. SEO – Agencja Wzrost', '2018 – 2021 · Warszawa', 'Audyty techniczne i contentowe dla 25 klientów\nPodwojenie ruchu organicznego w serwisach e-commerce\nOpieka nad blogiem firmowym i planem publikacji'),
+    ...job(3, 510, 'Młodsza specjalistka – Studio Reklamy', '2016 – 2018 · Poznań', 'Obsługa mediów społecznościowych\nPrzygotowanie newsletterów i raportów miesięcznych\nWspółpraca z grafikami i drukarnią'),
+    cvH('h_edu', 644, 'Wykształcenie'), cvLine('ln_edu', 678),
+    txt('edu1', 290, 688, 480, 62, 'Magister zarządzania, specjalność marketing – Uniwersytet Ekonomiczny w Poznaniu\n2014 – 2016', { fontSize:13.5 }),
+    txt('edu2', 290, 754, 480, 44, 'Licencjat ekonomii – Uniwersytet Ekonomiczny w Poznaniu\n2011 – 2014', { fontSize:13.5 }),
+    cvH('h_cert', 818, 'Kursy i certyfikaty'), cvLine('ln_cert', 852),
+    txt('cv_cert', 290, 862, 480, 48, 'Google Ads – certyfikat z reklamy w wyszukiwarce, 2024\nAnalityka internetowa – kurs zaawansowany, 2023', { tag:'ul', fontSize:13.5, lineHeight:150 }),
+    cvH('h_int', 930, 'Zainteresowania'), cvLine('ln_int', 964),
+    txt('cv_int', 290, 974, 480, 46, 'Fotografia podróżnicza, bieganie, planszówki, wolontariat w schronisku.', { fontSize:13.5 }),
+    txt('cv_rodo', 290, 1062, 480, 34, 'Wyrażam zgodę na przetwarzanie moich danych osobowych dla potrzeb rekrutacji.', { fontSize:11, textColor:'#64748b' })
   ];
 
   /* ---------- 3. Kalkulator wyceny ---------- */
@@ -120,14 +124,17 @@
 
   /* ---------- 5. Grafik urlopów A4 ---------- */
   const rows = [['Pracownik', 'Od', 'Do', 'Dni', 'Uwagi'], ['Anna Nowak', '2026-12-21', '2026-12-31', '9', 'Święta'], ['Piotr Zieliński', '2026-12-28', '2027-01-08', '9', ''], ['Marta Kaczmarek', '2027-01-04', '2027-01-08', '5', 'Urlop na żądanie'], ['Jan Wójcik', '2027-01-11', '2027-01-22', '10', ''], ['Ewa Lewandowska', '2026-12-14', '2026-12-18', '5', 'Zastępstwo: P. Zieliński'], ['Razem', '', '', '=SUM(D2:D6)', 'dni urlopu w okresie']];
+  const brows = [['Pracownik', 'Przysługuje', 'Wykorzystane', 'Zaplanowane', 'Pozostało'], ['Anna Nowak', '26', '14', '9', '=B2-C2-D2'], ['Piotr Zieliński', '26', '11', '9', '=B3-C3-D3'], ['Marta Kaczmarek', '20', '12', '5', '=B4-C4-D4'], ['Jan Wójcik', '26', '10', '10', '=B5-C5-D5'], ['Ewa Lewandowska', '26', '17', '5', '=B6-C6-D6']];
   const plan = [
     hd('title', 40, 34, 560, 40, 'Grafik urlopów', { fontSize:28, textColor:'#0f172a' }),
     txt('sub', 40, 78, 560, 22, 'Grudzień 2026 – styczeń 2027 · dział marketingu', { fontSize:13, textColor:'#64748b' }),
     E('divider', 'accent_bar', '', 40, 102, 120, 12, '', { bgColor:'linear-gradient(90deg, #6366f1 0%, #0ea5e9 100%)', thickness:4, radius:2 }),
     E('calendar', 'cal_dec', 'Kalendarz: grudzień 2026', 40, 130, 350, 330, '', { value:'2026-12-21', accent:'#6366f1' }),
     E('calendar', 'cal_jan', 'Kalendarz: styczeń 2027', 404, 130, 350, 330, '', { value:'2027-01-11', accent:'#0ea5e9' }),
-    E('table', 'leave_tbl', 'Lista urlopów; „Razem” liczone formułą', 40, 490, 714, 280, '', { rows, colW:[160, 110, 110, 90, 244], colAlign:['left', 'center', 'center', 'center', 'left'], headBg:G('#334155', '#1e293b', 180), striped:true, fontSize:13, cellPad:9, borderWidth:1 }),
-    txt('note', 40, 800, 714, 60, 'Uwaga: wnioski urlopowe należy składać z co najmniej 14-dniowym wyprzedzeniem. Zastępstwa uzgadnia kierownik działu.', { fontSize:11, textColor:'#64748b' })
+    E('table', 'leave_tbl', 'Lista urlopów; „Razem” liczone formułą', 40, 480, 714, 280, '', { rows, colW:[160, 110, 110, 90, 244], colAlign:['left', 'center', 'center', 'center', 'left'], headBg:G('#334155', '#1e293b', 180), striped:true, fontSize:13, cellPad:9, borderWidth:1 }),
+    hd('h_bal', 40, 782, 714, 26, 'Stan urlopów 2026', { fontSize:17, textColor:'#0f172a' }),
+    E('table', 'balance_tbl', 'Pozostałe dni urlopu liczone formułą', 40, 816, 714, 222, '', { rows:brows, colW:[214, 125, 125, 125, 125], colAlign:['left', 'center', 'center', 'center', 'center'], headBg:G('#334155', '#1e293b', 180), striped:true, fontSize:13, cellPad:8, borderWidth:1 }),
+    txt('note', 40, 1052, 714, 40, 'Uwaga: wnioski urlopowe należy składać z co najmniej 14-dniowym wyprzedzeniem. Zastępstwa uzgadnia kierownik działu.', { fontSize:12, textColor:'#64748b' })
   ];
 
   /* ---------- 6. Formularz kontaktowy ---------- */
@@ -208,10 +215,12 @@
 
   /* ---------- 10. Faktura / wycena A4 ---------- */
   const irows = [['Lp.', 'Opis usługi', 'Ilość', 'Cena netto', 'Wartość netto'],
-    ['1', 'Projekt graficzny panelu', '1', '1 200,00', '=C2*D2'],
-    ['2', 'Wdrożenie i konfiguracja', '8', '150,00', '=C3*D3'],
-    ['3', 'Szkolenie zespołu', '2', '400,00', '=C4*D4'],
-    ['', 'Razem netto', '', '', '=SUM(E2:E4)']];
+    ['1', 'Projekt graficzny panelu', '1', '1200', '=C2*D2'],
+    ['2', 'Wdrożenie i konfiguracja', '8', '150', '=C3*D3'],
+    ['3', 'Szkolenie zespołu', '2', '400', '=C4*D4'],
+    ['4', 'Integracja z systemem sprzedaży', '4', '180', '=C5*D5'],
+    ['5', 'Opieka techniczna (miesiące)', '3', '300', '=C6*D6'],
+    ['', 'Razem netto', '', '', '=SUM(E2:E6)']];
   const invoice = [
     box('top', 0, 0, 794, 10, { bgColor:G('#0f172a', '#2563eb') }),
     hd('title', 40, 36, 400, 44, 'Faktura / wycena', { fontSize:32 }),
@@ -222,17 +231,23 @@
     E('text', 'seller_t', '', 56, 142, 310, 92, 'Sprzedawca\nFirma Przykładowa Sp. z o.o.\nul. Główna 1, 00-001 Warszawa\nNIP 000-000-00-00', { fontSize:13, textColor:'#334155', lineHeight:160 }),
     box('buyer', 414, 130, 340, 110, { bgColor:'#f8fafc', borderWidth:1, borderColor:'#e2e8f0', radius:8 }),
     E('text', 'buyer_t', '', 430, 142, 310, 92, 'Nabywca\nKlient Testowy S.A.\nul. Polna 5, 60-001 Poznań\nNIP 111-111-11-11', { fontSize:13, textColor:'#334155', lineHeight:160 }),
-    E('table', 'items', 'Pozycje faktury; wartości liczone formułą', 40, 270, 714, 220, '', { rows:irows, colW:[60, 324, 80, 120, 130], colAlign:['center', 'left', 'center', 'right', 'right'], headBg:G('#334155', '#0f172a', 180), cells:{ '4,1':{ b:true }, '4,4':{ b:true } }, striped:true, fontSize:13, cellPad:9, borderWidth:1 }),
-    E('qrcode', 'qr', 'Adres faktury online – wpisz własny', 40, 520, 130, 130, '', { qrText:'https://example.com/faktura/2026-12-001', codeColor:'#0f172a' }),
-    txt('qr_t', 184, 520, 220, 130, 'Zeskanuj kod, aby otworzyć dokument w telefonie.', { fontSize:12, textColor:'#64748b', lineHeight:150 }),
-    lab('l_vat', 440, 520, 'Stawka VAT', 120),
-    E('select', 'vat', 'Stawka VAT; wartość = procent', 560, 514, 194, 34, '23%=23, 8%=8, 0%=0'),
-    E('formula', 'vat_v', 'Kwota VAT', 560, 560, 194, 30, '', { formula:'{net} * {vat} / 100', suffix:' zł', fontSize:14, textAlign:'right', bgColor:'transparent' }),
-    lab('l_vv', 440, 562, 'Kwota VAT', 120),
-    E('formula', 'net', 'Suma netto', 560, 600, 194, 30, '', { formula:'1200 + 8 * 150 + 2 * 400', suffix:' zł', fontSize:14, textAlign:'right', bgColor:'transparent' }),
-    lab('l_nn', 440, 602, 'Netto', 120),
-    E('kpi', 'gross', 'Do zapłaty brutto', 440, 650, 314, 90, 'Do zapłaty (brutto)', { kpiValue:'{net} + {vat_v}', trend:'', suffix:' zł', accent:'#0f172a' }),
-    txt('foot', 40, 1040, 714, 40, 'Dziękujemy za współpracę. Numer konta: 00 0000 0000 0000 0000 0000 0000', { fontSize:11, textColor:'#64748b' })
+    E('table', 'items', 'Pozycje faktury; wartości liczone formułą', 40, 270, 714, 300, '', { rows:irows, colW:[60, 324, 80, 120, 130], colAlign:['center', 'left', 'center', 'right', 'right'], headBg:G('#334155', '#0f172a', 180), cells:{ '6,1':{ b:true }, '6,4':{ b:true } }, striped:true, fontSize:13, cellPad:9, borderWidth:1 }),
+    E('qrcode', 'qr', 'Adres faktury online – wpisz własny', 40, 610, 150, 150, '', { qrText:'https://example.com/faktura/2026-12-001', codeColor:'#0f172a' }),
+    txt('qr_t', 206, 610, 200, 150, 'Zeskanuj kod, aby otworzyć dokument w telefonie.', { fontSize:13, textColor:'#64748b', lineHeight:150 }),
+    lab('l_vat', 440, 610, 'Stawka VAT', 120),
+    E('select', 'vat', 'Stawka VAT; wartość = procent', 560, 604, 194, 34, '23%=23, 8%=8, 0%=0'),
+    E('formula', 'vat_v', 'Kwota VAT', 560, 648, 194, 30, '', { formula:'{net} * {vat} / 100', suffix:' zł', fontSize:14, textAlign:'right', bgColor:'transparent' }),
+    lab('l_vv', 440, 653, 'Kwota VAT', 120),
+    E('formula', 'net', 'Suma netto', 560, 686, 194, 30, '', { formula:'1200 + 8 * 150 + 2 * 400 + 4 * 180 + 3 * 300', suffix:' zł', fontSize:14, textAlign:'right', bgColor:'transparent' }),
+    lab('l_nn', 440, 691, 'Netto', 120),
+    E('kpi', 'gross', 'Do zapłaty brutto', 440, 732, 314, 96, 'Do zapłaty (brutto)', { kpiValue:'{net} + {vat_v}', trend:'', suffix:' zł', accent:'#0f172a' }),
+    box('bank', 40, 860, 340, 118, { bgColor:'#f8fafc', borderWidth:1, borderColor:'#e2e8f0', radius:8 }),
+    txt('bank_t', 56, 872, 310, 94, 'Dane do przelewu\nBank Przykładowy S.A.\n00 0000 0000 0000 0000 0000 0000\nTytuł: faktura 2026/12/001', { lineHeight:160 }),
+    box('notes', 414, 860, 340, 118, { bgColor:'#f8fafc', borderWidth:1, borderColor:'#e2e8f0', radius:8 }),
+    txt('notes_t', 430, 872, 310, 94, 'Uwagi\nGwarancja na wykonane prace: 12 miesięcy.\nPrace rozliczono na podstawie protokołu odbioru.', { lineHeight:160 }),
+    E('divider', 'sig1', '', 40, 1035, 260, 12, '', { bgColor:'#94a3b8', thickness:1 }), txt('s1', 40, 1048, 260, 20, 'Podpis wystawcy', { fontSize:11, textColor:'#64748b' }),
+    E('divider', 'sig2', '', 494, 1035, 260, 12, '', { bgColor:'#94a3b8', thickness:1 }), txt('s2', 494, 1048, 260, 20, 'Podpis odbiorcy', { fontSize:11, textColor:'#64748b' }),
+    txt('foot', 40, 1084, 714, 20, 'Dziękujemy za współpracę.', { fontSize:12, textColor:'#64748b', textAlign:'center' })
   ];
   const P = (title, w, h, bg, ai) => ({ title, width:w, height:h, bgColor:bg, aiDescription:ai || '' });
   PB.examples = [

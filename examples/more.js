@@ -81,9 +81,9 @@
   out.push(calcT({ id:'calc-discount', name:T('Kalkulator rabatu', 'Discount calculator'), title:T('Cena po zniżce', 'Price after discount'), accent:'#e11d48', accent2:'#9333ea',
     desc:T('Cena po zniżce = cena × (1 − rabat). Pokazuje, ile oszczędzasz.', 'Price after discount = price × (1 − discount). Shows how much you save.'),
     ai:'Kalkulator rabatu: cena początkowa i procent zniżki dają cenę końcową i oszczędność.',
-    fields:[{ id:'price', label:T('Cena początkowa (zł)', 'Original price (PLN)'), value:200 }, { id:'disc', label:T('Zniżka (%)', 'Discount (%)'), value:30 }],
-    rows:[{ id:'saved', label:T('Oszczędzasz', 'You save'), formula:'{price} * {disc} / 100', suffix:zl, precision:2 }, { id:'factor', label:T('Mnożnik ceny', 'Price multiplier'), formula:'1 - {disc} / 100', precision:2 }],
-    main:{ label:T('Do zapłaty', 'To pay'), formula:'{price} * (1 - {disc} / 100)', suffix:zl, precision:2 }, note:T('Przykład: 200 zł i zniżka 30% = 200 × 0,7 = 140 zł.', 'Example: PLN 200 and a 30% discount = 200 × 0.7 = PLN 140.') }));
+    fields:[{ id:'price', label:T('Cena początkowa (zł)', 'Original price (PLN)'), value:200 }, { id:'disc', label:T('Zniżka (%)', 'Discount (%)'), value:30 }, { id:'qty', label:T('Liczba sztuk', 'Quantity'), value:1 }],
+    rows:[{ id:'saved', label:T('Oszczędzasz', 'You save'), formula:'{price} * {disc} / 100 * {qty}', suffix:zl, precision:2 }, { id:'factor', label:T('Mnożnik ceny', 'Price multiplier'), formula:'1 - {disc} / 100', precision:2 }],
+    main:{ label:T('Do zapłaty', 'To pay'), formula:'{price} * (1 - {disc} / 100) * {qty}', suffix:zl, precision:2 }, note:T('Przykład: 200 zł i zniżka 30% = 200 × 0,7 = 140 zł.', 'Example: PLN 200 and a 30% discount = 200 × 0.7 = PLN 140.') }));
 
   out.push(calcT({ id:'calc-unit', name:T('Porównanie cen jednostkowych', 'Unit price comparison'), title:T('Która oferta jest tańsza?', 'Which offer is cheaper?'), accent:'#0d9488', accent2:'#0369a1',
     desc:T('Cena za kilogram dla dwóch opakowań i wskazanie korzystniejszej oferty.', 'Price per kilogram for two packages and a pick of the better offer.'),
@@ -155,19 +155,31 @@
   const cvQr = (x, y, s, color, o) => E('qrcode', 'qr', 'Wizytówka: telefon po zeskanowaniu zapisze kontakt', x, y, s, s, '', { qrKind:'vcard', qrName:NAME, qrPhone:CONT[1], qrMail:CONT[0], codeColor:color, radius:8, ...o });
   const QR_T = T('Zeskanuj, aby zapisać kontakt', 'Scan to save the contact');
 
+  // punkty listy są w słowniku także osobno, bo miniatura w galerii tłumaczy je pojedynczo
+  const list = (id, x, y, w, h, items, o) => items.forEach(i => T(i[0], i[1])) || txt(id, x, y, w, h, T(items.map(i => i[0]).join('\n'), items.map(i => i[1]).join('\n')), { tag:'ul', fontSize:13, lineHeight:145, ...o });
+  // zadania w kolejnych pracach; tych samych tekstów używa „Nowoczesne CV” w manifest.js
+  const JL = [
+    [['Prowadzenie budżetu reklamowego 1,2 mln zł rocznie', 'Managed a yearly advertising budget of PLN 1.2 million'], ['Wzrost sprzedaży z kanałów płatnych o 38%', 'Increased sales from paid channels by 38%'], ['Wdrożenie automatyzacji e-mail', 'Introduced e-mail automation']],
+    [['Audyty techniczne i contentowe dla 25 klientów', 'Technical and content audits for 25 clients'], ['Podwojenie ruchu organicznego w serwisach e-commerce', 'Doubled organic traffic for e-commerce websites'], ['Opieka nad blogiem firmowym i planem publikacji', 'Ran the company blog and its publishing plan']],
+    [['Obsługa mediów społecznościowych', 'Managed social media'], ['Przygotowanie newsletterów i raportów miesięcznych', 'Prepared newsletters and monthly reports'], ['Współpraca z grafikami i drukarnią', 'Worked with designers and a printing house']]
+  ];
+  const CERT = [['Google Ads – certyfikat z reklamy w wyszukiwarce, 2024', 'Google Ads – Search certificate, 2024'], ['Analityka internetowa – kurs zaawansowany, 2023', 'Web analytics – advanced course, 2023']];
+  const CERT_H = T('Kursy i certyfikaty', 'Certificates'), TOOLS_H = T('NARZĘDZIA', 'TOOLS'), TOOLS_T = 'Google Ads, Canva\nHubSpot, WordPress';
+
   /* wariant 2: klasyczne, jedna kolumna, szeryfowe */
-  const c2h = (id, y, t) => [hd(id, 48, y, 698, 26, t, { fontSize:15, fontFamily:'Georgia', fontWeight:'700', uppercase:true, letterSpacing:1.5, textColor:'#111827' }), line(id + '_ln', 48, y + 30, 698, '#111827', 1)];
+  const c2h = (id, y, t, x = 48, w = 698) => [hd(id, x, y, w, 26, t, { fontSize:15, fontFamily:'Georgia', fontWeight:'700', uppercase:true, letterSpacing:1.5, textColor:'#111827' }), line(id + '_ln', x, y + 30, w, '#111827', 1)];
   const cv2 = [
     cvQr(648, 32, 98, '#111827'),
     hd('name', 48, 40, 580, 52, NAME, { fontSize:40, fontFamily:'Georgia', fontWeight:'400', textColor:'#111827' }),
     txt('role', 48, 94, 580, 24, ROLE, { fontSize:16, fontFamily:'Georgia', italic:true, textColor:'#4b5563' }),
     txt('contact', 48, 126, 580, 22, jn(CONT, CONT_EN, '  ·  '), { fontSize:12, textColor:'#4b5563' }),
-    ...c2h('h_pro', 172, 'Profil'), txt('pro', 48, 214, 698, 80, PROFILE, { fontSize:13, lineHeight:150 }),
-    ...c2h('h_exp', 310, 'Doświadczenie'),
-    ...J.flatMap((j, i) => [txt('jt' + i, 48, 354 + i * 132, 698, 22, j[0], { fontSize:14, fontWeight:'700', textColor:'#111827' }), txt('jm' + i, 48, 376 + i * 132, 698, 18, j[1], { fontSize:12, italic:true, textColor:'#6b7280' }), txt('jd' + i, 48, 398 + i * 132, 698, 70, j[2], { fontSize:13, lineHeight:145 })]),
-    ...c2h('h_edu', 756, 'Wykształcenie'), txt('edu1', 48, 800, 698, 40, EDU[0], { fontSize:13 }), txt('edu2', 48, 850, 698, 40, EDU[1], { fontSize:13 }),
-    ...c2h('h_sk', 912, 'Umiejętności'), txt('sk', 48, 954, 698, 24, jn(SK, SK_EN, '  ·  '), { fontSize:13 }),
-    ...c2h('h_lang', 996, 'Języki'), txt('lang', 48, 1038, 698, 24, jn(LANGS, LANGS_EN, '  ·  '), { fontSize:13 }),
+    ...c2h('h_pro', 172, 'Profil'), txt('pro', 48, 210, 698, 70, PROFILE, { fontSize:13.5, lineHeight:155 }),
+    ...c2h('h_exp', 296, 'Doświadczenie'),
+    ...J.flatMap((j, i) => [txt('jt' + i, 48, 336 + i * 126, 698, 24, j[0], { fontSize:15, fontWeight:'700', textColor:'#111827' }), txt('jm' + i, 48, 360 + i * 126, 698, 20, j[1], { fontSize:12.5, italic:true, textColor:'#6b7280' }), list('jd' + i, 48, 382 + i * 126, 698, 68, JL[i], { fontSize:13.5, lineHeight:150 })]),
+    ...c2h('h_edu', 720, 'Wykształcenie'), txt('edu1', 48, 758, 698, 44, EDU[0], { fontSize:13.5 }), txt('edu2', 48, 806, 698, 44, EDU[1], { fontSize:13.5 }),
+    ...c2h('h_sk', 868, 'Umiejętności'), txt('sk', 48, 906, 698, 24, jn(SK, SK_EN, '  ·  '), { fontSize:13.5 }),
+    ...c2h('h_cert', 950, CERT_H, 48, 430), list('cert', 48, 988, 430, 48, CERT, { fontSize:13.5, lineHeight:150 }),
+    ...c2h('h_lang', 950, 'Języki', 510, 236), txt('lang', 510, 988, 236, 48, jn(LANGS, LANGS_EN, '\n'), { fontSize:13.5, lineHeight:150 }),
     txt('rodo', 48, 1078, 698, 30, RODO, { fontSize:11, textColor:'#6b7280' })
   ];
   out.push({ id:'cv-classic', cat:'CV', name:T('CV klasyczne – jedna kolumna', 'CV classic – single column'), desc:T('Spokojny układ A4 z szeryfowym nagłówkiem, liniami sekcji i czytelnym tekstem – do wydruku.', 'A calm A4 layout with a serif heading, section rules and readable text – made for printing.'), panel:cvPanel(2, 'Życiorys A4, układ jednokolumnowy.'), elements:cv2 });
@@ -179,17 +191,19 @@
     E('image', 'avatar', 'Zdjęcie profilowe – makieta', 622, 24, 124, 124, '', { radius:14, borderWidth:3, borderColor:'#ffffff', bgColor:'#99f6e4', textColor:'#0f766e' }),
     hd('name', 44, 38, 540, 52, NAME, { fontSize:38, textColor:'#ffffff' }), txt('role', 44, 94, 540, 24, ROLE, { fontSize:16, textColor:'#ccfbf1' }),
     txt('contact', 44, 128, 560, 20, jn(CONT.slice(0, 3), CONT_EN.slice(0, 3), '  ·  '), { fontSize:12, textColor:'#ccfbf1' }),
-    hd('h_pro', 44, 196, 470, 26, 'Profil', { fontSize:17, textColor:c3 }), txt('pro', 44, 228, 470, 96, PROFILE, { fontSize:12.5, lineHeight:150 }),
-    hd('h_exp', 44, 344, 470, 26, 'Doświadczenie', { fontSize:17, textColor:c3 }), line('ln1', 44, 378, 470, G('#0f766e', '#99f6e4'), 2),
-    ...J.flatMap((j, i) => [txt('jt' + i, 44, 392 + i * 138, 470, 22, j[0], { fontSize:13.5, fontWeight:'700', textColor:'#0f172a' }), txt('jm' + i, 44, 414 + i * 138, 470, 18, j[1], { fontSize:11.5, textColor:'#64748b' }), txt('jd' + i, 44, 436 + i * 138, 470, 70, j[2], { fontSize:12.5, lineHeight:145 })]),
-    hd('h_edu', 44, 812, 470, 26, 'Wykształcenie', { fontSize:17, textColor:c3 }), line('ln2', 44, 846, 470, G('#0f766e', '#99f6e4'), 2), txt('edu1', 44, 858, 470, 46, EDU[0], { fontSize:12.5 }), txt('edu2', 44, 908, 470, 40, EDU[1], { fontSize:12.5 }),
+    hd('h_pro', 44, 196, 470, 26, 'Profil', { fontSize:17, textColor:c3 }), txt('pro', 44, 226, 470, 88, PROFILE, { lineHeight:155 }),
+    hd('h_exp', 44, 332, 470, 26, 'Doświadczenie', { fontSize:17, textColor:c3 }), line('ln1', 44, 366, 470, G('#0f766e', '#99f6e4'), 2),
+    ...J.flatMap((j, i) => [txt('jt' + i, 44, 378 + i * 132, 470, 24, j[0], { fontSize:14, fontWeight:'700', textColor:'#0f172a' }), txt('jm' + i, 44, 402 + i * 132, 470, 20, j[1], { fontSize:12, textColor:'#64748b' }), list('jd' + i, 44, 424 + i * 132, 470, 66, JL[i], { lineHeight:150 })]),
+    hd('h_edu', 44, 776, 470, 26, 'Wykształcenie', { fontSize:17, textColor:c3 }), line('ln2', 44, 810, 470, G('#0f766e', '#99f6e4'), 2), txt('edu1', 44, 820, 470, 60, EDU[0]), txt('edu2', 44, 884, 470, 42, EDU[1]),
+    hd('h_cert', 44, 946, 470, 26, CERT_H, { fontSize:17, textColor:c3 }), line('ln3', 44, 980, 470, G('#0f766e', '#99f6e4'), 2), list('cert', 44, 990, 470, 46, CERT, { lineHeight:150 }),
     box('side', 548, 170, 246, 953, { bgColor:'#f0fdfa' }),
     txt('h_sk', 572, 196, 200, 18, 'UMIEJĘTNOŚCI', { fontSize:11, fontWeight:'700', textColor:c3, letterSpacing:1 }),
-    ...SK.flatMap((s, i) => [txt('sk_l' + i, 572, 224 + i * 48, 200, 18, s, { fontSize:12, textColor:'#0f172a' }), E('progress', 'sk_p' + i, 'Poziom umiejętności', 572, 248 + i * 48, 198, 8, '', { value:SKV[i], bgColor:'#ccfbf1', accent:c3, radius:4 })]),
-    txt('h_lang', 572, 474, 200, 18, 'JĘZYKI', { fontSize:11, fontWeight:'700', textColor:c3, letterSpacing:1 }), txt('lang', 572, 500, 200, 50, jn(LANGS, LANGS_EN, '\n'), { fontSize:12, lineHeight:160 }),
-    txt('h_int', 572, 580, 200, 18, 'ZAINTERESOWANIA', { fontSize:11, fontWeight:'700', textColor:c3, letterSpacing:1 }), txt('int', 572, 606, 200, 80, INT, { fontSize:12, lineHeight:150 }),
-    txt('www', 572, 706, 200, 36, CONT[3], { fontSize:11.5, textColor:c3 }),
-    cvQr(572, 770, 130, '#134e4a'), txt('qr_t', 572, 906, 200, 20, QR_T, { fontSize:11, textColor:c3 }),
+    ...SK.flatMap((s, i) => [txt('sk_l' + i, 572, 224 + i * 52, 200, 20, s, { textColor:'#0f172a' }), E('progress', 'sk_p' + i, 'Poziom umiejętności', 572, 250 + i * 52, 198, 8, '', { value:SKV[i], bgColor:'#ccfbf1', accent:c3, radius:4 })]),
+    txt('h_lang', 572, 506, 200, 18, 'JĘZYKI', { fontSize:11, fontWeight:'700', textColor:c3, letterSpacing:1 }), txt('lang', 572, 530, 200, 50, jn(LANGS, LANGS_EN, '\n'), { lineHeight:165 }),
+    txt('h_tools', 572, 610, 200, 18, TOOLS_H, { fontSize:11, fontWeight:'700', textColor:c3, letterSpacing:1 }), txt('tools', 572, 634, 200, 50, TOOLS_T, { lineHeight:165 }),
+    txt('h_int', 572, 714, 200, 18, 'ZAINTERESOWANIA', { fontSize:11, fontWeight:'700', textColor:c3, letterSpacing:1 }), txt('int', 572, 738, 200, 84, INT, { lineHeight:155 }),
+    txt('www', 572, 846, 200, 24, CONT[3], { fontSize:12.5, textColor:c3 }),
+    cvQr(572, 894, 140, '#134e4a'), txt('qr_t', 572, 1042, 200, 20, QR_T, { fontSize:11, textColor:c3 }),
     txt('rodo', 44, 1070, 470, 30, RODO, { fontSize:11, textColor:'#64748b' })
   ];
   out.push({ id:'cv-banner', cat:'CV', name:T('CV z banerem', 'CV with a banner'), desc:T('Kolorowy baner z imieniem i zdjęciem, główna kolumna z doświadczeniem i boczna z umiejętnościami.', 'A coloured banner with the name and photo, a main column with experience and a side column with skills.'), panel:cvPanel(3, 'Życiorys A4 z kolorowym banerem i dwiema kolumnami.'), elements:cv3 });
@@ -199,18 +213,20 @@
   const cv4 = [
     box('side', 534, 0, 260, 1123, { bgColor:'#fff7ed' }), box('bar', 0, 0, 16, 1123, { bgColor:G(c4, '#7c2d12', 180) }),
     hd('name', 40, 40, 260, 50, NAME, { fontSize:38, textColor:G('#7c2d12', c4) }), txt('role', 40, 92, 470, 24, ROLE, { uppercase:true, fontSize:13, fontWeight:'600', letterSpacing:2, textColor:c4 }),
-    hd('h_pro', 40, 150, 470, 24, 'Profil', { fontSize:17, textColor:'#7c2d12' }), txt('pro', 40, 182, 470, 96, PROFILE, { fontSize:12.5, lineHeight:150 }),
-    hd('h_exp', 40, 304, 470, 24, 'Doświadczenie', { fontSize:17, textColor:'#7c2d12' }),
-    E('shape', 'axis', '', 47, 350, 2, 370, '', { shape:'rect', stroke:'transparent', strokeWidth:0, radius:0, bgColor:G(c4, '#fed7aa', 180) }),
-    ...J.flatMap((j, i) => [box('dot' + i, 40, 342 + i * 150, 16, 16, { bgColor:c4, radius:8 }), txt('jt' + i, 64, 342 + i * 150, 446, 22, j[0], { fontSize:13.5, fontWeight:'700', textColor:'#1f2937' }), txt('jm' + i, 64, 364 + i * 150, 446, 18, j[1], { fontSize:11.5, textColor:'#9a3412' }), txt('jd' + i, 64, 386 + i * 150, 446, 70, j[2], { fontSize:12.5, lineHeight:145 })]),
-    hd('h_edu', 40, 806, 470, 24, 'Wykształcenie', { fontSize:17, textColor:'#7c2d12' }), txt('edu1', 40, 844, 470, 46, EDU[0], { fontSize:12.5 }), txt('edu2', 40, 894, 470, 40, EDU[1], { fontSize:12.5 }),
+    hd('h_pro', 40, 150, 470, 24, 'Profil', { fontSize:17, textColor:'#7c2d12' }), txt('pro', 40, 178, 470, 88, PROFILE, { lineHeight:155 }),
+    hd('h_exp', 40, 290, 470, 24, 'Doświadczenie', { fontSize:17, textColor:'#7c2d12' }),
+    E('shape', 'axis', '', 47, 338, 2, 396, '', { shape:'rect', stroke:'transparent', strokeWidth:0, radius:0, bgColor:G(c4, '#fed7aa', 180) }),
+    ...J.flatMap((j, i) => [box('dot' + i, 40, 330 + i * 146, 16, 16, { bgColor:c4, radius:8 }), txt('jt' + i, 64, 326 + i * 146, 446, 24, j[0], { fontSize:14, fontWeight:'700', textColor:'#1f2937' }), txt('jm' + i, 64, 350 + i * 146, 446, 20, j[1], { fontSize:12, textColor:'#9a3412' }), list('jd' + i, 64, 372 + i * 146, 446, 68, JL[i], { lineHeight:155 })]),
+    hd('h_edu', 40, 762, 470, 24, 'Wykształcenie', { fontSize:17, textColor:'#7c2d12' }), txt('edu1', 40, 792, 470, 60, EDU[0]), txt('edu2', 40, 858, 470, 42, EDU[1]),
+    hd('h_cert', 40, 926, 470, 24, CERT_H, { fontSize:17, textColor:'#7c2d12' }), list('cert', 40, 958, 470, 48, CERT, { lineHeight:155 }),
     E('image', 'avatar', 'Zdjęcie profilowe – makieta', 584, 40, 160, 160, '', { radius:20, borderWidth:0, bgColor:'#fdba74', textColor:'#7c2d12' }),
-    txt('h_ct', 560, 236, 210, 18, 'KONTAKT', { fontSize:11, fontWeight:'700', letterSpacing:1, textColor:c4 }), txt('ct', 560, 260, 210, 100, jn(CONT, CONT_EN, '\n'), { fontSize:12, lineHeight:170, textColor:'#431407' }),
-    txt('h_sk', 560, 396, 210, 18, 'UMIEJĘTNOŚCI', { fontSize:11, fontWeight:'700', letterSpacing:1, textColor:c4 }),
-    ...SK.map((s, i) => E('badge', 'sk' + i, 'Umiejętność', 560, 424 + i * 36, 200, 26, s, { bgColor:'#ffedd5', textColor:'#9a3412', radius:13, fontSize:12, fontWeight:'600' })),
-    txt('h_lang', 560, 626, 210, 18, 'JĘZYKI', { fontSize:11, fontWeight:'700', letterSpacing:1, textColor:c4 }), txt('lang', 560, 652, 210, 50, jn(LANGS, LANGS_EN, '\n'), { fontSize:12, lineHeight:170, textColor:'#431407' }),
-    txt('h_int', 560, 726, 210, 18, 'ZAINTERESOWANIA', { fontSize:11, fontWeight:'700', letterSpacing:1, textColor:c4 }), txt('int', 560, 752, 210, 80, INT, { fontSize:12, lineHeight:150, textColor:'#431407' }),
-    cvQr(560, 856, 130, '#7c2d12'), txt('qr_t', 560, 992, 210, 20, QR_T, { fontSize:11, textColor:'#9a3412' }),
+    txt('h_ct', 560, 226, 210, 18, 'KONTAKT', { fontSize:11, fontWeight:'700', letterSpacing:1, textColor:c4 }), txt('ct', 560, 250, 210, 96, jn(CONT, CONT_EN, '\n'), { lineHeight:170, textColor:'#431407' }),
+    txt('h_sk', 560, 374, 210, 18, 'UMIEJĘTNOŚCI', { fontSize:11, fontWeight:'700', letterSpacing:1, textColor:c4 }),
+    ...SK.map((s, i) => E('badge', 'sk' + i, 'Umiejętność', 560, 402 + i * 38, 200, 28, s, { bgColor:'#ffedd5', textColor:'#9a3412', radius:14, fontSize:13, fontWeight:'600' })),
+    txt('h_lang', 560, 616, 210, 18, 'JĘZYKI', { fontSize:11, fontWeight:'700', letterSpacing:1, textColor:c4 }), txt('lang', 560, 640, 210, 50, jn(LANGS, LANGS_EN, '\n'), { lineHeight:165, textColor:'#431407' }),
+    txt('h_tools', 560, 716, 210, 18, TOOLS_H, { fontSize:11, fontWeight:'700', letterSpacing:1, textColor:c4 }), txt('tools', 560, 740, 210, 50, TOOLS_T, { lineHeight:165, textColor:'#431407' }),
+    txt('h_int', 560, 816, 210, 18, 'ZAINTERESOWANIA', { fontSize:11, fontWeight:'700', letterSpacing:1, textColor:c4 }), txt('int', 560, 840, 210, 68, INT, { lineHeight:155, textColor:'#431407' }),
+    cvQr(560, 934, 126, '#7c2d12'), txt('qr_t', 560, 1068, 210, 20, QR_T, { fontSize:11, textColor:'#9a3412' }),
     txt('rodo', 40, 1070, 470, 30, RODO, { fontSize:11, textColor:'#78716c' })
   ];
   out.push({ id:'cv-creative', cat:'CV', name:T('CV kreatywne – pomarańczowe', 'CV creative – orange'), desc:T('Ciepły pasek po prawej, plakietki umiejętności i oś doświadczenia z punktami.', 'A warm right sidebar, skill badges and an experience timeline with dots.'), panel:cvPanel(4, 'Życiorys A4: kreatywny układ z paskiem po prawej.'), elements:cv4 });
@@ -218,25 +234,24 @@
   /* wariant 5: minimalistyczne – oś czasu z lewej, etykiety w kolumnie */
   const c5 = '#111827';
   const cv5 = [
-    E('shape', 'rail', '', 149, 347, 2, 350, '', { shape:'rect', stroke:'transparent', strokeWidth:0, radius:0, bgColor:G(c5, '#e5e7eb', 180) }), cvQr(664, 88, 90, c5),
+    E('shape', 'rail', '', 149, 318, 2, 336, '', { shape:'rect', stroke:'transparent', strokeWidth:0, radius:0, bgColor:G(c5, '#e5e7eb', 180) }), cvQr(664, 88, 90, c5),
     hd('name', 40, 44, 560, 56, NAME, { fontSize:44, fontWeight:'300', textColor:c5, letterSpacing:1 }), txt('role', 40, 104, 560, 22, ROLE, { fontSize:15, textColor:'#6b7280' }),
     txt('contact', 40, 140, 610, 40, jn(CONT, CONT_EN, '   '), { fontSize:11.5, textColor:'#6b7280' }),
     line('top', 40, 196, 714, G(c5, '#d1d5db'), 2),
-    txt('h_pro', 40, 222, 134, 18, 'PROFIL', { fontSize:11, fontWeight:'700', letterSpacing:0.5 }), txt('pro', 176, 218, 578, 90, PROFILE, { fontSize:12.5, lineHeight:150 }),
-    txt('h_exp', 40, 304, 134, 18, 'DOŚWIADCZENIE', { fontSize:11, fontWeight:'700', letterSpacing:0.5 }),
-    ...J.flatMap((j, i) => [box('dot' + i, 142, 339 + i * 140, 16, 16, { bgColor:c5, radius:8 }), txt('jm' + i, 40, 338 + i * 140, 100, 36, j[1].replace(' · ', '\n'), { fontSize:11, textColor:'#6b7280', textAlign:'left' }), txt('jt' + i, 176, 336 + i * 140, 578, 22, j[0], { fontSize:13.5, fontWeight:'700', textColor:c5 }), txt('jd' + i, 176, 360 + i * 140, 578, 70, j[2], { fontSize:12.5, lineHeight:145 })]),
-    txt('h_edu', 40, 770, 134, 18, 'WYKSZTAŁCENIE', { fontSize:11, fontWeight:'700', letterSpacing:0.5 }), txt('edu1', 176, 766, 578, 40, EDU[0], { fontSize:12.5 }), txt('edu2', 176, 816, 578, 40, EDU[1], { fontSize:12.5 }),
-    txt('h_sk', 40, 900, 134, 18, 'UMIEJĘTNOŚCI', { fontSize:11, fontWeight:'700', letterSpacing:0.5 }),
-    ...SK.map((s, i) => E('badge', 'sk' + i, 'Umiejętność', 176 + (i % 3) * 190, 896 + Math.floor(i / 3) * 38, 178, 28, s, { bgColor:'#f3f4f6', textColor:c5, radius:6, fontSize:12 })),
-    txt('h_lang', 40, 990, 134, 18, 'JĘZYKI', { fontSize:11, fontWeight:'700', letterSpacing:0.5 }), txt('lang', 176, 986, 578, 24, jn(LANGS, LANGS_EN, '   ·   '), { fontSize:12.5 }),
-    txt('h_int', 40, 1030, 134, 18, 'ZAINTERESOWANIA', { fontSize:11, fontWeight:'700', letterSpacing:0.5 }), txt('int', 176, 1026, 578, 24, INT, { fontSize:12.5 }),
+    txt('h_pro', 40, 222, 134, 18, 'PROFIL', { fontSize:11, fontWeight:'700', letterSpacing:0.5 }), txt('pro', 176, 216, 578, 68, PROFILE, { lineHeight:155 }),
+    txt('h_exp', 40, 290, 134, 18, 'DOŚWIADCZENIE', { fontSize:11, fontWeight:'700', letterSpacing:0.5 }),
+    ...J.flatMap((j, i) => [box('dot' + i, 142, 312 + i * 122, 16, 16, { bgColor:c5, radius:8 }), txt('jm' + i, 40, 312 + i * 122, 100, 38, j[1].replace(' · ', '\n'), { fontSize:12, textColor:'#6b7280', textAlign:'left' }), txt('jt' + i, 176, 308 + i * 122, 578, 24, j[0], { fontSize:14.5, fontWeight:'700', textColor:c5 }), list('jd' + i, 176, 334 + i * 122, 578, 68, JL[i], { lineHeight:155 })]),
+    txt('h_edu', 40, 682, 134, 18, 'WYKSZTAŁCENIE', { fontSize:11, fontWeight:'700', letterSpacing:0.5 }), txt('edu1', 176, 676, 578, 42, EDU[0]), txt('edu2', 176, 724, 578, 42, EDU[1]),
+    txt('h_cert', 40, 796, 134, 18, T('KURSY', 'COURSES'), { fontSize:11, fontWeight:'700', letterSpacing:0.5 }), list('cert', 176, 790, 578, 48, CERT, { lineHeight:155 }),
+    txt('h_sk', 40, 870, 134, 18, 'UMIEJĘTNOŚCI', { fontSize:11, fontWeight:'700', letterSpacing:0.5 }),
+    ...SK.map((s, i) => E('badge', 'sk' + i, 'Umiejętność', 176 + (i % 3) * 190, 866 + Math.floor(i / 3) * 40, 178, 30, s, { bgColor:'#f3f4f6', textColor:c5, radius:6, fontSize:13 })),
+    txt('h_lang', 40, 966, 134, 18, 'JĘZYKI', { fontSize:11, fontWeight:'700', letterSpacing:0.5 }), txt('lang', 176, 963, 578, 24, jn(LANGS, LANGS_EN, '   ·   ')),
+    txt('h_int', 40, 1016, 134, 18, 'ZAINTERESOWANIA', { fontSize:11, fontWeight:'700', letterSpacing:0.5 }), txt('int', 176, 1013, 578, 24, INT),
     txt('rodo', 40, 1082, 714, 24, RODO, { fontSize:11, textColor:'#6b7280' })
   ];
   out.push({ id:'cv-timeline', cat:'CV', name:T('CV minimalistyczne – oś czasu', 'CV minimal – timeline'), desc:T('Jasny, oszczędny układ: etykiety sekcji po lewej, oś czasu i plakietki umiejętności.', 'A light, restrained layout: section labels on the left, a timeline and skill badges.'), panel:cvPanel(5, 'Życiorys A4: minimalistyczny z osią czasu.'), elements:cv5 });
 
   /* ======================= CV – układy na różne okazje ======================= */
-  // punkty listy są w słowniku także osobno, bo miniatura w galerii tłumaczy je pojedynczo
-  const list = (id, x, y, w, h, items, o) => items.forEach(i => T(i[0], i[1])) || txt(id, x, y, w, h, T(items.map(i => i[0]).join('\n'), items.map(i => i[1]).join('\n')), { tag:'ul', fontSize:12.5, lineHeight:145, ...o });
   // jedno zatrudnienie: stanowisko, firma z datami i lista zadań; j = [stanowisko, daty, [[pl, en], …]]
   const jobs = (arr, x, y, w, step, h, c, m) => arr.flatMap((j, i) => [txt('jt' + i, x, y + i * step, w, 22, j[0], { fontSize:14, fontWeight:'700', textColor:c }), txt('jm' + i, x, y + 22 + i * step, w, 20, j[1], { fontSize:12, textColor:m }), list('jd' + i, x, y + 44 + i * step, w, h, j[2])]);
   const cvOwn = (name, d) => P(T('CV – ' + name, 'CV – ' + name), 794, 1123, '#ffffff', d);
@@ -247,18 +262,16 @@
   const cv6 = [
     hd('name', 48, 40, 698, 42, NAME, { fontSize:28, fontFamily:'Arial', level:'h1', textColor:'#111827' }), txt('role', 48, 82, 698, 24, ROLE, { fontSize:15 }),
     txt('contact', 48, 108, 698, 22, jn(CONT, CONT_EN, '  ·  '), { fontSize:12.5 }),
-    s6('h_pro', 148, S.pro), txt('pro', 48, 176, 698, 42, PROFILE, { fontSize:12.5, lineHeight:145 }),
+    s6('h_pro', 148, S.pro), txt('pro', 48, 174, 698, 66, PROFILE, { fontSize:13.5, lineHeight:150 }),
     s6('h_exp', 250, S.exp),
     ...jobs([
-      [J[0][0], J[0][1], [['Prowadzenie budżetu reklamowego 1,2 mln zł rocznie', 'Managed a yearly advertising budget of PLN 1.2 million'], ['Wzrost sprzedaży z kanałów płatnych o 38%', 'Increased sales from paid channels by 38%'], ['Wdrożenie automatyzacji e-mail', 'Introduced e-mail automation']]],
-      [J[1][0], J[1][1], [['Audyty techniczne i contentowe dla 25 klientów', 'Technical and content audits for 25 clients'], ['Podwojenie ruchu organicznego w serwisach e-commerce', 'Doubled organic traffic for e-commerce websites']]],
-      [J[2][0], J[2][1], [['Obsługa mediów społecznościowych', 'Managed social media'], ['Przygotowanie newsletterów i raportów miesięcznych', 'Prepared newsletters and monthly reports']]]
-    ], 48, 280, 698, 114, 62, '#111827', '#334155'),
-    s6('h_edu', 626, S.edu), txt('edu1', 48, 654, 698, 42, EDU[0], { fontSize:12.5 }), txt('edu2', 48, 700, 698, 42, EDU[1], { fontSize:12.5 }),
-    s6('h_sk', 758, S.sk), txt('sk', 48, 786, 698, 24, jn(SK, SK_EN, ', '), { fontSize:12.5 }),
-    s6('h_cert', 826, S.cert), list('cert', 48, 854, 698, 44, [['Google Ads – certyfikat z reklamy w wyszukiwarce, 2024', 'Google Ads – Search certificate, 2024'], ['Analityka internetowa – kurs zaawansowany, 2023', 'Web analytics – advanced course, 2023']]),
-    s6('h_lang', 914, S.lang), txt('lang', 48, 942, 698, 24, jn(LANGS, LANGS_EN, ', '), { fontSize:12.5 }),
-    s6('h_int', 982, S.int), txt('int', 48, 1010, 698, 24, INT, { fontSize:12.5 }),
+      ...J.map((j, i) => [j[0], j[1], JL[i]])
+    ], 48, 280, 698, 116, 62, '#111827', '#334155'),
+    s6('h_edu', 632, S.edu), txt('edu1', 48, 658, 698, 42, EDU[0], { fontSize:13.5 }), txt('edu2', 48, 704, 698, 42, EDU[1], { fontSize:13.5 }),
+    s6('h_sk', 758, S.sk), txt('sk', 48, 786, 698, 24, jn(SK, SK_EN, ', '), { fontSize:13.5 }),
+    s6('h_cert', 826, S.cert), list('cert', 48, 854, 698, 46, CERT, { fontSize:13.5 }),
+    s6('h_lang', 914, S.lang), txt('lang', 48, 942, 698, 24, jn(LANGS, LANGS_EN, ', '), { fontSize:13.5 }),
+    s6('h_int', 982, S.int), txt('int', 48, 1010, 698, 24, INT, { fontSize:13.5 }),
     txt('rodo', 48, 1070, 698, 30, RODO, { fontSize:11 })
   ].map(e => ({ ...e, fontFamily:'Arial' }));
   out.push({ id:'cv-simple', cat:'CV', name:T('CV proste – do portali rekrutacyjnych', 'CV plain – for job portals'), desc:T('Jedna kolumna samego tekstu, bez zdjęcia, ikon i kolorowych pól, żeby systemy rekrutacyjne łatwiej odczytały dane.', 'A single column of plain text with no photo, icons or coloured areas, so recruitment systems can read it more easily.'), panel:cvPanel(6, 'Życiorys A4: sam tekst w jednej kolumnie.'), elements:cv6 });
@@ -270,16 +283,18 @@
     hd('name', 48, 38, 698, 56, NAME, { fontSize:40, fontFamily:'Georgia', fontWeight:'400', letterSpacing:3, textAlign:'center', textColor:c7 }),
     txt('role', 48, 96, 698, 26, ROLE, { fontSize:16, fontFamily:'Georgia', italic:true, textAlign:'center', textColor:t7 }),
     line('top1', 48, 138, 698, c7, 1), txt('contact', 48, 144, 698, 24, jn(CONT, CONT_EN, '   ·   '), { fontSize:12, textAlign:'center', textColor:t7 }), line('top2', 48, 176, 698, c7, 1),
-    s7('h_pro', 48, 204, 440, S.pro), txt('pro', 48, 236, 440, 62, PROFILE, { fontSize:12.5, lineHeight:150, textColor:t7 }),
-    s7('h_exp', 48, 356, 440, S.exp),
-    ...J.flatMap((j, i) => [txt('jt' + i, 48, 392 + i * 134, 440, 24, j[0], { fontSize:13.5, fontWeight:'700', textColor:'#1c1917' }), txt('jm' + i, 48, 416 + i * 134, 440, 20, j[1], { fontSize:12, fontFamily:'Georgia', italic:true, textColor:c7 }), txt('jd' + i, 48, 438 + i * 134, 440, 42, j[2], { fontSize:12.5, lineHeight:145, textColor:t7 })]),
-    s7('h_edu', 48, 804, 440, S.edu), txt('edu1', 48, 836, 440, 54, EDU[0], { fontSize:12.5, textColor:t7 }), txt('edu2', 48, 900, 440, 40, EDU[1], { fontSize:12.5, textColor:t7 }),
-    E('shape', 'rail', '', 514, 204, 1, 748, '', { shape:'rect', stroke:'transparent', strokeWidth:0, radius:0, bgColor:'#d6d3d1' }),
+    s7('h_pro', 48, 204, 440, S.pro), txt('pro', 48, 236, 440, 88, PROFILE, { lineHeight:155, textColor:t7 }),
+    s7('h_exp', 48, 344, 440, S.exp),
+    ...J.flatMap((j, i) => [txt('jt' + i, 48, 378 + i * 134, 440, 24, j[0], { fontSize:14, fontWeight:'700', textColor:'#1c1917' }), txt('jm' + i, 48, 402 + i * 134, 440, 20, j[1], { fontSize:12.5, fontFamily:'Georgia', italic:true, textColor:c7 }), list('jd' + i, 48, 424 + i * 134, 440, 66, JL[i], { lineHeight:150, textColor:t7 })]),
+    s7('h_edu', 48, 780, 440, S.edu), txt('edu1', 48, 812, 440, 60, EDU[0], { textColor:t7 }), txt('edu2', 48, 878, 440, 42, EDU[1], { textColor:t7 }),
+    s7('h_int', 48, 944, 440, S.int), txt('int', 48, 976, 440, 46, INT, { lineHeight:150, textColor:t7 }),
+    E('shape', 'rail', '', 514, 204, 1, 824, '', { shape:'rect', stroke:'transparent', strokeWidth:0, radius:0, bgColor:'#d6d3d1' }),
     E('image', 'avatar', 'Zdjęcie profilowe – makieta', 541, 208, 150, 180, '', { radius:0, borderWidth:1, borderColor:c7, bgColor:'#e7e5e4', textColor:c7 }),
-    s7('h_sk', 541, 412, 205, S.sk), txt('sk', 541, 444, 205, 114, jn(SK, SK_EN, '\n'), { fontSize:12.5, lineHeight:180, textColor:t7 }),
-    s7('h_lang', 541, 590, 205, S.lang), txt('lang', 541, 622, 205, 50, jn(LANGS, LANGS_EN, '\n'), { fontSize:12.5, lineHeight:180, textColor:t7 }),
-    s7('h_cert', 541, 700, 205, S.cert), txt('cert', 541, 732, 205, 50, T('Google Ads, 2024\nAnalityka internetowa, 2023', 'Google Ads, 2024\nWeb analytics, 2023'), { fontSize:12.5, lineHeight:180, textColor:t7 }),
-    s7('h_int', 541, 816, 205, S.int), txt('int', 541, 848, 205, 62, INT, { fontSize:12.5, lineHeight:150, textColor:t7 }),
+    s7('h_sk', 541, 408, 205, S.sk), txt('sk', 541, 440, 205, 122, jn(SK, SK_EN, '\n'), { lineHeight:180, textColor:t7 }),
+    s7('h_lang', 541, 582, 205, S.lang), txt('lang', 541, 614, 205, 52, jn(LANGS, LANGS_EN, '\n'), { lineHeight:180, textColor:t7 }),
+    s7('h_tools', 541, 686, 205, T('Narzędzia', 'Tools')), txt('tools', 541, 718, 205, 52, TOOLS_T, { lineHeight:180, textColor:t7 }),
+    s7('h_cert', 541, 790, 205, S.cert), txt('cert', 541, 822, 205, 52, T('Google Ads, 2024\nAnalityka internetowa, 2023', 'Google Ads, 2024\nWeb analytics, 2023'), { lineHeight:180, textColor:t7 }),
+    cvQr(541, 898, 120, c7),
     line('bottom', 48, 1054, 698, c7, 1), txt('rodo', 48, 1066, 698, 24, RODO, { fontSize:11, textAlign:'center', textColor:t7 })
   ];
   out.push({ id:'cv-elegant', cat:'CV', name:T('CV eleganckie – bordowe', 'CV elegant – burgundy'), desc:T('Wyśrodkowany nagłówek z ozdobnym pismem, cienkie linie, zdjęcie i dwie kolumny.', 'A centred serif header, thin rules, a photo and two columns.'), panel:cvPanel(7, 'Życiorys A4: elegancki, z bordowymi akcentami.'), elements:cv7 });

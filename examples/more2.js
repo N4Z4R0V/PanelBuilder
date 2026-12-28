@@ -114,21 +114,21 @@
   ];
   out.push({ id:'sheet-offer', cat:'Arkusze PDF', name:T('Oferta handlowa A4', 'Commercial offer A4'), desc:T('Baner, dane stron, tabela pakietów z formułami, VAT, warunki i miejsca na podpisy – gotowe do „PDF”.', 'A banner, party details, a package table with formulas, VAT, terms and signature lines – ready for “PDF”.'), panel:A4(T('Oferta handlowa', 'Commercial offer'), 'Oferta handlowa w formacie A4.'), elements:offer });
 
-  const items = [T('Sprawdzono dokumenty', 'Documents checked'), T('Zabezpieczono teren', 'Area secured'), T('Zweryfikowano wyposażenie', 'Equipment verified'), T('Wykonano pomiary', 'Measurements taken'), T('Zrobiono dokumentację zdjęciową', 'Photo documentation done'), T('Poinformowano zespół', 'Team informed'), T('Usunięto odpady', 'Waste removed'), T('Przekazano klucze', 'Keys handed over')];
+  const items = [T('Sprawdzono dokumenty', 'Documents checked'), T('Zabezpieczono teren', 'Area secured'), T('Zweryfikowano wyposażenie', 'Equipment verified'), T('Wykonano pomiary', 'Measurements taken'), T('Zrobiono dokumentację zdjęciową', 'Photo documentation done'), T('Poinformowano zespół', 'Team informed'), T('Usunięto odpady', 'Waste removed'), T('Sprawdzono oświetlenie', 'Lighting checked'), T('Zamknięto okna i zawory', 'Windows and valves closed'), T('Przekazano klucze', 'Keys handed over')];
   const chk = [
     box('top', 0, 0, 794, 10, { bgColor:G('#16a34a', '#0d9488') }), E('qrcode', 'qr', 'Karta obiektu – wpisz własny adres', 664, 26, 90, 90, '', { qrText:'https://example.com/obiekt/2', codeColor:'#14532d' }), hd('title', 40, 34, 560, 44, T('Lista kontrolna', 'Checklist'), { fontSize:32 }),
     txt('sub', 40, 82, 560, 22, T('Protokół kontroli – zaznacz wykonane punkty', 'Inspection report – tick the completed items'), { fontSize:13, textColor:'#64748b' }),
     lab('l_obj', 40, 126, T('Obiekt / zadanie', 'Site / task'), 340), E('input', 'obj', 'Nazwa obiektu', 40, 148, 340, 34, '', { placeholder:T('Np. Magazyn nr 2', 'E.g. Warehouse no. 2') }),
     lab('l_who', 414, 126, T('Osoba kontrolująca', 'Inspector'), 224), E('input', 'who', 'Imię i nazwisko', 414, 148, 224, 34, ''),
     lab('l_date', 652, 126, T('Data', 'Date'), 102), E('date', 'date', 'Data kontroli', 652, 148, 102, 34, '', { ariaLabel:T('Data', 'Date'), value:'2026-12-14' }),
-    card('list', 40, 206, 714, 520, { radius:8 }),
+    card('list', 40, 206, 714, 608, { radius:8 }),
     ...items.flatMap((t, i) => [E('checkbox', 'c' + (i + 1), t, 62, 226 + i * 58, 440, 30, t, { checked:i < 3 }), E('input', 'n' + (i + 1), 'Uwagi do punktu ' + (i + 1), 512, 224 + i * 58, 222, 34, '', { placeholder:T('Uwagi', 'Notes') }), ...(i < items.length - 1 ? [line('ln' + i, 62, 264 + i * 58, 672, '#f1f5f9', 1)] : [])]),
-    kpi('done', 40, 750, 230, 90, T('Wykonane punkty', 'Completed items'), items.map((_, i) => 'if({c' + (i + 1) + '}, 1, 0)').join(' + '), '#16a34a', { suffix:' / ' + items.length, precision:0 }),
-    lab('l_cm', 290, 750, T('Uwagi ogólne', 'General notes'), 464), E('textarea', 'cm', 'Uwagi ogólne', 290, 772, 464, 92, ''),
-    line('sig1', 40, 1000, 300, '#94a3b8', 1), txt('s1', 40, 1008, 300, 20, T('Podpis kontrolującego', 'Inspector’s signature'), { fontSize:11, textColor:'#64748b' }),
-    line('sig2', 454, 1000, 300, '#94a3b8', 1), txt('s2', 454, 1008, 300, 20, T('Podpis odbierającego', 'Recipient’s signature'), { fontSize:11, textColor:'#64748b' })
+    kpi('done', 40, 840, 230, 114, T('Wykonane punkty', 'Completed items'), items.map((_, i) => 'if({c' + (i + 1) + '}, 1, 0)').join(' + '), '#16a34a', { suffix:' / ' + items.length, precision:0 }),
+    lab('l_cm', 290, 840, T('Uwagi ogólne', 'General notes'), 464), E('textarea', 'cm', 'Uwagi ogólne', 290, 862, 464, 92, ''),
+    line('sig1', 40, 1040, 300, '#94a3b8', 1), txt('s1', 40, 1048, 300, 20, T('Podpis kontrolującego', 'Inspector’s signature'), { fontSize:11, textColor:'#64748b' }),
+    line('sig2', 454, 1040, 300, '#94a3b8', 1), txt('s2', 454, 1048, 300, 20, T('Podpis odbierającego', 'Recipient’s signature'), { fontSize:11, textColor:'#64748b' })
   ];
-  out.push({ id:'sheet-checklist', cat:'Arkusze PDF', name:T('Lista kontrolna A4', 'Checklist A4'), desc:T('Osiem punktów ze znacznikami i uwagami, licznik wykonanych, uwagi ogólne i podpisy.', 'Eight items with ticks and notes, a counter of completed ones, general notes and signatures.'), panel:A4(T('Lista kontrolna', 'Checklist'), 'Protokół kontroli z listą punktów do odhaczenia.'), elements:chk });
+  out.push({ id:'sheet-checklist', cat:'Arkusze PDF', name:T('Lista kontrolna A4', 'Checklist A4'), desc:T('Dziesięć punktów ze znacznikami i uwagami, licznik wykonanych, uwagi ogólne i podpisy.', 'Ten items with ticks and notes, a counter of completed ones, general notes and signatures.'), panel:A4(T('Lista kontrolna', 'Checklist'), 'Protokół kontroli z listą punktów do odhaczenia.'), elements:chk });
 
   const lunch = T('Przerwa obiadowa', 'Lunch break');
   const plan = [[T('Godz.', 'Time'), T('Pon', 'Mon'), T('Wt', 'Tue'), T('Śr', 'Wed'), T('Czw', 'Thu'), T('Pt', 'Fri')],
@@ -137,14 +137,15 @@
     ['10:00', T('Angielski', 'English'), T('Informatyka', 'Computing'), T('Matematyka', 'Maths'), T('Geografia', 'Geography'), T('Język polski', 'Literature')],
     ['11:00', lunch, lunch, lunch, lunch, lunch],
     ['12:00', T('WF', 'PE'), T('Plastyka', 'Art'), T('WF', 'PE'), T('Muzyka', 'Music'), T('Godzina wychowawcza', 'Form period')],
-    ['13:00', T('Zajęcia dodatkowe', 'Extra classes'), '', T('Zajęcia dodatkowe', 'Extra classes'), '', '']];
+    ['13:00', T('Zajęcia dodatkowe', 'Extra classes'), T('Religia / etyka', 'Religion / ethics'), T('Zajęcia dodatkowe', 'Extra classes'), T('WF', 'PE'), T('Technika', 'Technology')],
+    ['14:00', T('Koło szachowe', 'Chess club'), '', T('Chór', 'Choir'), '', T('Basen', 'Swimming')]];
   const week = [
     hd('title', 40, 34, 340, 48, T('Plan tygodnia', 'Weekly timetable'), { fontSize:34, textColor:G('#7c2d12', '#ea580c') }), txt('sub', 40, 86, 714, 22, T('Klasa 7B · semestr zimowy 2026/2027', 'Class 7B · winter term 2026/2027'), { fontSize:13, textColor:'#9a3412' }),
     E('divider', 'bar', '', 40, 112, 120, 12, '', { bgColor:G('#ea580c', '#f59e0b'), thickness:4, radius:2 }),
-    E('table', 'plan', 'Plan lekcji', 40, 140, 714, 460, '', { rows:plan, colAlign:['center', 'center', 'center', 'center', 'center', 'center'], headBg:G('#9a3412', '#7c2d12', 180), cells:Object.fromEntries([0, 1, 2, 3, 4, 5].map(c => ['4,' + c, { bg:'#ffedd5', i:c > 0 }])), striped:true, fontSize:13, cellPad:14, borderWidth:1 }),
-    hd('h_n', 40, 640, 340, 24, T('Notatki', 'Notes'), { fontSize:15, textColor:'#7c2d12' }), E('textarea', 'notes', 'Notatki do tygodnia', 40, 672, 340, 150, ''),
-    hd('h_t', 414, 640, 340, 24, T('Do zrobienia', 'To do'), { fontSize:15, textColor:'#7c2d12' }),
-    ...[T('Zadanie z matematyki', 'Maths homework'), T('Referat z historii', 'History presentation'), T('Przygotować strój na WF', 'Pack PE kit'), T('Zwrócić książki do biblioteki', 'Return library books')].map((t, i) => E('checkbox', 'td' + (i + 1), t, 414, 672 + i * 38, 340, 30, t, { checked:i === 2 })),
+    E('table', 'plan', 'Plan lekcji', 40, 140, 714, 520, '', { rows:plan, colAlign:['center', 'center', 'center', 'center', 'center', 'center'], headBg:G('#9a3412', '#7c2d12', 180), cells:Object.fromEntries([0, 1, 2, 3, 4, 5].map(c => ['4,' + c, { bg:'#ffedd5', i:c > 0 }])), striped:true, fontSize:13, cellPad:14, borderWidth:1 }),
+    hd('h_n', 40, 690, 340, 24, T('Notatki', 'Notes'), { fontSize:15, textColor:'#7c2d12' }), E('textarea', 'notes', 'Notatki do tygodnia', 40, 724, 340, 310, ''),
+    hd('h_t', 414, 690, 340, 24, T('Do zrobienia', 'To do'), { fontSize:15, textColor:'#7c2d12' }),
+    ...[T('Zadanie z matematyki', 'Maths homework'), T('Referat z historii', 'History presentation'), T('Przygotować strój na WF', 'Pack PE kit'), T('Zwrócić książki do biblioteki', 'Return library books'), T('Podpisać zgodę na wycieczkę', 'Sign the trip consent form'), T('Powtórzyć słówka z angielskiego', 'Revise English vocabulary'), T('Zebrać materiały na biologię', 'Collect materials for biology'), T('Wpłacić składkę klasową', 'Pay the class fund')].map((t, i) => E('checkbox', 'td' + (i + 1), t, 414, 724 + i * 40, 340, 30, t, { checked:i === 2 })),
     txt('foot', 40, 1070, 714, 30, T('Plan może ulec zmianie – aktualne informacje w sekretariacie.', 'The timetable may change – ask the office for the latest information.'), { fontSize:11, textColor:'#78716c' })
   ];
   out.push({ id:'sheet-week', cat:'Arkusze PDF', name:T('Plan tygodnia A4', 'Weekly timetable A4'), desc:T('Tabela lekcji lub zajęć, notatki i lista „Do zrobienia” – gotowe do wydruku.', 'A timetable of lessons or activities, notes and a to-do list – ready to print.'), panel:A4(T('Plan tygodnia', 'Weekly timetable'), 'Tygodniowy plan zajęć w formacie A4.'), elements:week });

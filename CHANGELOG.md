@@ -1,5 +1,15 @@
 # Historia zmian
 
+## 1.78.1 – 2026-12-28
+
+### Naprawiono
+- Gdy przy starcie nie wczyta się któryś plik programu (np. zerwane połączenie), szablony i panele nie są już po cichu w połowie puste. Pojawia się komunikat z przyciskiem „Odśwież”, a do odświeżenia **autozapis jest wstrzymany**, żeby niepełny widok nie nadpisał projektu.
+- Przy chwilowym błędzie serwera zainstalowany lub wcześniej otwarty program bierze plik z pamięci podręcznej.
+- Faktura w wersji angielskiej liczyła wartości pozycji sto razy za duże, a „CV minimalistyczne” miało dwa nieprzetłumaczone nagłówki.
+
+### Zmieniono
+- Szablony A4 lepiej wypełniają stronę: siedem układów CV, grafik urlopów, faktura, lista kontrolna, plan tygodnia i protokół odbioru mają więcej treści i większy tekst. Kalkulator rabatu liczy też liczbę sztuk.
+
 ## 1.78.0 – 2026-12-27
 
 ### Dodano

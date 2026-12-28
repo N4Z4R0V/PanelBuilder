@@ -1148,6 +1148,20 @@ document.getElementById('app').addEventListener('load', async () => {
     // własne motywy: zapis, zastosowanie, zmiana, ostrzeżenie, usunięcie, uszkodzona lista
     const tho = ev('(() => { const r = {}, keep = JSON.stringify({ panel, elements, nextId }), q = s => inspector.querySelector(s), K = "panelbuilder_themes", type = (k, v) => { const i = q("[data-th=" + k + "]"); i.value = v; i.dispatchEvent(new Event("input", { bubbles: true })); }; const cf = window.confirm; try { localStorage.removeItem(K); delete panel.theme; delete panel.colors; elements = [mk("button", { bgColor: "#2563eb", textColor: "#ffffff" })]; setSel([]); ui.open.add("p-theme"); renderInspector(); q("[data-act=\\"themeedit:new\\"]").click(); type("name", "Firma <b>"); type("accent", "#0a7d3c"); type("bg", "#ffffff"); type("surface", "#eeeeee"); type("text", "#cccccc"); r.warn = q("#th-note").textContent.length > 10; type("text", "#111111"); r.ok = q("#th-note").textContent === ""; q("[data-act=themesave]").click(); const id = panel.theme; r.saved = themesOwn().length === 1 && /^own_/.test(id) && !ui.thEdit; r.used = elements[0].bgColor === "#0a7d3c"; r.list = !!q("[data-act=\\"theme:" + id + "\\"]") && !q("[data-act=\\"theme:" + id + "\\"] b"); r.fresh = mk("button", {}).bgColor === "#0a7d3c"; q("[data-act=\\"themeedit:" + id + "\\"]").click(); type("accent", "#7a1fa2"); q("[data-act=themesave]").click(); r.edit = themesOwn().length === 1 && elements[0].bgColor === "#7a1fa2"; window.confirm = () => true; q("[data-act=\\"themedel:" + id + "\\"]").click(); r.del = themesOwn().length === 0 && elements[0].bgColor === "#7a1fa2"; localStorage.setItem(K, "[{\\"id\\":\\"own_x\\",\\"bg\\":\\"zle\\"},null,5]"); r.bad = themesOwn().length === 0; } finally { window.confirm = cf; localStorage.removeItem(K); ui.thEdit = null; loadProject(JSON.parse(keep)); commit(); refresh(); } return r; })()');
     t('własne motywy: zapis, zastosowanie, zmiana, ostrzeżenie, usunięcie', Object.keys(tho).length === 9 && Object.values(tho).every(Boolean), tho);
+    // brak pliku programu: komunikat zamiast po cichu pustych elementów, a zapisany projekt zostaje nietknięty
+    {
+      const KEY0 = ev('KEY'), S = w.localStorage, was = S.getItem(KEY0), mark = JSON.stringify({ panel:{ title:'BRAK' }, elements:[{ type:'button', id:'el_1', x:0, y:0, w:90, h:30, label:'B' }], nextId:2 });
+      const start = async miss => {
+        const html = (await (await fetch('../index.html', { cache:'no-store' })).text()).replace('<head>', '<head><base href="' + new URL('../', location.href) + '">').replace('js/widgets/basic.js', miss ? 'js/widgets/brak-pliku.js' : 'js/widgets/basic.js');
+        const x = document.createElement('iframe'); x.style.cssText = 'width:1200px;height:800px'; x.srcdoc = html; document.body.append(x);
+        await new Promise(r => { x.onload = r; }); await new Promise(r => setTimeout(r, 700));
+        const bar = x.contentDocument.querySelector('#missing-bar'), out = { bar: bar ? bar.textContent : '', same: S.getItem(KEY0) === mark }; x.remove(); return out;
+      };
+      await wait(700);   // odłożony autozapis z poprzednich testów
+      S.setItem(KEY0, mark); const bad = await start(true); S.setItem(KEY0, mark); const good = await start(false);
+      was === null ? S.removeItem(KEY0) : S.setItem(KEY0, was);
+      t('brak pliku programu: komunikat i wstrzymany autozapis', bad.bar.includes('brak-pliku.js') && bad.same && !good.bar && !good.same, { bad, good });
+    }
     // eksport: fragment nie wycieka globalnych
     t('eksport zawiera ochronę (CSP-niezależny) i lang', /<html lang="en"/.test(ev('exportHtml()')));
   } catch (e) { t('wyjątek w testach: ' + e, false); }
