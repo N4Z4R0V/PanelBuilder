@@ -1,5 +1,10 @@
 # Historia zmian
 
+## 1.84.0 – 2026-12-29
+
+### Dodano
+- **Kopie zapasowe projektu.** Program sam zachowuje wcześniejsze wersje: co 10 minut pracy, przy starcie oraz przed zamknięciem lub zastąpieniem kart. Z ostatniej godziny zostają wszystkie, z doby jedna na godzinę, a starsze jedna na dzień, do 14 dni. „Wczytaj → Kopie zapasowe…” pokazuje listę z podglądem kart i pozwala przywrócić wersję albo dodać jej karty do otwartych. Kopie leżą tylko w tej przeglądarce i można je usunąć.
+
 ## 1.83.0 – 2026-12-29
 
 ### Dodano

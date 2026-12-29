@@ -90,6 +90,7 @@ async function imgBoot() {
     if (miss.length) toast('Nie udało się wczytać części zdjęć z pamięci przeglądarki');
   }
   await libMigrate();
-  if (!miss.length) imgClean([...new Set([...used, ...LIB_KEYS.flatMap(k => libImgKeys(libRead(k)))])]).catch(() => {});   // po błędzie odczytu niczego nie usuwamy
+  const bak = await bakImgs();
+  if (!miss.length && bak) imgClean([...new Set([...used, ...bak, ...LIB_KEYS.flatMap(k => libImgKeys(libRead(k)))])]).catch(() => {});   // po błędzie odczytu niczego nie usuwamy
 }
 const imgReset = () => new Promise(ok => { try { const r = indexedDB.deleteDatabase(IMG_DB); r.onsuccess = r.onerror = r.onblocked = ok; } catch { ok(); } setTimeout(ok, 3000); });

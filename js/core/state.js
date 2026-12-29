@@ -124,6 +124,7 @@ function saveNow() {
   saveWait = fail && keys.length > 0;
   if (add.length) imgStore(add).then(saveNow, () => { if (saveWait) { saveWait = false; saveStatus(true, false); } });
   if (!saveWait) saveStatus(fail, !fail && storageLow());
+  if (!fail) bakTick();
 }
 function autosave() { clearTimeout(saveT); saveT = setTimeout(saveNow, 400); }
 // zamknięcie lub ukrycie karty tuż po zmianie: nie czekamy na opóźniony zapis
@@ -185,7 +186,7 @@ function closeAllTabs() { const t = newTabRec(); tabs = [t]; activate(t); fileUs
    zapisywanie ich razem z projektem zajmowałoby miejsce w przeglądarce i zostawiało dane, które użytkownik uznał za usunięte. */
 let closedTabs = [];
 function rememberTabs(list) {
-  stashTab();
+  bakTick(true); stashTab();
   closedTabs = [...closedTabs, { active:activeTab, file:projFile, list:list.map(t => ({ t:{ ...t }, at:tabs.indexOf(t) })) }].slice(-10);
 }
 function restoreTabs() {

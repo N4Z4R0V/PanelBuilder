@@ -56,6 +56,7 @@ const closeLoadMenu = () => loadMenu.classList.add('hidden');
 function renderLoadMenu() {
   const it = (act, label, hint, tip) => `<button class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-xs text-ink-100 hover:bg-ink-800" data-lact="${act}" title="${tip}">${ic('upload', 'w-4 h-4')}<span class="flex-1">${label}</span><span class="text-[10px] text-ink-500">${hint}</span></button>`;
   loadMenu.innerHTML = it('file', 'Projekt', '.html / .json', 'Wczytaj plik .html lub .json') + it('pdf', 'PDF jako podkład', 'zablokowany', 'Każda strona PDF = karta z zablokowanym tłem – rysujesz nad nim i zapisujesz nowy PDF') + it('pdftext', 'PDF do edycji', 'teksty', 'Teksty z PDF stają się polami do edycji, a obrazy i linie zostają zablokowanym tłem') + it('svg', 'SVG jako kształty', 'edytowalne', 'Każda figura z pliku SVG staje się osobnym kształtem lub linią do edycji') +
+    `<button class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-xs text-ink-100 hover:bg-ink-800" data-lact="backups" title="Wcześniejsze wersje projektu, zapisywane automatycznie">${ic('history', 'w-4 h-4')}<span class="flex-1">Kopie zapasowe…</span></button>` +
     (fileRecent.length ? '<div class="my-1 border-t border-ink-700"></div><div class="flex items-center px-2.5 py-1 text-[10px] text-ink-500"><span class="flex-1">Ostatnie pliki</span><button type="button" class="hover:text-ink-100" data-lact="recentoff" title="Usuwa nazwy z listy. Pliki na dysku zostają">Wyczyść listę</button></div>' +
       fileRecent.map((r, i) => `<button class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-xs text-ink-100 hover:bg-ink-800" data-lact="recent:${i}">${ic('file', 'w-4 h-4')}<span class="min-w-0 flex-1 truncate" data-no-i18n>${esc(r.name)}</span></button>`).join('') : '');
 }
@@ -70,6 +71,7 @@ loadMenu.addEventListener('click', e => {
   const b = e.target.closest('[data-lact]'); if (!b) return;
   closeLoadMenu(); if (ui.live) return;
   const k = b.dataset.lact; if (k === 'pdf' || k === 'pdftext') return openPdf(k === 'pdftext');
+  if (k === 'backups') return openBackups();
   if (k === 'recentoff') return fileForget();
   if (k.startsWith('recent:')) return fileOpenRecent(+k.slice(7));
   if (k === 'svg') $('#svg-loader').click(); else fileOpen();

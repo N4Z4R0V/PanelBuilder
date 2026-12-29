@@ -39,6 +39,7 @@ Wizualny kreator paneli HTML działający w całości w przeglądarce. Układasz
 - **Panel właściwości** w pięciu zakładkach: Właściwości, Treść (także działanie po kliknięciu, przewijanie i widoczność), Efekty, Animacja i Akcje (style i polecenia), z nagłówkiem przypiętym podczas przewijania.
 - **Linijki i prowadnice**, siatka, przyciąganie.
 - **Zapis projektu** (`Ctrl + S`) – pierwszy raz program pyta o miejsce, a potem zapisuje wszystkie karty od razu do tego samego pliku. Do tego „Zapisz jako…” (`Ctrl + Shift + S`) i lista ostatnich plików w menu „Wczytaj” (Chrome i Edge; inne przeglądarki pobierają plik).
+- **Kopie zapasowe** – program sam zachowuje wcześniejsze wersje projektu (co 10 minut pracy, do 14 dni, w tej przeglądarce). „Wczytaj → Kopie zapasowe…” pokazuje je z podglądem i przywraca.
 - **Projekt ze wszystkimi kartami** – „Zapisz → JSON → Wszystkie karty” zapisuje wszystkie zakładki w jednym pliku .json do dalszej edycji.
 - **Zakładki** i wiele paneli w jednym projekcie (karty można duplikować, przestawiać przeciąganiem i przywracać po zamknięciu), **wspólne elementy** na wszystkich kartach (nagłówek, logo lub stopkę zmieniasz raz; można je przypiąć do dolnej lub prawej krawędzi albo rozciągnąć na szerokość, gdy karty mają różne rozmiary), galeria szablonów i presety.
 - **Wymiary panelu** od 1 do 3840 px (4K).
