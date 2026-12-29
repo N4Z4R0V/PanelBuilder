@@ -473,21 +473,25 @@ $('#img-loader').addEventListener('change', e => {
   const files = [...e.target.files], tgt = imgTarget; imgTarget = null; e.target.value = '';
   files.forEach((f, i) => insertImageFile(f, null, i === 0 ? tgt : null));
 });
+// obraz z pliku jako data URL; większy niż MAX px jest zmniejszany
+async function imgRead(file, MAX = 2400) {
+  let url = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(file); });
+  const im = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+  let nw = im.naturalWidth || 300, nh = im.naturalHeight || 150;
+  if (Math.max(nw, nh) > MAX) {
+    const k = MAX / Math.max(nw, nh), c = document.createElement('canvas');
+    c.width = Math.round(nw * k); c.height = Math.round(nh * k);
+    const x = c.getContext('2d'); x.drawImage(im, 0, 0, c.width, c.height);
+    let png = file.type === 'image/png';   // JPEG zamienia przezroczyste tło na czarne, więc WebP, GIF i SVG z przezroczystością też zapisujemy jako PNG
+    if (!png && file.type !== 'image/jpeg') { const d = x.getImageData(0, 0, c.width, c.height).data; for (let i = 3; i < d.length && !png; i += 4) png = d[i] < 255; }
+    url = c.toDataURL(png ? 'image/png' : 'image/jpeg', .92); nw = c.width; nh = c.height;
+  }
+  return { url, nw, nh };
+}
 async function insertImageFile(file, at, targetId, disp) {
   if (!file || !/^image\//.test(file.type)) return toast('To nie jest plik obrazu');
   try {
-    let url = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(file); });
-    const im = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
-    let nw = im.naturalWidth || 300, nh = im.naturalHeight || 150;
-    const MAX = 2400;
-    if (Math.max(nw, nh) > MAX) {
-      const k = MAX / Math.max(nw, nh), c = document.createElement('canvas');
-      c.width = Math.round(nw * k); c.height = Math.round(nh * k);
-      const x = c.getContext('2d'); x.drawImage(im, 0, 0, c.width, c.height);
-      let png = file.type === 'image/png';   // JPEG zamienia przezroczyste tło na czarne, więc WebP, GIF i SVG z przezroczystością też zapisujemy jako PNG
-      if (!png && file.type !== 'image/jpeg') { const d = x.getImageData(0, 0, c.width, c.height).data; for (let i = 3; i < d.length && !png; i += 4) png = d[i] < 255; }
-      url = c.toDataURL(png ? 'image/png' : 'image/jpeg', .92); nw = c.width; nh = c.height;
-    }
+    const { url, nw, nh } = await imgRead(file);
     placeImage(url, nw, nh, (file.name || 'zrzut ekranu').replace(/\.[^.]+$/, ''), at, targetId, disp);
   } catch { toast('Nie udało się wczytać obrazu'); }
 }

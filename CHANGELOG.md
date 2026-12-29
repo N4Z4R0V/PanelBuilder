@@ -1,5 +1,10 @@
 # Historia zmian
 
+## 1.92.0 – 2026-12-29
+
+### Dodano
+- **Inne zdjęcie na każdym dokumencie seryjnym**, np. na identyfikatorach. W arkuszu jest kolumna z nazwami plików, w oknie „Dokumenty seryjne z Excela” wybierasz ją dla obrazu na panelu i wskazujesz zdjęcia. Gdy zdjęcia brakuje, miejsce zostaje puste, a program podaje nazwę pliku.
+
 ## 1.91.0 – 2026-12-29
 
 ### Dodano

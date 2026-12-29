@@ -28,7 +28,7 @@ function pstMarks(p, c, r, title) {
   return `<svg viewBox="0 0 ${p.W} ${p.H}"><g stroke="#64748b" stroke-width=".2" fill="none">${L.join('')}</g><text x="${M + 3}" y="${f(y1 + 4.5)}" font-size="2.8" fill="#64748b">${esc(text)}</text></svg>`;
 }
 /* zdjęcia idą odnośnikiem zamiast pełną treścią: panel powtarza się na kartkach, a okno wydruku działa obok programu */
-const pstBlobs = html => Object.keys(imgs).reduce((s, k) => blobs[k] && s.includes(imgs[k]) ? s.split(imgs[k]).join(blobs[k]) : s, html);
+const pstBlobs = html => imgKeys(elements).reduce((s, k) => blobs[k] && s.includes(imgs[k]) ? s.split(imgs[k]).join(blobs[k]) : s, html);
 // wysokość odrobinę mniejsza od kartki, bo zaokrąglenie mogłoby dołożyć pustą stronę
 const pstCss = (paper, p) => `@page{size:${paper} ${p.land ? 'landscape' : 'portrait'};margin:0}html,body{margin:0;padding:0;font-family:'Segoe UI',Arial,sans-serif}.ps{position:relative;width:${p.W}mm;height:${p.H - .3}mm;overflow:hidden;contain:strict;break-after:page;page-break-after:always}.ps:last-child{break-after:auto;page-break-after:auto}.panel-container{position:relative;overflow:hidden;-webkit-print-color-adjust:exact;print-color-adjust:exact}`;
 const pstDoc = (css, body) => `<!DOCTYPE html><html lang="${panelLoc().slice(0, 2)}"><head><meta charset="UTF-8"><title>${esc(panel.title)}</title><style>${css}</style></head><body>${body}</body></html>`;
