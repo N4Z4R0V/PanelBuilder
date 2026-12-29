@@ -1,5 +1,10 @@
 # Historia zmian
 
+## 1.82.0 – 2026-12-29
+
+### Naprawiono
+- **Dwa otwarte okna programu** nie nadpisują już sobie kart. Zapisuje tylko jedno okno, a drugie informuje o wstrzymanym autozapisie i ma przycisk „Pracuj tutaj”, który przejmuje aktualne karty. Zmiany z obu okien są łączone, a karta zmieniona w obu trafia do projektu w dwóch wersjach.
+
 ## 1.81.0 – 2026-12-29
 
 ### Dodano

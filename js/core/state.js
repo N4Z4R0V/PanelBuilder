@@ -113,11 +113,12 @@ function saveStatus(fail, low) {
 }
 let saveWait = false;   // localStorage nie przyjął zapisu, ale zdjęcia są w drodze do IndexedDB – po ich zapisaniu próbujemy jeszcze raz
 function saveNow() {
-  clearTimeout(saveT); saveT = 0; let fail = false, rest = {};
+  clearTimeout(saveT); saveT = 0; if (!winCanSave()) return; let fail = false, rest = {};
   try {
     stashTab();
     rest = usedImgs(tabs.flatMap(t => t.elements)); Object.keys(rest).forEach(k => { if (imgSaved.has(k)) delete rest[k]; });   // zostają zdjęcia, których baza jeszcze nie potwierdziła
-    localStorage.setItem(KEY, JSON.stringify({ v:3, active:activeTab, tabs:tabs.map(t => ({ id:t.id, panel:t.panel, elements:t.elements, nextId:t.nextId })), images:rest }));
+    const s = JSON.stringify({ v:3, active:activeTab, tabs:tabs.map(t => ({ id:t.id, panel:t.panel, elements:t.elements, nextId:t.nextId })), images:rest });
+    localStorage.setItem(KEY, s); winSaved(s);
   } catch { fail = true; }
   const keys = Object.keys(rest), add = keys.filter(k => !imgBusy.has(k));
   saveWait = fail && keys.length > 0;

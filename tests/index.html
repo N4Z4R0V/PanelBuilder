@@ -1190,6 +1190,25 @@ document.getElementById('app').addEventListener('load', async () => {
         const E = mkT('E', 0); renderTabs(); await pick(C.id, 'right', ''); r.empty = names() === 'ABC' && !q('#ask-modal'); r.cmd = ['Zamknij pozostałe karty', 'Zamknij karty po prawej', 'Zamknij wszystkie karty'].every(n => cmdBuild().some(c => c.name === n));
       } finally { closeCtx(); if (q('[data-ask-no]')) q('[data-ask-no]').click(); closedTabs = kc; tabs = keep; activate(tabs.find(t => t.id === t0)); refresh(); toast('OK'); } return r; })()`);
     t('menu karty: zamknij pozostałe, po prawej i wszystkie', Object.keys(cmt).length === 11 && Object.values(cmt).every(Boolean), cmt);
+    // dwa okna: zapisuje jedno, a po przejęciu nic nie ginie
+    {
+      await wait(700); const two = { r:{} }, r = two.r, KEYN = ev('KEY'), S = w.localStorage, saved = () => JSON.parse(S.getItem(KEYN)).tabs.map(q => q.panel.title).join();
+      const home = ev('window.wlKeep = { tabs, activeTab, closedTabs }; stashTab(); tabs = ["A", "B", "C"].map(n => { const q = newTabRec(); q.id = "wl" + n; q.panel.title = n; q.elements = [mk("box", { x: 10, y: 10 })]; q.nextId = 99; return q; }); activate(tabs[0]); saveNow(); 1');
+      const y = document.createElement('iframe'); y.name = 'pbtest'; y.style.cssText = 'width:1200px;height:800px'; y.src = '../index.html';
+      try {
+        document.body.append(y); await new Promise(q => { y.onload = q; }); const yv = s => y.contentWindow.eval(s), until = async f => { for (let i = 0; i < 60 && !f(); i++) await wait(50); return !!f(); };
+        r.found = home === 1 && await until(() => yv('winState') === 'off') && ev('winState') === 'own' && yv('!!document.querySelector("#win-bar") && document.querySelector("#ask-t").textContent') === yv('PB.i18n.t("Program jest otwarty w innym oknie")');
+        yv('document.querySelector("[data-ask-no]").click(); 1'); await wait(50); const was = S.getItem(KEYN);
+        yv('switchTab("wlB"); panel.title = "B2"; commit(); saveNow(); 1'); r.quiet = S.getItem(KEYN) === was && yv('winDirty()');
+        ev('panel.title = "A2"; commit(); 1'); yv('document.querySelector("#win-bar button").click(); 1');   // zmiana sprzed chwili, jeszcze przed autozapisem
+        r.taken = await until(() => yv('winState') === 'own' && yv('activeTab') === 'wlB' && saved() === 'A2,B2,C') && ev('winState') === 'off' && ev('!!document.querySelector("#win-bar")') && !yv('!!document.querySelector("#win-bar")');
+        ev('panel.title = "A-stare"; commit(); switchTab("wlC"); 1'); yv('switchTab("wlA"); panel.title = "A3"; commit(); newTab(); panel.title = "D"; elements.push(mk("box", {})); commit(); closeTab("wlC", true); 1');
+        const sfx = ev('PB.i18n.t("z tego okna")'); await ev('winTake()'); r.both = saved() === 'A3,B2,D,A-stare (' + sfx + ')' && ev('winState') === 'own' && yv('winState') === 'off'; r.note = yv('winDirty()') === false;
+        yv('window.dispatchEvent(new Event("focus")); 1'); await wait(80); r.stay = yv('winState') === 'off';
+        ev('window.dispatchEvent(new Event("pagehide")); 1'); yv('window.dispatchEvent(new Event("focus")); 1'); r.free = await until(() => yv('winState') === 'own') && await until(() => ev('winState') === 'off');
+      } finally { y.remove(); await wait(50); ev('winClaim(); tabs = wlKeep.tabs; closedTabs = wlKeep.closedTabs; activate(tabs.find(q => q.id === wlKeep.activeTab)); saveNow(); 1'); }
+      t('dwa okna: zapisuje jedno, przejęcie i łączenie zmian', Object.keys(r).length === 7 && Object.values(r).every(Boolean), { r, saved:saved() });
+    }
     // brak pliku programu: komunikat zamiast po cichu pustych elementów, a zapisany projekt zostaje nietknięty
     {
       const KEY0 = ev('KEY'), S = w.localStorage, was = S.getItem(KEY0), mark = JSON.stringify({ panel:{ title:'BRAK' }, elements:[{ type:'button', id:'el_1', x:0, y:0, w:90, h:30, label:'B' }], nextId:2 });
@@ -1200,7 +1219,8 @@ document.getElementById('app').addEventListener('load', async () => {
         const bar = x.contentDocument.querySelector('#missing-bar'), out = { bar: bar ? bar.textContent : '', same: S.getItem(KEY0) === mark }; x.remove(); return out;
       };
       await wait(700);   // odłożony autozapis z poprzednich testów
-      S.setItem(KEY0, mark); const bad = await start(true); S.setItem(KEY0, mark); const good = await start(false);
+      const free = () => S.removeItem(ev('WIN_KEY'));   // okno testów trzyma zapis, a uruchamiane kopie mają działać jak jedyne okno
+      free(); S.setItem(KEY0, mark); const bad = await start(true); free(); S.setItem(KEY0, mark); const good = await start(false); ev('winClaim(); 1');
       was === null ? S.removeItem(KEY0) : S.setItem(KEY0, was);
       t('brak pliku programu: komunikat i wstrzymany autozapis', bad.bar.includes('brak-pliku.js') && bad.same && !good.bar && !good.same, { bad, good });
     }
