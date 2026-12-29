@@ -157,7 +157,7 @@ document.addEventListener('click', async e => {
   if (t === m || q('[data-tpl-close]')) return closeTplModal();
   const cat = q('[data-tpl-cat]'); if (cat) { tplCat = cat.dataset.tplCat; return renderTplModal(); }
   const use = q('[data-tpl-use]'); if (use) { const tp = tplAll().find(x => x.id === use.dataset.tplUse); if (tp) useTemplate(tp); return; }
-  const del = q('[data-tpl-del]'); if (del) { if (confirm('Usunąć ten szablon z „Moje”?')) { tplSaveMine(tplMine().filter(x => x.id !== del.dataset.tplDel)); renderTplModal(); } return; }
+  const del = q('[data-tpl-del]'); if (del) { const id = del.dataset.tplDel; if (await askDel('Usunąć ten szablon z „Moje”?', (tplMine().find(x => x.id === id) || {}).name)) { tplSaveMine(tplMine().filter(x => x.id !== id)); renderTplModal(); } return; }
   const dl = q('[data-tpl-dl]'); if (dl) {
     const tp = tplMine().find(x => x.id === dl.dataset.tplDl); if (!tp) return;
     await libLoad([tp]);

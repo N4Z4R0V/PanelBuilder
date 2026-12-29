@@ -494,12 +494,11 @@ function sameSize(which) {
   els.slice(1).forEach(e => { if (which !== 'h') e.w = r.w; if (which !== 'w') e.h = r.h; });
 }
 /* powiel zaznaczone elementy w siatce kolumny × wiersze (odstęp 16 px) */
-function gridDup() {
+async function gridDup() {
   const src = selected().filter(e => !isLock(e)); if (!src.length) return;
-  const v = prompt('Powiel w siatce – liczba kolumn x wierszy (np. 3x2):', '3x2'); if (v == null) return;
-  const m = /^\s*(\d{1,2})\s*[x×*,; ]\s*(\d{1,2})\s*$/i.exec(v); if (!m) return toast('Wpisz np. 3x2');
-  const cols = +m[1], rows = +m[2]; if (cols * rows < 2) return;
-  if (cols * rows * src.length > 400) return toast('Za dużo kopii (max 400 elementów)');
+  const size = v => { const m = /^\s*(\d{1,2})\s*[x×*,; ]\s*(\d{1,2})\s*$/i.exec(v); return m ? [+m[1], +m[2]] : [0, 0]; };
+  const v = await askText('Powiel w siatce', 'Liczba kolumn x wierszy', '3x2', { hint:'Wpisz np. 3x2', check:t => { const [c, r] = size(t); return c * r < 2 ? 'Wpisz np. 3x2' : c * r * src.length > 400 ? 'Za dużo kopii (max 400 elementów)' : ''; } }); if (v == null) return;
+  const [cols, rows] = size(v);
   const b = bbox(src), gap = 16, all = [];
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
     if (!r && !c) continue;

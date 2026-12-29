@@ -351,11 +351,17 @@ function saveAllJson() {
   saveBlob(new Blob([projectAllJson()], { type:'application/json' }), fileBase() + '-karty.json').then(ok => { if (ok) { saveExported = true; toast(`Zapisano projekt: ${n} kart.`); } });
 }
 /* wczytanie projektu z wieloma kartami: zastępuje obecne karty albo dodaje je do otwartych */
-function loadTabsProject(d) {
+function loadTabsProject(d, drop) {
   const list = d.tabs.filter(td => td && td.panel && Array.isArray(td.elements));
   if (!list.length) throw new Error('To nie jest projekt PanelBuilder');
+  if (drop) drop();   // karta przygotowana na jeden panel jest zbędna, bo projekt przynosi własne
   const hasWork = tabs.some(t => (t.id === activeTab ? elements : t.elements).length);
-  const replace = !hasWork || confirm(`Plik zawiera ${list.length} kart. OK – zastąp obecne karty, Anuluj – dodaj je do otwartych.`);
+  if (!hasWork) return loadTabs(d, list, true);
+  pbAsk({ title:'Co zrobić z otwartymi kartami?', text:`Kart w pliku: ${list.length}. Po zastąpieniu treść obecnych kart zostanie utracona.`, focus:'add',
+    buttons:[['new', 'Zastąp obecne', 'danger'], ['add', 'Dodaj do otwartych', 'primary']] })
+    .then(v => { if (v) try { loadTabs(d, list, v === 'new'); } catch (err) { toast('Nie udało się wczytać pliku: ' + err.message); } });
+}
+function loadTabs(d, list, replace) {
   stashTab();
   if (replace) tabs.length = 0;
   Object.entries(d.images || {}).forEach(([k, v]) => { if (!imgs[k]) regImg(k, v); });
@@ -370,10 +376,10 @@ function loadTabsProject(d) {
   activate(added.find(t => t.id === d.active) || added[0]);
   toast(`Wczytano projekt: ${list.length} kart.`);
 }
-function importText(raw) {
+function importText(raw, drop) {
   const text = raw.trim(); if (!text) throw new Error('Pusta zawartość');
   if (text.startsWith('{')) {
-    const d = JSON.parse(text); if (Array.isArray(d.tabs) && !d.panel) return loadTabsProject(d);
+    const d = JSON.parse(text); if (Array.isArray(d.tabs) && !d.panel) return loadTabsProject(d, drop);
     if (!d.panel || !Array.isArray(d.elements)) throw new Error('To nie jest projekt PanelBuilder');
     delete d.panel.colorSet; shStrip(d.elements); loadProject(d); commit(); refresh(); return toast('Wczytano projekt JSON');
   }
@@ -384,7 +390,7 @@ function importText(raw) {
     Object.entries(d.images || {}).forEach(([k, v]) => { if (!imgs[k]) regImg(k, v); });
     // zdjęcia widocznych elementów są w treści strony, a nie w danych projektu
     const pics = (els, names = {}) => (els || []).forEach(el => { if (String(el.src).startsWith('pbimg:')) { const im0 = doc.getElementById(names[el.aiId] || el.aiId), im = im0 && (im0.tagName === 'IMG' ? im0 : im0.querySelector('img')), s = im && im.getAttribute('src'); if (s) regImg(el.src.slice(6), s); } });
-    if (Array.isArray(d.tabs) && !d.panel) { d.tabs.forEach(t => pics(t.elements, t.names)); return loadTabsProject(d); }
+    if (Array.isArray(d.tabs) && !d.panel) { d.tabs.forEach(t => pics(t.elements, t.names)); return loadTabsProject(d, drop); }
     pics(d.elements); if (d.panel) delete d.panel.colorSet; shStrip(d.elements);
     loadProject(d); commit(); refresh(); fitZoom(); return toast('Wczytano zapisany projekt HTML'); }
 

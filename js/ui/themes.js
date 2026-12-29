@@ -245,8 +245,9 @@ function themeSave() {
   ui.thEdit = null; applyPanelTheme(n.id, old);
 }
 function themeDel(id) {
-  if (!confirm('Usunąć ten motyw?')) return;
-  if (themesStore(themesOwn().filter(t => t.id !== id))) { if (ui.thEdit && ui.thEdit.id === id) ui.thEdit = null; renderInspector(); themePeekEnd(); }
+  askDel('Usunąć ten motyw?', (themesOwn().find(t => t.id === id) || {}).name).then(v => {
+    if (v && themesStore(themesOwn().filter(t => t.id !== id))) { if (ui.thEdit && ui.thEdit.id === id) ui.thEdit = null; renderInspector(); themePeekEnd(); }
+  });
 }
 function themeCancel() { ui.thEdit = null; renderInspector(); themePeekEnd(); }
 ['input', 'change'].forEach(ev => document.addEventListener(ev, e => {

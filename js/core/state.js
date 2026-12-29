@@ -174,10 +174,19 @@ function newTab(withShared) {   // karta otwierana przez użytkownika dostaje ws
 function closeTab(id, force) {
   const i = tabs.findIndex(x => x.id === id); if (i < 0) return;
   const t = tabs[i], cur = id === activeTab;
-  if (!force && (cur ? elements : t.elements).length && !confirm(`Zamknąć kartę „${cur ? panel.title : t.panel.title}”? Jej zawartość zostanie utracona.`)) return;
+  if (!force && (cur ? elements : t.elements).length) { askCloseTab(id); return; }
   if (tabs.length === 1) { Object.assign(t, { panel:NEW_PANEL(), elements:[], nextId:1, hist:[], hi:-1, zoom:null }); activate(t); return; }
   tabs.splice(i, 1);
   if (cur) activate(tabs[i] || tabs[i - 1]); else { renderTabs(); autosave(); }
+}
+function closeAllTabs() { const t = newTabRec(); tabs = [t]; activate(t); }
+/* „Wszystkie” tylko przy kilku kartach; domyślnie zaznaczona jest odpowiedź, która zamyka mniej */
+function askCloseTab(id) {
+  const t = tabs.find(x => x.id === id), n = tabs.length;
+  pbAsk({ title:'Zamknąć kartę?', name:(id === activeTab ? panel.title : t.panel.title) || '–', focus:'one',
+    text:n > 1 ? `Możesz zamknąć tylko tę kartę albo wszystkie otwarte (${n}). Treść zamkniętych kart zostanie utracona.` : 'Treść karty zostanie utracona.',
+    buttons:n > 1 ? [['all', `Wszystkie (${n})`, 'danger'], ['one', 'Tylko ta', 'primary']] : [['one', 'Zamknij', 'primary']] })
+    .then(v => { if (v === 'all') closeAllTabs(); else if (v) closeTab(id, true); });
 }
 /* Kolejność kart to kolejność w menu strony i w PDF, dlatego można ją zmieniać; „następna” i „poprzednia karta” idą za nią same */
 function moveTab(id, to) {
@@ -193,7 +202,7 @@ function dupTab(id) {
 }
 function renameTab(id) {
   if (id !== activeTab) switchTab(id);
-  const n = prompt('Nazwa panelu:', panel.title); if (n && n.trim()) { panel.title = n.trim(); commit(); renderBoard(); renderInspector(); }
+  askText('Zmień nazwę karty', 'Nazwa panelu', panel.title).then(n => { if (n && n.trim()) { panel.title = n.trim(); commit(); renderBoard(); renderInspector(); } });
 }
 function renderTabs() {
   const bar = $('#tabbar'); if (!bar) return;
@@ -259,8 +268,8 @@ $('#tabbar').addEventListener('dblclick', e => {
 // import / otwarcie pliku w osobnej karcie (gdy bieżąca jest pusta, używa jej)
 function importInto(raw, newT) {
   if (!newT || !elements.length) return importText(raw);
-  const prev = activeTab, t = newTab();
-  try { importText(raw); } catch (err) { closeTab(t.id, true); switchTab(prev); throw err; }
+  const prev = activeTab, t = newTab(), drop = () => { closeTab(t.id, true); switchTab(prev); };
+  try { importText(raw, drop); } catch (err) { drop(); throw err; }
 }
 
 const undo = () => { if (hi > 0) restore(hi - 1); };

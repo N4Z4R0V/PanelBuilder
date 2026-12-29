@@ -220,7 +220,7 @@ function editRich(el, node) {
     if (ok) { const v = cleanHtml(ed.innerHTML, 'store'); if (v !== el.label) { el.label = v; commit(); } }
     refresh();
   };
-  ed.addEventListener('blur', () => finish(true));
+  ed.addEventListener('blur', () => { if (!ui.richHold) finish(true); });   // pytanie o adres linku zabiera fokus, ale nie kończy edycji
   ed.addEventListener('pointerdown', ev => ev.stopPropagation());
   ed.addEventListener('paste', ev => { ev.stopPropagation(); ev.preventDefault(); document.execCommand('insertText', false, (ev.clipboardData || window.clipboardData).getData('text/plain')); });
   ed.addEventListener('keydown', ev => {
@@ -236,10 +236,13 @@ function richCmd(p) {
   ed.focus();
   if (p === 'link') {
     const sl = getSelection(), saved = sl.rangeCount ? sl.getRangeAt(0).cloneRange() : null;
-    const u = prompt('Adres linku (https://…); puste = usuń link', 'https://');
-    if (saved) { sl.removeAllRanges(); sl.addRange(saved); }
-    if (u === null) return;
-    document.execCommand(u.trim() && u.trim() !== 'https://' ? 'createLink' : 'unlink', false, u.trim());
+    const at = saved && saved.startContainer, a = at && (at.nodeType === 1 ? at : at.parentElement).closest('a');
+    ui.richHold = true;
+    askText('Link we fragmencie tekstu', 'Adres linku', (a && ed.contains(a) && a.getAttribute('href')) || 'https://', { hint:'Puste pole usuwa link' }).then(u => {
+      ui.richHold = false; if (!ed.isConnected) return;
+      ed.focus(); if (saved) { sl.removeAllRanges(); sl.addRange(saved); }
+      if (u !== null) document.execCommand(u.trim() && u.trim() !== 'https://' ? 'createLink' : 'unlink', false, u.trim());
+    });
   } else if (p === 'clear') { document.execCommand('removeFormat'); document.execCommand('unlink'); }
   else document.execCommand({ b:'bold', i:'italic', u:'underline' }[p] || 'bold');
 }

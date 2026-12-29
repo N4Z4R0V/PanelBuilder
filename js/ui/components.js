@@ -10,7 +10,7 @@ const compSave = l => { try { localStorage.setItem(COMP_KEY, JSON.stringify(l));
 async function saveComponent() {
   const sel = selected();
   if (!sel.length) return toast('Zaznacz elementy, które mają stać się komponentem');
-  const name = (prompt(PB.i18n.t('Nazwa komponentu:'), sel.length === 1 ? layerName(sel[0]) : 'Komponent ' + (compList().length + 1)) || '').trim().slice(0, 40);
+  const name = (await askText('Zapisz jako komponent', 'Nazwa komponentu', sel.length === 1 ? layerName(sel[0]) : 'Komponent ' + (compList().length + 1)) || '').trim().slice(0, 40);
   if (!name) return;
   const b = bbox(sel), els = JSON.parse(JSON.stringify(sel));
   els.forEach(e => { e.x = Math.round(e.x - b.x); e.y = Math.round(e.y - b.y); });   // współrzędne względem lewego górnego rogu zestawu
@@ -43,14 +43,14 @@ function renderComponents() {
     (l.length ? `<div class="grid grid-cols-2 gap-2">${tiles}</div>` : `<p class="px-1 text-[11px] leading-snug text-ink-500">Zaznacz elementy na płótnie i wybierz „Zapisz jako komponent…”, aby wstawiać je potem w dowolnym panelu.</p>`) + `</div>`);
 }
 
-document.addEventListener('click', e => {
+document.addEventListener('click', async e => {
   const t = e.target; if (!t.closest) return;
   const del = t.closest('[data-comp-del]');
-  if (del) { if (confirm('Usunąć ten komponent?')) { compSave(compList().filter(x => x.id !== del.dataset.compDel)); renderComponents(); } return; }
+  if (del) { const id = del.dataset.compDel; if (await askDel('Usunąć ten komponent?', (compList().find(x => x.id === id) || {}).name)) { compSave(compList().filter(x => x.id !== id)); renderComponents(); } return; }
   const ren = t.closest('[data-comp-ren]');
   if (ren) {
     const l = compList(), c = l.find(x => x.id === ren.dataset.compRen); if (!c) return;
-    const name = (prompt(PB.i18n.t('Nazwa komponentu:'), c.name) || '').trim().slice(0, 40);
+    const name = (await askText('Zmień nazwę komponentu', 'Nazwa komponentu', c.name) || '').trim().slice(0, 40);
     if (name && name !== c.name) { c.name = name; if (compSave(l)) renderComponents(); }
     return;
   }

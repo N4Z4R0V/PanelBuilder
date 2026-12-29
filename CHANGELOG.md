@@ -1,5 +1,18 @@
 # Historia zmian
 
+## 1.79.0 – 2026-12-29
+
+### Dodano
+- **Własne okno pytań** zamiast okienek przeglądarki: przy zamykaniu kart, wczytywaniu projektu z wieloma kartami, usuwaniu szablonów, komponentów, motywów i języków, zmianie nazw, powielaniu w siatce, linku w tekście i resetowaniu programu. Działa w nim klawiatura (Esc, Tab, strzałki, Enter).
+- Przy zamykaniu karty można zamknąć **tylko tę** albo **wszystkie** otwarte.
+
+### Zmieniono
+- Wczytanie projektu z wieloma kartami ma trzy odpowiedzi: „Dodaj do otwartych”, „Zastąp obecne” i „Anuluj”. Wcześniej nie dało się zrezygnować.
+- Błędny wpis przy powielaniu w siatce można poprawić od razu w oknie, a przy zmianie linku widać jego obecny adres.
+
+### Naprawiono
+- Dodanie projektu do otwartych kart nie zostawia już dodatkowej pustej karty.
+
 ## 1.78.1 – 2026-12-28
 
 ### Naprawiono

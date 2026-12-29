@@ -165,12 +165,6 @@
     return { code: 'xx', name: 'Nazwa języka', locale: 'xx-XX', dict, rules };
   };
 
-  /* okna dialogowe przeglądarki (prompt / confirm / alert) */
-  ['prompt', 'confirm', 'alert'].forEach(fn => {
-    const orig = window[fn]; if (typeof orig !== 'function') return;
-    window[fn] = function (msg, def) { return orig.call(window, I.t(String(msg == null ? '' : msg)), def); };
-  });
-
   /* tłumaczenie tekstów domyślnych nowo tworzonego elementu (etykieta, podpowiedź) */
   I.el = function (el) {
     if (I.lang === 'pl' || !el) return el;

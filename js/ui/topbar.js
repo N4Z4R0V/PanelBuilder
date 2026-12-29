@@ -122,7 +122,7 @@ $('#btn-lang').addEventListener('click', e => {
 langMenu.addEventListener('click', e => {
   const sel = e.target.closest('[data-lang]'), del = e.target.closest('[data-lang-del]');
   if (sel) { PB.i18n.setLang(sel.dataset.lang); closeLangMenu(); return; }
-  if (del) { if (confirm('Usunąć ten język z przeglądarki?')) { PB.i18n.removePack(del.dataset.langDel); renderLangMenu(); } return; }
+  if (del) { const code = del.dataset.langDel; askDel('Usunąć ten język z przeglądarki?', (PB.i18n.langs[code] || {}).name).then(v => { if (v) { PB.i18n.removePack(code); renderLangMenu(); } }); return; }
   if (e.target.closest('[data-lang-tpl]')) {
     closeLangMenu();
     saveBlob(new Blob([JSON.stringify(PB.i18n.template(), null, 2)], { type: 'application/json' }), 'panelbuilder-jezyk-szablon.json').then(ok => { if (ok) toast('Zapisano szablon tłumaczenia'); });
