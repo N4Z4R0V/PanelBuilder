@@ -1,6 +1,6 @@
 'use strict';
 /* =====================================================================
-   CSV: wczytywanie danych z jednego lub kilku plików do tabeli i wykresu (csvParse, csvNum, csvJoin, csvToTable, csvToChart, csvCount)
+   CSV i Excel (js/io/xlsx.js): wczytywanie danych z jednego lub kilku plików do tabeli i wykresu (csvParse, csvNum, csvJoin, csvToTable, csvToChart, csvCount)
    ===================================================================== */
 const CSV_MAX = 5 * 1024 * 1024, CSV_ROWS = 200, CSV_COLS = 30;
 
@@ -72,23 +72,34 @@ function csvJoin(list) {
   out.us = !mix && !!list[0].us; out.head = byName; out.files = list.length;
   return out;
 }
+// null = użytkownik zrezygnował z wyboru arkusza
 async function csvReadAll(files) {
-  const list = []; let big = 0, bad = 0;
+  const list = []; let big = 0, bad = 0, old = 0, pick = null;
   for (const f of [...files].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric:true }))) {   // nazwy plików z odpowiedziami mają datę i godzinę
     if (f.size > CSV_MAX) { big++; continue; }
-    let rows = []; try { const t = csvDecode(await f.arrayBuffer()); if (!t.includes('\0')) rows = csvParse(t); } catch (err) { bad++; console.error(err); }
+    let rows = [];
+    try {
+      const buf = await f.arrayBuffer(), sig = buf.byteLength > 3 ? new DataView(buf).getUint32(0) : 0;   // o rodzaju pliku decyduje treść, bo rozszerzenie bywa zmienione
+      if (sig === 0xD0CF11E0) { old++; continue; }   // stary .xls albo .xlsx z hasłem
+      if (sig === 0x504B0304) {
+        const S = await xlsxRead(buf); let i = S.length > 1 ? S.findIndex(s => s.name === pick) : 0;   // kolejne pliki o takim samym układzie nie pytają drugi raz
+        if (i < 0) { i = await xlAsk(f.name, S); if (i === null) return null; pick = S[i].name; }
+        if (S.length) rows = S[i].rows;
+      } else { const t = csvDecode(buf); if (!t.includes('\0')) rows = csvParse(t); }
+    } catch (err) { if (err.message === 'big') big++; else bad++; console.error(err); }
     if (rows.length) list.push(rows);
   }
-  return { list, big, bad };
+  return { list, big, bad, old };
 }
 function csvPick(id, use) {
-  const inp = document.createElement('input'); inp.type = 'file'; inp.multiple = true; inp.accept = '.csv,.tsv,.txt,text/csv,text/plain';
+  const inp = document.createElement('input'); inp.type = 'file'; inp.multiple = true; inp.accept = '.csv,.tsv,.txt,.xlsx,.xlsm,.xls,text/csv,text/plain';
   inp.onchange = () => { if (inp.files.length) csvLoad(id, inp.files, use); };
   inp.click();
 }
 async function csvLoad(id, files, use) {
-  const n = files.length, { list, big, bad } = await csvReadAll(files);
-  if (!list.length) { toast(big ? 'Plik jest za duży (limit 5 MB)' : bad ? 'Nie udało się wczytać pliku' : 'W pliku nie ma danych do wczytania'); return; }
+  const n = files.length, got = await csvReadAll(files); if (!got) return;
+  const { list, big, bad, old } = got;
+  if (!list.length) { toast(old ? 'Ten plik ma stary format .xls albo hasło. Zapisz go w Excelu jako .xlsx bez hasła' : big ? 'Plik jest za duży (limit 5 MB)' : bad ? 'Nie udało się wczytać pliku' : 'W pliku nie ma danych do wczytania'); return; }
   const x = byId(id); if (!x) return;
   const rows = csvJoin(list); rows.miss = n - list.length; rows.files = list.length;
   csvDone(use(x, rows), rows);
@@ -139,30 +150,33 @@ function csvCount(x, all, c) {
   x.chartSeries = csvHead(all) ? all[0][c].replace(/[;\s]+/g, ' ') : ''; delete x.axisMin; delete x.axisMax;
   return `Policzono odpowiedzi: ${l.reduce((s, [, n]) => s + n, 0)}`;
 }
+/* Okno z listą do wyboru (dane wykresu, arkusz Excela). done(klucz) po kliknięciu, done(null) po zamknięciu */
+const csvItem = (k, l, h) => `<button class="mb-1.5 flex w-full items-center gap-3 rounded-lg border border-ink-700 bg-ink-800 px-3 py-2 text-left text-xs text-ink-100 hover:bg-ink-700" data-csvc="${k}"><span class="min-w-0 flex-1 truncate">${l}</span><span class="shrink-0 text-[11px] text-ink-400">${h}</span></button>`;
+function csvMenu(title, html, done) {
+  const back = document.activeElement, m = document.createElement('div'); m.id = 'csv-modal'; m.className = 'fixed inset-0 z-[190] flex items-center justify-center bg-black/60 p-4';
+  m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-label', title);
+  m.innerHTML = `<div class="max-h-[85vh] w-[460px] max-w-full overflow-y-auto rounded-xl border border-ink-600 bg-ink-900 p-4 shadow-2xl">
+    <div class="mb-2 flex items-center justify-between"><h2 class="text-sm font-bold text-ink-50">${title}</h2><button class="ib" data-csvc="x" title="Zamknij (Esc)">${ic('x', 'w-4 h-4')}</button></div>
+    ${html}</div>`;
+  const close = k => { m.remove(); document.removeEventListener('keydown', key, true); if (back && back.isConnected) back.focus({ preventScroll:true }); done(k); };
+  const key = e => {
+    if (e.key === 'Escape') { e.stopPropagation(); close(null); }
+    else if (e.key === 'Tab') { const l = [...m.querySelectorAll('button')], i = l.indexOf(document.activeElement); e.preventDefault(); l[(i + (e.shiftKey ? -1 : 1) + l.length) % l.length].focus(); }
+    else if (e.key !== 'Enter' && e.key !== ' ') e.stopPropagation();   // skróty programu nie działają pod otwartym oknem
+  };
+  m.addEventListener('click', e => { const b = e.target.closest('[data-csvc]'); if (e.target === m || b) close(!b || b.dataset.csvc === 'x' ? null : b.dataset.csvc); });
+  document.addEventListener('keydown', key, true); document.body.appendChild(m); (m.querySelector('[data-csvc]:not([data-csvc=x])') || m.querySelector('button')).focus();
+}
 /* Wykres z kilku plików albo z samych tekstów: trzeba wybrać, czy pokazać liczby, czy policzyć odpowiedzi w kolumnie */
 function csvChartAsk(x, all) {
   const body = csvHead(all) ? all.slice(1) : all, nums = all[0].slice(1).some((_, i) => csvIsNum(body, i + 1, all.us)) || (all[0].length < 2 && csvIsNum(body, 0, all.us));
   if (nums && !(all.files > 1)) return csvToChart(x, all);
   const cols = all[0].map((v, c) => ({ c, name:csvHead(all) && v ? v : 'Kolumna ' + (c + 1), n:csvTally(all, c).length })).filter(k => k.n && k.n <= CHART_ROWS);
   if (!nums && !cols.length) { toast('W pliku nie ma danych do wczytania'); return ''; }
-  const id = x.id, back = document.activeElement, m = document.createElement('div'); m.id = 'csv-modal'; m.className = 'fixed inset-0 z-[190] flex items-center justify-center bg-black/60 p-4';
-  m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-label', 'Co pokazać na wykresie?');
-  const btn = (k, l, h) => `<button class="mb-1.5 flex w-full items-center gap-3 rounded-lg border border-ink-700 bg-ink-800 px-3 py-2 text-left text-xs text-ink-100 hover:bg-ink-700" data-csvc="${k}"><span class="min-w-0 flex-1 truncate">${l}</span><span class="shrink-0 text-[11px] text-ink-400">${h}</span></button>`;
-  m.innerHTML = `<div class="max-h-[85vh] w-[460px] max-w-full overflow-y-auto rounded-xl border border-ink-600 bg-ink-900 p-4 shadow-2xl">
-    <div class="mb-2 flex items-center justify-between"><h2 class="text-sm font-bold text-ink-50">Co pokazać na wykresie?</h2><button class="ib" data-csvc="x" title="Zamknij (Esc)">${ic('x', 'w-4 h-4')}</button></div>
-    ${nums ? btn('v', '<span>Liczby z plików</span>', '<span>każdy wiersz osobno</span>') : ''}
-    ${cols.length ? `<div class="group-title">Policz takie same odpowiedzi</div>` + cols.map(k => btn(k.c, /^Kolumna \d+$/.test(k.name) ? `<span>${k.name}</span>` : `<span data-no-i18n>${esc(k.name)}</span>`, `<span>różnych: ${k.n}</span>`)).join('') : ''}</div>`;
-  const close = () => { m.remove(); document.removeEventListener('keydown', key, true); if (back && back.isConnected) back.focus({ preventScroll:true }); };
-  const key = e => {
-    if (e.key === 'Escape') { e.stopPropagation(); close(); }
-    else if (e.key === 'Tab') { const l = [...m.querySelectorAll('button')], i = l.indexOf(document.activeElement); e.preventDefault(); l[(i + (e.shiftKey ? -1 : 1) + l.length) % l.length].focus(); }
-    else if (e.key !== 'Enter' && e.key !== ' ') e.stopPropagation();   // skróty programu nie działają pod otwartym oknem
-  };
-  m.addEventListener('click', e => {
-    const b = e.target.closest('[data-csvc]'), k = b && b.dataset.csvc; if (e.target !== m && !b) return;
-    close(); const el = byId(id); if (!b || k === 'x' || !el) return;
-    csvDone(k === 'v' ? csvToChart(el, all) : csvCount(el, all, +k), all);
+  const id = x.id;
+  csvMenu('Co pokazać na wykresie?', (nums ? csvItem('v', '<span>Liczby z plików</span>', '<span>każdy wiersz osobno</span>') : '') +
+    (cols.length ? `<div class="group-title">Policz takie same odpowiedzi</div>` + cols.map(k => csvItem(k.c, /^Kolumna \d+$/.test(k.name) ? `<span>${k.name}</span>` : `<span data-no-i18n>${esc(k.name)}</span>`, `<span>różnych: ${k.n}</span>`)).join('') : ''), k => {
+    const el = byId(id); if (k !== null && el) csvDone(k === 'v' ? csvToChart(el, all) : csvCount(el, all, +k), all);
   });
-  document.addEventListener('keydown', key, true); document.body.appendChild(m); (m.querySelector('[data-csvc]:not([data-csvc=x])') || m.querySelector('button')).focus();
   return '';
 }

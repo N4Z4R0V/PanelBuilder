@@ -267,7 +267,7 @@ PB.register('chart', {
   inspector: (e, F) => F.select('Typ wykresu', 'chartType', e.chartType, CHART_TYPES) + F.text('Tytuł wykresu', 'chartTitle', e.chartTitle || '') +
     F.area('Dane (linie „Etykieta: wartość”)', 'data', e.data, { rows:6, ph:'Styczeń: 120\nLuty: {input_1} * 2' }) +
     '<p class="text-[10px] leading-snug text-ink-500">Kilka serii: oddziel wartości średnikiem, np. „Sty: 120; 80”.</p>' +
-    `<button class="btn w-full justify-center" data-act="chartcsv" title="Pierwsza kolumna pliku to etykiety, a kolumny z liczbami to serie. Kilka plików naraz, np. z odpowiedziami, program połączy i może policzyć odpowiedzi">${ic('upload')} Wczytaj CSV</button>` +
+    `<button class="btn w-full justify-center" data-act="chartcsv" title="Pierwsza kolumna pliku to etykiety, a kolumny z liczbami to serie. Kilka plików naraz, np. z odpowiedziami, program połączy i może policzyć odpowiedzi">${ic('upload')} Wczytaj Excel lub CSV</button>` +
     (chartRound(e) ? '' : F.text('Nazwy serii (oddziel średnikiem)', 'chartSeries', e.chartSeries || '', { ph:'Przychód; Koszty' })) + fxChips(e, 'data') +
     `<div class="grid grid-cols-3 gap-2">${F.text('Jednostka', 'chartUnit', e.chartUnit || '', { ph:'zł' })}${chartRound(e) ? '' : F.text('Oś od', 'axisMin', e.axisMin ?? '', { ph:'auto' }) + F.text('Oś do', 'axisMax', e.axisMax ?? '', { ph:'auto' })}</div>` +
     (chartRound(e) ? '' : '<p class="text-[10px] leading-snug text-ink-500">Puste pole osi = zakres dobrany do danych. Wartości spoza zakresu zatrzymują się na jego krawędzi.</p>') +

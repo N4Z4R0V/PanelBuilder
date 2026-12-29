@@ -1,5 +1,10 @@
 # Historia zmian
 
+## 1.86.0 – 2026-12-29
+
+### Dodano
+- **Wczytywanie plików Excel (.xlsx)** do tabeli i wykresu, bez zamiany na CSV. Daty, procenty, kwoty i zaokrąglenia wyglądają tak jak w arkuszu, a formuły wczytują się jako wyniki. Gdy plik ma kilka arkuszy, program pyta, który wczytać. Kilka plików naraz łączy się tak samo jak pliki CSV, także razem z nimi.
+
 ## 1.85.0 – 2026-12-29
 
 ### Dodano
