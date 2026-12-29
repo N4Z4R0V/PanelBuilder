@@ -175,18 +175,48 @@ function closeTab(id, force) {
   const i = tabs.findIndex(x => x.id === id); if (i < 0) return;
   const t = tabs[i], cur = id === activeTab;
   if (!force && (cur ? elements : t.elements).length) { askCloseTab(id); return; }
-  if (tabs.length === 1) { Object.assign(t, { panel:NEW_PANEL(), elements:[], nextId:1, hist:[], hi:-1, zoom:null }); activate(t); return; }
+  if (tabs.length === 1) { closeAllTabs(); return; }
   tabs.splice(i, 1);
   if (cur) activate(tabs[i] || tabs[i - 1]); else { renderTabs(); autosave(); }
 }
 function closeAllTabs() { const t = newTabRec(); tabs = [t]; activate(t); }
+/* Zamknięte karty zostają w pamięci razem ze swoją historią cofania, najwyżej 10 ostatnich zamknięć. Odświeżenie strony je usuwa:
+   zapisywanie ich razem z projektem zajmowałoby miejsce w przeglądarce i zostawiało dane, które użytkownik uznał za usunięte. */
+let closedTabs = [];
+function rememberTabs(list) {
+  stashTab();
+  closedTabs = [...closedTabs, { active:activeTab, list:list.map(t => ({ t:{ ...t }, at:tabs.indexOf(t) })) }].slice(-10);
+}
+function restoreTabs() {
+  const c = closedTabs.pop(); if (!c) return toast('Nie ma zamkniętych kart do przywrócenia');
+  stashTab(); const open = tabs.slice(), ids = {};
+  if (open.length === 1 && !elements.length && hist.length < 2) tabs = [];   // pusta karta, która zastąpiła ostatnią zamkniętą
+  c.list.forEach(({ t, at }) => {
+    if (tabs.some(x => x.id === t.id)) t.id = ids[t.id] = newTabRec().id;   // ten sam projekt mógł zostać w tym czasie wczytany z pliku
+    tabs.splice(Math.min(at, tabs.length), 0, t);
+  });
+  c.list.forEach(({ t }) => {
+    t.elements.forEach(e => { if (ids[e.goTo]) e.goTo = ids[e.goTo]; });
+    // wspólne kolory i elementy mogły się zmienić, gdy karta była zamknięta
+    open.filter(o => tabs.includes(o)).forEach(o => redUse(o)(() => clrTabStep(t, () => {
+      if (panel.colorSet && panel.colorSet === t.panel.colorSet && !clrSame(t.panel)) clrApplyList(t.panel, t.elements, panel.colors);
+      elements.forEach(e => { const k = e.shared && shIn(t.elements, e.shared); if (k) shApply(k, e, [...new Set([...Object.keys(k), ...Object.keys(e)])], t); });
+    })));
+  });
+  saveExported = false; const on = ids[c.active] || c.active; activate((c.list.find(x => x.t.id === on) || c.list[0]).t);
+  toast(c.list.length > 1 ? `Przywrócono karty: ${c.list.length}` : 'Przywrócono kartę');
+}
 /* „Wszystkie” tylko przy kilku kartach; domyślnie zaznaczona jest odpowiedź, która zamyka mniej */
 function askCloseTab(id) {
   const t = tabs.find(x => x.id === id), n = tabs.length;
   pbAsk({ title:'Zamknąć kartę?', name:(id === activeTab ? panel.title : t.panel.title) || '–', focus:'one',
-    text:n > 1 ? `Możesz zamknąć tylko tę kartę albo wszystkie otwarte (${n}). Treść zamkniętych kart zostanie utracona.` : 'Treść karty zostanie utracona.',
+    text:n > 1 ? `Możesz zamknąć tylko tę kartę albo wszystkie otwarte (${n}). Zamknięte karty da się przywrócić, dopóki nie odświeżysz ani nie zamkniesz programu.` : 'Zamkniętą kartę da się przywrócić, dopóki nie odświeżysz ani nie zamkniesz programu.',
     buttons:n > 1 ? [['all', `Wszystkie (${n})`, 'danger'], ['one', 'Tylko ta', 'primary']] : [['one', 'Zamknij', 'primary']] })
-    .then(v => { if (v === 'all') closeAllTabs(); else if (v) closeTab(id, true); });
+    .then(v => {
+      if (!v) return;
+      rememberTabs(v === 'all' ? tabs : [t]); if (v === 'all') closeAllTabs(); else closeTab(id, true);
+      toast(v === 'all' && n > 1 ? `Zamknięto karty: ${n}` : 'Zamknięto kartę', 'Cofnij', restoreTabs);
+    });
 }
 /* Kolejność kart to kolejność w menu strony i w PDF, dlatego można ją zmieniać; „następna” i „poprzednia karta” idą za nią same */
 function moveTab(id, to) {
@@ -276,10 +306,15 @@ const undo = () => { if (hi > 0) restore(hi - 1); };
 const redo = () => { if (hi < hist.length - 1) restore(hi + 1); };
 
 let toastT;
-function toast(msg) {
-  const t = $('#toast'); t.textContent = msg;
+function toast(msg, label, fn) {   // label i fn: przycisk w komunikacie, np. „Cofnij”; taki komunikat zostaje dłużej
+  const t = $('#toast'), hide = () => { t.classList.add('opacity-0', 'translate-y-2', 'pointer-events-none'); const b = t.querySelector('button'); if (b) b.remove(); };
+  t.textContent = msg; t.classList.toggle('pointer-events-none', !fn);
+  if (fn) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'ml-3 rounded border border-white/60 px-2 py-0.5 hover:bg-white/20'; b.textContent = label;
+    b.addEventListener('click', () => { clearTimeout(toastT); hide(); fn(); }); t.append(b);
+  }
   t.classList.remove('opacity-0', 'translate-y-2'); clearTimeout(toastT);
-  toastT = setTimeout(() => t.classList.add('opacity-0', 'translate-y-2'), 2000);
+  toastT = setTimeout(hide, fn ? 8000 : 2000);
 }
 
 /* wiele kart: kółko myszy przewija pasek kart w poziomie (pasek przewijania jest ukryty, żeby nie podnosił kart) */

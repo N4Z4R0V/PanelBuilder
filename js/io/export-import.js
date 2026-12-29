@@ -357,9 +357,9 @@ function loadTabsProject(d, drop) {
   if (drop) drop();   // karta przygotowana na jeden panel jest zbędna, bo projekt przynosi własne
   const hasWork = tabs.some(t => (t.id === activeTab ? elements : t.elements).length);
   if (!hasWork) return loadTabs(d, list, true);
-  pbAsk({ title:'Co zrobić z otwartymi kartami?', text:`Kart w pliku: ${list.length}. Po zastąpieniu treść obecnych kart zostanie utracona.`, focus:'add',
+  pbAsk({ title:'Co zrobić z otwartymi kartami?', text:`Kart w pliku: ${list.length}. Zastąpione karty da się przywrócić, dopóki nie odświeżysz ani nie zamkniesz programu.`, focus:'add',
     buttons:[['new', 'Zastąp obecne', 'danger'], ['add', 'Dodaj do otwartych', 'primary']] })
-    .then(v => { if (v) try { loadTabs(d, list, v === 'new'); } catch (err) { toast('Nie udało się wczytać pliku: ' + err.message); } });
+    .then(v => { if (v) try { if (v === 'new') rememberTabs(tabs); loadTabs(d, list, v === 'new'); } catch (err) { toast('Nie udało się wczytać pliku: ' + err.message); } });
 }
 function loadTabs(d, list, replace) {
   stashTab();

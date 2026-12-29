@@ -23,6 +23,7 @@ function showCtx(t, cx, cy) {
     openCtx(cx, cy, [
       { t:'Duplikuj kartę', icon:'copy', ctx:'tabdup' }, { t:'Zmień nazwę', icon:'pencil', ctx:'tabren' },
       ...(i > 0 ? [{ t:'Przesuń kartę w lewo', ctx:'tableft' }] : []), ...(i < tabs.length - 1 ? [{ t:'Przesuń kartę w prawo', ctx:'tabright' }] : []), '-',
+      ...(closedTabs.length ? [{ t:'Przywróć zamkniętą kartę', icon:'undo', ctx:'tabback' }] : []),
       { t:'Zamknij kartę', icon:'x', ctx:'tabclose', danger:true }
     ]);
     return true;
@@ -91,6 +92,7 @@ document.addEventListener('click', e => {
     else if (k === 'tableft') moveTabBy(ctxTab, -1);
     else if (k === 'tabright') moveTabBy(ctxTab, 1);
     else if (k === 'tabclose') { closeCtx(); closeTab(ctxTab); }
+    else if (k === 'tabback') restoreTabs();
   }
   if (e.target.closest('#ctx-menu')) closeCtx();
 });

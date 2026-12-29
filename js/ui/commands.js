@@ -56,7 +56,7 @@ function cmdBuild() {
   if (sel.length) add('Styl', styleLoad().map((s, i) => [s.name, 'copy', 'stluse:' + i, 'zastosuj wygląd style', '', true]));
   add('Plik', [
     ['Nowa karta', 'file', () => $('#btn-new').click(), 'pusty panel nowy projekt'],
-    ['Duplikuj kartę', 'copy', () => dupTab(activeTab), 'kopia panelu copy'], ['Zmień nazwę karty', 'pencil', () => renameTab(activeTab), 'tytuł panelu', 'F2'], ['Zamknij kartę', 'x', () => closeTab(activeTab), 'usuń panel close'],
+    ['Duplikuj kartę', 'copy', () => dupTab(activeTab), 'kopia panelu copy'], ['Zmień nazwę karty', 'pencil', () => renameTab(activeTab), 'tytuł panelu', 'F2'], ['Zamknij kartę', 'x', () => closeTab(activeTab), 'usuń panel close'], ...(closedTabs.length ? [['Przywróć zamkniętą kartę', 'undo', restoreTabs, 'cofnij zamknięcie otwórz ponownie reopen restore']] : []),
     ...(tabs[0].id !== activeTab ? [['Przesuń kartę w lewo', 'file', () => moveTabBy(activeTab, -1), 'kolejność order']] : []), ...(tabs[tabs.length - 1].id !== activeTab ? [['Przesuń kartę w prawo', 'file', () => moveTabBy(activeTab, 1), 'kolejność order']] : []),
     ['Szablony', 'sparkles', openTplModal, 'przykłady galeria wzory'],
     ['Wczytaj projekt', 'upload', () => $('#file-loader').click(), 'otwórz plik html json import load'], ['Wczytaj PDF jako podkład', 'upload', () => openPdf(false), 'otwórz import tło'], ['Wczytaj PDF do edycji', 'upload', () => openPdf(true), 'otwórz import teksty z pdf popraw edytuj'], ['Wczytaj SVG jako kształty', 'upload', () => $('#svg-loader').click(), 'otwórz import wektor'],

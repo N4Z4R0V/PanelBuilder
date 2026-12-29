@@ -1,5 +1,10 @@
 # Historia zmian
 
+## 1.80.0 – 2026-12-29
+
+### Dodano
+- **Przywracanie zamkniętych kart**: po zamknięciu pojawia się przycisk „Cofnij”, a później działa pozycja „Przywróć zamkniętą kartę” w menu karty (prawy przycisk) i w wyszukiwarce poleceń (Ctrl+K). Karta wraca na swoje miejsce razem z historią cofania. Program pamięta 10 ostatnich zamknięć do odświeżenia strony; dotyczy to też kart zastąpionych wczytanym projektem.
+
 ## 1.79.0 – 2026-12-29
 
 ### Dodano

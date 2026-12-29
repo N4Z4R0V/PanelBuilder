@@ -1166,6 +1166,19 @@ document.getElementById('app').addEventListener('load', async () => {
         const T = mk('text', { rich:true, label:'Raz dwa', x:0, y:60, w:200, h:40 }); elements.push(T); commit(); refresh(); editRich(T, board.querySelector('[data-id="' + T.id + '"]')); richCmd('link'); q('#ask-in').value = 'https://example.com'; await press('ok'); r.edit = !!ui.richEd; if (ui.richEd) ui.richEd.dispatchEvent(new Event('blur')); r.link = T.label.includes('href="https://example.com');
       } finally { while (q('#ask-modal')) await key('Escape'); toast = ts; tabs = keep; activate(tabs.find(t => t.id === t0)); refresh(); } return r; })()`);
     t('okno pytań: zamykanie kart, wczytywanie projektu, nazwy, siatka i link', Object.keys(ask).length === 18 && Object.values(ask).every(Boolean), ask);
+    // przywracanie zamkniętych kart
+    const rst = await ev(`(async () => { const r = {}, keep = tabs, t0 = activeTab, kc = closedTabs, q = s => document.querySelector(s), tick = () => new Promise(f => setTimeout(f, 0)), press = async v => { q('[data-ask="' + v + '"]').click(); await tick(); }, ids = () => tabs.map(t => t.id).join();
+      try { stashTab(); closedTabs = []; const mkT = (n, o = {}) => { const t = newTabRec(); t.panel.title = n; t.elements = [mk('box', { x:10, y:10, ...o })]; t.nextId = 9; tabs.push(t); return t; };
+        tabs = []; const A = mkT('A', { shared:'wsp', bgColor:'#111111' }), B = mkT('B', { shared:'wsp', bgColor:'#111111' }), C = mkT('C', { goTo:A.id }); activate(A); switchTab(B.id); elements[0].x = 30; commit(); const all = ids(), h = hist.length;
+        r.none = !cmdBuild().some(c => c.name === 'Przywróć zamkniętą kartę'); closeTab(B.id); await press('one'); r.gone = tabs.length === 2 && !!q('#toast button') && !q('#toast').classList.contains('pointer-events-none');
+        r.cmd = cmdBuild().some(c => c.name === 'Przywróć zamkniętą kartę'); switchTab(A.id); elements[0].bgColor = '#222222'; commit();
+        q('#toast button').click(); r.back = ids() === all && activeTab === B.id && !q('#toast button'); r.hist = hist.length === h + 1 && elements[0].x === 30; r.sync = elements[0].bgColor === '#222222';
+        closeTab(A.id); await press('all'); r.all = tabs.length === 1 && !elements.length; restoreTabs(); r.allBack = ids() === all && activeTab === B.id && !closedTabs.length;
+        const json = projectAllJson(); closeTab(C.id); await press('all'); importText(json); restoreTabs(); r.uniq = tabs.length === 6 && new Set(tabs.map(t => t.id)).size === 6; stashTab(); r.goTo = tabs.every(t => !t.elements[0].goTo || tabs.some(x => x.id === t.elements[0].goTo)) && new Set(tabs.filter(t => t.elements[0].goTo).map(t => t.elements[0].goTo)).size === 2;
+        tabs = [A]; activate(A); const n = elements.length; closeTab(A.id); await press('one'); r.last = !elements.length; restoreTabs(); r.lastBack = tabs.length === 1 && elements.length === n;
+        importText(json); await press('new'); restoreTabs(); r.rep = tabs.length === 4;
+      } finally { closedTabs = kc; tabs = keep; activate(tabs.find(t => t.id === t0)); refresh(); toast('OK'); } return r; })()`);
+    t('przywracanie zamkniętych kart', Object.keys(rst).length === 13 && Object.values(rst).every(Boolean), rst);
     // brak pliku programu: komunikat zamiast po cichu pustych elementów, a zapisany projekt zostaje nietknięty
     {
       const KEY0 = ev('KEY'), S = w.localStorage, was = S.getItem(KEY0), mark = JSON.stringify({ panel:{ title:'BRAK' }, elements:[{ type:'button', id:'el_1', x:0, y:0, w:90, h:30, label:'B' }], nextId:2 });
