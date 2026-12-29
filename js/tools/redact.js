@@ -108,7 +108,7 @@ async function redactBlurs(list) {
 /* ---------- pytanie przed zapisem ---------- */
 /* Zapisy, w których treść pod zasłoną zostaje w pliku; true = dotyczy wszystkich kart. Obrazy są bezpieczne, bo zasłona jest w nich wtopiona,
    a .json to projekt do dalszej pracy, zapisywany często – pytanie tylko by przeszkadzało. */
-const RED_ACTS = { svg:false, dlhtml:false, fragcopy:false, fragdl:false, ifrcopy:false, ifrdl:false, pdf:false, poster:false, dlsite:true, pdfall:true, nup:true };
+const RED_ACTS = { svg:false, dlhtml:false, fragcopy:false, fragdl:false, ifrcopy:false, ifrdl:false, pdf:false, poster:false, serial:false, dlsite:true, pdfall:true, nup:true };
 const redAll = act => { const [k, p = ''] = act.split(':'); return k === 'pdfdl' ? /all$/.test(p) : Object.hasOwn(RED_ACTS, k) ? RED_ACTS[k] : null; };
 const redUse = t => fn => { const k = { panel, elements }; panel = t.panel; elements = t.elements; try { return fn(); } finally { panel = k.panel; elements = k.elements; } };
 const redHas = t => redUse(t)(() => redCovers(t.elements).length > 0);

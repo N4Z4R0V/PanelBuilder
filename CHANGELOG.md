@@ -1,5 +1,13 @@
 # Historia zmian
 
+## 1.91.0 – 2026-12-29
+
+### Dodano
+- **Dokumenty seryjne z Excela.** „Zapisz → Seryjnie z Excela…” robi po jednym dokumencie z każdego wiersza arkusza (.xlsx lub CSV), np. dyplomy, identyfikatory, etykiety, wizytówki. Pola, np. `{Imię}`, wstawiasz kliknięciem albo wpisujesz w tekst, tabelę, wykres, kod QR lub kreskowy. Wynik to jeden PDF, osobne pliki PDF lub obrazy w ZIP albo kilka sztuk na arkuszu, także w prawdziwym rozmiarze i z ramką do cięcia.
+
+### Naprawiono
+- Duże zdjęcia WebP, GIF i SVG (powyżej 2400 px) zachowują przezroczyste tło. Wcześniej po wczytaniu robiło się czarne.
+
 ## 1.90.0 – 2026-12-29
 
 ### Dodano

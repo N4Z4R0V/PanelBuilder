@@ -21,12 +21,12 @@ async function zipFile(files) {
 }
 
 let zipBusy = false;
-async function exportZip(fmt) {
+async function exportZip(fmt, src, file) {   // src, file: dokumenty seryjne (js/io/serial.js) zamiast otwartych kart
   const F = IMG_FORMATS[ZIP_IMG.includes(fmt) ? fmt : 'png']; fmt = ZIP_IMG.includes(fmt) ? fmt : 'png';
   if (zipBusy) return;
-  const cards = structuredClone(nupTabs().map(t => ({ panel:t.panel, elements:t.elements }))).map(t => { const use = redUse(t); return { use, list:use(visibleEls) }; });   // kopia: podczas zapisu można dalej pracować
+  const cards = structuredClone((src || nupTabs()).map(t => ({ panel:t.panel, elements:t.elements }))).map(t => { const use = redUse(t); return { use, list:use(visibleEls) }; });   // kopia: podczas zapisu można dalej pracować
   if (!cards.length) return toast('Wszystkie karty są puste – nie ma czego zapisać');
-  const name = fileBase() + '-' + PB.i18n.t('obrazy') + '.zip', sc = +imgScale(); let place = null; zipBusy = true;
+  const name = file || fileBase() + '-' + PB.i18n.t('obrazy') + '.zip', sc = +imgScale(); let place = null; zipBusy = true;
   try {
     if (window.showSaveFilePicker) try { place = await savePlace(name, 'application/zip'); } catch (err) { if (err.name === 'AbortError') return; pbWarn('exportZip', err); }   // o miejsce pytamy przed tworzeniem pliku
     toast('Tworzę obrazy kart…');

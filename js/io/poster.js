@@ -49,7 +49,7 @@ function pstModal({ title, fields, note, o, show, go, ok = 'Drukuj / zapisz PDF'
     <div class="grid gap-4 sm:grid-cols-2"><div class="flex flex-col gap-3">${fields}</div>
       <div class="flex min-h-[220px] flex-wrap items-center justify-center gap-2 rounded-lg border border-ink-700 bg-ink-950 p-2" id="pst-view" aria-hidden="true"></div></div>
     <p id="pst-info" role="status" class="mt-3 text-xs text-ink-200"></p>
-    <p id="pst-note" class="mt-1 text-[11px] leading-snug text-ink-500">${note}</p>
+    <p id="ser-warn" class="mt-1 text-[11px] leading-snug text-amber-300"></p><p id="pst-note" class="mt-1 text-[11px] leading-snug text-ink-500">${note}</p>
     <div class="mt-3 flex justify-end gap-2"><button type="button" class="btn" data-pstx>Anuluj</button><button type="button" class="btn btn-on" id="pst-ok">${ok}</button></div></div>`;
   const q = s => m.querySelector(s), close = () => { m.remove(); if (back && back.isConnected) back.focus({ preventScroll:true }); };
   const fresh = () => { const ok = show(q), b = q('#pst-ok'); b.disabled = !ok; b.classList.toggle('opacity-50', !ok); q('#pst-info').classList.toggle('text-red-400', !ok); };
@@ -92,26 +92,27 @@ function openPoster() {
 }
 
 /* ---------- KILKA KART NA ARKUSZU (2–9 na stronie albo broszura do złożenia na pół) ---------- */
-const NUP_GRID = { 2:[1, 2], 4:[2, 2], 6:[2, 3], 8:[2, 4], 9:[3, 3] }, NUP_FOOT = 6;   // kolumny i wiersze na kartce pionowej; pas na stopkę (mm)
+const NUP_GRID = { 1:[1, 1], 2:[1, 2], 4:[2, 2], 6:[2, 3], 8:[2, 4], 9:[3, 3] }, NUP_FOOT = 6;   // kolumny i wiersze na kartce pionowej; pas na stopkę (mm)
 let nupOpt = { paper:'A4', per:'2', gap:6, frame:true };
 const nupTabs = () => { stashTab(); return tabs.filter(t => t.elements.length); };
 /* rozmieszczenie: pola na stronie w mm i strony = listy numerów kart (null = puste miejsce) */
 function nupPlan(o, list) {
   const [a, b] = PST_PAPER[o.paper], M = PST_MARGIN, fold = o.per === 'fold', n = list.length, foot = list.some(t => String(t.panel.pdfFoot || '').trim() || t.panel.pdfNum === true) ? NUP_FOOT : 0;
   const plans = (fold ? [true] : [false, true]).map(land => {
-    const W = land ? b : a, H = land ? a : b, g = fold ? M * 2 : o.gap, [c0, r0] = fold ? [1, 2] : NUP_GRID[o.per], cols = land ? r0 : c0, rows = land ? c0 : r0;   // w broszurze odstęp to marginesy po obu stronach zgięcia
-    const cw = (W - M * 2 - g * (cols - 1)) / cols, ch = (H - M * 2 - g * (rows - 1)) / rows, cells = [];
+    const W = land ? b : a, H = land ? a : b, g = fold ? M * 2 : o.gap, real = o.per === 'real', rw = real ? Math.max(...list.map(t => t.panel.width)) * 25.4 / 96 : 0, rh = real ? Math.max(...list.map(t => t.panel.height)) * 25.4 / 96 + foot : 0;
+    const [c0, r0] = fold ? [1, 2] : NUP_GRID[o.per] || [], many = (v, u) => Math.floor((v - M * 2 + g) / (u + g) + .001), cols = real ? many(W, rw) : land ? r0 : c0, rows = real ? many(H, rh) : land ? c0 : r0;   // w broszurze odstęp to marginesy po obu stronach zgięcia
+    const cw = real ? rw : (W - M * 2 - g * (cols - 1)) / cols, ch = real ? rh : (H - M * 2 - g * (rows - 1)) / rows, cells = [];
     for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) cells.push([M + c * (cw + g), M + r * (ch + g)]);
     const k = list.map(t => Math.min(cw / t.panel.width, (ch - foot) / t.panel.height));
-    return { land, W, H, cw, ch, cells, foot, k, fill:list.reduce((s, t, i) => s + t.panel.width * t.panel.height * k[i] * k[i], 0) };
+    return { land, W, H, cw, ch, cells, foot, k, fill:real ? cells.length : list.reduce((s, t, i) => s + t.panel.width * t.panel.height * k[i] * k[i], 0) };
   });
-  const p = plans.sort((x, y) => y.fill - x.fill)[0], at = i => i < n ? i : null; p.pages = [];
+  const p = plans.sort((x, y) => y.fill - x.fill)[0], at = i => i < n ? i : null; p.pages = []; if (!p.cells.length) return p;   // prawdziwy rozmiar większy od kartki
   if (fold) { const N = Math.ceil(n / 4) * 4; for (let i = 0; i < N / 2; i += 2) p.pages.push([at(N - 1 - i), at(i)], [at(i + 1), at(N - 2 - i)]); }   // przód kartki: ostatnia i pierwsza, tył: druga i przedostatnia
   else for (let i = 0; i < n; i += p.cells.length) p.pages.push(p.cells.map((_, j) => at(i + j)));
   return p;
 }
-function nupHtml(o) {
-  const list = nupTabs(), p = nupPlan(o, list), px = mm => mm * 96 / 25.4, f = v => +v.toFixed(3), foot = String(panel.pdfFoot || '').trim(), num = panel.pdfNum === true, keep = { panel, elements }; let css = '', html = [];
+function nupHtml(o, list = nupTabs()) {
+  const p = nupPlan(o, list), px = mm => mm * 96 / 25.4, f = v => +v.toFixed(3), foot = String(panel.pdfFoot || '').trim(), num = panel.pdfNum === true, keep = { panel, elements }; let css = '', html = [];
   try {
     html = list.map((t, i) => {
       panel = t.panel; elements = t.elements;

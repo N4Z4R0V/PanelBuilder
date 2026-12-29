@@ -399,19 +399,19 @@ async function pdfBuild(cards, book, fill) {
 }
 /* „Pobierz PDF”: gotowy plik bez okna drukowania; bez dostępu do krojów zostaje zapis przez drukowanie */
 let pdfBusy = false;
-async function downloadPdf(all, fill, board) {   // board = plansza ekranów (js/io/screens.js): { name, make } zamiast kart
-  if (pdfBusy) return; if (fill && !formAny(all)) return toast('Nie ma tu pól do wypełnienia – dodaj je z grupy „Pola formularza”'); pdfBusy = true; let place = null;
+async function downloadPdf(all, fill, board) {   // board = plansza ekranów (js/io/screens.js) lub dokumenty seryjne (js/io/serial.js): { name, make } zamiast kart; pack = wiele plików w ZIP
+  if (pdfBusy) return; if (fill && !formAny(all)) return toast('Nie ma tu pól do wypełnienia – dodaj je z grupy „Pola formularza”'); pdfBusy = true; let place = null; const mime = board && board.pack ? 'application/zip' : 'application/pdf';
   try {
     if (board && (!window.queryLocalFonts || !window.CompressionStream)) return toast('Ta przeglądarka nie utworzy planszy w PDF – zapisz ją jako PNG lub SVG');
     if (fill && (!window.queryLocalFonts || !window.CompressionStream)) return toast('Formularz PDF można utworzyć w Chrome lub Edge na komputerze');
     if (!window.queryLocalFonts || !window.CompressionStream) { toast('Ta przeglądarka nie pozwala utworzyć pliku od razu – w oknie drukowania wybierz „Zapisz jako PDF”'); if (all) exportPdfAll('A4'); else exportPdf(); return; }
     // zgoda na kroje już jest: od razu pytamy o miejsce zapisu, jak przy innych plikach; pierwszy raz najpierw musi paść pytanie o kroje
     const name = board ? board.name : fileBase() + '.pdf', known = pdfFontList || await navigator.permissions.query({ name:'local-fonts' }).then(p => p.state === 'granted', () => false), ask = pdfFontBook();
-    if (known && window.showSaveFilePicker) try { place = await savePlace(name, 'application/pdf'); } catch (err) { if (err.name === 'AbortError') return; }
-    const book = await ask; if (!book) return toast(board ? 'Bez zgody na użycie krojów pisma planszę zapiszesz jako PNG lub SVG' : fill ? 'Bez zgody na użycie krojów pisma nie da się utworzyć formularza PDF' : 'Bez zgody na użycie krojów pisma plik PDF zapiszesz przez okno drukowania: Zapisz → PDF → Dopasuj do A4');
-    if (!place && window.showSaveFilePicker && navigator.userActivation && navigator.userActivation.isActive) try { place = await savePlace(name, 'application/pdf'); } catch (err) { if (err.name === 'AbortError') return; }   // po zgodzie na kroje: o miejsce też pytamy przed tworzeniem pliku
+    if (known && window.showSaveFilePicker) try { place = await savePlace(name, mime); } catch (err) { if (err.name === 'AbortError') return; }
+    const book = await ask; if (!book) return toast(board ? board.noFont || 'Bez zgody na użycie krojów pisma planszę zapiszesz jako PNG lub SVG' : fill ? 'Bez zgody na użycie krojów pisma nie da się utworzyć formularza PDF' : 'Bez zgody na użycie krojów pisma plik PDF zapiszesz przez okno drukowania: Zapisz → PDF → Dopasuj do A4');
+    if (!place && window.showSaveFilePicker && navigator.userActivation && navigator.userActivation.isActive) try { place = await savePlace(name, mime); } catch (err) { if (err.name === 'AbortError') return; }   // po zgodzie na kroje: o miejsce też pytamy przed tworzeniem pliku
     toast('Tworzę plik PDF…'); stashTab();
-    const cards = board ? await board.make() : structuredClone((all ? tabs : [{ panel, elements }]).map(t => ({ panel:t.panel, elements:t.elements }))), r = await pdfBuild(cards, book, fill);   // kopia: zmiany w trakcie zapisu nie trafią do pliku w połowie
+    const cards = board ? await board.make() : structuredClone((all ? tabs : [{ panel, elements }]).map(t => ({ panel:t.panel, elements:t.elements }))), r = board && board.pack ? await board.pack(cards) : await pdfBuild(cards, book, fill);   // kopia: zmiany w trakcie zapisu nie trafią do pliku w połowie
     if (await saveBlob(r.blob, name, place)) toast(r.stat.lost ? 'Zapisano PDF, ale część zdjęć nie dała się wczytać' : r.stat.glass ? 'Zapisano PDF – rozmycie tła (szkło) nie ma odpowiednika w PDF i zostało pominięte' : r.stat.flat ? 'Zapisano formularz PDF – część pól jest tylko narysowana (np. suwak, podpis, wynik formuły)' : fill ? 'Zapisano formularz PDF' : 'Zapisano PDF');
   } catch (err) { console.error(err); toast('Nie udało się utworzyć PDF'); } finally {
     pdfBusy = false;

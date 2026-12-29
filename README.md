@@ -43,6 +43,7 @@ Wizualny kreator paneli HTML działający w całości w przeglądarce. Układasz
 - **Wszystkie karty jako obrazy** – „Zapisz → Obraz → Karty w pliku ZIP” zapisuje każdą kartę jako osobny PNG, JPEG lub WebP, a wszystkie w jednym pliku .zip.
 - **Mniej ruchu** – zapisana strona zatrzymuje animowane linie i ramki u osób, które wyłączyły animacje w systemie.
 - **Tabela prosto z Excela** – skopiuj komórki i naciśnij `Ctrl + V` albo upuść plik `.xlsx` lub `.csv` na płótno, a powstanie gotowa tabela do edycji, razem ze scalonymi komórkami.
+- **Dokumenty seryjne z Excela** – zaprojektuj jeden dyplom, identyfikator, etykietę lub ofertę, wstaw pola z arkusza (np. `{Imię}`), a „Zapisz → Seryjnie z Excela…” zrobi po jednym dokumencie z każdego wiersza: w jednym pliku PDF, w osobnych plikach PDF lub obrazach (ZIP) albo po kilka sztuk na arkuszu do druku.
 - **Projekt ze wszystkimi kartami** – „Zapisz → JSON → Wszystkie karty” zapisuje wszystkie zakładki w jednym pliku .json do dalszej edycji.
 - **Zakładki** i wiele paneli w jednym projekcie (karty można duplikować, przestawiać przeciąganiem i przywracać po zamknięciu), **wspólne elementy** na wszystkich kartach (nagłówek, logo lub stopkę zmieniasz raz; można je przypiąć do dolnej lub prawej krawędzi albo rozciągnąć na szerokość, gdy karty mają różne rozmiary), galeria szablonów i presety.
 - **Wymiary panelu** od 1 do 3840 px (4K).
