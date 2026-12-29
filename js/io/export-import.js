@@ -10,7 +10,7 @@ const PB_FAVICON = pbIconUri(false);
 function panelContainerHtml(mode, seal) {   // seal: druk do PDF – tabele bez prześwitów między komórkami
   const all = elements.filter(e => !isOut(e) && inPanel(e)), list = seal ? startVisible(all) : all, V = !seal && visNeeded() ? visMap(all) : null, stack = mode === 'stack', stuck = seal ? new Map() : phStuck(all);
   const rank = stack ? new Map([...list].sort((a, b) => a.y - b.y || a.x - b.x).map((e, i) => [e, i])) : null;
-  const kind = e => (PB.widgets[e.type].caps || {}).ann ? 'x' : e.type === 'box' && !String(e.label || '').trim() ? 'd' : ['heading', 'text'].includes(e.type) ? 't' : '';
+  const kind = e => (PB.widgets[e.type].caps || {}).ann ? 'x' : e.type === 'box' && !String(e.label || '').trim() ? 'd' : ['heading', 'text', 'accordion'].includes(e.type) ? 't' : '';
   const html = e => {
     const s = stuck.get(e);   // na telefonie ekran bywa niższy lub wyższy niż w projekcie, dlatego dolny pasek liczymy od dołu
     let h = controlHtml(e, { exp:true, seal, pos:`position:absolute;left:${e.x}px;${s === 'b' ? `bottom:${panel.height - e.y - e.h}px` : `top:${e.y}px`};width:${e.w}px;height:${e.h}px;${e.rot ? `transform:rotate(${e.rot}deg);` : ''}${stack ? `order:${rank.get(e)};` : ''}` });

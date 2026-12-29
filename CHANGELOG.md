@@ -1,5 +1,10 @@
 # Historia zmian
 
+## 1.93.0 – 2026-12-29
+
+### Dodano
+- **Sekcje zwijane (pytania i odpowiedzi).** Nowy element w grupie „Układ i okna”. Na zapisanej stronie i w Podglądzie kliknięcie pytania rozwija odpowiedź. Można wybrać, co jest rozwinięte na początku i czy otwarta może być tylko jedna sekcja. W PDF, SVG i na obrazach widać wszystkie odpowiedzi.
+
 ## 1.92.0 – 2026-12-29
 
 ### Dodano
