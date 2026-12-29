@@ -126,7 +126,7 @@ function saveNow() {
   if (!saveWait) saveStatus(fail, !fail && storageLow());
   if (!fail) bakTick();
 }
-function autosave() { clearTimeout(saveT); saveT = setTimeout(saveNow, 400); }
+function autosave() { clearTimeout(saveT); saveT = setTimeout(saveNow, 400); fileMarkSoon(); }
 // zamknięcie lub ukrycie karty tuż po zmianie: nie czekamy na opóźniony zapis
 const saveFlush = () => { if (saveT) saveNow(); };
 document.addEventListener('visibilitychange', () => { if (document.hidden) saveFlush(); });
@@ -134,6 +134,7 @@ window.addEventListener('pagehide', saveFlush);
 window.addEventListener('beforeunload', e => { saveFlush(); if ((saveFail || saveWait) && !saveExported) { e.preventDefault(); e.returnValue = ''; } });
 document.addEventListener('click', () => { if (saveFail) autosave(); });   // miejsce mogło się zwolnić (np. usunięty szablon), choć projekt się nie zmienił
 function commit() {
+  ensureLayers(); sortLayers(); syncLinks();   // to samo robi rysowanie – inaczej w historii byłby inny stan niż na płótnie i w pliku
   clrSync(); shClean(); const moved = shPins(hist[hi]);
   const s = snapshot(), from = hist[hi];
   if (from === s) return;

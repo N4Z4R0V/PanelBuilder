@@ -23,11 +23,11 @@ function winDirty() { const a = winSigs(winTabs()), b = winSigs(winBase); return
 function winSend(type, to) { try { localStorage.setItem(WIN_MSG, JSON.stringify({ type, to, from:WIN_ID, n:Math.random() })); localStorage.removeItem(WIN_MSG); } catch {} }
 
 function winClaim() {
-  winState = 'own'; try { localStorage.setItem(WIN_KEY, WIN_ID); } catch {}
+  winState = 'own'; fileMarkSoon(); try { localStorage.setItem(WIN_KEY, WIN_ID); } catch {}
   winLock = winGet(WIN_KEY) === WIN_ID; const b = $('#win-bar'); if (b) b.remove();
 }
 function winPause() {
-  winState = 'off'; if ($('#win-bar')) return;
+  winState = 'off'; fileMarkSoon(); if ($('#win-bar')) return;
   const b = document.createElement('div'); b.id = 'win-bar'; b.setAttribute('role', 'alert');
   b.className = 'fixed bottom-20 left-1/2 z-[180] flex w-max max-w-[94vw] -translate-x-1/2 items-center gap-3 rounded-lg border border-amber-500 bg-ink-900 px-4 py-2.5 text-xs text-ink-100 shadow-2xl';
   b.innerHTML = '<span>To okno nie zapisuje zmian. Program jest otwarty w innym oknie.</span><button type="button" class="btn btn-on shrink-0">Pracuj tutaj</button>';

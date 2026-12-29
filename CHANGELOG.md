@@ -1,5 +1,10 @@
 # Historia zmian
 
+## 1.88.0 – 2026-12-29
+
+### Dodano
+- **Znak niezapisanych zmian.** Nad płótnem, po prawej stronie kart, widać nazwę pliku projektu. Kropka przy niej oznacza, że plik nie ma ostatnich zmian. Znika po zapisaniu (Ctrl+S lub kliknięcie nazwy) i po cofnięciu zmian do zapisanego stanu.
+
 ## 1.87.0 – 2026-12-29
 
 ### Dodano

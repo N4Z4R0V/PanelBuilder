@@ -38,7 +38,7 @@ Wizualny kreator paneli HTML działający w całości w przeglądarce. Układasz
 - **Edycja linii** – linię łamaną i splajn poprawiasz punkt po punkcie (przeciąganie, dodawanie i usuwanie punktów, domykanie, groty na końcach, wypełnienie); bazgroły można uprościć do splajnu.
 - **Panel właściwości** w pięciu zakładkach: Właściwości, Treść (także działanie po kliknięciu, przewijanie i widoczność), Efekty, Animacja i Akcje (style i polecenia), z nagłówkiem przypiętym podczas przewijania.
 - **Linijki i prowadnice**, siatka, przyciąganie.
-- **Zapis projektu** (`Ctrl + S`) – pierwszy raz program pyta o miejsce, a potem zapisuje wszystkie karty od razu do tego samego pliku. Do tego „Zapisz jako…” (`Ctrl + Shift + S`) i lista ostatnich plików w menu „Wczytaj” (Chrome i Edge; inne przeglądarki pobierają plik).
+- **Zapis projektu** (`Ctrl + S`) – pierwszy raz program pyta o miejsce, a potem zapisuje wszystkie karty od razu do tego samego pliku. Nazwa pliku jest widoczna nad płótnem, a kropka przy niej oznacza niezapisane zmiany. Do tego „Zapisz jako…” (`Ctrl + Shift + S`) i lista ostatnich plików w menu „Wczytaj” (Chrome i Edge; inne przeglądarki pobierają plik).
 - **Kopie zapasowe** – program sam zachowuje wcześniejsze wersje projektu (co 10 minut pracy, do 14 dni, w tej przeglądarce). „Wczytaj → Kopie zapasowe…” pokazuje je z podglądem i przywraca.
 - **Wszystkie karty jako obrazy** – „Zapisz → Obraz → Karty w pliku ZIP” zapisuje każdą kartę jako osobny PNG, JPEG lub WebP, a wszystkie w jednym pliku .zip.
 - **Mniej ruchu** – zapisana strona zatrzymuje animowane linie i ramki u osób, które wyłączyły animacje w systemie.

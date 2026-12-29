@@ -5,7 +5,7 @@
    Bez tej obsługi (np. Firefox) zapis i wczytywanie działają jak dawniej: przez pobieranie i zwykłe okno wyboru pliku.
    ===================================================================== */
 const FILE_DB = 'panelbuilder-files' + (window.name === 'pbtest' ? '-test' : ''), FILE_MAX = 6;
-let projFile = null;      // { handle, name, t, sum } – plik, który zawiera cały otwarty projekt; t i sum opisują jego treść po ostatnim zapisie
+let projFile = null;      // { handle, name, t, sum, mark } – plik, który zawiera cały otwarty projekt; t i sum opisują jego treść po ostatnim zapisie, a mark – stan kart w programie w tej samej chwili
 let fileRecent = [];      // [{ handle, name }] od najnowszego
 let fileBusy = false, fileDbP = null;
 
@@ -25,12 +25,31 @@ const fileGet = k => fileDb('readonly', s => s.get(k)).catch(() => null);
 const fileReset = () => new Promise(ok => { try { const r = indexedDB.deleteDatabase(FILE_DB); r.onsuccess = r.onerror = r.onblocked = ok; } catch { ok(); } setTimeout(ok, 1000); });
 const fileSum = s => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return s.length + ':' + h; };
 
-function fileUse(rec) { projFile = rec; if (winState !== 'off') filePut('current', rec); }
+/* ---------- znak niezapisanych zmian (kropka przy nazwie pliku nad płótnem) ----------
+   Porównujemy treść kart, a nie liczbę zmian, dlatego cofnięcie do zapisanego stanu gasi kropkę. Bez wybranej karty i samych zdjęć:
+   przejście na inną kartę niczego w projekcie nie zmienia, a nowe zdjęcie i tak ma nowy klucz. */
+// done: stan z historii – podgląd motywu pod myszą zmienia panel na chwilę, a nie jest zmianą
+const fileState = done => fileSum(tabs.map(t => {
+  const s = t.id !== activeTab ? JSON.stringify({ panel:t.panel, elements:t.elements }) + ',' : done && hist[hi] ? hist[hi] : snapshot();
+  return t.id !== activeTab ? s.slice(0, -2) : s.slice(0, s.lastIndexOf(',"nextId":'));
+}).join('\n'));
+const fileDirty = () => !!projFile && projFile.mark !== fileState(true);
+let fileMarkT = 0;
+function fileMarkSoon() { clearTimeout(fileMarkT); fileMarkT = setTimeout(fileMarkShow, 200); }
+function fileMarkShow() {
+  clearTimeout(fileMarkT); const b = $('#file-mark'), on = !!projFile && winState !== 'off'; if (!b) return;   // okno, które nie zapisuje, nie wie, co jest w pliku
+  b.classList.toggle('hidden', !on); b.classList.toggle('flex', on); if (!on) return;
+  const d = fileDirty(); b.title = d ? 'Plik nie ma ostatnich zmian – kliknij, żeby zapisać (Ctrl+S)' : 'Wszystkie zmiany są zapisane w pliku';
+  b.innerHTML = `<span class="h-2 w-2 shrink-0 rounded-full bg-amber-400${d ? '' : ' invisible'}" aria-hidden="true"></span><span class="truncate">${esc(projFile.name)}</span><span class="sr-only">${d ? 'Niezapisane zmiany' : 'Zapisano'}</span>`;
+}
+
+function fileUse(rec) { projFile = rec; fileMarkSoon(); if (winState !== 'off') filePut('current', rec); }
 // po starcie i po przejęciu pracy z innego okna: plik należy do zapisanych kart, a nie do okna
 async function fileBoot() {
   const l = await fileGet('recent'), c = await fileGet('current');
   if (Array.isArray(l)) fileRecent = l;
   if (!projFile && c && c.handle && allElements().length) projFile = c;
+  fileMarkSoon();
 }
 async function fileRemember(handle) {
   const same = await Promise.all(fileRecent.map(r => r.handle.isSameEntry(handle).catch(() => false)));
@@ -43,10 +62,10 @@ const fileData = () => tabs.length > 1 ? projectAllJson() : projectJson();
 // niepełny projekt nie może po cichu zastąpić dobrego pliku
 const fileRisky = () => (window.pbMissing || []).length > 0 || winState === 'off' || imgKeys(allElements()).some(k => !imgs[k]);
 async function fileWrite(p) {
-  const s = fileData(); saveExported = true;
+  const s = fileData(), mark = fileState(); saveExported = true;
   try {
     const w = await p.handle.createWritable(); await w.write(new Blob([s], { type:'application/json' })); await w.close();
-    fileUse({ handle:p.handle, name:p.handle.name, t:(await p.handle.getFile()).lastModified, sum:fileSum(s) });
+    fileUse({ handle:p.handle, name:p.handle.name, t:(await p.handle.getFile()).lastModified, sum:fileSum(s), mark });
   } catch (err) { saveExported = false; throw err; }
   toast('Zapisano: ' + p.handle.name); return true;
 }
@@ -82,7 +101,7 @@ async function fileLoad(file, handle) {
     const s = await file.text(), whole = await importInto(s, true);
     if (!handle) return;
     // Ctrl+S trafi do tego pliku tylko wtedy, gdy poza nim nic nie jest otwarte – inaczej dopisałby do niego obce karty
-    if (whole === true && /\.json$/i.test(file.name)) fileUse({ handle, name:file.name, t:file.lastModified, sum:fileSum(s) });
+    if (whole === true && /\.json$/i.test(file.name)) fileUse({ handle, name:file.name, t:file.lastModified, sum:fileSum(s), mark:fileState() });
     await fileRemember(handle);
   } catch (err) { toast('Nie udało się wczytać pliku: ' + err.message); }
 }
