@@ -1,5 +1,10 @@
 # Historia zmian
 
+## 1.86.1 – 2026-12-29
+
+### Zmieniono
+- **Zapisana strona szanuje wyłączone animacje w systemie.** U osób, które wyłączyły je w ustawieniach komputera lub telefonu, animowane linie i ramki stoją w miejscu i wyglądają tak jak w PNG i PDF. U pozostałych nic się nie zmienia. Zakładka „Animacja” podpowiada, gdy ustawienie dotyczy Twojego komputera.
+
 ## 1.86.0 – 2026-12-29
 
 ### Dodano

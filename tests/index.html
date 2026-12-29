@@ -1277,6 +1277,14 @@ document.getElementById('app').addEventListener('load', async () => {
         await csvLoad(Tb.id, [F(new Uint8Array([0xd0, 0xcf, 0x11, 0xe0, 0, 0]), 'a.xls')], csvToTable); r.old = /\\.xls/.test(msg); await csvLoad(Tb.id, [F(one.slice(0, 200), 'z.xlsx')], csvToTable); r.bad = msg === 'Nie udało się wczytać pliku'; panel.locale = 'en-US'; const E = (await xlsxRead(one))[0].rows; r.en = E[1].join('|') === '06/15/2026|12,345.50 zł|12.50%' && E.us;
       } finally { if (q('#csv-modal')) q('[data-csvc=x]').click(); toast = ts; tabs = keep; activate(tabs.find(t => t.id === t0)); refresh(); } return r; })()`);
     t('Excel: arkusze, formaty liczb i dat, tabela, wykres i błędne pliki', Object.keys(xls).length === 10 && Object.values(xls).every(Boolean), xls);
+    // wyłączone animacje w systemie: na stronie znika sama nakładka z ruchem, linia i ramka zostają
+    const rmo = ev(`(() => { const r = {}, t0 = activeTab, all = tabs, mm = window.matchMedia, CSS = /@media \\(prefers-reduced-motion:reduce\\)\\{([^{}]*)\\{display:none\\}\\}/, D = h => new DOMParser().parseFromString(h, 'text/html'), t1 = newTab(); try {
+      const L = mk('line', { x:10, y:10, w:200, h:40, anim:'on', flowKind:'dots' }), B = mk('box', { x:10, y:80, w:100, h:60, borderWidth:2, anim:'on', flowKind:'run' }), S = mk('shape', { x:150, y:80, w:100, h:60, anim:'on', flowKind:'glow' }); elements = [L, B, S]; commit();
+      const h = exportHtml(), d = D(h), G = [...d.querySelectorAll('[data-pbflow]')]; r.css = CSS.test(h); r.groups = G.length === 3 && [...d.querySelectorAll('animate, animateMotion')].every(n => n.closest('[data-pbflow]')); G.forEach(n => n.remove()); r.stay = d.querySelectorAll('.panel-container svg path').length >= 2;
+      const f = exportFragment(), m = CSS.exec(f); r.frag = !!m && /^#pb-\\w+ \\[data-pbflow\\]$/.test(m[1]); tabs = [t1]; r.site = CSS.test(exportSite()); tabs = all; r.print = !CSS.test(exportHtml(true)); r.png = !/data-pbflow/.test(controlHtml(L, { exp:true, snap:true, pos:'' })); r.svg = !/data-pbflow/.test(phSvg().svg);
+      const flow = on => { window.matchMedia = () => ({ matches:on }); return flowFields(L).includes('wyłączone animacje'); }; r.hint = flow(true) && !flow(false); window.matchMedia = mm; elements.forEach(e => { e.anim = 'off'; }); r.off = !/prefers-reduced/.test(exportHtml()); return r;
+      } finally { window.matchMedia = mm; tabs = all; closeTab(t1.id, true); switchTab(t0); setSel([]); refresh(); } })()`);
+    t('wyłączone animacje w systemie: strona bez ruchu', Object.keys(rmo).length === 10 && Object.values(rmo).every(Boolean), rmo);
     // brak pliku programu: komunikat zamiast po cichu pustych elementów, a zapisany projekt zostaje nietknięty
     {
       const KEY0 = ev('KEY'), S = w.localStorage, was = S.getItem(KEY0), mark = JSON.stringify({ panel:{ title:'BRAK' }, elements:[{ type:'button', id:'el_1', x:0, y:0, w:90, h:30, label:'B' }], nextId:2 });

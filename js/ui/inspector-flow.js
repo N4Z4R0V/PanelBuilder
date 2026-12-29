@@ -9,6 +9,7 @@ const flowFields = e => {
   const moving = ['run','multi','double','ants','draw','dot','dots','comet','arrows','dash'].includes(kind), counted = ['multi','dots','arrows'].includes(kind);
   const ease = ['run','multi','double','draw','dot','dots','comet','arrows'].includes(kind);
   return F.select('Animacja', 'anim', on ? 'on' : 'off', [['off','Wyłączona'],['on','Włączona']]) +
+    (on && window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches ? '<p class="text-[10px] leading-snug text-amber-300">Ten komputer ma wyłączone animacje w systemie, więc na zapisanej stronie zobaczysz element bez ruchu. Osoby z włączonymi animacjami zobaczą ruch.</p>' : '') +
     (on ? F.num('Prędkość animacji (1–100)', 'flowSpeed', flowSpeed(e), { min:1, max:100, step:1 }) : '') +
     (on ? F.select('Tryb animacji', 'flowKind', kind, kinds) : '') +
     (on && moving ? F.select('Kierunek animacji', 'flowDir', e.flowDir || 'fwd', [['fwd','Do przodu'],['rev','Wstecz'],['pp','Tam i z powrotem']]) : '') +

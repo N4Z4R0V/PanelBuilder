@@ -29,6 +29,7 @@ PB.i18n.register('en', 'English', {
     'Cała treść przewijanych ekranów': 'Full content of scrolling screens',
     'plansza': 'board',
     'Tworzę planszę…': 'Creating the board…',
+    'Ten komputer ma wyłączone animacje w systemie, więc na zapisanej stronie zobaczysz element bez ruchu. Osoby z włączonymi animacjami zobaczą ruch.': 'This computer has animations turned off in the system, so on the saved page you will see the element without motion. People with animations turned on will see it move.',
     'obrazy': 'images', 'Karty w pliku ZIP': 'All tabs (ZIP)', 'Każda karta jako osobny obraz, wszystkie w jednym pliku .zip': 'Each tab as a separate image, all in one .zip file', 'Tworzę obrazy kart…': 'Creating the tab images…', 'Wszystkie karty są puste – nie ma czego zapisać': 'All tabs are empty – there is nothing to save', 'Nie udało się utworzyć pliku ZIP': 'Could not create the ZIP file',
     'Zapisano planszę': 'Board saved',
     'Nie udało się utworzyć planszy': 'Could not create the board',

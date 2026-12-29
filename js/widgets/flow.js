@@ -53,6 +53,10 @@ function flowPaint(el, w, h, kind) {
   const id = fxId(el) + 'w';
   return { c:`url(#${id})`, defs:`<defs>${gradSvg(g, id, ['dot', 'dots', 'comet', 'arrows'].includes(kind) ? {} : { box:{ x:0, y:0, w, h } })}</defs>` };
 }
+/* Osoby, które wyłączyły animacje w systemie, widzą zapisaną stronę bez ruchu – tak samo jak PNG i PDF: znika sama nakładka, a linia lub ramka zostaje.
+   Wystarcza reguła CSS, więc działa też tam, gdzie strona nie dopuszcza skryptów. */
+const flowWrap = s => s ? `<g data-pbflow>${s}</g>` : '';
+const flowCss = (R = '') => elements.some(e => flowOn(e) && !isOut(e) && inPanel(e)) ? `\n@media (prefers-reduced-motion:reduce){${R}[data-pbflow]{display:none}}` : '';
 // animacja przepływu wzdłuż dowolnej ścieżki d (linie, łączniki, linia łamana) – zwraca znaczniki SVG
 function pathFlow(el, d, sw, snap) {
   let flow = '';
@@ -77,7 +81,7 @@ function pathFlow(el, d, sw, snap) {
       const a = Math.max(6, sw * 2), g = Math.max(6, sw * 2.5), v = flowVals(dir, 0, -(a + g));
       flow = `<path d="${d}" fill="none" stroke="${fc}" stroke-width="${fw}" stroke-linecap="${flowCap(el)}" stroke-dasharray="${a} ${g}"><animate attributeName="stroke-dashoffset" values="${v.join(';')}" dur="${(dir === 'pp' ? dur / 3 : dur / 6).toFixed(2)}s" ${flowBegin(el)} ${rep}/></path>`;
     } else flow = dotAt(0);
-    flow = paint.defs + flow;
+    flow = flowWrap(paint.defs + flow);
   }
   return flow;
 }
@@ -143,7 +147,7 @@ function frameFlow(el, w, h, sw, o = {}, pathAt = null) {
   const d = at(flowInset(a, sw, fw)); if (!d) return "";
   const dur = flowDur(el, pathLen(d, 2 * (w + h)), FLOW_MOVING.includes(kind));
   const join = pathAt ? 'exact' : +el.radius > 0 ? 'round' : 'miter';
-  const wrap = body => paint.defs + (a === 'inside' && fw > sw ? flowInsideMask(el, body, at(sw / 2), sw, join) : body);
+  const wrap = body => flowWrap(paint.defs + (a === 'inside' && fw > sw ? flowInsideMask(el, body, at(sw / 2), sw, join) : body));
   const fx = flowFx(el, d, fw, dur, kind, join, fc); if (fx !== null) return wrap(fx);
   const base = `<path d="${d}" pathLength="100" fill="none" stroke="${fc}" stroke-width="${fw}" stroke-linecap="${flowCap(el)}" stroke-linejoin="${flowJoin(join)}"`;
   const L = FLOW_LEN[el.flowLen] || 16, n = kind === 'multi' ? clamp(Math.round(+el.flowCount || 3), 1, 8) : 1, P = 100 / n, dash = Math.min(L, 90) / n;

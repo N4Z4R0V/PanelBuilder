@@ -278,7 +278,7 @@ function exportHtml(noMobile) {
 <link rel="icon" type="image/svg+xml" href="${PB_FAVICON}">
 <style>
   body { margin:0; font-family:'Segoe UI',Arial,sans-serif; background:#f0f2f5; display:flex; justify-content:center; align-items:center; min-height:100vh; }
-  .panel-container { position:relative; width:${panel.width}px; height:${H}px; background:${safeColor(panel.bgColor, '#fff')}; box-shadow:0 8px 24px rgba(0,0,0,.12); border-radius:6px; overflow:hidden; }${!noMobile && visNeeded() ? '\n  [data-pbo] { display:none !important; }' : ''}${mobCss}${noMobile ? '' : phCss()}
+  .panel-container { position:relative; width:${panel.width}px; height:${H}px; background:${safeColor(panel.bgColor, '#fff')}; box-shadow:0 8px 24px rgba(0,0,0,.12); border-radius:6px; overflow:hidden; }${!noMobile && visNeeded() ? '\n  [data-pbo] { display:none !important; }' : ''}${mobCss}${noMobile ? '' : phCss() + flowCss()}
 </style>
 </head>
 <body>
@@ -303,7 +303,7 @@ function exportFragment() {
     `${R} .panel-container{position:relative;width:${panel.width}px;height:${H}px;background:${safeColor(panel.bgColor, '#fff')};border-radius:6px;overflow:hidden}`,
     ...(visNeeded() ? [`${R} [data-pbo]{display:none!important}`] : []),
     ...(mode === 'scale' ? [`@media screen and (max-width:639px){${R} .panel-container{border-radius:0}}`] : []),
-    ...(mode === 'stack' ? stackCss(R) : []), phCss(R + ' ').trim()
+    ...(mode === 'stack' ? stackCss(R) : []), phCss(R + ' ').trim(), flowCss(R + ' ').trim()
   ].filter(Boolean).join('\n');
   const code = [
     mode === 'scale' ? `${pbFitPanel}\npbFitPanel();` : '',

@@ -73,7 +73,7 @@ function exportSite() {
       const mode = phMode(['scale', 'stack'].includes(panel.mobileMode) ? panel.mobileMode : 'fixed'), R = `.pbk${i}`, size = `width:${panel.width}px;height:${phH()}px;`;
       const html = panelContainerHtml(mode);
       css += `\n${R} .panel-container{position:relative;${size}background:${safeColor(panel.bgColor, '#fff')};box-shadow:0 8px 24px rgba(0,0,0,.12);border-radius:6px;overflow:hidden}` +
-        (mode === 'fixed' ? '' : `\n@media screen and (max-width:639px){${R}{padding:0;background:#fff}${R} .panel-container{box-shadow:none;border-radius:0}}`) + (mode === 'stack' ? '\n' + stackCss(R).join('\n') : '') + phCss(R + ' ');
+        (mode === 'fixed' ? '' : `\n@media screen and (max-width:639px){${R}{padding:0;background:#fff}${R} .panel-container{box-shadow:none;border-radius:0}}`) + (mode === 'stack' ? '\n' + stackCss(R).join('\n') : '') + phCss(R + ' ') + flowCss(R + ' ');
       body += `<section class="pb-card pbk${i}" id="${esc(c.slug)}" data-title="${esc(panel.title || '')}" aria-label="${esc(panel.title || '')}"${panel.remember === true ? '' : ' data-pbnokeep'}${i ? ' hidden' : ''}>\n` +
         phWrap(mode === 'scale' ? `<div class="pb-fit" data-w="${panel.width}" data-h="${phH()}"${phFull()} style="position:relative;${size}">${html}</div>` : html) + '\n</section>\n';
       if (!i) lang = panelLoc().slice(0, 2);
