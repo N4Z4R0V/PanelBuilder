@@ -500,6 +500,8 @@ function placeImage(url, nw, nh, name, at, targetId, disp) {
 }
 document.addEventListener('paste', e => {
   if (ui.live || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) return;
+  const cells = csvClip(e.clipboardData?.getData('text/html'), e.clipboardData?.getData('text/plain'));   // przed obrazami: Excel dokłada do skopiowanych komórek ich zdjęcie
+  if (cells) { e.preventDefault(); csvPaste(cells); return; }
   const files = [...(e.clipboardData?.files || [])].filter(f => /^image\//.test(f.type));
   if (files.length && !(ui.lastKind === 'els' && clipboard.length && files[0].size === ui.lastSize)) {
     e.preventDefault(); ui.tool = 'select'; ui.region = null;
@@ -519,8 +521,9 @@ document.addEventListener('drop', e => {
     const it = [...e.dataTransfer.items].filter(i => i.kind === 'file')[files.indexOf(proj)], h = it && it.getAsFileSystemHandle ? it.getAsFileSystemHandle().catch(() => null) : null;   // uchwyt trzeba pobrać od razu, przed odczytem pliku
     Promise.resolve(h).then(x => fileLoad(proj, x)); return;
   }
-  const pics = files.filter(f => /^image\//.test(f.type)); if (!pics.length) return toast('Przeciągnij plik obrazu (PNG, JPG, WebP, GIF)');
   const r = board.getBoundingClientRect(), inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+  const data = files.filter(f => /\.(csv|tsv|xlsx|xlsm|xls)$/i.test(f.name)); if (data.length) { csvDrop(data, inside ? toPanel(e) : null); return; }
+  const pics = files.filter(f => /^image\//.test(f.type)); if (!pics.length) return toast('Upuść obraz, PDF, projekt albo plik Excel lub CSV');
   pics.forEach(f => insertImageFile(f, inside ? toPanel(e) : null));
 });
 

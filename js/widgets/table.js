@@ -286,17 +286,20 @@ document.addEventListener('paste', e => {
   e.preventDefault();
   const x = selected()[0]; if (!x || x.type !== 'table') return;
   const [r0, c0] = t.dataset.cell.split(',').map(Number);
-  const data = txt.replace(/\r?\n$/, '').split(/\r?\n/).map(l => l.split('\t'));
+  tblPaste(x, r0, c0, txt.replace(/\r?\n$/, '').split(/\r?\n/).map(l => l.split('\t').map(v => v.replace(/^"|"$/g, ''))));
+});
+// wpisuje dane od wskazanej komórki; tabela powiększa się, gdy się nie mieszczą
+function tblPaste(x, r0, c0, data) {
   const rows = tblRows(x), al = x.colAlign || [];
   const needR = r0 + data.length, needC = c0 + Math.max(...data.map(d => d.length));
   const oldR = rows.length, oldC = rows[0].length, rh = x.h / oldR, cw = x.w / oldC;
   while (rows.length < needR) rows.push(Array(oldC).fill(''));
   if (needC > oldC) { rows.forEach(r => { while (r.length < needC) r.push(''); }); for (let i = oldC; i < needC; i++) al[i] = al[i] || 'left'; }
-  data.forEach((d, i) => d.forEach((v, j) => { rows[r0 + i][c0 + j] = v.replace(/^"|"$/g, ''); }));
+  data.forEach((d, i) => d.forEach((v, j) => { rows[r0 + i][c0 + j] = v; }));
   x.rows = rows; x.rows = tblRows(x); x.colAlign = al;
   if (needR > oldR) x.h = Math.round(rh * needR); if (needC > oldC) x.w = Math.round(cw * needC);
   commit(); refresh(); toast(`Wklejono ${data.length} × ${Math.max(...data.map(d => d.length))} komórek`);
-});
+}
 
 /* sortowanie i szukanie w Podglądzie i na wyeksportowanej stronie (toString – bez odwołań do edytora).
    Przestawiane są całe wiersze; połączone scaloną komórką trzymają się razem. Tło pasków i linie należą do miejsca w tabeli, a nie do wiersza. */

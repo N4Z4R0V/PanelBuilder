@@ -191,7 +191,7 @@ function pasteHelp(denied) {
   d.className = 'fixed z-[300] w-[360px] max-w-[calc(100vw-16px)] rounded-xl border border-ink-600 bg-ink-900 p-4 text-xs text-ink-200 shadow-2xl';
   d.style.cssText = 'left:50%;top:96px;transform:translateX(-50%)';
   d.innerHTML = `<div class="mb-2 flex items-center gap-2 text-sm font-semibold text-ink-50">${ic('paste', 'w-4 h-4')}<span>Wklej ze schowka</span></div>` +
-    `<p class="mb-2 leading-relaxed text-ink-300">Naciśnij Ctrl+V – zrzut ekranu lub skopiowany obraz wklei się od razu, bez pytania przeglądarki.</p>` +
+    `<p class="mb-2 leading-relaxed text-ink-300">Naciśnij Ctrl+V – zrzut ekranu, obraz lub tabela z Excela wklei się od razu, bez pytania przeglądarki.</p>` +
     (denied ? `<p class="mb-2 leading-relaxed text-ink-400">Wklejanie przyciskiem jest zablokowane w ustawieniach strony w przeglądarce (ikona obok adresu).</p>` : '') +
     `<div class="mt-3 flex flex-wrap justify-end gap-2">${has ? '<button type="button" class="btn" data-ph="els">Wklej skopiowane w edytorze</button>' : ''}` +
     `${denied ? '' : '<button type="button" class="btn" data-ph="allow" title="Przeglądarka raz zapyta o zgodę na odczyt schowka – potem przycisk wkleja od razu">Wklejaj jednym kliknięciem</button>'}` +
@@ -219,6 +219,7 @@ async function pasteClipboard(ask) {
   ui.tool = 'select'; ui.region = null;
   try {
     for (const it of await navigator.clipboard.read()) {
+      const read = async k => it.types.includes(k) ? (await it.getType(k)).text() : '', cells = csvClip(await read('text/html'), await read('text/plain')); if (cells) { csvPaste(cells); return; }
       const t = it.types.find(x => /^image\//.test(x)); if (!t) continue;
       const blob = await it.getType(t);
       if (ui.lastKind === 'els' && clipboard.length && blob.size === ui.lastSize) break;

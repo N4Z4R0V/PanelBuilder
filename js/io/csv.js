@@ -100,7 +100,7 @@ async function csvLoad(id, files, use) {
   const n = files.length, got = await csvReadAll(files); if (!got) return;
   const { list, big, bad, old } = got;
   if (!list.length) { toast(old ? 'Ten plik ma stary format .xls albo hasło. Zapisz go w Excelu jako .xlsx bez hasła' : big ? 'Plik jest za duży (limit 5 MB)' : bad ? 'Nie udało się wczytać pliku' : 'W pliku nie ma danych do wczytania'); return; }
-  const x = byId(id); if (!x) return;
+  const x = id === null ? null : byId(id); if (id !== null && !x) return;   // null: tabela dopiero powstanie
   const rows = csvJoin(list); rows.miss = n - list.length; rows.files = list.length;
   csvDone(use(x, rows), rows);
 }
@@ -123,6 +123,37 @@ function csvToTable(x, all) {
   if (tblLow(x)) tblOp(x, 'fith');
   if (cut) return `Wczytano ${nr} × ${nc} komórek. Plik jest większy – limit to ${CSV_ROWS} wierszy i ${CSV_COLS} kolumn`;
   return x.y + x.h > panel.height ? 'Tabela sięga teraz poza dolną krawędź panelu' : `Wczytano ${nr} × ${nc} komórek`;
+}
+/* Nowa tabela z danych wklejonych (Ctrl+V po skopiowaniu w Excelu) albo upuszczonych jako plik. Szerokości kolumn są dobrane do tekstu.
+   Na pustym panelu powiększa się sam panel, a na zajętym tabela mieści się w jego szerokości. at = miejsce upuszczenia (środek tabeli). */
+function csvNewTable(all, at) {
+  const top = all.slice(0, CSV_ROWS), head = csvHead(all), body = head ? top.slice(1) : top, nc = Math.min(all[0].length, CSV_COLS), empty = !elements.length, gap = 20;
+  const cw = Array.from({ length:nc }, (_, c) => clamp(Math.max(...top.map(r => Math.max(...String(r[c] || '').split('\n').map(s => s.length)))) * 7.5 + 24, 56, 260));
+  const x = mk('table', { rows:[all[0].slice(0, nc)], w:Math.round(Math.max(120, Math.min(cw.reduce((s, v) => s + v, 0), empty ? 1400 : panel.width * .95))), h:34, colW:cw, headerRow:head, colAlign:cw.map((_, c) => csvIsNum(body, c, all.us) ? 'right' : 'left') });
+  const msg = csvToTable(x, all);
+  if (empty) { panel.width = clamp(Math.max(panel.width, x.w + 2 * gap), 1, 3840); panel.height = clamp(Math.max(panel.height, x.h + 2 * gap), 1, 3840); x.x = x.y = gap; }
+  else { x.x = Math.max(0, Math.round((at ? at.x : panel.width / 2) - x.w / 2)); x.y = Math.max(0, Math.round((at ? at.y : panel.height / 2) - x.h / 2)); if (at) x.x = Math.max(0, Math.min(x.x, panel.width - x.w)); }
+  ui.tool = 'select'; ui.region = null; elements.push(x); setSel([x.id]); if (empty) fitZoom();
+  return x.y + x.h > panel.height && !/limit/.test(msg) ? 'Tabela sięga teraz poza dolną krawędź panelu' : msg;
+}
+const csvDrop = (files, at) => csvLoad(null, files, (_, rows) => csvNewTable(rows, at));
+/* Komórki ze schowka (Excel, Arkusze Google, LibreOffice, tabela ze strony) jako wiersze; null, gdy to nie jest sama tabela – np. artykuł z tabelą w środku. */
+function csvClip(html, text) {
+  text = String(text || '').replace(/\r\n?/g, '\n').replace(/\n+$/, ''); if (!text.trim()) return null;
+  if (html) {
+    const b = new DOMParser().parseFromString(html, 'text/html').body; b.querySelectorAll('style, script, title').forEach(n => n.remove());
+    const t = b.querySelectorAll('table'); if (t.length !== 1) return null;
+    t[0].remove(); if (b.textContent.trim() || b.querySelector('img')) return null;
+  }
+  const rows = csvSplit(text, '\t'), n = rows.length ? rows[0].length : 0;
+  if (!n || (!html && (n < 2 || rows.some(r => r.length !== n)))) return null;   // zwykły tekst z tabulatorem to jeszcze nie tabela
+  const nc = Math.max(...rows.map(r => r.length)); if (rows.length * nc < 2) return null;
+  const out = rows.map(r => Array.from({ length:nc }, (_, i) => (r[i] || '').trim())); out.us = /^en/i.test(panelLoc()); return out;
+}
+function csvPaste(rows) {
+  const x = ui.tc && selIds.length === 1 && ui.tc.id === selIds[0] ? selected()[0] : null;
+  if (x && x.type === 'table' && !isLock(x)) tblPaste(x, ui.tc.r1, ui.tc.c1, rows);   // zaznaczona komórka: dane trafiają do tabeli od tego miejsca
+  else csvDone(csvNewTable(rows), rows);
 }
 /* Pierwsza kolumna to etykiety, a każda następna z samymi liczbami to seria. Pierwszy wiersz bez liczb daje nazwy serii. */
 function csvToChart(x, all) {

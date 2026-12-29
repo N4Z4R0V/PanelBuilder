@@ -20,7 +20,7 @@ PB.i18n.register('en', 'English', {
     'Ocena gwiazdkami, grupa opcji, lista pól, skala 0–10 i komentarz zależny od wyniku.': 'Star rating, option group, checkbox list, a 0–10 scale and a comment that depends on the score.',
     'Cennik – trzy plany': 'Pricing – three plans',
     'Trzy karty planów z cechami i wyróżnionym planem Pro.': 'Three plan cards with features and a highlighted Pro plan.',
-    'Karta produktu': 'Product card',
+    'Cennik': 'Pricing', 'Karta produktu': 'Product card',
     'Zdjęcie, ocena, wybór wariantu, ilość i cena liczona na żywo.': 'Photo, rating, variant choice, quantity and a live-calculated price.',
     'Nowoczesne CV A4': 'Modern CV A4',
     'Jedna strona A4: pasek boczny z gradientem, awatar, umiejętności i doświadczenie.': 'A one-page A4 CV: a gradient sidebar, avatar, skills and experience.',

@@ -15,8 +15,23 @@ function pbCards() {
     if (i === cur) return; var first = cur < 0, old = !first && fx ? pbGhost(screen(cur)) : null; cur = i;
     C.forEach(function (c, j) { c.hidden = j !== i; });
     Array.prototype.forEach.call(document.querySelectorAll('.pb-nav a'), function (a) { if (a.getAttribute('data-pbgo') === C[i].id) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    if (bar) bar.lastChild.textContent = C[i].getAttribute('data-title') || 'Menu';
     document.title = C[i].getAttribute('data-title'); if (!first) window.scrollTo(0, 0);
     if (old) pbSlide(screen(i), old, fx, back);
+  }
+  /* Menu, które na telefonie nie mieści się w jednym rzędzie, zwija się do paska z nazwą bieżącej karty */
+  var nav = document.querySelector('.pb-nav'), bar = nav && nav.querySelector('button'), wide = 0;
+  function menu(on) { if (!bar) return; nav.classList.toggle('pb-open', on); bar.setAttribute('aria-expanded', on ? 'true' : 'false'); }
+  function fold() {
+    if (!nav || wide === window.innerWidth) return; wide = window.innerWidth;   // przewijanie na telefonie zmienia samą wysokość okna
+    var L = nav.querySelectorAll('a'); menu(false); nav.classList.remove('pb-fold');
+    if (wide < 640 && L[L.length - 1].offsetTop > L[0].offsetTop) nav.classList.add('pb-fold');
+  }
+  if (bar) {
+    bar.addEventListener('click', function () { menu(!nav.classList.contains('pb-open')); });
+    document.addEventListener('click', function (e) { if (!bar.contains(e.target)) menu(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && nav.classList.contains('pb-open')) { menu(false); bar.focus(); } });
+    window.addEventListener('resize', fold); window.addEventListener('load', fold);
   }
   function depth() { try { return (history.state && history.state.pb) || 0; } catch (e) { return 0; } }
   function go(i, fx) { if (i < 0 || i >= C.length || i === cur) return; H.push({ i: cur, fx: fx }); show(i, fx); try { history.pushState({ pb: H.length }, '', '#' + encodeURIComponent(C[i].id)); } catch (e) { } }
@@ -36,7 +51,7 @@ function pbCards() {
   document.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.getAttribute && e.target.getAttribute('role') === 'link' && e.target.hasAttribute('data-pbgo')) { e.preventDefault(); e.target.click(); } });
   window.addEventListener('popstate', back); window.addEventListener('hashchange', back);
   pbCards.open = function (n) { go(near(n)); };   // np. karta z błędnie wypełnionym polem
-  show(Math.max(0, find(hash())));
+  show(Math.max(0, find(hash()))); fold();
 }
 
 /* kopie wszystkich kart z identyfikatorami unikalnymi w całej stronie; names = { stare ID: nowe ID } danej karty */
@@ -94,7 +109,14 @@ function exportSite() {
 <link rel="icon" type="image/svg+xml" href="${PB_FAVICON}">
 <style>
 body{margin:0;font-family:'Segoe UI',Arial,sans-serif;background:#f0f2f5}
-.pb-nav{position:sticky;top:0;left:0;z-index:10000;display:flex;flex-wrap:wrap;justify-content:center;gap:4px;box-sizing:border-box;max-width:100vw;padding:8px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.15)}
+.pb-nav{position:sticky;top:0;left:0;z-index:10000;box-sizing:border-box;max-width:100vw;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.15)}
+.pb-nav div{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;padding:8px}
+.pb-nav button{display:none;box-sizing:border-box;width:100%;min-height:48px;align-items:center;gap:12px;padding:8px 16px;border:0;background:#fff;color:#0f172a;font:600 16px/1.3 'Segoe UI',Arial,sans-serif;text-align:left;cursor:pointer}
+.pb-nav svg{flex:none}
+.pb-fold button{display:flex}
+.pb-fold div{display:none;position:absolute;left:0;right:0;top:100%;box-sizing:border-box;max-height:calc(100vh - 48px);overflow-y:auto;background:#fff;box-shadow:0 8px 16px rgba(0,0,0,.18)}
+.pb-fold.pb-open div{display:block}
+.pb-nav.pb-fold a{display:block;padding:12px 14px}
 .pb-nav a{padding:8px 14px;border-radius:6px;font-size:15px;line-height:1.3;color:#0f172a;text-decoration:none}
 .pb-nav a:hover{background:#e2e8f0}
 .pb-nav a[aria-current]{background:#0f172a;color:#fff}
@@ -104,7 +126,7 @@ body{margin:0;font-family:'Segoe UI',Arial,sans-serif;background:#f0f2f5}
 </style>
 </head>
 <body>
-${menu.length > 1 ? `<nav class="pb-nav" aria-label="Menu">${menu.map(c => `<a href="#${encodeURIComponent(c.slug)}" data-pbgo="${esc(c.slug)}">${esc(c.panel.title || c.slug)}</a>`).join('')}</nav>\n` : ''}<main class="pb-cards">
+${menu.length > 1 ? `<nav class="pb-nav" aria-label="Menu"><button type="button" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" role="img" aria-label="Menu"><path d="M3 5h14M3 10h14M3 15h14"/></svg><span></span></button><div>${menu.map(c => `<a href="#${encodeURIComponent(c.slug)}" data-pbgo="${esc(c.slug)}">${esc(c.panel.title || c.slug)}</a>`).join('')}</div></nav>\n` : ''}<main class="pb-cards">
 ${body}</main>
 ${js.map(s => `<script>\n${s}\n<\/script>\n`).join('')}<!-- Metadane PanelBuilder (pozwalają ponownie wczytać ten plik do edytora) -->
 <script id="pb-project-data" type="application/json">${data}<\/script>

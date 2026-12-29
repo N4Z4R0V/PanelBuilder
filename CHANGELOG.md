@@ -1,5 +1,16 @@
 # Historia zmian
 
+## 1.87.0 – 2026-12-29
+
+### Dodano
+- **Tabela prosto z Excela.** Skopiowane komórki wklejone na płótno (Ctrl+V) tworzą tabelę z szerokościami kolumn dobranymi do tekstu, a liczby stoją po prawej. Gdy w tabeli zaznaczona jest komórka, dane trafiają do niej i następnych. Tak samo działa upuszczenie na płótno pliku `.xlsx`, `.csv` lub `.tsv`.
+
+### Zmieniono
+- **Menu strony na telefonie** zwija się do jednego paska z nazwą bieżącej karty, gdy nie mieści się w jednym rzędzie. Wcześniej przy wielu kartach zasłaniało sporą część ekranu.
+
+### Naprawiono
+- Karta z szablonu „Cennik – trzy plany” ma w angielskiej wersji angielską nazwę.
+
 ## 1.86.1 – 2026-12-29
 
 ### Zmieniono
