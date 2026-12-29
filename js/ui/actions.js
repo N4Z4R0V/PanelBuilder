@@ -87,6 +87,7 @@ document.addEventListener('click', e => {
     case 'panelcopy': copyPanelImage(); return;
     case 'tblabels': setToolbarCompact(!$('#toolbar').classList.contains('compact')); return;
     case 'pin': ui.sticky = !ui.sticky; syncToolbar(); return;
+    case 'imgzip': closeSaveMenu(); exportZip(p); return;
     case 'imgout': closeSaveMenu(); exportImage(p || 'png'); return;   // zapis obrazu – osobna nazwa, bo „img:*” to przyciski elementu Obrazek
     case 'svg': exportSvg(); return;
     case 'redact': redactBlurs(els); return;

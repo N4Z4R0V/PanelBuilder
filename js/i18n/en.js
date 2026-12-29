@@ -29,6 +29,7 @@ PB.i18n.register('en', 'English', {
     'Cała treść przewijanych ekranów': 'Full content of scrolling screens',
     'plansza': 'board',
     'Tworzę planszę…': 'Creating the board…',
+    'obrazy': 'images', 'Karty w pliku ZIP': 'All tabs (ZIP)', 'Każda karta jako osobny obraz, wszystkie w jednym pliku .zip': 'Each tab as a separate image, all in one .zip file', 'Tworzę obrazy kart…': 'Creating the tab images…', 'Wszystkie karty są puste – nie ma czego zapisać': 'All tabs are empty – there is nothing to save', 'Nie udało się utworzyć pliku ZIP': 'Could not create the ZIP file',
     'Zapisano planszę': 'Board saved',
     'Nie udało się utworzyć planszy': 'Could not create the board',
     'Plansza potrzebuje co najmniej dwóch niepustych kart': 'The board needs at least two non-empty tabs',
@@ -1474,6 +1475,7 @@ PB.i18n.register('en', 'English', {
     ['^Kart do zamknięcia: (\\d+)\\. Zamknięte karty da się przywrócić, dopóki nie odświeżysz ani nie zamkniesz programu\\.$', 'Tabs to close: {1}. You can restore closed tabs until you refresh or close the program.'],
     ['^Karty zmienione w obu oknach – wersje z tego okna dodano osobno: (\\d+)$', 'Tabs changed in both windows – versions from this window added separately: {1}'],
     ['^Zapisano: (.+)$', 'Saved: {1}'],
+    ['^Zapisano obrazy kart w pliku ZIP: (\\d+)$', 'Tab images saved in the ZIP file: {1}'], ['^Zapisz wszystkie karty jako obrazy (\\w+) \\(ZIP\\)$', 'Save all tabs as {1} images (ZIP)'],
     ['^Zamknięto karty: (\\d+)$', 'Tabs closed: {1}'], ['^Przywrócono karty: (\\d+)$', 'Tabs restored: {1}'],
     ['^Wszystkie \\((\\d+)\\)$', 'All ({1})'],
     /* pola z numerami */

@@ -1,5 +1,10 @@
 # Historia zmian
 
+## 1.85.0 – 2026-12-29
+
+### Dodano
+- **Wszystkie karty jako obrazy w jednym pliku ZIP** („Zapisz → Obraz → Karty w pliku ZIP” i wyszukiwarka poleceń). Do wyboru PNG, JPEG lub WebP w ustawionej rozdzielczości. Pliki mają numer i nazwę karty, więc zachowują kolejność; puste karty są pomijane.
+
 ## 1.84.0 – 2026-12-29
 
 ### Dodano
