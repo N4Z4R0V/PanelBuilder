@@ -4,7 +4,7 @@
    ===================================================================== */
 const SHORTCUTS = [
   ['Plik i widok', [
-    ['Ctrl + S', 'Zapisz projekt (.json)'], ['Ctrl + Enter', 'Podgląd panelu (Esc = powrót)'], ['Ctrl + Shift + Enter', 'Otwórz gotową stronę w przeglądarce'], ['Ctrl + 0', 'Dopasuj panel do okna'],
+    ['Ctrl + S', 'Zapisz projekt (.json)'], ['Ctrl + Shift + S', 'Zapisz projekt jako…'], ['Ctrl + Enter', 'Podgląd panelu (Esc = powrót)'], ['Ctrl + Shift + Enter', 'Otwórz gotową stronę w przeglądarce'], ['Ctrl + 0', 'Dopasuj panel do okna'],
     ['Alt + 1 / Alt + 2 / Alt + 0', 'Zwiń lub rozwiń lewy panel / prawy panel / oba naraz'], ['Ctrl + K', 'Wyszukiwarka poleceń'], ['Ctrl + kółko myszy', 'Powiększenie'], ['Spacja + przeciąganie', 'Przesuwanie widoku'], ['Karta (Tab, potem ← →)', 'Przełącz kartę (Shift = zmień kolejność, F2 = nazwa, Delete = zamknij)'], ['? lub F1', 'Ta lista skrótów']]],
   ['Narzędzia (litery)', [
     ['V', 'Wybierz'], ['L / A / Z / Q / Y / W / P', 'Linia / strzałka / łącznik łamany / łącznik zakrzywiony / linia łamana / splajn / bazgroły'], ['K, potem litera', 'Kształty (też gdy narzędzie Kształty jest aktywne; V / Esc wraca do wyboru): R prostokąt, E elipsa, T trójkąt, D romb, S gwiazda, H serce… (litery widać na liście)'], ['D / G / J', 'Wymiar / kąt / promień (przyciąganie do punktów figur, Alt = wyłącz)'],
@@ -30,9 +30,12 @@ function openShortcuts() {
 document.addEventListener('click', e => { const m = $('#sc-modal'); if (m && (e.target === m || (e.target.closest && e.target.closest('[data-sc-close]')))) closeShortcuts(); });
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && $('#sc-modal')) { closeShortcuts(); e.stopPropagation(); return; }
-  if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) || document.activeElement.isContentEditable) return;
-  const ctrl = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
-  if (ctrl && k === 's') { e.preventDefault(); if (tabs.length > 1) saveAllJson(); else saveBlob(new Blob([projectJson()], { type:'application/json' }), fileBase() + '.json').then(ok => ok && toast('Zapisano plik JSON')); return; }
+  const ctrl = e.ctrlKey || e.metaKey, k = e.key.toLowerCase(), field = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) || document.activeElement.isContentEditable;
+  if (ctrl && !e.altKey && k === 's') {   // także w trakcie wpisywania: wyjście z pola zatwierdza wartość, więc trafia ona do pliku
+    e.preventDefault(); if (e.repeat) return; if (field) document.activeElement.blur(); if (e.shiftKey) fileSaveAs(); else fileSave(); return;
+  }
+  if (field) return;
+
   if (ctrl && e.shiftKey && e.key === 'Enter') { e.preventDefault(); if (!e.repeat) openSite(); return; }
   if (ctrl && e.key === 'Enter') { e.preventDefault(); setLive(!ui.live); return; }
   if (ctrl && k === '0') { e.preventDefault(); fitZoom(); return; }

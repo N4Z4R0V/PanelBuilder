@@ -1,5 +1,15 @@
 # Historia zmian
 
+## 1.83.0 – 2026-12-29
+
+### Dodano
+- **Ctrl+S zapisuje do tego samego pliku.** O miejsce program pyta tylko za pierwszym razem. Nazwę bieżącego pliku widać w menu „Zapisz”, a nowy plik wybierasz przez „Zapisz jako…” (Ctrl+Shift+S). Działa w Chrome i Edge; w innych przeglądarkach plik jest pobierany, jak dotąd.
+- **Ostatnie pliki** w menu „Wczytaj” i w wyszukiwarce poleceń, z możliwością wyczyszczenia listy.
+- Jeśli plik zmienił się poza programem, przed zastąpieniem pojawia się pytanie.
+
+### Zmieniono
+- Ctrl+S działa także podczas wpisywania wartości w panelu właściwości.
+
 ## 1.82.0 – 2026-12-29
 
 ### Naprawiono

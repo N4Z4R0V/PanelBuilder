@@ -180,18 +180,18 @@ function closeTab(id, force) {
   tabs.splice(i, 1);
   if (cur) activate(tabs[i] || tabs[i - 1]); else { renderTabs(); autosave(); }
 }
-function closeAllTabs() { const t = newTabRec(); tabs = [t]; activate(t); }
+function closeAllTabs() { const t = newTabRec(); tabs = [t]; activate(t); fileUse(null); }   // pusty panel nie może trafić do pliku zamkniętego projektu
 /* Zamknięte karty zostają w pamięci razem ze swoją historią cofania, najwyżej 10 ostatnich zamknięć. Odświeżenie strony je usuwa:
    zapisywanie ich razem z projektem zajmowałoby miejsce w przeglądarce i zostawiało dane, które użytkownik uznał za usunięte. */
 let closedTabs = [];
 function rememberTabs(list) {
   stashTab();
-  closedTabs = [...closedTabs, { active:activeTab, list:list.map(t => ({ t:{ ...t }, at:tabs.indexOf(t) })) }].slice(-10);
+  closedTabs = [...closedTabs, { active:activeTab, file:projFile, list:list.map(t => ({ t:{ ...t }, at:tabs.indexOf(t) })) }].slice(-10);
 }
 function restoreTabs() {
   const c = closedTabs.pop(); if (!c) return toast('Nie ma zamkniętych kart do przywrócenia');
   stashTab(); const open = tabs.slice(), ids = {};
-  if (open.length === 1 && !elements.length && hist.length < 2) tabs = [];   // pusta karta, która zastąpiła ostatnią zamkniętą
+  if (open.length === 1 && !elements.length && hist.length < 2) { tabs = []; if (!projFile) fileUse(c.file); }   // pusta karta, która zastąpiła ostatnią zamkniętą
   c.list.forEach(({ t, at }) => {
     if (tabs.some(x => x.id === t.id)) t.id = ids[t.id] = newTabRec().id;   // ten sam projekt mógł zostać w tym czasie wczytany z pliku
     tabs.splice(Math.min(at, tabs.length), 0, t);
@@ -310,11 +310,12 @@ $('#tabbar').addEventListener('dblclick', e => {
   const t = e.target.closest('[data-tab]'); if (!t || e.target.closest('button')) return;
   renameTab(t.dataset.tab);
 });
-// import / otwarcie pliku w osobnej karcie (gdy bieżąca jest pusta, używa jej)
+/* import / otwarcie pliku w osobnej karcie (gdy bieżąca jest pusta, używa jej); zwraca true, gdy poza wczytaną treścią nic nie jest otwarte
+   (przy pytaniu o zastąpienie kart – obietnicę) */
 function importInto(raw, newT) {
-  if (!newT || !elements.length) return importText(raw);
+  if (!newT || !elements.length) { const one = tabs.length === 1, p = importText(raw); if (p !== undefined) return p; if (one) fileUse(null); return one; }
   const prev = activeTab, t = newTab(), drop = () => { closeTab(t.id, true); switchTab(prev); };
-  try { importText(raw, drop); } catch (err) { drop(); throw err; }
+  try { return importText(raw, drop) || false; } catch (err) { drop(); throw err; }
 }
 
 const undo = () => { if (hi > 0) restore(hi - 1); };

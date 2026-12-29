@@ -357,13 +357,13 @@ function loadTabsProject(d, drop) {
   if (drop) drop();   // karta przygotowana na jeden panel jest zbędna, bo projekt przynosi własne
   const hasWork = tabs.some(t => (t.id === activeTab ? elements : t.elements).length);
   if (!hasWork) return loadTabs(d, list, true);
-  pbAsk({ title:'Co zrobić z otwartymi kartami?', text:`Kart w pliku: ${list.length}. Zastąpione karty da się przywrócić, dopóki nie odświeżysz ani nie zamkniesz programu.`, focus:'add',
+  return pbAsk({ title:'Co zrobić z otwartymi kartami?', text:`Kart w pliku: ${list.length}. Zastąpione karty da się przywrócić, dopóki nie odświeżysz ani nie zamkniesz programu.`, focus:'add',
     buttons:[['new', 'Zastąp obecne', 'danger'], ['add', 'Dodaj do otwartych', 'primary']] })
-    .then(v => { if (v) try { if (v === 'new') rememberTabs(tabs); loadTabs(d, list, v === 'new'); } catch (err) { toast('Nie udało się wczytać pliku: ' + err.message); } });
+    .then(v => { if (v) try { if (v === 'new') rememberTabs(tabs); return loadTabs(d, list, v === 'new'); } catch (err) { toast('Nie udało się wczytać pliku: ' + err.message); } return false; });
 }
 function loadTabs(d, list, replace) {
   stashTab();
-  if (replace) tabs.length = 0;
+  if (replace) { tabs.length = 0; fileUse(null); }
   Object.entries(d.images || {}).forEach(([k, v]) => { if (!imgs[k]) regImg(k, v); });
   const added = [], moved = {}; clrNewSets(list.map(td => td.panel)); shNewKeys(list.map(td => td.elements));
   list.forEach(td => {
@@ -374,7 +374,7 @@ function loadTabs(d, list, replace) {
   });
   added.forEach(t => t.elements.forEach(e => { if (moved[e.goTo]) e.goTo = moved[e.goTo]; }));   // przyciski „Przejdź do karty” po zmianie identyfikatorów kart
   activate(added.find(t => t.id === d.active) || added[0]);
-  toast(`Wczytano projekt: ${list.length} kart.`);
+  toast(`Wczytano projekt: ${list.length} kart.`); return replace;
 }
 function importText(raw, drop) {
   const text = raw.trim(); if (!text) throw new Error('Pusta zawartość');
@@ -515,7 +515,10 @@ document.addEventListener('drop', e => {
   e.preventDefault(); if (ui.live) return;
   const pdf = files.find(f => /\.pdf$/i.test(f.name) || f.type === 'application/pdf'); if (pdf) { importPdfFile(pdf); return; }
   const proj = files.find(f => /\.(html?|json)$/i.test(f.name));
-  if (proj) { const r = new FileReader(); r.onload = ev => { try { importInto(ev.target.result, true); } catch (err) { toast('Nie udało się wczytać pliku: ' + err.message); } }; r.readAsText(proj); return; }
+  if (proj) {
+    const it = [...e.dataTransfer.items].filter(i => i.kind === 'file')[files.indexOf(proj)], h = it && it.getAsFileSystemHandle ? it.getAsFileSystemHandle().catch(() => null) : null;   // uchwyt trzeba pobrać od razu, przed odczytem pliku
+    Promise.resolve(h).then(x => fileLoad(proj, x)); return;
+  }
   const pics = files.filter(f => /^image\//.test(f.type)); if (!pics.length) return toast('Przeciągnij plik obrazu (PNG, JPG, WebP, GIF)');
   const r = board.getBoundingClientRect(), inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
   pics.forEach(f => insertImageFile(f, inside ? toPanel(e) : null));

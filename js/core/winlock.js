@@ -74,7 +74,7 @@ async function winTake() {
   if (o && o !== WIN_ID) { winSend('give'); for (let i = 0; i < WIN_WAIT / 50 && winGet(WIN_KEY) !== WIN_ID; i++) await new Promise(r => setTimeout(r, 50)); }   // tamto okno najpierw zapisuje swoje ostatnie zmiany
   winClaim(); winTaking = false;
   const extra = winMerge(), wait = libLoad([{ elements:allElements() }]); if (wait) { await wait; refresh(); }
-  saveNow(); toast(extra ? `Karty zmienione w obu oknach – wersje z tego okna dodano osobno: ${extra}` : 'To okno zapisuje teraz zmiany');
+  projFile = null; fileBoot(); saveNow(); toast(extra ? `Karty zmienione w obu oknach – wersje z tego okna dodano osobno: ${extra}` : 'To okno zapisuje teraz zmiany');
 }
 /* Łączy zapisane karty ze zmianami tego okna. Karta zmieniona tylko w jednym oknie wchodzi w nowszej wersji, a zmieniona w obu – w dwóch, żeby nic nie zginęło. */
 function winMerge() {

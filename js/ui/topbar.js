@@ -15,6 +15,7 @@ saveMenu.id = 'save-menu'; saveMenu.className = 'fixed z-[150] hidden w-64 round
 document.body.appendChild(saveMenu);
 let saveMenuPng = false, saveMenuHtml = false, saveMenuPdf = false, saveMenuJson = false;
 function closeSaveMenu() { saveMenu.classList.add('hidden'); saveMenuPng = false; saveMenuHtml = false; saveMenuPdf = false; saveMenuJson = false; }
+const fileRow = (act, label, name, key, tip) => `<button class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-xs text-ink-100 hover:bg-ink-800" data-act="${act}" title="${tip}">${ic(act === 'filesave' ? 'file' : 'copy', 'w-4 h-4')}<span class="shrink-0">${label}</span><span class="min-w-0 flex-1 truncate text-right text-[10px] text-ink-500" data-no-i18n>${esc(name || key)}</span></button>`;
 function renderSaveMenu() {
   const it = (act, label, hint, extra = '') => `<button class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-xs text-ink-100 hover:bg-ink-800 ${extra}" data-act="${act}">${ic('download', 'w-4 h-4')}<span class="flex-1">${label}</span><span class="text-[10px] text-ink-500">${hint}</span></button>`;
   const cur = imgScale();
@@ -23,7 +24,7 @@ function renderSaveMenu() {
     `<div class="flex items-center gap-1 py-1.5 pl-9 pr-2.5 text-xs text-ink-400"><span class="flex-1">Rozdzielczość</span>${Object.entries(PNG_SCALES).map(([k, n]) => `<button type="button" class="rounded px-1.5 py-0.5 ${k === cur ? 'bg-ink-700 text-ink-50' : 'text-ink-300 hover:bg-ink-800'}" data-imgscale="${k}" title="${n}" aria-pressed="${k === cur}">${k}x</button>`).join('')}</div>`;
   const subItem = (act, label, tip) => `<button class="flex w-full items-center gap-2 rounded-md py-1.5 pl-9 pr-2.5 text-left text-xs text-ink-300 hover:bg-ink-800" data-act="${act}" title="${tip}">${label}</button>`;
   const htmlSub = subItem('dlhtml', 'Cała strona (plik .html)', 'Samodzielny plik HTML do otwarcia lub wgrania na serwer') + subItem('dlsite', 'Wszystkie karty – strona z menu', 'Jeden plik HTML ze wszystkimi otwartymi kartami i menu do przełączania') + subItem('fragcopy', 'Fragment – do schowka', 'Blok do wklejenia w istniejącą stronę (style i skrypty ograniczone do panelu)') + subItem('fragdl', 'Fragment – plik', 'Blok do wklejenia w istniejącą stronę, zapisany jako plik') + subItem('ifrcopy', 'Iframe – do schowka', 'Panel w ramce iframe – w pełni odizolowany od stylów strony') + subItem('ifrdl', 'Iframe – plik', 'Panel w ramce iframe, zapisany jako plik');
-  saveMenu.innerHTML = `<button class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-xs text-ink-100 hover:bg-ink-800" data-savehtml>${ic('download', 'w-4 h-4')}<span class="flex-1">HTML</span><span class="text-[10px] text-ink-500">.html</span>${ic('chevron', 'w-3.5 h-3.5')}</button>` + (saveMenuHtml ? htmlSub : '') + `<button class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-xs text-ink-100 hover:bg-ink-800" data-savejson>${ic('download', 'w-4 h-4')}<span class="flex-1">JSON</span><span class="text-[10px] text-ink-500">projekt</span>${ic('chevron', 'w-3.5 h-3.5')}</button>` + (saveMenuJson ? subItem('dljsonall', `Wszystkie karty (${tabs.length} kart.)`, 'Wszystkie otwarte karty w jednym pliku .json – do dalszej edycji') + subItem('dljson', 'Ta karta', 'Tylko bieżąca karta jako plik .json') : '') +
+  saveMenu.innerHTML = fileRow('filesave', 'Zapisz', projFile ? projFile.name : '', 'Ctrl+S', projFile ? 'Zapisuje cały projekt do tego samego pliku' : 'Zapisuje cały projekt do pliku .json, który wybierzesz') + fileRow('filesaveas', 'Zapisz jako…', '', 'Ctrl+Shift+S', 'Zapisuje cały projekt do nowego pliku .json') + '<div class="my-1 border-t border-ink-700"></div>' + `<button class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-xs text-ink-100 hover:bg-ink-800" data-savehtml>${ic('download', 'w-4 h-4')}<span class="flex-1">HTML</span><span class="text-[10px] text-ink-500">.html</span>${ic('chevron', 'w-3.5 h-3.5')}</button>` + (saveMenuHtml ? htmlSub : '') + `<button class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-xs text-ink-100 hover:bg-ink-800" data-savejson>${ic('download', 'w-4 h-4')}<span class="flex-1">JSON</span><span class="text-[10px] text-ink-500">projekt</span>${ic('chevron', 'w-3.5 h-3.5')}</button>` + (saveMenuJson ? subItem('dljsonall', `Wszystkie karty (${tabs.length} kart.)`, 'Wszystkie otwarte karty w jednym pliku .json – do dalszej edycji') + subItem('dljson', 'Ta karta', 'Tylko bieżąca karta jako plik .json') : '') +
     `<button class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-xs text-ink-100 hover:bg-ink-800" data-savepng>${ic('download', 'w-4 h-4')}<span class="flex-1">Obraz</span><span class="text-[10px] text-ink-500">PNG, JPEG, BMP… ${cur}x</span>${ic('chevron', 'w-3.5 h-3.5')}</button>` +
     (saveMenuPng ? sub + subItem('screens', 'Plansza ze wszystkimi ekranami…', 'Wszystkie karty obok siebie na jednym obrazie, z nazwami i strzałkami przejść') : '') + it('svg', 'SVG', 'wektor') +
     `<button class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-xs text-ink-100 hover:bg-ink-800" data-savepdf>${ic('download', 'w-4 h-4')}<span class="flex-1">PDF</span><span class="text-[10px] text-ink-500">wektor</span>${ic('chevron', 'w-3.5 h-3.5')}</button>` +
@@ -54,7 +55,9 @@ document.body.appendChild(loadMenu);
 const closeLoadMenu = () => loadMenu.classList.add('hidden');
 function renderLoadMenu() {
   const it = (act, label, hint, tip) => `<button class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-xs text-ink-100 hover:bg-ink-800" data-lact="${act}" title="${tip}">${ic('upload', 'w-4 h-4')}<span class="flex-1">${label}</span><span class="text-[10px] text-ink-500">${hint}</span></button>`;
-  loadMenu.innerHTML = it('file', 'Projekt', '.html / .json', 'Wczytaj plik .html lub .json') + it('pdf', 'PDF jako podkład', 'zablokowany', 'Każda strona PDF = karta z zablokowanym tłem – rysujesz nad nim i zapisujesz nowy PDF') + it('pdftext', 'PDF do edycji', 'teksty', 'Teksty z PDF stają się polami do edycji, a obrazy i linie zostają zablokowanym tłem') + it('svg', 'SVG jako kształty', 'edytowalne', 'Każda figura z pliku SVG staje się osobnym kształtem lub linią do edycji');
+  loadMenu.innerHTML = it('file', 'Projekt', '.html / .json', 'Wczytaj plik .html lub .json') + it('pdf', 'PDF jako podkład', 'zablokowany', 'Każda strona PDF = karta z zablokowanym tłem – rysujesz nad nim i zapisujesz nowy PDF') + it('pdftext', 'PDF do edycji', 'teksty', 'Teksty z PDF stają się polami do edycji, a obrazy i linie zostają zablokowanym tłem') + it('svg', 'SVG jako kształty', 'edytowalne', 'Każda figura z pliku SVG staje się osobnym kształtem lub linią do edycji') +
+    (fileRecent.length ? '<div class="my-1 border-t border-ink-700"></div><div class="flex items-center px-2.5 py-1 text-[10px] text-ink-500"><span class="flex-1">Ostatnie pliki</span><button type="button" class="hover:text-ink-100" data-lact="recentoff" title="Usuwa nazwy z listy. Pliki na dysku zostają">Wyczyść listę</button></div>' +
+      fileRecent.map((r, i) => `<button class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-xs text-ink-100 hover:bg-ink-800" data-lact="recent:${i}">${ic('file', 'w-4 h-4')}<span class="min-w-0 flex-1 truncate" data-no-i18n>${esc(r.name)}</span></button>`).join('') : '');
 }
 $('#btn-load').addEventListener('click', e => {
   e.stopPropagation();
@@ -67,7 +70,9 @@ loadMenu.addEventListener('click', e => {
   const b = e.target.closest('[data-lact]'); if (!b) return;
   closeLoadMenu(); if (ui.live) return;
   const k = b.dataset.lact; if (k === 'pdf' || k === 'pdftext') return openPdf(k === 'pdftext');
-  $(k === 'svg' ? '#svg-loader' : '#file-loader').click();
+  if (k === 'recentoff') return fileForget();
+  if (k.startsWith('recent:')) return fileOpenRecent(+k.slice(7));
+  if (k === 'svg') $('#svg-loader').click(); else fileOpen();
 });
 document.addEventListener('pointerdown', e => { if (!loadMenu.classList.contains('hidden') && !e.target.closest('#load-menu, #btn-load')) closeLoadMenu(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLoadMenu(); });
@@ -214,9 +219,7 @@ $('#btn-clear').addEventListener('click', () => { if (ui.live) return; if (!elem
 $('#btn-new').addEventListener('click', () => { if (elements.length || tabs.length > 1) newTab(true); else toast('Ta karta jest już pusta'); });
 $('#file-loader').addEventListener('change', e => {
   const f = e.target.files[0]; if (!f) return;
-  const r = new FileReader();
-  r.onload = ev => { try { importInto(ev.target.result, true); } catch (err) { toast('Nie udało się wczytać pliku: ' + err.message); } };
-  r.readAsText(f); e.target.value = '';
+  e.target.value = ''; fileLoad(f, null);
 });
 /* Stary przycisk „Przykład” zastąpiła galeria (js/io/templates.js + examples/manifest.js). Poniższy kod – już nie podpięty – został jako wzór. */
 const legacyExample = () => {

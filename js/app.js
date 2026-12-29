@@ -32,5 +32,5 @@ try {
 if (!tabs.length) tabs.push(newTabRec());
 { const a = tabs.find(t => t.id === savedActive) || tabs[0]; activeTab = a.id; applyTab(a); }
 if (!(window.pbMissing || []).length) winInit();
-commit(); refresh(); fitZoom(); if (!(window.pbMissing || []).length) imgBoot();
+commit(); refresh(); fitZoom(); if (!(window.pbMissing || []).length) { imgBoot(); fileBoot(); }
 window.addEventListener('resize', () => { if (selIds.length) positionFtb(); });
