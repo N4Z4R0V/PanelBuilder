@@ -1,5 +1,13 @@
 # Historia zmian
 
+## 1.89.0 – 2026-12-29
+
+### Dodano
+- **Scalone komórki z Excela.** Zostają scalone po wczytaniu pliku `.xlsx`, wklejeniu na płótno (Ctrl+V) i wklejeniu do zaznaczonej komórki tabeli. Komórki scalone w poziomie mają tekst na środku.
+
+### Zmieniono
+- Dane wklejone do tabeli w miejsce scalonej komórki rozdzielają ją. Wcześniej ich część znikała pod scaleniem.
+
 ## 1.88.0 – 2026-12-29
 
 ### Dodano

@@ -110,15 +110,34 @@ function csvDone(msg, rows) {
   const m = /^Wczytano (\d+ × \d+) komórek$/.exec(msg);
   toast(rows.miss ? `Połączono pliki: ${rows.files} z ${rows.files + rows.miss}. Pozostałe są puste, za duże lub nieczytelne` : rows.files > 1 && m ? `Połączono pliki: ${rows.files}. Tabela ma ${m[1]} komórek` : msg);
 }
+/* Scalenia arkusza jako list.merges = [[wiersz, kolumna, wierszy, kolumn]] we współrzędnych wczytanych danych. ms – to samo w arkuszu,
+   at – numery wierszy arkusza, które zostały (puste są pomijane), from – pierwsza kolumna z danymi. */
+function csvMerges(list, ms, at, from) {
+  const nc = list[0].length, top = at.slice(0, CSV_ROWS), out = [];
+  ms.forEach(([r, c, rs, cs]) => {
+    const a = top.findIndex(n => n >= r && n < r + rs); if (a < 0) return; let b = a; while (b < top.length && top[b] < r + rs) b++;
+    const c1 = Math.max(0, c - from), c2 = Math.min(nc, c - from + cs); if (c2 > c1 && (b - a) * (c2 - c1) > 1) out.push([a, c1, b - a, c2 - c1]);
+  });
+  if (out.length) list.merges = out;
+}
+// wiersze pod nagłówkiem; nagłówek ze scalonymi komórkami ma zwykle kilka pięter (tytuł, grupy kolumn, a pod nimi nazwy), więc kończy go dopiero wiersz z liczbą
+function csvBody(all, rows) {
+  if (!(all.merges || []).some(m => m[0] === 0)) return rows.slice(1);
+  const i = rows.findIndex((r, k) => k > 0 && r.some(v => !isNaN(csvNum(v, all.us)))); return rows.slice(i > 0 && i < 5 ? i : 1);
+}
 /* Zastępuje dane tabeli. Kolory i styl nagłówka zostają; formatowanie pojedynczych komórek i szerokości tylko przy tej samej liczbie kolumn.
-   Scalenia znikają zawsze, bo zakryłyby część wczytanych danych. */
+   Dawne scalenia znikają zawsze, bo zakryłyby część wczytanych danych; zostają te z arkusza (all.merges). */
 function csvToTable(x, all) {
   const rows = all.slice(0, CSV_ROWS).map(r => r.slice(0, CSV_COLS)), old = tblRows(x), nr = rows.length, nc = rows[0].length, cut = all.length > nr || all[0].length > nc;
-  const { rh } = tblDims(x), body = rows.length > 1 && x.headerRow !== false ? rows.slice(1) : rows;
+  const { rh } = tblDims(x), body = rows.length > 1 && x.headerRow !== false ? csvBody(all, rows) : rows;
   delete x.merges; ui.tc = null;
   if (nc !== old[0].length) { x.cells = {}; delete x.colW; x.colAlign = rows[0].map((_, c) => csvIsNum(body, c) ? 'right' : 'left'); }
   else x.cells = Object.fromEntries(Object.entries(x.cells || {}).filter(([k]) => +k.split(',')[0] < nr));
   x.rows = rows;
+  if (all.merges) {
+    tblSetMerges(x, all.merges.filter(([r, c]) => r < nr && c < nc).map(([r, c, rs, cs]) => ({ r, c, rs:Math.min(rs, nr - r), cs:Math.min(cs, nc - c) }))); x.rows = tblRows(x);
+    tblMergesOf(x).forEach(m => { const k = m.r + ',' + m.c; if (m.cs > 1) x.cells[k] = { a:'center', ...x.cells[k] }; });   // „Scal i wyśrodkuj” to w Excelu zwykły sposób scalania w poziomie
+  }
   if (nr !== old.length) { delete x.rowH; x.h = Math.round(rh.reduce((s, v) => s + v, 0) / old.length * nr); }
   if (tblLow(x)) tblOp(x, 'fith');
   if (cut) return `Wczytano ${nr} × ${nc} komórek. Plik jest większy – limit to ${CSV_ROWS} wierszy i ${CSV_COLS} kolumn`;
@@ -127,8 +146,9 @@ function csvToTable(x, all) {
 /* Nowa tabela z danych wklejonych (Ctrl+V po skopiowaniu w Excelu) albo upuszczonych jako plik. Szerokości kolumn są dobrane do tekstu.
    Na pustym panelu powiększa się sam panel, a na zajętym tabela mieści się w jego szerokości. at = miejsce upuszczenia (środek tabeli). */
 function csvNewTable(all, at) {
-  const top = all.slice(0, CSV_ROWS), head = csvHead(all), body = head ? top.slice(1) : top, nc = Math.min(all[0].length, CSV_COLS), empty = !elements.length, gap = 20;
-  const cw = Array.from({ length:nc }, (_, c) => clamp(Math.max(...top.map(r => Math.max(...String(r[c] || '').split('\n').map(s => s.length)))) * 7.5 + 24, 56, 260));
+  const top = all.slice(0, CSV_ROWS), head = csvHead(all), body = head ? csvBody(all, top) : top, nc = Math.min(all[0].length, CSV_COLS), empty = !elements.length, gap = 20;
+  const wide = new Set((all.merges || []).filter(m => m[3] > 1).map(m => m[0] + ',' + m[1]));   // tekst scalonej komórki ma miejsce w kilku kolumnach, więc nie poszerza pierwszej
+  const cw = Array.from({ length:nc }, (_, c) => clamp(Math.max(...top.map((r, i) => wide.has(i + ',' + c) ? 0 : Math.max(...String(r[c] || '').split('\n').map(s => s.length)))) * 7.5 + 24, 56, 260));
   const x = mk('table', { rows:[all[0].slice(0, nc)], w:Math.round(Math.max(120, Math.min(cw.reduce((s, v) => s + v, 0), empty ? 1400 : panel.width * .95))), h:34, colW:cw, headerRow:head, colAlign:cw.map((_, c) => csvIsNum(body, c, all.us) ? 'right' : 'left') });
   const msg = csvToTable(x, all);
   if (empty) { panel.width = clamp(Math.max(panel.width, x.w + 2 * gap), 1, 3840); panel.height = clamp(Math.max(panel.height, x.h + 2 * gap), 1, 3840); x.x = x.y = gap; }
@@ -137,14 +157,36 @@ function csvNewTable(all, at) {
   return x.y + x.h > panel.height && !/limit/.test(msg) ? 'Tabela sięga teraz poza dolną krawędź panelu' : msg;
 }
 const csvDrop = (files, at) => csvLoad(null, files, (_, rows) => csvNewTable(rows, at));
+/* Tabela HTML ze scalonymi komórkami jako wiersze z list.merges; null, gdy scaleń nie ma. Tylko wtedy czytamy HTML, bo zwykły tekst ze schowka
+   mówi o scaleniach za mało, a przeglądarki pomijają w nim zakryte pola. Excel zapisuje jako colspan także tekst, który wystaje na puste komórki obok – to nie scalenie. */
+function csvHtml(t) {
+  const grid = [], ms = [], num = (td, k) => clamp(parseInt(td.getAttribute(k), 10) || 1, 1, 1000);
+  [...t.rows].forEach((tr, r) => {
+    const g = grid[r] = grid[r] || []; let c = 0;
+    [...tr.cells].forEach(td => {
+      while (g[c] !== undefined) c++;
+      const cs = num(td, 'colspan'), rs = Math.min(num(td, 'rowspan'), t.rows.length - r), at = td.getAttributeNames(), fake = /mso-ignore:\s*(colspan|rowspan)/i.test(td.getAttribute('style') || '') || (cs > 1 && /^xl\d/.test(td.className) && at.indexOf('class') < at.indexOf('colspan'));   // bez dopisku mso-ignore zdradza go tylko kolejność: scalenie Excel zapisuje przed klasą
+      td.querySelectorAll('br').forEach(n => n.replaceWith('\u0001')); td.querySelectorAll('p + p, div + div').forEach(n => n.prepend('\u0001'));
+      for (let i = 0; i < rs; i++) { const h = grid[r + i] = grid[r + i] || []; for (let j = 0; j < cs; j++) h[c + j] = ''; }
+      g[c] = td.textContent.replace(/[ \t\n\r]+/g, ' ').replace(/ ?\u0001 ?/g, '\n').trim();
+      if (!fake && rs * cs > 1) ms.push([r, c, rs, cs]); c += cs;
+    });
+  });
+  const at = grid.map((_, i) => i).filter(i => grid[i].some(Boolean)); if (!ms.length || !at.length) return null;
+  const nc = Math.max(...at.map(i => grid[i].length)), list = at.map(i => Array.from({ length:nc }, (_, c) => grid[i][c] || '')); csvMerges(list, ms, at, 0);
+  return list.merges ? list : null;
+}
 /* Komórki ze schowka (Excel, Arkusze Google, LibreOffice, tabela ze strony) jako wiersze; null, gdy to nie jest sama tabela – np. artykuł z tabelą w środku. */
 function csvClip(html, text) {
   text = String(text || '').replace(/\r\n?/g, '\n').replace(/\n+$/, ''); if (!text.trim()) return null;
+  let merged = null;
   if (html) {
     const b = new DOMParser().parseFromString(html, 'text/html').body; b.querySelectorAll('style, script, title').forEach(n => n.remove());
     const t = b.querySelectorAll('table'); if (t.length !== 1) return null;
+    merged = csvHtml(t[0]);
     t[0].remove(); if (b.textContent.trim() || b.querySelector('img')) return null;
   }
+  if (merged) { merged.us = /^en/i.test(panelLoc()); return merged; }
   const rows = csvSplit(text, '\t'), n = rows.length ? rows[0].length : 0;
   if (!n || (!html && (n < 2 || rows.some(r => r.length !== n)))) return null;   // zwykły tekst z tabulatorem to jeszcze nie tabela
   const nc = Math.max(...rows.map(r => r.length)); if (rows.length * nc < 2) return null;

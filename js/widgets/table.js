@@ -296,6 +296,9 @@ function tblPaste(x, r0, c0, data) {
   while (rows.length < needR) rows.push(Array(oldC).fill(''));
   if (needC > oldC) { rows.forEach(r => { while (r.length < needC) r.push(''); }); for (let i = oldC; i < needC; i++) al[i] = al[i] || 'left'; }
   data.forEach((d, i) => d.forEach((v, j) => { rows[r0 + i][c0 + j] = v; }));
+  // scalenia pod wklejanymi danymi zakryłyby ich część; ich miejsce zajmują scalenia skopiowane razem z danymi
+  const nr = rows.length, nc = rows[0].length, was = tblMerges(x, oldR, oldC).filter(m => m.r >= needR || m.r + m.rs <= r0 || m.c >= needC || m.c + m.cs <= c0);
+  tblSetMerges(x, [...was, ...(data.merges || []).map(([r, c, rs, cs]) => ({ r:r0 + r, c:c0 + c, rs:Math.min(rs, nr - r0 - r), cs:Math.min(cs, nc - c0 - c) }))]);
   x.rows = rows; x.rows = tblRows(x); x.colAlign = al;
   if (needR > oldR) x.h = Math.round(rh * needR); if (needC > oldC) x.w = Math.round(cw * needC);
   commit(); refresh(); toast(`Wklejono ${data.length} × ${Math.max(...data.map(d => d.length))} komórek`);

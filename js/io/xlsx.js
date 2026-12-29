@@ -76,10 +76,13 @@ async function xlsxRead(buf) {
   for (const sh of xlAll(wb, 'sheet')) {
     if (/hidden/i.test(sh.getAttribute('state') || '')) continue;
     const id = [...sh.attributes].find(a => a.localName === 'id' && a.prefix), r = id && rels.get(id.value), d = r && r.getAttribute('Type').endsWith('/worksheet') ? await xml(path(r)) : null; if (!d) continue;   // arkusz z samym wykresem nie ma komórek
-    const rows = xlAll(d, 'row').map(n => { const a = []; let c = -1; xlAll(n, 'c').forEach(k => { const ref = k.getAttribute('r'); c = ref ? xlCol(ref) : c + 1; const x = val(k).trim(); if (x) a[c] = x; }); return a; }).filter(a => a.length);
+    let nr = -1;
+    const rows = xlAll(d, 'row').map(n => { const a = []; let c = -1; nr = n.hasAttribute('r') ? +n.getAttribute('r') - 1 : nr + 1; a.at = nr; xlAll(n, 'c').forEach(k => { const ref = k.getAttribute('r'); c = ref ? xlCol(ref) : c + 1; const x = val(k).trim(); if (x) a[c] = x; }); return a; }).filter(a => a.length);
     if (!rows.length) continue;
     const from = rows.reduce((m, a) => Math.min(m, a.findIndex(x => x)), 1e9), to = rows.reduce((m, a) => Math.max(m, a.length), 0);   // dane często zaczynają się dopiero od kolumny B
-    const list = rows.map(a => Array.from({ length:Math.min(to - from, 500) }, (_, i) => a[from + i] || '')); list.us = loc !== 'pl-PL'; out.push({ name:sh.getAttribute('name') || '', rows:list });
+    const list = rows.map(a => Array.from({ length:Math.min(to - from, 500) }, (_, i) => a[from + i] || '')); list.us = loc !== 'pl-PL';
+    const ms = xlAll(d, 'mergeCell').map(m => { const [a, b] = (m.getAttribute('ref') || '').split(':').map(s => [parseInt(s.replace(/^\D+/, ''), 10) - 1, xlCol(s)]); return b ? [a[0], a[1], b[0] - a[0] + 1, b[1] - a[1] + 1] : null; }).filter(m => m && m.every(v => v >= 0));
+    csvMerges(list, ms, rows.map(a => a.at), from); out.push({ name:sh.getAttribute('name') || '', rows:list });
   }
   return out;
 }
