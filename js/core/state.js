@@ -206,6 +206,20 @@ function restoreTabs() {
   saveExported = false; const on = ids[c.active] || c.active; activate((c.list.find(x => x.t.id === on) || c.list[0]).t);
   toast(c.list.length > 1 ? `Przywrócono karty: ${c.list.length}` : 'Przywrócono kartę');
 }
+/* Zamykanie kilku kart z menu: which = 'others' | 'right' | 'all'; id = karta, której dotyczy menu – ona zostaje i staje się bieżąca, gdy bieżąca znika */
+const tabsFor = (id, which) => { const i = tabs.findIndex(t => t.id === id); return i < 0 ? [] : tabs.filter((t, k) => which === 'all' || (which === 'right' ? k > i : k !== i)); };
+function closeTabs(id, which) {
+  stashTab(); const list = tabsFor(id, which), n = list.length; if (!n) return;
+  const go = () => {
+    rememberTabs(list); const lost = list.some(t => t.id === activeTab);
+    if (n === tabs.length) closeAllTabs();
+    else { tabs = tabs.filter(t => !list.includes(t)); if (lost) activate(tabs.find(t => t.id === id)); else { saveExported = false; renderTabs(); renderInspector(); autosave(); } }
+    toast(n > 1 ? `Zamknięto karty: ${n}` : 'Zamknięto kartę', 'Cofnij', restoreTabs);
+  };
+  if (!list.some(t => t.elements.length)) return go();   // puste karty zamykają się bez pytania, tak jak pojedyncza
+  pbAsk({ title:{ others:'Zamknąć pozostałe karty?', right:'Zamknąć karty po prawej?', all:'Zamknąć wszystkie karty?' }[which], focus:'ok',
+    text:`Kart do zamknięcia: ${n}. Zamknięte karty da się przywrócić, dopóki nie odświeżysz ani nie zamkniesz programu.`, buttons:[['ok', 'Zamknij', 'primary']] }).then(v => { if (v) go(); });
+}
 /* „Wszystkie” tylko przy kilku kartach; domyślnie zaznaczona jest odpowiedź, która zamyka mniej */
 function askCloseTab(id) {
   const t = tabs.find(x => x.id === id), n = tabs.length;

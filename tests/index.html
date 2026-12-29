@@ -1179,6 +1179,17 @@ document.getElementById('app').addEventListener('load', async () => {
         importText(json); await press('new'); restoreTabs(); r.rep = tabs.length === 4;
       } finally { closedTabs = kc; tabs = keep; activate(tabs.find(t => t.id === t0)); refresh(); toast('OK'); } return r; })()`);
     t('przywracanie zamkniętych kart', Object.keys(rst).length === 13 && Object.values(rst).every(Boolean), rst);
+    // zamykanie kilku kart naraz z menu karty
+    const cmt = await ev(`(async () => { const r = {}, keep = tabs, t0 = activeTab, kc = closedTabs, q = s => document.querySelector(s), tick = () => new Promise(f => setTimeout(f, 0)), names = () => tabs.map(t => t.id === activeTab ? panel.title : t.panel.title).join(''), menu = id => { showCtx(q('[data-tab="' + id + '"]'), 50, 50); return [...ctxMenu.querySelectorAll('[data-ctx^=tabsoff]')].map(b => b.dataset.ctx.slice(8)).join(); };
+      const pick = async (id, k, v) => { menu(id); ctxMenu.querySelector('[data-ctx="tabsoff:' + k + '"]').click(); if (v) { q(v === 'no' ? '[data-ask-no]' : '[data-ask=ok]').click(); await tick(); } };
+      try { stashTab(); closedTabs = []; const mkT = (n, els = 1) => { const t = newTabRec(); t.panel.title = n; if (els) { t.elements = [mk('box', { x:10, y:10 })]; t.nextId = 9; } tabs.push(t); return t; };
+        tabs = []; const A = mkT('A'), B = mkT('B'), C = mkT('C'), D = mkT('D'); activate(D); r.menu = menu(B.id) === 'others,right,all' && menu(D.id) === 'others,all'; closeCtx();
+        await pick(B.id, 'others', 'no'); r.no = names() === 'ABCD'; await pick(B.id, 'right', 'ok'); r.right = names() === 'AB' && activeTab === B.id; restoreTabs(); r.back = names() === 'ABCD' && activeTab === D.id;
+        await pick(B.id, 'others', 'ok'); r.others = names() === 'B' && activeTab === B.id && menu(B.id) === ''; closeCtx(); restoreTabs(); r.back2 = names() === 'ABCD';
+        switchTab(A.id); await pick(C.id, 'right', 'ok'); r.stay = names() === 'ABC' && activeTab === A.id; await pick(A.id, 'all', 'ok'); r.all = tabs.length === 1 && !elements.length; restoreTabs(); r.back3 = names() === 'ABC';
+        const E = mkT('E', 0); renderTabs(); await pick(C.id, 'right', ''); r.empty = names() === 'ABC' && !q('#ask-modal'); r.cmd = ['Zamknij pozostałe karty', 'Zamknij karty po prawej', 'Zamknij wszystkie karty'].every(n => cmdBuild().some(c => c.name === n));
+      } finally { closeCtx(); if (q('[data-ask-no]')) q('[data-ask-no]').click(); closedTabs = kc; tabs = keep; activate(tabs.find(t => t.id === t0)); refresh(); toast('OK'); } return r; })()`);
+    t('menu karty: zamknij pozostałe, po prawej i wszystkie', Object.keys(cmt).length === 11 && Object.values(cmt).every(Boolean), cmt);
     // brak pliku programu: komunikat zamiast po cichu pustych elementów, a zapisany projekt zostaje nietknięty
     {
       const KEY0 = ev('KEY'), S = w.localStorage, was = S.getItem(KEY0), mark = JSON.stringify({ panel:{ title:'BRAK' }, elements:[{ type:'button', id:'el_1', x:0, y:0, w:90, h:30, label:'B' }], nextId:2 });

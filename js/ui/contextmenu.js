@@ -24,7 +24,8 @@ function showCtx(t, cx, cy) {
       { t:'Duplikuj kartę', icon:'copy', ctx:'tabdup' }, { t:'Zmień nazwę', icon:'pencil', ctx:'tabren' },
       ...(i > 0 ? [{ t:'Przesuń kartę w lewo', ctx:'tableft' }] : []), ...(i < tabs.length - 1 ? [{ t:'Przesuń kartę w prawo', ctx:'tabright' }] : []), '-',
       ...(closedTabs.length ? [{ t:'Przywróć zamkniętą kartę', icon:'undo', ctx:'tabback' }] : []),
-      { t:'Zamknij kartę', icon:'x', ctx:'tabclose', danger:true }
+      { t:'Zamknij kartę', icon:'x', ctx:'tabclose', danger:true },
+      ...(tabs.length > 1 ? [{ t:'Zamknij pozostałe', ctx:'tabsoff:others', danger:true }, ...(i < tabs.length - 1 ? [{ t:'Zamknij karty po prawej', ctx:'tabsoff:right', danger:true }] : []), { t:'Zamknij wszystkie', ctx:'tabsoff:all', danger:true }] : [])
     ]);
     return true;
   }
@@ -93,6 +94,7 @@ document.addEventListener('click', e => {
     else if (k === 'tabright') moveTabBy(ctxTab, 1);
     else if (k === 'tabclose') { closeCtx(); closeTab(ctxTab); }
     else if (k === 'tabback') restoreTabs();
+    else if (k.startsWith('tabsoff:')) { closeCtx(); closeTabs(ctxTab, k.slice(8)); }
   }
   if (e.target.closest('#ctx-menu')) closeCtx();
 });

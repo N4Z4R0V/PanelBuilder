@@ -902,7 +902,7 @@ PB.i18n.register('en', 'English', {
     'Usunąć ten szablon z „Moje”?': 'Remove this template from “Mine”?',
     'Brak miejsca w pamięci przeglądarki – użyj „Pobierz .json”': 'Not enough browser storage – use “Download .json”',
     'Anuluj': 'Cancel',
-    'Zamknąć kartę?': 'Close the tab?', 'Tylko ta': 'Only this one', 'Zamkniętą kartę da się przywrócić, dopóki nie odświeżysz ani nie zamkniesz programu.': 'You can restore a closed tab until you refresh or close the program.', 'Przywróć zamkniętą kartę': 'Restore closed tab', 'Zamknięto kartę': 'Tab closed', 'Przywrócono kartę': 'Tab restored', 'Nie ma zamkniętych kart do przywrócenia': 'There are no closed tabs to restore', 'Co zrobić z otwartymi kartami?': 'What to do with the open tabs?', 'Zastąp obecne': 'Replace current', 'Dodaj do otwartych': 'Add to open tabs', 'Zresetować program?': 'Reset the program?', 'Zresetuj': 'Reset',
+    'Zamknąć kartę?': 'Close the tab?', 'Tylko ta': 'Only this one', 'Zamkniętą kartę da się przywrócić, dopóki nie odświeżysz ani nie zamkniesz programu.': 'You can restore a closed tab until you refresh or close the program.', 'Przywróć zamkniętą kartę': 'Restore closed tab', 'Zamknij pozostałe': 'Close others', 'Zamknij pozostałe karty': 'Close other tabs', 'Zamknij karty po prawej': 'Close tabs to the right', 'Zamknij wszystkie': 'Close all', 'Zamknij wszystkie karty': 'Close all tabs', 'Zamknąć pozostałe karty?': 'Close the other tabs?', 'Zamknąć karty po prawej?': 'Close the tabs to the right?', 'Zamknąć wszystkie karty?': 'Close all tabs?', 'Zamknięto kartę': 'Tab closed', 'Przywrócono kartę': 'Tab restored', 'Nie ma zamkniętych kart do przywrócenia': 'There are no closed tabs to restore', 'Co zrobić z otwartymi kartami?': 'What to do with the open tabs?', 'Zastąp obecne': 'Replace current', 'Dodaj do otwartych': 'Add to open tabs', 'Zresetować program?': 'Reset the program?', 'Zresetuj': 'Reset',
     'Zamknij kartę?': 'Close the tab?',
     'Ta karta jest już pusta': 'This tab is already empty',
     'Obraz': 'Image',
@@ -1469,6 +1469,7 @@ PB.i18n.register('en', 'English', {
     ['^Wczytano dane wykresu: pozycje (\\d+), serie (\\d+)$', 'Chart data loaded: {1} items, {2} series'],
     ['^Wczytano (\\d+) pozycji i (\\d+) serii\\. Plik jest większy – wykres mieści (\\d+) pozycji i (\\d+) serii$', 'Loaded {1} items and {2} series. The file is larger – a chart holds {3} items and {4} series'],
     ['^Możesz zamknąć tylko tę kartę albo wszystkie otwarte \\((\\d+)\\)\\. Zamknięte karty da się przywrócić, dopóki nie odświeżysz ani nie zamkniesz programu\\.$', 'You can close only this tab or all open tabs ({1}). You can restore closed tabs until you refresh or close the program.'],
+    ['^Kart do zamknięcia: (\\d+)\\. Zamknięte karty da się przywrócić, dopóki nie odświeżysz ani nie zamkniesz programu\\.$', 'Tabs to close: {1}. You can restore closed tabs until you refresh or close the program.'],
     ['^Zamknięto karty: (\\d+)$', 'Tabs closed: {1}'], ['^Przywrócono karty: (\\d+)$', 'Tabs restored: {1}'],
     ['^Wszystkie \\((\\d+)\\)$', 'All ({1})'],
     /* pola z numerami */

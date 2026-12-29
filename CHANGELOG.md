@@ -1,5 +1,10 @@
 # Historia zmian
 
+## 1.81.0 – 2026-12-29
+
+### Dodano
+- **Menu karty** (prawy przycisk): „Zamknij pozostałe”, „Zamknij karty po prawej” i „Zamknij wszystkie”. Te same polecenia są w wyszukiwarce (Ctrl+K), a zamknięte karty przywraca „Cofnij”.
+
 ## 1.80.0 – 2026-12-29
 
 ### Dodano
