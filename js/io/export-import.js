@@ -255,6 +255,15 @@ let siteTry = false;   // strona tylko do sprawdzenia, nie do zapisu
 const keepInner = () => `${pbKeep}\npbKeep(${JSON.stringify(String(panel.title || 'panel')).replace(/</g, '\\u003c')}${siteTry ? ', true' : ''});`;   // po pbSnap, żeby „stan początkowy” był sprzed wczytania zapisu
 const submitInner = () => `${pbSnap}\n${pbReset}\n${pbSubmit}\npbSubmit.s = pbSnap();\n['click', 'input', 'change'].forEach(function (n) { document.addEventListener(n, pbSubmit); });`;
 const submitScript = () => submitNeeded() ? `<script>\n${submitInner()}\n<\/script>\n` : '';
+/* Opis i obrazek pokazywane po wysłaniu linku do strony. Serwisy pobierają obrazek same, dlatego musi mieć pełny adres w internecie. */
+const shareUrl = p => { const s = String(p.shareImg || '').trim(); try { return /^https?:\/\//i.test(s) ? new URL(s).href : ''; } catch { return ''; } };
+const shareBad = () => !!String(panel.shareImg || '').trim() && !shareUrl(panel);
+function pageMeta(list) {   // kilka kart: tytuł z pierwszej, opis i obrazek z pierwszej, która je ma
+  const descOf = p => String(p.desc || '').replace(/\s+/g, ' ').trim(), desc = list.map(descOf).find(Boolean) || '', img = list.map(shareUrl).find(Boolean) || '', og = (k, v) => `\n<meta property="og:${k}" content="${esc(v)}">`;
+  if (!desc && !img) return '';
+  return (desc ? `\n<meta name="description" content="${esc(desc)}">` : '') + og('type', 'website') + og('title', list[0].title || 'Panel') + (desc ? og('description', desc) : '') + (img ? og('image', img) : '') +
+    `\n<meta name="twitter:card" content="${img ? 'summary_large_image' : 'summary'}">`;
+}
 function exportHtml(noMobile) {
   const mode = noMobile ? 'fixed' : phMode(['scale', 'stack'].includes(panel.mobileMode) ? panel.mobileMode : 'fixed'), H = noMobile ? panel.height : phH(), dev = h => noMobile ? h : phWrap(h);
   const mobCss = mode === 'scale' ? `
@@ -274,7 +283,7 @@ function exportHtml(noMobile) {
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>${esc(panel.title)}</title>
+<title>${esc(panel.title)}</title>${pageMeta([panel])}
 <link rel="icon" type="image/svg+xml" href="${PB_FAVICON}">
 <style>
   body { margin:0; font-family:'Segoe UI',Arial,sans-serif; background:#f0f2f5; display:flex; justify-content:center; align-items:center; min-height:100vh; }

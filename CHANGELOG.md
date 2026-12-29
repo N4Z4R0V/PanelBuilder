@@ -1,5 +1,10 @@
 # Historia zmian
 
+## 1.90.0 – 2026-12-29
+
+### Dodano
+- **Opis i obrazek strony do udostępniania.** Nowa sekcja „Udostępnianie strony” w ustawieniach panelu. Gdy zapisany HTML leży w internecie, komunikatory i portale mogą po wysłaniu linku pokazać nazwę panelu, opis i obrazek, a wyszukiwarki opis. Działa też na stronie z kilku kart.
+
 ## 1.89.0 – 2026-12-29
 
 ### Dodano

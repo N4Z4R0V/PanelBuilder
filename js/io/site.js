@@ -105,7 +105,7 @@ function exportSite() {
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>${esc(title)}</title>
+<title>${esc(title)}</title>${pageMeta(cards.map(c => c.panel))}
 <link rel="icon" type="image/svg+xml" href="${PB_FAVICON}">
 <style>
 body{margin:0;font-family:'Segoe UI',Arial,sans-serif;background:#f0f2f5}

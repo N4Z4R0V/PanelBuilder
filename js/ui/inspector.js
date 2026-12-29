@@ -278,6 +278,11 @@ function panelInspector() {
     sec('p-card', 'Strona z kilku kart', `
       <label class="chk"><input type="checkbox" data-prop="inMenu" data-scope="panel" ${panel.inMenu !== false ? 'checked' : ''}> Pokaż tę kartę w menu strony</label>
       <p class="text-[10px] leading-snug text-ink-500">Dotyczy eksportu wszystkich kart do jednej strony („Zapisz” → HTML → „Wszystkie karty – strona z menu”). Nazwa w menu to nazwa karty, a kolejność jest taka jak na pasku kart. Menu pojawia się od dwóch kart; do karty spoza menu prowadzi przycisk z akcją „Przejdź do karty”.</p>`) +
+    sec('p-share', 'Udostępnianie strony', `
+      ${F.area('Opis strony', 'desc', panel.desc || '', { scope:'panel', rows:3, ph:'Jedno lub dwa zdania o stronie' })}
+      ${F.text('Adres obrazka', 'shareImg', panel.shareImg || '', { scope:'panel', ph:'https://…/obrazek.png' })}
+      <p id="share-bad" role="status" class="text-[10px] leading-snug text-amber-300" ${shareBad() ? '' : 'hidden'}>Wpisz pełny adres obrazka z internetu, zaczynający się od https://. Inny adres nie trafi do strony.</p>
+      <p class="text-[10px] leading-snug text-ink-500">Dotyczy zapisanego HTML umieszczonego w internecie. Po wysłaniu linku komunikatory i portale mogą pokazać nazwę panelu, opis i obrazek, a wyszukiwarki opis. Najlepiej: opis do 160 znaków, obrazek PNG lub JPG 1200 × 630 px. Na stronie z kilku kart liczy się pierwsza karta, która ma opis lub obrazek.</p>`) +
     sec('p-pdf', 'Stopka w PDF', `
       <label class="fld"><span class="lbl">Tekst stopki</span><input class="field" type="text" data-prop="pdfFoot" data-scope="panel" value="${esc(panel.pdfFoot || '')}" placeholder="np. nazwa firmy"></label>
       <label class="chk"><input type="checkbox" data-prop="pdfNum" data-scope="panel" ${panel.pdfNum === true ? 'checked' : ''}> Numer strony („Strona 2 z 5”)</label>
