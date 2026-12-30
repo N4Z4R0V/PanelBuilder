@@ -1,5 +1,10 @@
 # Historia zmian
 
+## 1.95.0 – 2026-12-30
+
+### Dodano
+- **Kolory warunkowe w tabeli.** Komórka sama zmienia tło i kolor tekstu zależnie od wartości, np. liczby poniżej zera na czerwono, a „Zapłacone” na zielono. Reguła działa w wybranej kolumnie lub w całej tabeli i może pokolorować cały wiersz. Porównuje liczby (także z walutą lub %), daty i teksty. Działa w edytorze, na stronie, w PDF, SVG i na obrazach, także dla wyników formuł i po posortowaniu.
+
 ## 1.94.0 – 2026-12-30
 
 ### Dodano

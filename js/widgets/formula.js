@@ -250,7 +250,7 @@ const fxEval = (e, depth = 0) => PBFX.evalAny(e.formula, { v: id => fxModelVal(i
 const fxFormat = (e, v) => PBFX.fmt(v, e.precision, e.prefix, e.suffix, e.group !== false);
 /* czy eksport potrzebuje skryptu przeliczającego */
 const fxNeeded = () => condNeeded() || elements.some(e => !isOut(e) && inPanel(e) && (e.type === 'formula' || e.type === 'chart' || e.type === 'kpi' || (e.type === 'table' && (e.sortable || e.searchBy)) || (e.type === 'table' && tblRows(e).some(r => r.some(x => /^\s*=/.test(x))))));
-const fxInner = () => `${pbChartSvg}\n${pbChartItems}\n${pbKpiCalc}\n${pbChartTip}\n${pbVizHook}\n${pbTableUi}\nvar PBFX = (${pbFxLib})();\nPBFX.setLoc(${JSON.stringify(panelLoc())});\nPBFX.hooks.push(pbVizHook);\nPBFX.start();\npbTableUi(PBFX);\n`;
+const fxInner = () => `${pbChartSvg}\n${pbChartItems}\n${pbKpiCalc}\n${pbChartTip}\n${pbVizHook}\n${pbCellVal}\n${pbTint}\n${pbRuleHook}\n${pbTableUi}\nvar PBFX = (${pbFxLib})();\nPBFX.setLoc(${JSON.stringify(panelLoc())});\nPBFX.hooks.push(pbVizHook, pbRuleHook);\nPBFX.start();\npbTableUi(PBFX);\n`;
 const fxScript = () => `<script>\n${fxInner()}<\/script>\n`;
 
 /* elementy, które można zliczać – chipy w inspektorze */

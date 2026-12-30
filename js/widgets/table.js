@@ -63,6 +63,7 @@ function tblShift(x, axis, idx, delta) {
     out[r + ',' + c] = v;
   });
   x.cells = out;
+  if (axis === 'c' && x.rules) tblSetRules(x, tblRules(x).filter(u => delta > 0 || u.c !== idx).map(u => ({ ...u, c:u.c >= idx && u.c >= 0 ? u.c + (delta > 0 ? 1 : u.c > idx ? -1 : 0) : u.c })));   // reguła idzie za swoją kolumną
 }
 /* zaznaczone komórki tabeli (ui.tc) – tylko gdy ta tabela jest jedynym zaznaczonym elementem */
 function tcRange(el) {
@@ -304,19 +305,53 @@ function tblPaste(x, r0, c0, data) {
   commit(); refresh(); toast(`Wklejono ${data.length} × ${Math.max(...data.map(d => d.length))} komórek`);
 }
 
+/* data albo liczba z jednostką („49,00 zł”, „12%”) → liczba do porównania; null = zwykły tekst (toString – trafia też na stronę) */
+function pbCellVal(L, s) {
+  var t = s.replace(/[\s\u00a0\u202f]/g, '').replace(/\u2212/g, '-'), us = L.loc === 'en-US', m = /^(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{4})$/.exec(t);
+  if (m) return m[3] * 1e4 + (us ? m[1] * 100 + +m[2] : m[2] * 100 + +m[1]);
+  if ((m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(t))) return m[1] * 1e4 + m[2] * 100 + +m[3];
+  m = /^([-+]?)[$\u20ac\u00a3\u00a5]?([-+]?\d[\d.,]*)[^\d.,]{0,6}$/.exec(t);
+  return m ? (m[1] === '-' ? -1 : 1) * L.num(m[2]) : null;
+}
+/* Kolory warunkowe: tło i tekst komórki (r, c) wg reguł; T = widoczne teksty tabeli, cs = ile kolumn zajmuje komórka.
+   Tło i tekst rozstrzygają się osobno: dla każdego wygrywa pierwsza pasująca reguła, która go zmienia. */
+function pbTint(L, rules, T, r, c, cs) {
+  var out = { bg: '', fg: '' }, low = function (s) { return String(s).trim().toLowerCase(); };
+  var hit = function (u, s) {
+    s = String(s == null ? '' : s).trim(); if (u.op === 'empty') return !s; if (!s || !String(u.v).trim()) return false;
+    if (u.op === 'has') return low(s).indexOf(low(u.v)) >= 0;
+    var a = pbCellVal(L, s), b = pbCellVal(L, String(u.v)), nums = a !== null && b !== null;
+    if (u.op === 'eq' || u.op === 'ne') return (nums ? a === b : low(s) === low(u.v)) === (u.op === 'eq');
+    return nums && (u.op === 'lt' ? a < b : a > b);
+  };
+  rules.forEach(function (u) {
+    if ((out.bg || !u.bg) && (out.fg || !u.fg)) return;
+    var on = false; for (var k = 0; k < T[r].length; k++) if ((u.c < 0 || u.c === k) && (u.row || (k >= c && k < c + cs)) && hit(u, T[r][k])) on = true;
+    if (on) { out.bg = out.bg || u.bg; out.fg = out.fg || u.fg; }
+  });
+  return out;
+}
+/* formuły w tabeli liczą się na stronie na nowo, więc po każdym przeliczeniu kolory też */
+function pbRuleHook(L) {
+  Array.prototype.forEach.call(document.querySelectorAll('[data-pbrules]'), function (box) {
+    var rules = JSON.parse(box.getAttribute('data-pbrules')), lim = box.getAttribute('data-rr').split(','), at = L.grid(box), T = at.map(function (row) { return row.map(function (o) { return o.td.textContent; }); });
+    at.forEach(function (row, r) {
+      if (r < +lim[0] || r >= +lim[1]) return;
+      row.forEach(function (o, c) {
+        if (o.r !== r || o.c !== c) return;
+        var td = o.td, t = pbTint(L, rules, T, r, c, o.cs), s = td.pbSlot || { l: td.getAttribute('data-l'), b: td.getAttribute('data-b') }, own = t.bg || td.getAttribute('data-bo');   // pbSlot: miejsce komórki po posortowaniu
+        if (own) td.setAttribute('data-o', own); else td.removeAttribute('data-o');
+        td.style.background = (s.l ? s.l + ',' : '') + (own || s.b); td.style.color = t.fg || td.getAttribute('data-co') || '';
+      });
+    });
+  });
+}
 /* sortowanie i szukanie w Podglądzie i na wyeksportowanej stronie (toString – bez odwołań do edytora).
    Przestawiane są całe wiersze; połączone scaloną komórką trzymają się razem. Tło pasków i linie należą do miejsca w tabeli, a nie do wiersza. */
 function pbTableUi(L) {
   var off = function () { return L.tipOff && L.tipOff(); }, each = function (l, f) { Array.prototype.forEach.call(l, f); };
   var fold = function (s) { return String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\u0142/g, 'l'); };
-  // data albo liczba z jednostką („49,00 zł”, „12%”) → liczba do porównania; null = zwykły tekst
-  var val = function (s) {
-    var t = s.replace(/[\s\u00a0\u202f]/g, '').replace(/\u2212/g, '-'), us = L.loc === 'en-US', m = /^(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{4})$/.exec(t);
-    if (m) return m[3] * 1e4 + (us ? m[1] * 100 + +m[2] : m[2] * 100 + +m[1]);
-    if ((m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(t))) return m[1] * 1e4 + m[2] * 100 + +m[3];
-    m = /^([-+]?)[$\u20ac\u00a3\u00a5]?([-+]?\d[\d.,]*)[^\d.,]{0,6}$/.exec(t);
-    return m ? (m[1] === '-' ? -1 : 1) * L.num(m[2]) : null;
-  };
+  var val = function (s) { return pbCellVal(L, s); };
   var setup = function (box) {
     var t = box.querySelector('table'); if (t.pbUi) return t.pbUi;
     var rows = Array.prototype.slice.call(t.querySelectorAll('tr')), at = L.grid(t), end = rows.length - (box.getAttribute('data-foot') ? 1 : 0), r, h = 0, simple = true, groups = [];
@@ -350,7 +385,7 @@ function pbTableUi(L) {
       u.at[g.b - 1].forEach(function (o, c) {
         if (!u.simple) { if (u.line) o.td.style.borderBottom = last ? '' : u.line; return; }
         var s = u.slot[p][c], own = o.td.getAttribute('data-o'); if (s.l === null) return;
-        o.td.style.borderBottom = s.bb; o.td.style.background = (s.l ? s.l + ',' : '') + (own || s.b);
+        o.td.pbSlot = s; o.td.style.borderBottom = s.bb; o.td.style.background = (s.l ? s.l + ',' : '') + (own || s.b);
       });
     });
     if (u.none) { u.none.parentNode.removeChild(u.none); u.none = null; }
@@ -379,6 +414,41 @@ function pbTableUi(L) {
   });
   if (!off()) each(document.querySelectorAll('[data-pbtu][data-q]'), apply);   // pole może mieć wartość początkową
 }
+/* ---------- kolory warunkowe: x.rules = [{ c: kolumna lub -1 (wszystkie), op, v, bg, fg, row }] ---------- */
+const RULE_OPS = [['lt', 'jest mniejsze niż'], ['gt', 'jest większe niż'], ['eq', 'jest równe'], ['ne', 'jest różne od'], ['has', 'zawiera'], ['empty', 'jest puste']], RULE_MAX = 20;
+const RULE_CLR = [['#fee2e2', '#b91c1c'], ['#dcfce7', '#15803d'], ['#fef9c3', '#a16207'], ['#dbeafe', '#1d4ed8']];
+// plik mógł być zmieniony ręcznie, a kolory trafiają do stylów strony
+const tblRules = el => (Array.isArray(el.rules) ? el.rules : []).filter(u => u && typeof u === 'object' && RULE_OPS.some(o => o[0] === u.op)).slice(0, RULE_MAX)
+  .map(u => ({ c:Number.isInteger(u.c) && u.c >= 0 ? u.c : -1, op:u.op, v:String(u.v ?? '').slice(0, 200), bg:clrHex(u.bg), fg:clrHex(u.fg), row:!!u.row }));
+const tblSetRules = (x, l) => { if (l.length) x.rules = l; else delete x.rules; };
+function tblRuleOp(x, p, i) {
+  const l = tblRules(x);
+  if (p === 'ruleadd') { const rg = tcRange(x), k = RULE_CLR[l.length % RULE_CLR.length]; if (l.length >= RULE_MAX) return; l.push({ c:rg && rg.c1 === rg.c2 ? rg.c1 : -1, op:'lt', v:'0', bg:k[0], fg:k[1], row:false }); }
+  else if (p === 'ruledel') l.splice(i, 1);
+  else if (p === 'ruleup' && i > 0) l.splice(i - 1, 0, l.splice(i, 1)[0]);
+  tblSetRules(x, l);
+}
+function tblRulesHtml(e) {
+  const l = tblRules(e), R = tblRows(e), nc = R[0].length, head = e.headerRow !== false;
+  const colName = c => { const n = c + 1, t = head && c < nc ? R[0][c].trim().slice(0, 30) : ''; return t ? n + '. ' + t : PB.i18n.t('Kolumna ' + n); };
+  const cols = u => `<option value="-1">Wszystkie kolumny</option>` + Array.from({ length:Math.max(nc, u.c + 1) }, (_, c) => `<option value="${c}" data-no-i18n ${u.c === c ? 'selected' : ''}>${esc(colName(c))}</option>`).join('');
+  const clr = (u, i, k, name) => `<div class="flex items-center gap-1.5"><label class="chk"><input type="checkbox" data-rule="${i}:${k}on" ${u[k] ? 'checked' : ''}> ${name}</label>${u[k] ? `<input class="clr" type="color" data-rule="${i}:${k}" value="${u[k]}" aria-label="${name}">` : ''}</div>`;
+  return `<div class="space-y-2 rounded-md border border-ink-700 p-2"><span class="lbl">Kolory warunkowe</span>` + l.map((u, i) => `<div class="space-y-1.5 rounded-md bg-ink-950 p-2">
+      <div class="flex items-center gap-1"><select class="field min-w-0 flex-1" data-rule="${i}:c" aria-label="Kolumna">${cols(u)}</select>${i ? `<button class="ib ib-sm" data-act="tbl:ruleup:${i}" title="Przesuń regułę wyżej"><span class="inline-flex rotate-180">${ic('chevron')}</span></button>` : ''}<button class="ib ib-sm" data-act="tbl:ruledel:${i}" title="Usuń regułę">${ic('x')}</button></div>
+      <div class="flex gap-1.5"><select class="field min-w-0 flex-1" data-rule="${i}:op" aria-label="Warunek">${RULE_OPS.map(([k, n]) => `<option value="${k}" ${u.op === k ? 'selected' : ''}>${n}</option>`).join('')}</select>${u.op === 'empty' ? '' : `<input class="field min-w-0 flex-1" type="text" maxlength="200" data-rule="${i}:v" value="${esc(u.v)}" aria-label="Wartość">`}</div>
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">${clr(u, i, 'bg', 'Tło')}${clr(u, i, 'fg', 'Tekst')}<label class="chk"><input type="checkbox" data-rule="${i}:row" ${u.row ? 'checked' : ''}> Cały wiersz</label></div></div>`).join('') +
+    `<button class="btn w-full justify-center" data-act="tbl:ruleadd" ${l.length >= RULE_MAX ? 'disabled' : ''} title="Komórka zmienia kolor zależnie od wartości, np. liczby poniżej zera na czerwono">${ic('plus')} Dodaj regułę</button>` +
+    (l.length ? '<p class="text-[10px] leading-snug text-ink-500">Gdy pasuje kilka reguł, wygrywa ta wyżej. Porównywać można liczby (także z walutą lub %), daty i teksty.</p>' : '') + '</div>';
+}
+/* pola reguł: podczas pisania zmienia się tylko płótno, żeby nie tracić fokusu w panelu */
+document.addEventListener('input', e => {
+  const t = e.target; if (!t.dataset || !t.dataset.rule || !t.closest('#inspector')) return;
+  const x = selected()[0]; if (!x || x.type !== 'table') return;
+  const [i, k] = t.dataset.rule.split(':'), l = tblRules(x), u = l[+i]; if (!u) return;
+  if (k === 'bgon' || k === 'fgon') { const f = k.slice(0, 2); u[f] = t.checked ? RULE_CLR[+i % RULE_CLR.length][f === 'bg' ? 0 : 1] : ''; } else u[k] = k === 'row' ? t.checked : k === 'c' ? +t.value : t.value;
+  x.rules = l; renderBoard();
+});
+document.addEventListener('change', e => { const t = e.target; if (!t.dataset || !t.dataset.rule || !t.closest('#inspector')) return; const re = /:(op|bgon|fgon)$/.test(t.dataset.rule), at = t.dataset.rule; commit(); if (re) { renderInspector(); const n = inspector.querySelector(`[data-rule="${at}"]`); if (n) n.focus(); } });
 const TBL_FIND = ['search', 'input'];   // pola, którymi można przeszukiwać tabelę
 const tblFinders = () => elements.filter(e => TBL_FIND.includes(e.type) && e.aiId);
 function tblAddSearch(x) {
@@ -387,13 +457,14 @@ function tblAddSearch(x) {
   toast(y + h > panel.height ? 'Dodano pole szukania pod tabelą, poza dolną krawędzią panelu' : 'Dodano pole szukania');
 }
 const tblUiFields = e => {
-  const L = tblFinders(), on = e.sortable || e.searchBy;
+  const L = tblFinders(), on = e.sortable || e.searchBy || tblRules(e).length;
   return `<div class="space-y-2 rounded-md border border-ink-700 p-2"><span class="lbl">Podgląd i strona HTML</span>
     ${F.check('Sortowanie po kliknięciu nagłówka', 'sortable', e.sortable)}
     ${e.sortable && e.headerRow === false ? '<p class="text-[10px] leading-snug text-amber-500">Sortowanie wymaga włączonego nagłówka tabeli.</p>' : ''}
     ${L.length ? F.select('Szukanie w tabeli', 'searchBy', L.some(x => x.aiId === e.searchBy) ? e.searchBy : '', [['', 'Wyłączone'], ...L.map(x => [x.aiId, x.aiId])]) : ''}
     ${L.some(x => x.type === 'search') ? '' : `<button class="btn w-full justify-center" data-act="tbl:addsearch" title="Wstawia przy tabeli pole, które na bieżąco filtruje jej wiersze">${ic('search')} Dodaj pole szukania</button>`}
-    ${on ? F.check('Ostatni wiersz to podsumowanie (zostaje na dole)', 'footRow', e.footRow) : ''}</div>`;
+    ${on ? F.check('Ostatni wiersz to podsumowanie (zostaje na dole)', 'footRow', e.footRow) : ''}</div>
+    ${tblRulesHtml(e)}`;
 };
 
 // gradient linii wewnętrznych = gradient obramowania; null, gdy obramowanie ma jeden kolor albo linii nie ma
@@ -417,7 +488,15 @@ headBg:'#1e293b', headColor:'#ffffff', colBg:'#eef2f7', stripeColor:'#f8fafc' },
       const fx = exp || live || o.snap ? PBFX.calcTable(rows, id => fxModelVal(id)) : null;   // komórki „=…” (Podgląd, eksport, PNG)
       const hasF = !!fx && fx.some(r => r.some(x => x !== null));
       const ms = tblMerges(el, nr, nc);
-      const cellBg = (r0, c0) => { const { r:ri, c:ci } = tblSpan(ms, r0, c0), s = (el.cells || {})[ri + ',' + ci] || {}; return s.bg ? safeColor(s.bg, 'transparent') : hr && ri === 0 ? hb : hc && ci === 0 ? cb : el.striped && (ri - (hr ? 1 : 0)) % 2 === 1 ? sb : 'transparent'; };
+      const rules = tblRules(el).filter(u => u.bg || u.fg), tints = {}; let seen = null;
+      // wygląd komórki razem z regułami; w edytorze komórka z formułą pokazuje wzór, ale kolor zależy od wyniku
+      const cellSt = (r, c) => {
+        const s = (el.cells || {})[r + ',' + c] || {}; if (!rules.length || r < (hr ? hEnd : 0) || r >= (el.footRow ? nr - 1 : nr)) return s;
+        if (!seen) { const f = fx || PBFX.calcTable(rows, id => fxModelVal(id)); seen = rows.map((row, i) => row.map((_, j) => { const m = tblSpan(ms, i, j); return f[m.r][m.c] ?? rows[m.r][m.c]; })); }
+        const k = r + ',' + c, t = tints[k] = tints[k] || pbTint(PBFX, rules, seen, r, c, tblSpan(ms, r, c).cs);
+        return t.bg || t.fg ? { ...s, ...(t.bg ? { bg:t.bg } : {}), ...(t.fg ? { c:t.fg } : {}) } : s;
+      };
+      const cellBg = (r0, c0) => { const { r:ri, c:ci } = tblSpan(ms, r0, c0), s = cellSt(ri, ci); return s.bg ? safeColor(s.bg, 'transparent') : hr && ri === 0 ? hb : hc && ci === 0 ? cb : el.striped && (ri - (hr ? 1 : 0)) % 2 === 1 ? sb : 'transparent'; };
       /* o.seal (PDF i obraz w skali ułamkowej): komórki stykają się w ułamku piksela i prześwitywałoby między nimi tło, więc każda dostaje cień bez rozmycia,
          który zachodzi pod następną. Obie muszą być kryjące, inaczej cień byłoby widać. */
       const full = b => { const g = parseGradient(b); return g ? g.stops.every(s => clrHex(s.c)) : !!clrHex(b); };
@@ -433,14 +512,14 @@ headBg:'#1e293b', headColor:'#ffffff', colBg:'#eef2f7', stripeColor:'#f8fafc' },
         return l.length ? `box-shadow:${l.join(',')};` : '';
       };
       // sortowanie i szukanie: tylko Podgląd i strona, nie obrazy ani druk
-      const web = (exp || live) && !o.snap && !o.seal, sorts = web && el.sortable && hr, finds = web && el.searchBy && elements.some(x => x.aiId === el.searchBy && !isOut(x));
+      const web = (exp || live) && !o.snap && !o.seal, sorts = web && el.sortable && hr, finds = web && el.searchBy && elements.some(x => x.aiId === el.searchBy && !isOut(x)), ruled = web && hasF && rules.length > 0;
       let hEnd = 1; for (let r = 0; r < hEnd; r++) ms.forEach(m => { if (m.r === r) hEnd = Math.max(hEnd, r + m.rs); });   // nagłówek może mieć kilka wierszy
       const sortCell = (ri, ci) => { const m = tblSpan(ms, ri, ci); return sorts && m.cs === 1 && m.r + m.rs === hEnd; };
       const body = rows.map((r, ri) => {
         const isH = hr && ri === 0;
         return `<tr style="height:${rh[ri].toFixed(2)}px">` + r.map((txt, ci) => {
           const sp = tblSpan(ms, ri, ci); if (sp.r !== ri || sp.c !== ci) return '';   // zakryta przez scaloną komórkę
-          const { rs, cs } = sp, isC = hc && ci === 0 && !isH, tag = isH ? 'th' : isC ? 'th' : 'td', st = (el.cells || {})[ri + ',' + ci] || {};
+          const { rs, cs } = sp, isC = hc && ci === 0 && !isH, tag = isH ? 'th' : isC ? 'th' : 'td', st = cellSt(ri, ci);
           const ta = ['left','center','right'].includes(st.a) ? st.a : ['left','center','right'].includes((el.colAlign || [])[ci]) ? el.colAlign[ci] : (el.textAlign || 'left');
           let s = `padding:${pad}px ${pad + 2}px;text-align:${ta};vertical-align:${{ top:'top', bottom:'bottom' }[st.v] || 'middle'};overflow:hidden;word-break:break-word;white-space:pre-wrap;`;
           if (st.i) s += 'font-style:italic;';
@@ -474,9 +553,10 @@ headBg:'#1e293b', headColor:'#ffffff', colBg:'#eef2f7', stripeColor:'#f8fafc' },
             s += 'position:relative;cursor:pointer;user-select:none;-webkit-user-select:none;';
             ui2 = ` data-sortc="${ci}" tabindex="0" aria-sort="none"${tag === 'td' ? ' role="columnheader"' : ''}`;
             arrow = `<svg aria-hidden="true" width="7" height="12" viewBox="0 0 7 12" fill="currentColor" style="position:absolute;${ta === 'right' ? 'left' : 'right'}:2px;top:50%;margin-top:-6px;pointer-events:none"><path d="M3.5 0 7 5H0z" opacity=".45"/><path d="M3.5 12 0 7h7z" opacity=".45"/></svg>`;
-          } else if ((sorts || finds) && ri >= (hr ? hEnd : 0)) {
+          } else if ((sorts || finds || ruled) && ri >= (hr ? hEnd : 0)) {
             const base = hc && ci === 0 ? cb : el.striped && (ri - (hr ? 1 : 0)) % 2 === 1 ? sb : 'transparent';
             ui2 = ` data-l="${esc(lg ? lay.map(([g, at]) => g + ' ' + at).join(',') : '')}" data-b="${esc(base)}"${st.bg ? ` data-o="${esc(safeColor(st.bg, 'transparent'))}"` : ''}`;
+            const own = (el.cells || {})[ri + ',' + ci] || {}; if (ruled) ui2 += (own.bg ? ` data-bo="${esc(safeColor(own.bg, 'transparent'))}"` : '') + (own.c ? ` data-co="${esc(safeColor(own.c, 'inherit'))}"` : '');
           }
           const fv = fx ? fx[ri][ci] : null;
           return `<${tag}${isH ? ` scope="col${cs > 1 ? 'group' : ''}"` : isC ? ` scope="row${rs > 1 ? 'group' : ''}"` : ''}${cs > 1 ? ` colspan="${cs}"` : ''}${rs > 1 ? ` rowspan="${rs}"` : ''}${fv !== null && !o.snap ? ` data-pbc="${esc(txt)}"` : ''}${ui2} style="${s}">${esc(fv !== null ? fv : txt)}${arrow}</${tag}>`;
@@ -490,7 +570,8 @@ headBg:'#1e293b', headColor:'#ffffff', colBg:'#eef2f7', stripeColor:'#f8fafc' },
         rh.slice(0, -1).forEach((v, i) => { acc += v; hdl += `<div class="tblh" data-trow="${i}" style="top:calc(${(acc / el.h * 100).toFixed(3)}% - calc(5px * var(--iz)));left:0;height:calc(10px * var(--iz));width:100%;cursor:row-resize"></div>`; });
       }
       const da = sorts || finds ? ` data-pbtu${hr ? ' data-head="1"' : ''}${el.footRow ? ' data-foot="1"' : ''}${finds ? ` data-q="${esc(el.searchBy)}" data-none="${esc(pxt('none'))}"` : ''}` : '';
-      return `<div${attrs}${hasF && !o.snap ? ' data-pbtbl' : ''}${da} style="${common}${T}${frame}overflow:hidden;"><table style="width:100%;height:100%;border-collapse:${o.seal ? 'separate;border-spacing:0' : 'collapse'};table-layout:fixed;font:inherit;color:inherit;">${cg}${body}</table>${hdl}</div>`;
+      const dr = ruled ? ` data-pbrules="${esc(JSON.stringify(rules))}" data-rr="${hr ? hEnd : 0},${el.footRow ? nr - 1 : nr}"` : '';
+      return `<div${attrs}${hasF && !o.snap ? ' data-pbtbl' : ''}${da}${dr} style="${common}${T}${frame}overflow:hidden;"><table style="width:100%;height:100%;border-collapse:${o.seal ? 'separate;border-spacing:0' : 'collapse'};table-layout:fixed;font:inherit;color:inherit;">${cg}${body}</table>${hdl}</div>`;
     }
   },
   inspector: (e) => tablePicker(e),
@@ -524,6 +605,7 @@ headBg:'#1e293b', headColor:'#ffffff', colBg:'#eef2f7', stripeColor:'#f8fafc' },
   onAction(els, k, p, v) {
     if (k === 'tbl') {
       if (p === 'addsearch') { tblAddSearch(els[0]); return true; }
+      if (/^rule/.test(p)) { tblRuleOp(els[0], p, +v); return true; }
       if (p === 'csv') { csvPick(els[0].id, csvToTable); return false; }
       els.forEach(x => tblOp(x, p, +v));
       if (p === 'fith' && els.some(x => x.y + x.h > panel.height)) toast('Tabela sięga teraz poza dolną krawędź panelu');

@@ -138,7 +138,7 @@ const cpx = (() => {
   function open(a) {
     if (st.el && st.anchor === a) { close(); return; }
     close();
-    st.anchor = a; st.root = a.closest('#ftb') ? '#ftb ' : ''; st.attrs = {}; ['data-prop', 'data-scope', 'data-qs', 'data-cellprop', 'data-clr-edit', 'id'].forEach(k => { if (a.hasAttribute(k)) st.attrs[k] = a.getAttribute(k); });
+    st.anchor = a; st.root = a.closest('#ftb') ? '#ftb ' : ''; st.attrs = {}; ['data-prop', 'data-scope', 'data-qs', 'data-cellprop', 'data-clr-edit', 'data-rule', 'id'].forEach(k => { if (a.hasAttribute(k)) st.attrs[k] = a.getAttribute(k); });
     st.gi = -1; st.grad = null; st.tab = hasGrad() ? 'grad' : 'theme'; setFrom(a.value);
     const p = st.el = document.createElement('div');
     p.style.cssText = 'position:fixed;width:232px';   // Tailwind dopisuje style z opóźnieniem, a place() mierzy okno od razu
