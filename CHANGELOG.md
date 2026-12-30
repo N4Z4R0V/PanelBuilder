@@ -1,5 +1,10 @@
 # Historia zmian
 
+## 1.105.0 – 2026-12-31
+
+### Dodano
+- **Wskaźnik w prezentacji**: czerwona kropka zamiast kursora, włączana klawiszem L albo przyciskiem na pasku. Z okna prowadzącego (N) też można pokazywać: przesuwaj mysz po miniaturze „Teraz”, a kropka pojawi się w tym samym miejscu slajdu.
+
 ## 1.104.0 – 2026-12-31
 
 ### Dodano
