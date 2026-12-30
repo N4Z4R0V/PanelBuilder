@@ -305,11 +305,21 @@ function tblPaste(x, r0, c0, data) {
   commit(); refresh(); toast(`Wklejono ${data.length} × ${Math.max(...data.map(d => d.length))} komórek`);
 }
 
-/* data w komórce → rrrrmmdd; null = to nie data */
+/* data w komórce → rrrrmmdd, godzina jako ułamek doby (kolejność w obrębie dnia); null = to nie data */
 function pbCellDate(L, s) {
-  var t = String(s).replace(/[\s\u00a0\u202f]/g, ''), us = L.loc === 'en-US', m = /^(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{4})$/.exec(t);
-  if (m) return m[3] * 1e4 + (us ? m[1] * 100 + +m[2] : m[2] * 100 + +m[1]);
-  return (m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(t)) ? m[1] * 1e4 + m[2] * 100 + +m[3] : null;
+  var t = String(s).replace(/[\s\u00a0\u202f]+/g, ' ').trim(), us = L.loc === 'en-US', h = 0, m = /(?:,? |T)(\d{1,2}):(\d\d)(?::(\d\d)(?:[.,]\d+)?)?(?: ?([ap])\.?m\.?)?(?:Z|[+-]\d\d:?\d\d)?$/i.exec(t);
+  if (m) { h = +m[1]; if (m[4]) h = h % 12 + (/p/i.test(m[4]) ? 12 : 0); if (h > 23 || +m[2] > 59) return null; h = (h * 3600 + m[2] * 60 + (+m[3] || 0)) / 86400; t = t.slice(0, m.index); }
+  t = t.replace(/(\d) ?r\.?$/i, '$1');   // „05.01.2020 r.”
+  var out = function (y, mo, d) { return mo >= 1 && mo <= 12 && d >= 1 && d <= 31 ? y * 1e4 + mo * 100 + +d + h : null; };
+  // rok z dwóch cyfr tylko przy pełnym zapisie „05.01.20”, żeby numer „1.2.34” nie stał się datą
+  if ((m = /^(\d{1,2}) ?[.\/-] ?(\d{1,2}) ?[.\/-] ?(\d{4})$/.exec(t) || /^(\d\d)[.\/](\d\d)[.\/](\d\d)$/.exec(t))) { var y = +m[3]; if (m[3].length < 3) y += y < 70 ? 2000 : 1900; return us ? out(y, +m[1], +m[2]) : out(y, +m[2], +m[1]); }
+  if ((m = /^(\d{4}) ?([.\/-]) ?(\d{1,2}) ?\2 ?(\d{1,2})$/.exec(t))) return out(+m[1], +m[3], +m[4]);
+  var w = (m = /^(\d{1,2})\.? (?:de )?([^\d\s.,]{3,})\.?,? (?:de )?(\d{4})$/.exec(t)) ? [m[3], m[2], m[1]] : (m = /^([^\d\s.,]{3,})\.? (\d{1,2}),? (\d{4})$/.exec(t)) ? [m[3], m[1], m[2]] : null; if (!w) return null;
+  // nazwa miesiąca w języku panelu albo po angielsku, cała lub skrócona; lista zapamiętana, bo jej ułożenie jest wolne
+  var all = pbCellDate.mon = pbCellDate.mon || {}, ms = all[L.loc], i, j;
+  if (!ms) for (ms = all[L.loc] = [], i = 0; i < 12; i++) for (j = 0; j < 4; j++) ms.push([i + 1, new Date(Date.UTC(2020, i, 5)).toLocaleDateString(j < 2 ? L.loc : 'en-US', j % 2 ? { month: 'long', timeZone: 'UTC' } : { day: 'numeric', month: 'long', timeZone: 'UTC' }).toLowerCase().replace(/^[\d.\s]+(de )?|\s*\d+$/g, '')]);
+  for (i = 0; i < ms.length; i++) if (ms[i][1].indexOf(w[1].toLowerCase()) === 0) return out(+w[0], ms[i][0], +w[2]);
+  return null;
 }
 /* data albo liczba z jednostką („49,00 zł”, „12%”) → liczba do porównania; null = zwykły tekst (toString – trafia też na stronę) */
 function pbCellVal(L, s) {
@@ -324,7 +334,7 @@ function pbTint(L, rules, T, r, c, cs) {
   var hit = function (u, s) {
     s = String(s == null ? '' : s).trim(); if (u.op === 'empty') return !s;
     if (u.op === 'past' || u.op === 'today' || u.op === 'soon') {   // liczone w dniu otwarcia strony, wg zegara odwiedzającego
-      var d = pbCellDate(L, s), z = new Date(), n; if (d === null) return false;
+      var d = pbCellDate(L, s), z = new Date(), n; if (d === null) return false; d = Math.floor(d);
       n = Math.round((Date.UTC(Math.floor(d / 1e4), Math.floor(d / 100) % 100 - 1, d % 100) - Date.UTC(z.getFullYear(), z.getMonth(), z.getDate())) / 864e5);
       return u.op === 'past' ? n < 0 : u.op === 'today' ? n === 0 : n >= 0 && n <= (parseInt(u.v, 10) || 0);
     }

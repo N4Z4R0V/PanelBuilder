@@ -1,5 +1,11 @@
 # Historia zmian
 
+## 1.101.1 – 2026-12-30
+
+### Poprawiono
+- **Daty z godziną w tabeli** (np. `05.03.2024, 09:00`, tak wczytują się z Excela) sortują się we właściwej kolejności i działają na nie kolory terminów.
+- Tabela rozpoznaje też daty zapisane jako `05.01.2020 r.`, `05.01.20`, `2020/01/05` i słownie: `5 stycznia 2020`.
+
 ## 1.101.0 – 2026-12-30
 
 ### Dodano
