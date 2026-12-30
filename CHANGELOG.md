@@ -1,5 +1,10 @@
 # Historia zmian
 
+## 1.104.0 – 2026-12-31
+
+### Dodano
+- **Notatki do druku**: plik PDF w formacie A4 z miniaturą każdej karty i jej notatkami. Przycisk „Zapisz notatki do PDF” jest pod notatkami w prawym panelu, a w menu „Zapisz” → PDF pozycja „Notatki do prezentacji (A4)”. Do zwykłego PDF i na stronę notatki nadal nie trafiają.
+
 ## 1.103.0 – 2026-12-31
 
 ### Dodano

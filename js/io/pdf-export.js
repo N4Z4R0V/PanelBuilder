@@ -388,7 +388,7 @@ async function pdfBuild(cards, book, fill) {
     if (svg.approx) W.stat.glass = true;
     const w = t.panel.width, h = t.panel.height, paper = pdfPaper(w, h), mm = 72 / 25.4, size = paper && { A5:[148, 210], A4:[210, 297], A3:[297, 420], A2:[420, 594] }[paper.slice(0, 2)].map(v => v * mm), [pw, ph] = size ? (/landscape/.test(paper) ? [size[1], size[0]] : size) : [w * .75, h * .75];
     const k = Math.min(pw / w, (ph - FH * .75) / h), x = (pw - w * k) / 2, m = [k, 0, 0, -k, x, ph]; if (!FH && size) { m[0] = pw / w; m[3] = -ph / h; m[4] = 0; }
-    let c = ''; if (t.parts) for (const s of t.parts) c += await W.draw(s.svg, pmMul(m, [1, 0, 0, 1, s.x, s.y])) + '\n'; else c = await W.draw(svg.svg, m);
+    let c = ''; if (t.parts) for (const s of t.parts) c += await W.draw(s.svg, pmMul(m, [s.k || 1, 0, 0, s.k || 1, s.x, s.y])) + '\n'; else c = await W.draw(svg.svg, m);
     if (FH) { const L = 10 * 96 / 25.4, y = ph / .75 - 6.5 * 96 / 25.4, tx = (s, a, X) => s ? `<text x="${X}" y="${y}" text-anchor="${a}" font-size="12" fill="#475569" font-family="'Segoe UI',Arial,sans-serif">${esc(s)}</text>` : ''; c += '\n' + await W.draw(`<svg xmlns="http://www.w3.org/2000/svg" width="${pw / .75}" height="${ph / .75}">${tx(foot, 'start', L)}${tx(num ? use(() => pxt('page')).replace('{n}', i + 1).replace('{N}', cards.length) : '', 'end', pw / .75 - L)}</svg>`, [.75, 0, 0, -.75, 0, ph]); }
     const an = links.map(l => { const [x0, y1] = pmPt(m, l.x, l.y), [x1, y0] = pmPt(m, l.x + l.w, l.y + l.h); return file.add(`<</Type/Annot/Subtype/Link/Border[0 0 0]/Rect[${[x0, y0, x1, y1].map(pfN).join(' ')}]/A<</S/URI/URI(${encodeURI(decodeURI(l.url)).replace(/[()\\]/g, '\\$&')})>>>>`); });
     const pid = file.add(''); if (F) { an.push(...await F.page(i, got, m, pid)); if (got.missed()) W.stat.flat = true; } pages.push(pid);
@@ -400,10 +400,10 @@ async function pdfBuild(cards, book, fill) {
 }
 /* „Pobierz PDF”: gotowy plik bez okna drukowania; bez dostępu do krojów zostaje zapis przez drukowanie */
 let pdfBusy = false;
-async function downloadPdf(all, fill, board) {   // board = plansza ekranów (js/io/screens.js) lub dokumenty seryjne (js/io/serial.js): { name, make } zamiast kart; pack = wiele plików w ZIP
+async function downloadPdf(all, fill, board) {   // board = plansza ekranów (js/io/screens.js), notatki (js/io/present.js) lub dokumenty seryjne (js/io/serial.js): { name, make } zamiast kart; pack = wiele plików w ZIP
   if (pdfBusy) return; if (fill && !formAny(all)) return toast('Nie ma tu pól do wypełnienia – dodaj je z grupy „Pola formularza”'); pdfBusy = true; let place = null; const mime = board && board.pack ? 'application/zip' : 'application/pdf';
   try {
-    if (board && (!window.queryLocalFonts || !window.CompressionStream)) return toast('Ta przeglądarka nie utworzy planszy w PDF – zapisz ją jako PNG lub SVG');
+    if (board && (!window.queryLocalFonts || !window.CompressionStream)) return toast(board.noApi || 'Ta przeglądarka nie utworzy planszy w PDF – zapisz ją jako PNG lub SVG');
     if (fill && (!window.queryLocalFonts || !window.CompressionStream)) return toast('Formularz PDF można utworzyć w Chrome lub Edge na komputerze');
     if (!window.queryLocalFonts || !window.CompressionStream) { toast('Ta przeglądarka nie pozwala utworzyć pliku od razu – w oknie drukowania wybierz „Zapisz jako PDF”'); if (all) exportPdfAll('A4'); else exportPdf(); return; }
     // zgoda na kroje już jest: od razu pytamy o miejsce zapisu, jak przy innych plikach; pierwszy raz najpierw musi paść pytanie o kroje

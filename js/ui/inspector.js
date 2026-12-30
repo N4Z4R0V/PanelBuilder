@@ -286,7 +286,8 @@ function panelInspector() {
       <p class="text-[10px] leading-snug text-ink-500">Dotyczy zapisanego HTML umieszczonego w internecie. Po wysłaniu linku komunikatory i portale mogą pokazać nazwę panelu, opis i obrazek, a wyszukiwarki opis. Najlepiej: opis do 160 znaków, obrazek PNG lub JPG 1200 × 630 px. Na stronie z kilku kart liczy się pierwsza karta, która ma opis lub obrazek.</p>`) +
     sec('p-notes', 'Notatki do prezentacji', `
       ${F.area('Notatki do tej karty', 'notes', panel.notes || '', { scope:'panel', rows:6, ph:'Co chcesz powiedzieć przy tej karcie' })}
-      <p class="text-[10px] leading-snug text-ink-500">Widać je tylko w oknie prowadzącego: w prezentacji (Alt+Enter) naciśnij N. Zapisuje je autozapis i plik projektu (.json). Do HTML, PDF i na obrazy nie trafiają, więc odbiorca ich nie zobaczy.</p>`) +
+      <p class="text-[10px] leading-snug text-ink-500">Widać je tylko w oknie prowadzącego: w prezentacji (Alt+Enter) naciśnij N. Zapisuje je autozapis i plik projektu (.json). Do HTML, zwykłego PDF i na obrazy nie trafiają, więc odbiorca ich nie zobaczy.</p>
+      <button class="btn w-full justify-center" data-act="notespdf" title="Dla prowadzącego: miniatura każdej karty i jej notatki, gotowe do druku">${ic('download')} Zapisz notatki do PDF</button>`) +
     sec('p-pdf', 'Stopka w PDF', `
       <label class="fld"><span class="lbl">Tekst stopki</span><input class="field" type="text" data-prop="pdfFoot" data-scope="panel" value="${esc(panel.pdfFoot || '')}" placeholder="np. nazwa firmy"></label>
       <label class="chk"><input type="checkbox" data-prop="pdfNum" data-scope="panel" ${panel.pdfNum === true ? 'checked' : ''}> Numer strony („Strona 2 z 5”)</label>

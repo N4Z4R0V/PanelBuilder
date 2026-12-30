@@ -108,6 +108,7 @@ document.addEventListener('click', e => {
     case 'pdfdl': downloadPdf(/all$/.test(p), /^form/.test(p)); return;
     case 'pdf': exportPdf(p); return;
     case 'pdfall': exportPdfAll(p); return;
+    case 'notespdf': notesPdf(); return;
     case 'poster': openPoster(); return;
     case 'nup': openNup(); return;
     case 'screens': openScreens(); return;

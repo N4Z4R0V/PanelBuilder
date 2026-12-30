@@ -25,7 +25,7 @@ Wizualny kreator paneli HTML działający w całości w przeglądarce. Układasz
 - **Działania na stronie** – przycisk pokazuje i ukrywa elementy, otwiera okna i zakładki; zakładki przełączają przypisaną do nich treść, a pola mogą pojawiać się pod warunkiem, np. „NIP” po zaznaczeniu „Chcę fakturę” (Podgląd i eksport HTML). Wyeksportowana strona może pamiętać wpisane dane po odświeżeniu, a przycisk może je wyczyścić.
 - **Własne kroje pisma** – wczytane z pliku TTF, OTF, WOFF lub WOFF2 i dołączane do projektu, HTML, SVG, obrazów i PDF.
 - **Kolory warunkowe w tabeli** – komórka lub cały wiersz zmienia kolor zależnie od wartości albo daty (np. termin, który minął).
-- **Prezentacja na pełnym ekranie** – karty jedna po drugiej, jak slajdy, bez zapisywania pliku (Alt+Enter); klawisz N otwiera okno prowadzącego z notatkami, następną kartą i zegarem.
+- **Prezentacja na pełnym ekranie** – karty jedna po drugiej, jak slajdy, bez zapisywania pliku (Alt+Enter); klawisz N otwiera okno prowadzącego z notatkami, następną kartą i zegarem, a notatki z miniaturami kart można zapisać do PDF i wydrukować.
 - **Wideo i dźwięk** – film z YouTube lub Vimeo, plik z internetu albo z dysku; w PDF i na obrazach okładka.
 - **Galeria zdjęć** – siatka zdjęć z podpisami; na zapisanej stronie kliknięcie powiększa zdjęcie, a strzałki lub przesunięcie palcem pokazują następne.
 - **Sekcje zwijane** – pytania i odpowiedzi: kliknięcie pytania rozwija odpowiedź na zapisanej stronie (działa też z klawiatury), a w PDF i na obrazie widać wszystkie.

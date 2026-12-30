@@ -3,7 +3,8 @@
    PREZENTACJA: karty jedna po drugiej na pełnym ekranie, jak slajdy
    W ramce działa ta sama strona, którą zapisuje site.js, więc animacje, pola i przyciski „Przejdź do karty” zachowują się jak u odbiorcy.
    Skalowana jest cała ramka: strona w środku ma stałą szerokość i nie dopasowuje się już do okna sama.
-   Okno prowadzącego (klawisz N) pokazuje notatki karty (panel.notes), następną kartę, godzinę i czas pokazu. Notatki nie trafiają na stronę, do PDF ani na obrazy.
+   Okno prowadzącego (klawisz N) pokazuje notatki karty (panel.notes), następną kartę, godzinę i czas pokazu. Notatki nie trafiają na stronę, do PDF ani na obrazy;
+   wyjątkiem jest osobny plik PDF dla prowadzącego (notesPdf): miniatura każdej karty i jej notatki.
    ===================================================================== */
 const PRES_CSS = '<style>html,body{background:transparent!important;overflow:hidden!important}.pb-nav{display:none!important}.pb-card{padding:0!important}.pb-card>*{flex-shrink:0!important}.pb-card>.panel-container,.pb-card>.pb-fit>.panel-container{border-radius:0!important;box-shadow:none!important}.pb-dev{box-shadow:none!important}</style>';
 const PRES_MIN = 640, PRES_IDLE = 2500;   // od 640 px strona ma układ komputerowy; po 2,5 s bez ruchu chowa się pasek i kursor
@@ -57,6 +58,54 @@ function presNotes() {
     if (k === 'close') closePresent(); else if (k === 'zero') { P.t0 = Date.now(); presTick(); } else if (k === 'less' || k === 'more') { P.noteFs = clamp(P.noteFs + (k === 'more' ? 4 : -4), 14, 56); d.getElementById('nt').style.fontSize = P.noteFs + 'px'; } else presGo(k === 'next' ? 1 : -1);
   });
   n.addEventListener('keydown', presKey, true); clearInterval(P.tick); P.tick = setInterval(presTick, 500); presNoteSync(); n.focus();
+}
+/* ---------- notatki do druku ---------- */
+const NT_W = 794, NT_H = 1123, NT_M = 56, NT_LH = 21, NT_BOT = NT_H - 64, NT_FONT = "14px 'Segoe UI',Arial,sans-serif";   // kartka A4 w pikselach
+const notesAny = () => String(panel.notes || '').trim() !== '' || tabs.some(t => t.id !== activeTab && String(t.panel.notes || '').trim() !== '');
+/* Notatki podzielone na wiersze. wAt(i) = szerokość wiersza i, bo obok wąskiej miniatury jest mniej miejsca niż pod nią. Wcięcia zostają, a słowo dłuższe od wiersza jest cięte. */
+function notesWrap(text, wAt) {
+  const g = bdCtx = bdCtx || document.createElement('canvas').getContext('2d'), out = [], w = s => g.measureText(s).width; g.font = NT_FONT;
+  String(text || '').replace(/\r\n?/g, '\n').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, '').trimEnd().split('\n').forEach(par => {
+    const dx = Math.min(120, /^[ \t]*/.exec(par)[0].replace(/\t/g, '    ').length * 4), fits = s => w(s) <= wAt(out.length) - dx; let line = '';
+    par.trim().split(/[ \t]+/).forEach(v => {
+      if (fits(line ? line + ' ' + v : v)) { line = line ? line + ' ' + v : v; return; }
+      if (line) { out.push({ s:line, dx }); line = ''; }
+      let c = [...v]; while (c.length > 1 && !fits(c.join(''))) { let k = c.length - 1; while (k > 1 && !fits(c.slice(0, k).join(''))) k--; out.push({ s:c.slice(0, k).join(''), dx }); c = c.slice(k); }
+      line = c.join('');
+    });
+    out.push({ s:line, dx });
+  });
+  return out.length === 1 && !out[0].s ? [] : out;
+}
+/* Strony: { svg, pics:[{ i, x, y, k }] }. Karta zaczyna się na tej samej stronie, jeśli zmieści się w całości; długie notatki przechodzą na następne. */
+function notesPlan(cards, title) {
+  const F = `font-family="'Segoe UI',Arial,sans-serif"`, full = NT_W - 2 * NT_M, f = v => +v.toFixed(1), pages = []; let P = null, y = 0;
+  const page = () => { P = { svg:`<rect width="${NT_W}" height="${NT_H}" fill="#ffffff"/>`, pics:[] }; pages.push(P); y = NT_M; };
+  const head = (c, i, more) => { P.used = true; P.svg += `<text x="${NT_M}" y="${f(y + 17)}" ${F} font-size="17" font-weight="700" fill="#0f172a">${esc(bdFit(i + 1 + '. ' + c.name.replace(/\s+/g, ' '), full - 20, "700 17px 'Segoe UI',Arial,sans-serif") + (more ? ' …' : ''))}</text>`; y += 32; };
+  const row = (l, x, at) => { if (l.s) P.svg += `<text x="${f(x + l.dx)}" y="${f(at + 15)}" ${F} font-size="14" fill="#1e293b">${esc(l.s)}</text>`; };
+  page();
+  cards.forEach((c, i) => {
+    const k = Math.min(full / c.w, 360 / c.h, 1), tw = c.w * k, th = c.h * k, side = tw <= 400, x2 = NT_M + tw + 24, fit = side ? Math.floor(th / NT_LH) : 0;
+    const L = notesWrap(c.notes, n => n < fit ? full - tw - 24 : full), rest = L.length - fit, h = 32 + th + (rest > 0 ? 14 + rest * NT_LH : 0);
+    if (P.used) { if (y + 36 + h > NT_BOT) page(); else { P.svg += `<path d="M${NT_M} ${f(y + 18)}H${NT_W - NT_M}" stroke="#cbd5e1"/>`; y += 36; } }
+    head(c, i); P.pics.push({ i, x:NT_M, y, k });
+    if (!c.pad) P.svg += `<rect x="${NT_M - .5}" y="${f(y - .5)}" width="${f(tw + 1)}" height="${f(th + 1)}" fill="none" stroke="#cbd5e1"/>`;
+    L.slice(0, fit).forEach((l, n) => row(l, x2, y + n * NT_LH)); y += th; if (rest > 0) y += 14;
+    L.slice(fit).forEach(l => { if (y + NT_LH > NT_BOT) { page(); head(c, i, true); } row(l, NT_M, y); y += NT_LH; });
+  });
+  const foot = (s, a, x) => `<text x="${x}" y="${NT_H - 34}" text-anchor="${a}" ${F} font-size="11" fill="#64748b">${esc(s)}</text>`;
+  pages.forEach((q, i) => { q.svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${NT_W}" height="${NT_H}" viewBox="0 0 ${NT_W} ${NT_H}">${q.svg}${foot(bdFit(title, full - 160, "11px 'Segoe UI',Arial,sans-serif"), 'start', NT_M)}${foot(pxt('page').replace('{n}', i + 1).replace('{N}', pages.length), 'end', NT_W - NT_M)}</svg>`; });
+  return pages;
+}
+/* karty w kolejności pokazu; bez elementów i bez notatek są pomijane */
+const notesCards = () => { stashTab(); return structuredClone(tabs.filter(t => String(t.panel.notes || '').trim() || redUse(t)(() => elements.some(e => !isOut(e) && inPanel(e)))).map(t => ({ id:t.id, panel:t.panel, elements:t.elements }))).map(t => ({ ...bdCard(t, { frame:true, long:false }), name:t.panel.title || PB.i18n.t('Bez nazwy'), notes:t.panel.notes })); };
+async function notesMake(cards) {
+  const title = cards[0].name, pages = notesPlan(cards, title), pics = await bdEach(cards, (c, list) => c.use(() => phSvg(list)).svg);
+  return pages.map(q => ({ panel:{ width:NT_W, height:NT_H, title:title + ' – ' + PB.i18n.t('Notatki'), locale:panel.locale }, elements:[], parts:[{ svg:q.svg, x:0, y:0 }, ...q.pics.map(p => ({ svg:pics[p.i], x:p.x, y:p.y, k:p.k }))] }));
+}
+function notesPdf() {
+  if (!notesAny()) return toast('Żadna karta nie ma notatek. Wpiszesz je w prawym panelu: „Notatki do prezentacji”');
+  return downloadPdf(false, false, { name:fileBase() + '-' + PB.i18n.t('notatki') + '.pdf', make:() => notesMake(notesCards()), noApi:'PDF z notatkami można utworzyć w Chrome lub Edge na komputerze', noFont:'Bez zgody na użycie krojów pisma nie da się utworzyć PDF z notatkami' });
 }
 function presTick() {
   const P = pres, n = P && P.note; if (!n) return; if (n.closed) { clearInterval(P.tick); P.note = null; return; }
