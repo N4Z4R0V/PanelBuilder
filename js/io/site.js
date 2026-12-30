@@ -99,7 +99,7 @@ function exportSite() {
     panel = { ...cards[0].panel, locale: loc || cards[0].panel.locale };   // zapis liczb w formułach: wg pierwszej karty, która je ma
     const js = [need.fit && `${pbFitPanel}\npbFitPanel();`, need.cal && calScript(), need.sig && sigInner(), need.fx && fxInner(), need.vis && visInner(!!need.cond), need.media && mediaInner(), need.gal && galleryInner(), need.submit && submitInner(), need.keep && keepInner(), need.slide && `${pbGhost}\n${pbSlide}`, `${pbCards}\npbCards();`].filter(Boolean);
     const menu = cards.filter(c => c.panel.inMenu !== false), title = cards[0].panel.title || 'panel';
-    const data = JSON.stringify({ v:3, active:cards[0].tab.id, tabs:cards.map(c => ({ id:c.tab.id, panel:c.panel, elements:c.tab.elements, nextId:c.tab.nextId, names:c.names })), ...(Object.keys(images).length ? { images } : {}) }).replace(/</g, '\\u003c');
+    const data = JSON.stringify({ v:3, active:cards[0].tab.id, tabs:cards.map(c => ({ id:c.tab.id, panel:noNotes(c.panel), elements:c.tab.elements, nextId:c.tab.nextId, names:c.names })), ...(Object.keys(images).length ? { images } : {}) }).replace(/</g, '\\u003c');
     return `<!DOCTYPE html>
 <html lang="${lang}">
 <head>

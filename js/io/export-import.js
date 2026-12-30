@@ -261,6 +261,7 @@ const keepInner = () => `${pbKeep}\npbKeep(${JSON.stringify(String(panel.title |
 const submitInner = () => `${pbSnap}\n${pbReset}\n${pbSubmit}\npbSubmit.s = pbSnap();\n['click', 'input', 'change'].forEach(function (n) { document.addEventListener(n, pbSubmit); });`;
 const submitScript = () => submitNeeded() ? `<script>\n${submitInner()}\n<\/script>\n` : '';
 /* Opis i obrazek pokazywane po wysłaniu linku do strony. Serwisy pobierają obrazek same, dlatego musi mieć pełny adres w internecie. */
+const noNotes = p => { const { notes, ...rest } = p; return rest; };   // notatki prowadzącego nie mogą trafić do odbiorcy strony
 const shareUrl = p => { const s = String(p.shareImg || '').trim(); try { return /^https?:\/\//i.test(s) ? new URL(s).href : ''; } catch { return ''; } };
 const shareBad = () => !!String(panel.shareImg || '').trim() && !shareUrl(panel);
 function pageMeta(list) {   // kilka kart: tytuł z pierwszej, opis i obrazek z pierwszej, która je ma
@@ -282,7 +283,7 @@ function exportHtml(noMobile) {
   }` : '';
   const cont = dev(fitWrap(mode, panelContainerHtml(mode, noMobile)));
   const hiddenImgs = usedImgs(elements.filter(e => isOut(e) || !inPanel(e)), true);
-  const data = JSON.stringify({ panel, elements, nextId, ...(Object.keys(hiddenImgs).length ? { images:hiddenImgs } : {}) }).replace(/</g, '\\u003c');
+  const data = JSON.stringify({ panel:noNotes(panel), elements, nextId, ...(Object.keys(hiddenImgs).length ? { images:hiddenImgs } : {}) }).replace(/</g, '\\u003c');
   return `<!DOCTYPE html>
 <html lang="${panelLoc().slice(0, 2)}">
 <head>

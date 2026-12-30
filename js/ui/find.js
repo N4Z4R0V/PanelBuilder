@@ -42,6 +42,7 @@ function fndScan(t, re, to) {
   const add = (el, key, name, r, set) => { if (r.n) out.push({ id:[t.id, el ? el.id : '', key].join('|'), tab:t, el, name, text:r.text, n:r.n, lock:!!el && (!!el.locked || !!(ly.get(el.layer) || {}).locked), apply:() => set(r.out) }); };
   add(null, 'title', 'Nazwa panelu', fndPlain(String(t.panel.title || ''), re, to), v => { t.panel.title = v; });
   add(null, 'desc', 'Opis strony', fndPlain(String(t.panel.desc || ''), re, to), v => { t.panel.desc = v; });
+  add(null, 'notes', 'Notatki', fndPlain(String(t.panel.notes || ''), re, to), v => { t.panel.notes = v; });
   t.elements.forEach(el => {
     (el.type === 'qrcode' ? FND_FIELDS.concat(FND_QR[el.qrKind || 'text'] || []) : FND_FIELDS).forEach(([k, name]) => {
       if (typeof el[k] !== 'string' || !el[k] || (k === 'label' && (el.type === 'image' || (el.type === 'icon' && el.iconName)))) return;   // nazwa pliku zdjęcia i zapasowy znak ikony nie są treścią

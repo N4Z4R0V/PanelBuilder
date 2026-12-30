@@ -1,5 +1,11 @@
 # Historia zmian
 
+## 1.101.0 – 2026-12-30
+
+### Dodano
+- **Notatki i zegar w prezentacji.** Do każdej karty możesz wpisać notatki („Notatki do prezentacji” w prawym panelu). W czasie pokazu klawisz N otwiera osobne okno prowadzącego: z notatkami, podglądem następnej karty, godziną i czasem od początku pokazu. Z tego okna można też zmieniać karty. Notatki nie trafiają do HTML, PDF ani na obrazy.
+- **Przycisk pełnego ekranu w prezentacji** (klawisz F).
+
 ## 1.100.0 – 2026-12-30
 
 ### Dodano
