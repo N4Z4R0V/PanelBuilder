@@ -1,6 +1,7 @@
 'use strict';
 /* =====================================================================
    CSV i Excel (js/io/xlsx.js): wczytywanie danych z jednego lub kilku plików do tabeli i wykresu (csvParse, csvNum, csvJoin, csvToTable, csvToChart, csvCount)
+   oraz zapis tabeli do CSV (csvText, csvSave)
    ===================================================================== */
 const CSV_MAX = 5 * 1024 * 1024, CSV_ROWS = 200, CSV_COLS = 30;
 
@@ -37,9 +38,24 @@ function csvParse(raw) {
     });
   }
   const rows = csvSplit(txt, sep || ';'), nc = Math.max(0, ...rows.map(r => r.length));
-  const out = rows.map(r => Array.from({ length:nc }, (_, i) => (r[i] || '').trim()));
+  const out = rows.map(r => Array.from({ length:nc }, (_, i) => (r[i] || '').trim().replace(/^'(?=[+\-@])/, '')));   // apostrof dodaje csvText, żeby arkusz nie wziął tekstu za formułę
   out.us = sep === ',';   // plik dzielony przecinkami ma kropkę dziesiętną, więc „1,234” to tysiąc
   return out;
+}
+/* Tabela jako tekst CSV. Zamiast formuł są ich wyniki, bo po wczytaniu do arkusza odwołania do pól formularza nic by nie znaczyły.
+   Średnik albo przecinek zależy od języka panelu, tak jak w pliku z odpowiedziami: tego oczekuje Excel w danym kraju. */
+function csvText(x) {
+  const rows = tblRows(x), fx = PBFX.calcTable(rows, id => fxModelVal(id)), sep = (1.1).toLocaleString(panelLoc()).includes(',') ? ';' : ',';
+  const cell = v => {
+    v = v.replace(/[\u00a0\u202f]/g, ' ').replace(/^\u2212(?=\d)/, '-');   // Excel nie rozpoznaje liczby z twardą spacją ani z typograficznym minusem
+    if (/^[=@\t\r]/.test(v) || (/^[+\-]./.test(v) && !/^[+\-][\d\s.,()\-]+$/.test(v) && isNaN(csvNum(v)))) v = "'" + v;   // arkusz nie może uruchomić tekstu jako formuły
+    return v.includes(sep) || /["\r\n]|^\s|\s$/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+  };
+  return '\ufeff' + rows.map((r, i) => r.map((v, c) => cell(fx[i][c] ?? v)).join(sep)).join('\r\n') + '\r\n';   // znacznik na początku: bez niego Excel psuje polskie znaki
+}
+async function csvSave(x) {
+  try { if (await saveBlob(new Blob([csvText(x)], { type:'text/csv' }), fileBase() + '-' + PB.i18n.t('tabela') + '.csv')) toast('Zapisano tabelę do pliku CSV'); }
+  catch (err) { console.error(err); toast('Nie udało się zapisać pliku'); }
 }
 // „1 234,50 zł”, „1,234.50”, „-12%” → liczba; NaN, gdy to nie jest liczba
 function csvNum(s, us) {

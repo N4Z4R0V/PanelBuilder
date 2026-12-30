@@ -14,6 +14,7 @@ function pbFxLib() {
   var L = { hooks: [], loc: 'pl-PL', yes: 'tak', no: 'nie' }, dec = ',';
   function num(s) {
     s = String(s == null ? '' : s).replace(/[\s ]/g, '');
+    s = s.replace(/^\u2212/, '-');   // minus drukarski, np. wklejony z Worda
     if (dec === '.') s = s.replace(/,/g, ''); else { if (s.indexOf(',') >= 0) s = s.replace(/\./g, ''); s = s.replace(',', '.'); }
     var x = parseFloat(s); return isNaN(x) ? 0 : x;
   }

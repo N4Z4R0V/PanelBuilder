@@ -1,5 +1,13 @@
 # Historia zmian
 
+## 1.103.0 – 2026-12-31
+
+### Dodano
+- **Zapis tabeli do pliku CSV**, który otworzysz w Excelu: przycisk „Zapisz tabelę do CSV” pod danymi tabeli i polecenie w wyszukiwarce (Ctrl + K). Zamiast formuł w pliku są ich wyniki. Plik można też wczytać z powrotem do tabeli lub wykresu.
+
+### Poprawiono
+- Formuły rozpoznają liczbę z minusem drukarskim (`−5`), np. wklejoną z Worda. Wcześniej liczyły ją jako 0.
+
 ## 1.102.0 – 2026-12-30
 
 ### Dodano
