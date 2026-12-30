@@ -1,5 +1,10 @@
 # Historia zmian
 
+## 1.100.0 – 2026-12-30
+
+### Dodano
+- **Daty w kolorach warunkowych tabeli.** Nowe warunki: „data przed dzisiaj”, „dzisiejsza data” i „data w ciągu … dni”. Zapisana strona liczy dni od nowa przy każdym otwarciu, więc miniony termin sam zmienia kolor. Szablon „Rejestr faktur” korzysta z tych reguł.
+
 ## 1.99.0 – 2026-12-30
 
 ### Dodano

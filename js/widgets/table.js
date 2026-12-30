@@ -305,11 +305,15 @@ function tblPaste(x, r0, c0, data) {
   commit(); refresh(); toast(`Wklejono ${data.length} × ${Math.max(...data.map(d => d.length))} komórek`);
 }
 
+/* data w komórce → rrrrmmdd; null = to nie data */
+function pbCellDate(L, s) {
+  var t = String(s).replace(/[\s\u00a0\u202f]/g, ''), us = L.loc === 'en-US', m = /^(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{4})$/.exec(t);
+  if (m) return m[3] * 1e4 + (us ? m[1] * 100 + +m[2] : m[2] * 100 + +m[1]);
+  return (m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(t)) ? m[1] * 1e4 + m[2] * 100 + +m[3] : null;
+}
 /* data albo liczba z jednostką („49,00 zł”, „12%”) → liczba do porównania; null = zwykły tekst (toString – trafia też na stronę) */
 function pbCellVal(L, s) {
-  var t = s.replace(/[\s\u00a0\u202f]/g, '').replace(/\u2212/g, '-'), us = L.loc === 'en-US', m = /^(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{4})$/.exec(t);
-  if (m) return m[3] * 1e4 + (us ? m[1] * 100 + +m[2] : m[2] * 100 + +m[1]);
-  if ((m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(t))) return m[1] * 1e4 + m[2] * 100 + +m[3];
+  var t = s.replace(/[\s\u00a0\u202f]/g, '').replace(/\u2212/g, '-'), m, d = pbCellDate(L, s); if (d !== null) return d;
   m = /^([-+]?)[$\u20ac\u00a3\u00a5]?([-+]?\d[\d.,]*)[^\d.,]{0,6}$/.exec(t);
   return m ? (m[1] === '-' ? -1 : 1) * L.num(m[2]) : null;
 }
@@ -318,7 +322,13 @@ function pbCellVal(L, s) {
 function pbTint(L, rules, T, r, c, cs) {
   var out = { bg: '', fg: '' }, low = function (s) { return String(s).trim().toLowerCase(); };
   var hit = function (u, s) {
-    s = String(s == null ? '' : s).trim(); if (u.op === 'empty') return !s; if (!s || !String(u.v).trim()) return false;
+    s = String(s == null ? '' : s).trim(); if (u.op === 'empty') return !s;
+    if (u.op === 'past' || u.op === 'today' || u.op === 'soon') {   // liczone w dniu otwarcia strony, wg zegara odwiedzającego
+      var d = pbCellDate(L, s), z = new Date(), n; if (d === null) return false;
+      n = Math.round((Date.UTC(Math.floor(d / 1e4), Math.floor(d / 100) % 100 - 1, d % 100) - Date.UTC(z.getFullYear(), z.getMonth(), z.getDate())) / 864e5);
+      return u.op === 'past' ? n < 0 : u.op === 'today' ? n === 0 : n >= 0 && n <= (parseInt(u.v, 10) || 0);
+    }
+    if (!s || !String(u.v).trim()) return false;
     if (u.op === 'has') return low(s).indexOf(low(u.v)) >= 0;
     var a = pbCellVal(L, s), b = pbCellVal(L, String(u.v)), nums = a !== null && b !== null;
     if (u.op === 'eq' || u.op === 'ne') return (nums ? a === b : low(s) === low(u.v)) === (u.op === 'eq');
@@ -331,7 +341,7 @@ function pbTint(L, rules, T, r, c, cs) {
   });
   return out;
 }
-/* formuły w tabeli liczą się na stronie na nowo, więc po każdym przeliczeniu kolory też */
+/* formuły w tabeli liczą się na stronie na nowo, więc po każdym przeliczeniu kolory też; reguły z datą zależą od dnia, więc strona liczy je po otwarciu */
 function pbRuleHook(L) {
   Array.prototype.forEach.call(document.querySelectorAll('[data-pbrules]'), function (box) {
     var rules = JSON.parse(box.getAttribute('data-pbrules')), lim = box.getAttribute('data-rr').split(','), at = L.grid(box), T = at.map(function (row) { return row.map(function (o) { return o.td.textContent; }); });
@@ -415,7 +425,8 @@ function pbTableUi(L) {
   if (!off()) each(document.querySelectorAll('[data-pbtu][data-q]'), apply);   // pole może mieć wartość początkową
 }
 /* ---------- kolory warunkowe: x.rules = [{ c: kolumna lub -1 (wszystkie), op, v, bg, fg, row }] ---------- */
-const RULE_OPS = [['lt', 'jest mniejsze niż'], ['gt', 'jest większe niż'], ['eq', 'jest równe'], ['ne', 'jest różne od'], ['has', 'zawiera'], ['empty', 'jest puste']], RULE_MAX = 20;
+const RULE_OPS = [['lt', 'jest mniejsze niż'], ['gt', 'jest większe niż'], ['eq', 'jest równe'], ['ne', 'jest różne od'], ['has', 'zawiera'], ['empty', 'jest puste'], ['past', 'data przed dzisiaj'], ['today', 'dzisiejsza data'], ['soon', 'data w ciągu … dni']], RULE_MAX = 20;
+const RULE_DAY = ['past', 'today', 'soon'], tblDayRules = el => tblRules(el).some(u => RULE_DAY.includes(u.op) && (u.bg || u.fg));
 const RULE_CLR = [['#fee2e2', '#b91c1c'], ['#dcfce7', '#15803d'], ['#fef9c3', '#a16207'], ['#dbeafe', '#1d4ed8']];
 // plik mógł być zmieniony ręcznie, a kolory trafiają do stylów strony
 const tblRules = el => (Array.isArray(el.rules) ? el.rules : []).filter(u => u && typeof u === 'object' && RULE_OPS.some(o => o[0] === u.op)).slice(0, RULE_MAX)
@@ -435,10 +446,10 @@ function tblRulesHtml(e) {
   const clr = (u, i, k, name) => `<div class="flex items-center gap-1.5"><label class="chk"><input type="checkbox" data-rule="${i}:${k}on" ${u[k] ? 'checked' : ''}> ${name}</label>${u[k] ? `<input class="clr" type="color" data-rule="${i}:${k}" value="${u[k]}" aria-label="${name}">` : ''}</div>`;
   return `<div class="space-y-2 rounded-md border border-ink-700 p-2"><span class="lbl">Kolory warunkowe</span>` + l.map((u, i) => `<div class="space-y-1.5 rounded-md bg-ink-950 p-2">
       <div class="flex items-center gap-1"><select class="field min-w-0 flex-1" data-rule="${i}:c" aria-label="Kolumna">${cols(u)}</select>${i ? `<button class="ib ib-sm" data-act="tbl:ruleup:${i}" title="Przesuń regułę wyżej"><span class="inline-flex rotate-180">${ic('chevron')}</span></button>` : ''}<button class="ib ib-sm" data-act="tbl:ruledel:${i}" title="Usuń regułę">${ic('x')}</button></div>
-      <div class="flex gap-1.5"><select class="field min-w-0 flex-1" data-rule="${i}:op" aria-label="Warunek">${RULE_OPS.map(([k, n]) => `<option value="${k}" ${u.op === k ? 'selected' : ''}>${n}</option>`).join('')}</select>${u.op === 'empty' ? '' : `<input class="field min-w-0 flex-1" type="text" maxlength="200" data-rule="${i}:v" value="${esc(u.v)}" aria-label="Wartość">`}</div>
+      <div class="flex gap-1.5"><select class="field min-w-0 flex-1" data-rule="${i}:op" aria-label="Warunek">${RULE_OPS.map(([k, n]) => `<option value="${k}" ${u.op === k ? 'selected' : ''}>${n}</option>`).join('')}</select>${['empty', 'past', 'today'].includes(u.op) ? '' : u.op === 'soon' ? `<label class="flex w-24 shrink-0 items-center gap-1.5 text-[11px] text-ink-400"><input class="field min-w-0 flex-1" type="number" min="0" max="3650" data-rule="${i}:v" value="${esc(u.v)}" aria-label="Liczba dni"> dni</label>` : `<input class="field min-w-0 flex-1" type="text" maxlength="200" data-rule="${i}:v" value="${esc(u.v)}" aria-label="Wartość">`}</div>
       <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">${clr(u, i, 'bg', 'Tło')}${clr(u, i, 'fg', 'Tekst')}<label class="chk"><input type="checkbox" data-rule="${i}:row" ${u.row ? 'checked' : ''}> Cały wiersz</label></div></div>`).join('') +
     `<button class="btn w-full justify-center" data-act="tbl:ruleadd" ${l.length >= RULE_MAX ? 'disabled' : ''} title="Komórka zmienia kolor zależnie od wartości, np. liczby poniżej zera na czerwono">${ic('plus')} Dodaj regułę</button>` +
-    (l.length ? '<p class="text-[10px] leading-snug text-ink-500">Gdy pasuje kilka reguł, wygrywa ta wyżej. Porównywać można liczby (także z walutą lub %), daty i teksty.</p>' : '') + '</div>';
+    (l.length ? '<p class="text-[10px] leading-snug text-ink-500">Gdy pasuje kilka reguł, wygrywa ta wyżej. Porównywać można liczby (także z walutą lub %), daty i teksty.</p>' + (l.some(u => RULE_DAY.includes(u.op)) ? '<p class="text-[10px] leading-snug text-ink-500">Zapisana strona liczy dni od nowa przy każdym otwarciu. Data może mieć zapis 2027-01-31 lub 31.01.2027.</p>' : '') : '') + '</div>';
 }
 /* pola reguł: podczas pisania zmienia się tylko płótno, żeby nie tracić fokusu w panelu */
 document.addEventListener('input', e => {
@@ -446,6 +457,7 @@ document.addEventListener('input', e => {
   const x = selected()[0]; if (!x || x.type !== 'table') return;
   const [i, k] = t.dataset.rule.split(':'), l = tblRules(x), u = l[+i]; if (!u) return;
   if (k === 'bgon' || k === 'fgon') { const f = k.slice(0, 2); u[f] = t.checked ? RULE_CLR[+i % RULE_CLR.length][f === 'bg' ? 0 : 1] : ''; } else u[k] = k === 'row' ? t.checked : k === 'c' ? +t.value : t.value;
+  if (k === 'op' && u.op === 'soon' && !/^\d+$/.test(u.v.trim())) u.v = '7';
   x.rules = l; renderBoard();
 });
 document.addEventListener('change', e => { const t = e.target; if (!t.dataset || !t.dataset.rule || !t.closest('#inspector')) return; const re = /:(op|bgon|fgon)$/.test(t.dataset.rule), at = t.dataset.rule; commit(); if (re) { renderInspector(); const n = inspector.querySelector(`[data-rule="${at}"]`); if (n) n.focus(); } });
@@ -512,7 +524,7 @@ headBg:'#1e293b', headColor:'#ffffff', colBg:'#eef2f7', stripeColor:'#f8fafc' },
         return l.length ? `box-shadow:${l.join(',')};` : '';
       };
       // sortowanie i szukanie: tylko Podgląd i strona, nie obrazy ani druk
-      const web = (exp || live) && !o.snap && !o.seal, sorts = web && el.sortable && hr, finds = web && el.searchBy && elements.some(x => x.aiId === el.searchBy && !isOut(x)), ruled = web && hasF && rules.length > 0;
+      const web = (exp || live) && !o.snap && !o.seal, sorts = web && el.sortable && hr, finds = web && el.searchBy && elements.some(x => x.aiId === el.searchBy && !isOut(x)), ruled = web && rules.length > 0 && (hasF || tblDayRules(el));
       let hEnd = 1; for (let r = 0; r < hEnd; r++) ms.forEach(m => { if (m.r === r) hEnd = Math.max(hEnd, r + m.rs); });   // nagłówek może mieć kilka wierszy
       const sortCell = (ri, ci) => { const m = tblSpan(ms, ri, ci); return sorts && m.cs === 1 && m.r + m.rs === hEnd; };
       const body = rows.map((r, ri) => {
