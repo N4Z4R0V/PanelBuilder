@@ -136,7 +136,7 @@ PB.register('dim', {
     });
     let ang = Math.atan2(uy, ux) * 180 / Math.PI; if (ang > 89.5) ang -= 180; else if (ang <= -90) ang += 180;   // tekst zawsze czytelny
     const fs = Math.max(6, +el.fontSize || 14), toff = fs * .7 + sw, mx = (ax + bx2) / 2 + nx * toff, my = (ay + by2) / 2 + ny * toff;
-    out += `<text x="${f(mx)}" y="${f(my)}" text-anchor="middle" dominant-baseline="central" transform="rotate(${f(ang)} ${f(mx)} ${f(my)})" fill="${col}" style="font-family:${esc(el.fontFamily || 'Arial')},sans-serif;font-size:${fs}px;font-weight:${el.fontWeight === '700' ? 700 : 400}">${esc(dimText(el))}</text>`;
+    out += `<text x="${f(mx)}" y="${f(my)}" text-anchor="middle" dominant-baseline="central" transform="rotate(${f(ang)} ${f(mx)} ${f(my)})" fill="${col}" style="font-family:'${esc(el.fontFamily || 'Arial')}',sans-serif;font-size:${fs}px;font-weight:${el.fontWeight === '700' ? 700 : 400}">${esc(dimText(el))}</text>`;
     const tw = dimText(el).length * fs * .6 / 2;
     return wrap(svg(sp.defs([[g.x1, g.y1], [g.x2, g.y2], [ax, ay], [bx2, by2]]) + dimBox(c, [[g.x1, g.y1], [g.x2, g.y2], [ax, ay], [bx2, by2], [mx - tw, my - fs], [mx + tw, my + fs]], true) + out));
   }
@@ -182,7 +182,7 @@ PB.register('dimang', {
       out += `<polygon points="${f(x)},${f(y)} ${f(bx + nx * Math.max(ah / 6, sw * .9))},${f(by + ny * Math.max(ah / 6, sw * .9))} ${f(bx - nx * Math.max(ah / 6, sw * .9))},${f(by - ny * Math.max(ah / 6, sw * .9))}" fill="${col}"/>`;
     });
     const fs = Math.max(6, +el.fontSize || 14), am = a1 + A / 2, [tx, ty] = pt(am, R + fs * 1.1 + sw);
-    out += `<text x="${f(tx)}" y="${f(ty)}" text-anchor="middle" dominant-baseline="central" fill="${col}" style="font-family:${esc(el.fontFamily || 'Arial')},sans-serif;font-size:${fs}px">${esc(angText(el))}</text>`;
+    out += `<text x="${f(tx)}" y="${f(ty)}" text-anchor="middle" dominant-baseline="central" fill="${col}" style="font-family:'${esc(el.fontFamily || 'Arial')}',sans-serif;font-size:${fs}px">${esc(angText(el))}</text>`;
     const atw = angText(el).length * fs * .6 / 2, arcPts = [0, .25, .5, .75, 1].map(k => pt(a1 + A * k, R));
     return wrap(svg(sp.defs([...arcPts, [tx - atw, ty], [tx + atw, ty], ...(el.arms ? [[vx, vy], [e1x, e1y], [e2x, e2y]] : [])]) + dimBox(c, [[vx, vy], [e1x, e1y], [e2x, e2y], [tx - atw, ty - fs], [tx + atw, ty + fs], ...arcPts], true) + out));
   }
@@ -204,7 +204,7 @@ PB.register('dimrad', {
     out += `<polygon points="${f(g.x2)},${f(g.y2)} ${f(bx + nx * Math.max(ah / 6, sw * .9))},${f(by + ny * Math.max(ah / 6, sw * .9))} ${f(bx - nx * Math.max(ah / 6, sw * .9))},${f(by - ny * Math.max(ah / 6, sw * .9))}" fill="${col}"/>`;
     const txt = dimText(el), tw = txt.length * fs * .6, d = 4 + sw + tw / 2, tx = ex + ux * d, ty = ey + uy * d;
     let ang = Math.atan2(uy, ux) * 180 / Math.PI; if (ang > 90) ang -= 180; else if (ang <= -90) ang += 180;
-    out += `<text x="${f(tx)}" y="${f(ty)}" text-anchor="middle" dominant-baseline="central" transform="rotate(${f(ang)} ${f(tx)} ${f(ty)})" fill="${col}" style="font-family:${esc(el.fontFamily || 'Arial')},sans-serif;font-size:${fs}px;font-weight:${el.fontWeight === '700' ? 700 : 400}">${esc(txt)}</text>`;
+    out += `<text x="${f(tx)}" y="${f(ty)}" text-anchor="middle" dominant-baseline="central" transform="rotate(${f(ang)} ${f(tx)} ${f(ty)})" fill="${col}" style="font-family:'${esc(el.fontFamily || 'Arial')}',sans-serif;font-size:${fs}px;font-weight:${el.fontWeight === '700' ? 700 : 400}">${esc(txt)}</text>`;
     const r2 = tw / 2 + fs;
     return wrap(svg(sp.defs([[g.x2, g.y2], [ex, ey], [tx + ux * tw / 2, ty + uy * tw / 2]]) + dimBox(c, [[g.x1, g.y1], [g.x2, g.y2], [ex, ey], [tx - r2, ty - r2], [tx + r2, ty + r2]], true) + out));
   }

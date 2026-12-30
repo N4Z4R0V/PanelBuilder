@@ -276,7 +276,7 @@ function exportHtml(noMobile) {
     .pb-stack > [data-pbs="x"], .pb-stack.pb-nodecor > [data-pbs="d"] { display:none !important; }
   }` : '';
   const cont = dev(mode === 'scale' ? `<div class="pb-fit" data-w="${panel.width}" data-h="${H}"${phFull()} style="position:relative;width:${panel.width}px;height:${H}px;">${panelContainerHtml()}</div>` : panelContainerHtml(mode, noMobile));
-  const hiddenImgs = usedImgs(elements.filter(e => isOut(e) || !inPanel(e)));
+  const hiddenImgs = usedImgs(elements.filter(e => isOut(e) || !inPanel(e)), true);
   const data = JSON.stringify({ panel, elements, nextId, ...(Object.keys(hiddenImgs).length ? { images:hiddenImgs } : {}) }).replace(/</g, '\\u003c');
   return `<!DOCTYPE html>
 <html lang="${panelLoc().slice(0, 2)}">
@@ -284,7 +284,7 @@ function exportHtml(noMobile) {
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>${esc(panel.title)}</title>${pageMeta([panel])}
-<link rel="icon" type="image/svg+xml" href="${PB_FAVICON}">
+<link rel="icon" type="image/svg+xml" href="${PB_FAVICON}">${fontTag(elements)}
 <style>
   body { margin:0; font-family:'Segoe UI',Arial,sans-serif; background:#f0f2f5; display:flex; justify-content:center; align-items:center; min-height:100vh; }
   .panel-container { position:relative; width:${panel.width}px; height:${H}px; background:${safeColor(panel.bgColor, '#fff')}; box-shadow:0 8px 24px rgba(0,0,0,.12); border-radius:6px; overflow:hidden; }${!noMobile && visNeeded() ? '\n  [data-pbo] { display:none !important; }' : ''}${mobCss}${noMobile ? '' : phCss() + flowCss()}
@@ -307,6 +307,7 @@ function exportFragment() {
   const rid = 'pb-' + Math.random().toString(36).slice(2, 8), R = '#' + rid;
   const cont = phWrap(mode === 'scale' ? `<div class="pb-fit" data-w="${panel.width}" data-h="${H}"${phDev() ? ' data-full="1"' : ''} style="position:relative;width:${panel.width}px;height:${H}px;">${panelContainerHtml()}</div>` : panelContainerHtml(mode));   // we wklejonym fragmencie panel nie zajmuje całego ekranu telefonu
   const css = [
+    fontCss(elements.filter(e => !isOut(e) && inPanel(e))),
     `${R}{all:initial;display:block;max-width:100%;overflow-x:auto;font-family:'Segoe UI',Arial,sans-serif;line-height:normal;text-align:left;color:#000}`,
     `${R} *,${R} *::before,${R} *::after{box-sizing:revert}`,
     `${R} .panel-container{position:relative;width:${panel.width}px;height:${H}px;background:${safeColor(panel.bgColor, '#fff')};border-radius:6px;overflow:hidden}`,
@@ -373,7 +374,7 @@ function loadTabsProject(d, drop) {
 function loadTabs(d, list, replace) {
   stashTab();
   if (replace) { tabs.length = 0; fileUse(null); }
-  Object.entries(d.images || {}).forEach(([k, v]) => { if (!imgs[k]) regImg(k, v); });
+  Object.entries(d.images || {}).forEach(([k, v]) => { addImg(k, v); });
   const added = [], moved = {}; clrNewSets(list.map(td => td.panel)); shNewKeys(list.map(td => td.elements));
   list.forEach(td => {
     loadProject(td); const t = newTabRec();
@@ -395,8 +396,8 @@ function importText(raw, drop) {
   const doc = new DOMParser().parseFromString(raw, 'text/html');
   const emb = doc.getElementById('pb-project-data');
   if (emb) {
-    const d = JSON.parse(emb.textContent);
-    Object.entries(d.images || {}).forEach(([k, v]) => { if (!imgs[k]) regImg(k, v); });
+    const d = JSON.parse(emb.textContent); fontFromPage(doc);
+    Object.entries(d.images || {}).forEach(([k, v]) => { addImg(k, v); });
     // zdjęcia widocznych elementów są w treści strony, a nie w danych projektu
     const pics = (els, names = {}) => (els || []).forEach(el => { if (String(el.src).startsWith('pbimg:')) { const im0 = doc.getElementById(names[el.aiId] || el.aiId), im = im0 && (im0.tagName === 'IMG' ? im0 : im0.querySelector('img')), s = im && im.getAttribute('src'); if (s) regImg(el.src.slice(6), s); } });
     if (Array.isArray(d.tabs) && !d.panel) { d.tabs.forEach(t => pics(t.elements, t.names)); return loadTabsProject(d, drop); }
@@ -538,6 +539,7 @@ document.addEventListener('drop', e => {
   }
   const r = board.getBoundingClientRect(), inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
   const data = files.filter(f => /\.(csv|tsv|xlsx|xlsm|xls)$/i.test(f.name)); if (data.length) { csvDrop(data, inside ? toPanel(e) : null); return; }
+  const faces = files.filter(f => FONT_FILES.test(f.name)); if (faces.length) { fontAdd(faces); return; }
   const pics = files.filter(f => /^image\//.test(f.type)); if (!pics.length) return toast('Upuść obraz, PDF, projekt albo plik Excel lub CSV');
   pics.forEach(f => insertImageFile(f, inside ? toPanel(e) : null));
 });
@@ -553,7 +555,7 @@ function panelSvg(list, bgOn, anim, seal, H = panel.height) {
   wrap.innerHTML = list.map(e => controlHtml(e, { exp:true, snap:true, seal:seal || (+e.rot || 0) % 90 !== 0, animT:anim ? anim.t : null, pos:`position:absolute;left:${e.x}px;top:${e.y}px;width:${e.w}px;height:${e.h}px;${e.rot ? `transform:rotate(${e.rot}deg);` : ''}` })).join('');
   if (anim) smilFreeze(wrap, anim.t, anim.T);
   const xml = new XMLSerializer().serializeToString(wrap);
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><foreignObject x="0" y="0" width="${W}" height="${H}">${xml}</foreignObject></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${fontSvg(list)}<foreignObject x="0" y="0" width="${W}" height="${H}">${xml}</foreignObject></svg>`;
 }
 const fileBase = () => ((panel.title || 'panel').normalize('NFC').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'panel');
 // Zapis pliku: showSaveFilePicker (okno „Zapisz jako”) → <a download>. Zwraca true tylko po faktycznym zapisaniu.
@@ -650,7 +652,7 @@ function exportPdfAll(fit) {
       if (elements.some(e => e.type === 'calendar' && !isHid(e) && inPanel(e))) cal = true;
     });
   } finally { panel = keep.panel; elements = keep.elements; }
-  printHtml(`<!DOCTYPE html><html lang="pl"><head><meta charset="UTF-8"><title>${esc(panel.title)}</title><style>html,body{margin:0;padding:0;font-family:'Segoe UI',Arial,sans-serif}.panel-container{position:relative;overflow:hidden;break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}${css}</style></head><body>${body}${cal ? `<script>\n${calInner}\n${pbCalClick}\ndocument.addEventListener('click', pbCalClick);\n<\/script>` : ''}</body></html>`);
+  printHtml(`<!DOCTYPE html><html lang="pl"><head><meta charset="UTF-8"><title>${esc(panel.title)}</title><style>${fontCss(allElements())}html,body{margin:0;padding:0;font-family:'Segoe UI',Arial,sans-serif}.panel-container{position:relative;overflow:hidden;break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}${css}</style></head><body>${body}${cal ? `<script>\n${calInner}\n${pbCalClick}\ndocument.addEventListener('click', pbCalClick);\n<\/script>` : ''}</body></html>`);
 }
 // Rozmycie na canvasie: backdrop-filter nie działa w SVG foreignObject, więc nakładamy prawdziwą pikselizację (mozaikę) + lekkie rozmycie
 function canvasBlur(ctx, c, e, s) {

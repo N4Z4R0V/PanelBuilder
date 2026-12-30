@@ -10,6 +10,7 @@ let panel = NEW_PANEL(), elements = [], nextId = 1, selIds = [];
 const ui = { shapeKind:'rect', grid:true, guides:true, live:false, zoom:1, ltab:'add', tool:'select', sticky:false, draw:{ color:'#ef4444', width:4, grad:null }, open:new Set(['pos','font','style','act','t-qs','t-props','dim']) };
 const imgs = {}, blobs = {};   // obrazy osadzone w projekcie: klucz → data URL / blob URL
 function regImg(key, dataUrl) {
+  if (fontIs(key)) return fontReg(key, dataUrl);
   imgs[key] = dataUrl;
   try {
     const [h, b] = dataUrl.split(','), mime = /data:([^;,]+)/.exec(h)[1];
@@ -24,7 +25,7 @@ function imgSrc(el, exp) {
   if (s.startsWith('pbimg:')) { const k = s.slice(6); return exp ? (imgs[k] || '') : (blobs[k] || imgs[k] || ''); }
   return safeUrl(s);
 }
-const usedImgs = (list = elements) => { const o = {}; list.forEach(e => { if (e.type === 'image' && String(e.src).startsWith('pbimg:')) { const k = e.src.slice(6); if (imgs[k]) o[k] = imgs[k]; } }); return o; };
+const usedImgs = (list = elements, picsOnly) => { const o = {}; if (!picsOnly) fontKeys(list).forEach(k => { if (imgs[k]) o[k] = imgs[k]; }); list.forEach(e => { if (e.type === 'image' && String(e.src).startsWith('pbimg:')) { const k = e.src.slice(6); if (imgs[k]) o[k] = imgs[k]; } }); return o; };
 let hist = [], hi = -1, clipboard = [], pasteN = 0, drag = null;
 
 const byId = id => elements.find(e => e.id === id);
@@ -69,7 +70,7 @@ function normalize(raw) {
   return e;
 }
 function loadProject(d) {
-  if (d.images) Object.entries(d.images).forEach(([k, v]) => { if (!imgs[k]) regImg(k, v); });
+  if (d.images) Object.entries(d.images).forEach(([k, v]) => { addImg(k, v); });
   panel = { ...DEFAULT_PANEL(), ...d.panel };
   let list = (d.elements || []).map((e, i) => ({ e, i }));
   if (list.some(o => o.e.zIndex !== undefined)) list.sort((a, b) => (a.e.zIndex || 0) - (b.e.zIndex || 0) || a.i - b.i);

@@ -40,7 +40,7 @@ async function imgStore(keys) {
 // wczytuje zdjęcia do pamięci programu; zwraca klucze, których w bazie nie ma
 async function imgLoad(keys) {
   const got = await imgTx('readonly', im => keys.map(k => im.get(k))), miss = [];
-  got.forEach((r, i) => { const k = keys[i]; if (typeof r.result === 'string') { if (!imgs[k]) regImg(k, r.result); imgSaved.add(k); } else if (!imgs[k]) miss.push(k); });
+  got.forEach((r, i) => { const k = keys[i]; if (typeof r.result === 'string') { addImg(k, r.result); if (!fontIs(k) || imgs[k] === r.result) imgSaved.add(k); } else if (!imgs[k]) miss.push(k); });
   return miss;
 }
 /* Sprzątanie: usuwa zdjęcia, których projekt nie używa od 30 dni. Nie od razu, bo mogą być potrzebne w drugim oknie programu. */
@@ -48,7 +48,7 @@ const imgClean = used => imgTx('readwrite', (im, us) => {
   used.forEach(k => us.put(Date.now(), k));
   us.openCursor().onsuccess = e => { const c = e.target.result; if (!c) return; if (!used.includes(c.key) && c.value < Date.now() - IMG_KEEP) { im.delete(c.key); c.delete(); } c.continue(); };
 });
-const imgKeys = list => [...new Set(list.filter(e => e.type === 'image' && String(e.src).startsWith('pbimg:')).map(e => e.src.slice(6)))];
+const imgKeys = list => [...new Set(list.filter(e => e.type === 'image' && String(e.src).startsWith('pbimg:')).map(e => e.src.slice(6))), ...fontKeys(list)];   // także własne kroje pisma (fonts.js)
 const allElements = () => tabs.flatMap(t => t.id === activeTab ? elements : t.elements);
 /* Zdjęcia własnych szablonów i komponentów leżą w tej samej bazie. Zapis w localStorage trzyma pole „images” tylko dla zdjęć, których baza nie przyjęła;
    starsze zapisy z kompletem zdjęć działają dalej i są odchudzane przy starcie (libMigrate). Pobierane pliki .json zawsze zawierają zdjęcia (libFull). */
@@ -56,7 +56,7 @@ const LIB_KEYS = ['panelbuilder_templates', 'panelbuilder_components'];
 const libRead = key => { try { const l = JSON.parse(localStorage.getItem(key)); return Array.isArray(l) ? l : []; } catch { return []; } };
 const libEls = r => [r, ...(r && Array.isArray(r.cards) ? r.cards : [])].flatMap(c => (c && c.elements) || []);   // szablon może mieć kilka kart
 const libImgKeys = recs => imgKeys(recs.flatMap(libEls));
-const libReg = recs => recs.forEach(r => Object.entries(r.images || {}).forEach(([k, v]) => { if (!imgs[k]) regImg(k, v); }));
+const libReg = recs => recs.forEach(r => Object.entries(r.images || {}).forEach(([k, v]) => { addImg(k, v); }));
 // null = wszystkie zdjęcia są już w pamięci programu; inaczej obietnica z liczbą wczytanych
 function libLoad(recs) {
   libReg(recs); const need = libImgKeys(recs).filter(k => !imgs[k]); if (!need.length) return null;
@@ -79,7 +79,7 @@ async function libMigrate() {
 }
 /* Start programu: zanim zdjęcia się wczytają, okno jest zasłonięte – inaczej można by zapisać plik bez zdjęć */
 async function imgBoot() {
-  const used = imgKeys(allElements()), need = used.filter(k => !imgs[k]); let miss = [];
+  const inUse = imgKeys(allElements()), used = [...new Set([...inUse, ...fontSaved().map(n => FONT_PRE + n)])], need = used.filter(k => !imgs[k]); let miss = [];
   if (need.length) {
     imgLoading = true;
     const ov = document.createElement('div'), stop = e => { e.preventDefault(); e.stopImmediatePropagation(); };
@@ -87,7 +87,8 @@ async function imgBoot() {
     document.body.appendChild(ov); window.addEventListener('keydown', stop, true);
     try { miss = await Promise.race([imgLoad(need), new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 15000))]); } catch { miss = need.filter(k => !imgs[k]); }
     ov.remove(); window.removeEventListener('keydown', stop, true); imgLoading = false; refresh();
-    if (miss.length) toast('Nie udało się wczytać części zdjęć z pamięci przeglądarki');
+    const lost = miss.filter(k => inUse.includes(k)), face = lost.find(fontIs);
+    if (lost.some(k => !fontIs(k))) toast('Nie udało się wczytać części zdjęć z pamięci przeglądarki'); else if (face) toast('Brakuje pliku kroju: ' + face.slice(FONT_PRE.length));
   }
   await libMigrate();
   const bak = await bakImgs();

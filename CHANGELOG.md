@@ -1,5 +1,10 @@
 # Historia zmian
 
+## 1.94.0 – 2026-12-30
+
+### Dodano
+- **Własne kroje pisma z pliku.** W sekcji „Czcionka i tekst” przycisk „Wczytaj krój z pliku” przyjmuje pliki TTF, OTF, WOFF i WOFF2 (także kilka odmian naraz); plik można też upuścić na okno programu. Krój trafia na listę i jest dołączany do projektu, HTML, SVG, obrazów i PDF, więc tekst wygląda tak samo na każdym komputerze. Limit to 8 MB na plik. Tekst krojem WOFF lub WOFF2 wchodzi do PDF jako obraz, a krojem TTF i OTF jako tekst.
+
 ## 1.93.0 – 2026-12-29
 
 ### Dodano

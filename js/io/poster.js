@@ -31,7 +31,7 @@ function pstMarks(p, c, r, title) {
 const pstBlobs = html => imgKeys(elements).reduce((s, k) => blobs[k] && s.includes(imgs[k]) ? s.split(imgs[k]).join(blobs[k]) : s, html);
 // wysokość odrobinę mniejsza od kartki, bo zaokrąglenie mogłoby dołożyć pustą stronę
 const pstCss = (paper, p) => `@page{size:${paper} ${p.land ? 'landscape' : 'portrait'};margin:0}html,body{margin:0;padding:0;font-family:'Segoe UI',Arial,sans-serif}.ps{position:relative;width:${p.W}mm;height:${p.H - .3}mm;overflow:hidden;contain:strict;break-after:page;page-break-after:always}.ps:last-child{break-after:auto;page-break-after:auto}.panel-container{position:relative;overflow:hidden;-webkit-print-color-adjust:exact;print-color-adjust:exact}`;
-const pstDoc = (css, body) => `<!DOCTYPE html><html lang="${panelLoc().slice(0, 2)}"><head><meta charset="UTF-8"><title>${esc(panel.title)}</title><style>${css}</style></head><body>${body}</body></html>`;
+const pstDoc = (css, body) => `<!DOCTYPE html><html lang="${panelLoc().slice(0, 2)}"><head><meta charset="UTF-8"><title>${esc(panel.title)}</title><style>${fontCss([...elements, ...allElements()])}${css}</style></head><body>${body}</body></html>`;
 function pstHtml(o) {
   const p = pstPlan(o), px = mm => mm * 96 / 25.4, one = pstBlobs(panelContainerHtml('', true)); let body = '';
   for (let r = 0; r < p.rows; r++) for (let c = 0; c < p.cols; c++)

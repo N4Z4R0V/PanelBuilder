@@ -81,7 +81,8 @@ function renderInspector() {
 
   // Czcionka
   const font = any(HAS_TEXT) ? sec('font', 'Czcionka i tekst', `
-    ${F.select('Krój', 'fontFamily', e.fontFamily, FONTS.map(f => [f, f]))}
+    ${F.select('Krój', 'fontFamily', e.fontFamily, [...fontMine(), ...FONTS].map(f => [f, f]))}
+    ${fontHtml(e)}
     <div class="grid grid-cols-2 items-end gap-2">
       ${F.select('Grubość', 'fontWeight', e.fontWeight, [['300','Lekka 300'],['400','Normalna 400'],['600','Półgruba 600'],['700','Gruba 700']])}
       ${F.num('Rozmiar (px)', 'fontSize', e.fontSize, { min:1, max:1920, fit:'font' })}

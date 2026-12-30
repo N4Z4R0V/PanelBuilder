@@ -146,7 +146,7 @@ function pdfWriter(file, book) {
     const doc = new DOMParser().parseFromString(text, 'image/svg+xml'), root = document.importNode(doc.documentElement, true); if (root.localName !== 'svg') throw new Error('SVG');
     const host = document.createElement('div'), sr = host.attachShadow({ mode:'open' }); host.style.cssText = 'all:initial;position:fixed;left:0;top:0;width:0;height:0;overflow:hidden;visibility:visible;pointer-events:none;z-index:-1'; host.setAttribute('aria-hidden', 'true');
     root.style.cssText += ';position:absolute;left:0;top:0;display:block'; sr.append(root); document.body.appendChild(host);
-    const faces = []; for (const st of root.querySelectorAll('style')) for (const m of st.textContent.matchAll(/@font-face\s*{[^}]*font-family:\s*"?([^";]+)"?[^}]*src:\s*([^;}]+)[^}]*}/g)) { if (book) book.alias(m[1], m[2]); const f = new FontFace(m[1], m[2]); document.fonts.add(f); faces.push(f); try { await f.load(); } catch {} }
+    const faces = []; for (const st of root.querySelectorAll('style:not([data-pbfont])')) for (const m of st.textContent.matchAll(/@font-face\s*{[^}]*font-family:\s*"?([^";]+)"?[^}]*src:\s*([^;}]+)[^}]*}/g)) { if (book) book.alias(m[1], m[2]); const f = new FontFace(m[1], m[2]); document.fonts.add(f); faces.push(f); try { await f.load(); } catch {} }
     const vb = root.viewBox.baseVal, w = root.width.baseVal.value, h = root.height.baseVal.value, view = vb && vb.width ? [vb.x, vb.y, vb.width, vb.height] : [0, 0, w, h];
     return { root, view, w, h, ids:new Map(), close() { host.remove(); faces.forEach(f => document.fonts.delete(f)); } };
   };
@@ -231,13 +231,14 @@ function pdfWriter(file, book) {
     if (runs.reduce((a, r) => a + r.s.length, 0) - total > 1) throw new Error('odstępy');
     for (const { s, cs } of runs) {
       const from = i; i += s.length; if (!s.trim() || cs.visibility === 'hidden') continue; const fs = parseFloat(cs.fontSize), ls = parseFloat(cs.letterSpacing) || 0, it = cs.fontStyle !== 'normal', w = +cs.fontWeight || 400, stack = book ? book.stack(cs.fontFamily, w, it) : [];
+      if (stack[0] && stack[0].fd.own) { const f = await book.load(stack[0].fd); if (!f || (f.vari && w !== f.wght)) throw new Error('krój własny'); }   // spakowany plik (WOFF) lub inna grubość kroju zmiennego: tekst wchodzi jako obraz, ale we właściwym kroju
       measure.font = `${cs.fontStyle} ${cs.fontWeight} ${fs}px ${cs.fontFamily}`; const mt = measure.measureText('x'), db = cs.dominantBaseline, dy = db === 'central' ? (mt.fontBoundingBoxAscent - mt.fontBoundingBoxDescent) / 2 : db === 'middle' ? mt.actualBoundingBoxAscent / 2 : db === 'hanging' ? mt.fontBoundingBoxAscent * .8 : /before-edge|text-top/.test(db) ? mt.fontBoundingBoxAscent : /after-edge|text-bottom|ideographic/.test(db) ? -mt.fontBoundingBoxDescent : 0;
       const chars = [], seg = [...new Intl.Segmenter('pl', { granularity:'grapheme' }).segment(s)];
       for (const { segment, index } of seg) {
         if (from + index >= total) break; const p = el.getStartPositionOfChar(from + index), a = el.getRotationOfChar(from + index), e = el.getEndPositionOfChar(Math.min(total, from + index + segment.length) - 1), k = { x:p.x, y:p.y + dy, a, w:Math.hypot(e.x - p.x, e.y - p.y), s:segment }, one = segment.replace(/[\ufe0e\ufe0f]/g, '').normalize('NFC'), cp = one.codePointAt(0);
         if (!/\ufe0f|\p{Emoji_Presentation}/u.test(segment) && [...one].length === 1) {
           let near = null; for (const [n, m] of stack.entries()) {   // znaku nie ma w kroju ze stylu: spośród zastępczych ten, który ma szerokość znaku z ekranu
-            const f = await book.load(m.fd); if (!f || (f.vari && !f.regular)) continue; const gid = f.glyph(cp === 0xa0 || cp === 9 || cp === 10 ? 32 : cp); if (!gid) continue;
+            const f = await book.load(m.fd); if (!f || (f.vari && !f.regular && !m.fd.own)) continue; const gid = f.glyph(cp === 0xa0 || cp === 9 || cp === 10 ? 32 : cp); if (!gid) continue;
             const off = Math.abs(f.width(gid) * fs / 1000 + ls - k.w); if (!near || off < near.off) near = { f, gid, m, off }; if (!n || off < fs * .03) break;
           }
           if (near) { Object.assign(k, near); near.f.used.set(near.gid, one); }

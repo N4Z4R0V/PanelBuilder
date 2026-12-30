@@ -17,7 +17,7 @@ try {
   if (saved) {
     const d = JSON.parse(saved);
     if (d && Array.isArray(d.tabs) && d.tabs.length) {
-      Object.entries(d.images || {}).forEach(([k, v]) => { if (!imgs[k]) regImg(k, v); });
+      Object.entries(d.images || {}).forEach(([k, v]) => { addImg(k, v); });
       d.tabs.forEach(td => {
         if (!td || !td.panel || !Array.isArray(td.elements)) return;
         loadProject(td); const t = newTabRec(); if (td.id) t.id = String(td.id);

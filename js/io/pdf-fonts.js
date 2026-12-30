@@ -24,7 +24,7 @@ function pdfParseFont(buf, name) {
   const f12 = c => { let a = 0, b = v.getUint32(pick.o + 12) - 1; while (a <= b) { const m = (a + b) >> 1, q = pick.o + 16 + m * 12; if (c < v.getUint32(q)) b = m - 1; else if (c > v.getUint32(q + 4)) a = m + 1; else return v.getUint32(q + 8) + c - v.getUint32(q); } return 0; };
   const memo = new Map(), glyph = c => { let g = memo.get(c); if (g === undefined) { g = (pick.f === 12 ? f12 : f4)(c); if (!g && sym && c < 256) g = f4(0xf000 + c); memo.set(c, g); } return g; };
   const width = g => v.getUint16(t.hmtx[0] + Math.min(g, nh - 1) * 4) * S, i16 = p => v.getInt16(p) * S;
-  return { v, t, upm, count, nh, glyph, width, ttf:!!t.glyf, vari:!!t.fvar, bbox:[36, 38, 40, 42].map(o => i16(t.head[0] + o)), asc:i16(t.hhea[0] + 4), desc:i16(t.hhea[0] + 6), under:t.post ? [i16(t.post[0] + 8), i16(t.post[0] + 10)] : [-100, 50], angle:t.post ? v.getInt32(t.post[0] + 4) / 65536 : 0 };
+  return { v, t, upm, count, nh, glyph, width, ttf:!!t.glyf, vari:!!t.fvar, wght:o2 ? v.getUint16(o2[0] + 4) : 400, bbox:[36, 38, 40, 42].map(o => i16(t.head[0] + o)), asc:i16(t.hhea[0] + 4), desc:i16(t.hhea[0] + 6), under:t.post ? [i16(t.post[0] + 8), i16(t.post[0] + 10)] : [-100, 50], angle:t.post ? v.getInt32(t.post[0] + 4) / 65536 : 0 };
 }
 /* plik kroju z samymi użytymi literami; numery liter zostają bez zmian, więc reszta tabel jest po prostu wyzerowana i dobrze się pakuje */
 function pdfSubset(f, used, cmap) {
@@ -54,7 +54,8 @@ async function pdfFontBook() {
   if (!pdfFontList) { let l = []; try { l = await window.queryLocalFonts(); } catch { return null; } if (!l.length) return null; pdfFontList = l; }
   const fams = {}, faces = new Map(), alias = {}, low = s => String(s).toLowerCase().trim();
   pdfFontList.forEach(f => { (fams[low(f.family)] = fams[low(f.family)] || []).push(f); });
-  const load = fd => { if (!faces.has(fd)) faces.set(fd, (async () => { try { const f = pdfParseFont(await (await fd.blob()).arrayBuffer(), fd.postscriptName); if (f) { f.name = fd.postscriptName; f.used = new Map(); f.regular = /^(regular|text|display|small)?$/i.test(fd.style); } return f; } catch (err) { console.error(err); return null; } })()); return faces.get(fd); };
+  fontBook().forEach(([n, l]) => { fams[low(n)] = l; });   // kroje wczytane z pliku
+  const load = fd => { if (!faces.has(fd)) faces.set(fd, (async () => { if (fd.packed) return null; try { const f = pdfParseFont(await (await fd.blob()).arrayBuffer(), fd.postscriptName); if (f) { f.name = fd.postscriptName; f.used = new Map(); f.regular = /^(regular|text|display|small)?$/i.test(fd.style); } return f; } catch (err) { console.error(err); return null; } })()); return faces.get(fd); };
   /* wybór odmiany jak w CSS; fake = pogrubienie lub pochylenie, które przeglądarka dorabia sama */
   const match = (fam, w, it) => {
     const all = fams[fam]; if (!all) return null; const st = f => low(f.style), wide = all.filter(f => !/narrow|condensed/.test(st(f))), set = wide.length ? wide : all;

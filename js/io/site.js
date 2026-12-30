@@ -94,7 +94,7 @@ function exportSite() {
       if (!i) lang = panelLoc().slice(0, 2);
       on('fit', mode === 'scale'); on('dev', !!phDev()); on('go', elements.some(goIs)); on('slide', elements.some(e => goIs(e) && e.goFx)); on('cal', calNeeded()); on('sig', sigNeeded()); on('vis', visNeeded()); on('cond', condNeeded()); on('submit', submitNeeded()); on('keep', keepNeeded());
       if (fxNeeded()) { need.fx = true; loc = loc || panelLoc(); }
-      Object.assign(images, usedImgs(elements.filter(e => isOut(e) || !inPanel(e))));
+      Object.assign(images, usedImgs(elements.filter(e => isOut(e) || !inPanel(e)), true));
     });
     panel = { ...cards[0].panel, locale: loc || cards[0].panel.locale };   // zapis liczb w formułach: wg pierwszej karty, która je ma
     const js = [need.fit && `${pbFitPanel}\npbFitPanel();`, need.cal && calScript(), need.sig && sigInner(), need.fx && fxInner(), need.vis && visInner(!!need.cond), need.submit && submitInner(), need.keep && keepInner(), need.slide && `${pbGhost}\n${pbSlide}`, `${pbCards}\npbCards();`].filter(Boolean);
@@ -106,7 +106,7 @@ function exportSite() {
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>${esc(title)}</title>${pageMeta(cards.map(c => c.panel))}
-<link rel="icon" type="image/svg+xml" href="${PB_FAVICON}">
+<link rel="icon" type="image/svg+xml" href="${PB_FAVICON}">${fontTag(cards.flatMap(c => c.elements))}
 <style>
 body{margin:0;font-family:'Segoe UI',Arial,sans-serif;background:#f0f2f5}
 .pb-nav{position:sticky;top:0;left:0;z-index:10000;box-sizing:border-box;max-width:100vw;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.15)}

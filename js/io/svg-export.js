@@ -470,5 +470,5 @@ function panelSvgVector(list, bgOn, form = null) {   // form – zbiera pola for
   } finally { out.remove(); svgxForm = null; }
   const pg = bgOn && isGradient(panel.bgColor) ? svgxTextGrad(panel.bgColor, { left:0, top:0, width:W, height:H }, { x:0, y:0 }) : '';
   const bg = bgOn ? `<rect width="${W}" height="${H}"${pg ? ` fill="${pg}"` : svgxFill(safeColor(panel.bgColor, '#fff'), 'fill')}/>` : '';
-  return { vec, approx: svgxApprox, total: list.length, svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="'Segoe UI',Arial,sans-serif">${svgxDefs.length ? `<defs>${svgxDefs.join('')}</defs>` : ''}${bg}${body}</svg>` };
+  return { vec, approx: svgxApprox, total: list.length, svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="'Segoe UI',Arial,sans-serif">${fontSvg(list)}${svgxDefs.length ? `<defs>${svgxDefs.join('')}</defs>` : ''}${bg}${body}</svg>` };
 }

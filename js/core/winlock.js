@@ -83,7 +83,7 @@ function winMerge() {
   const list = d && Array.isArray(d.tabs) ? d.tabs.filter(t => t && t.panel && Array.isArray(t.elements)) : []; if (!list.length) return 0;
   if (ui.crop) endCrop(false);
   stashTab(); const mine = tabs, base = winSigs(winBase), extra = [], now = activeTab;
-  Object.entries(d.images || {}).forEach(([k, v]) => { if (!imgs[k]) regImg(k, v); });
+  Object.entries(d.images || {}).forEach(([k, v]) => { addImg(k, v); });
   const next = list.map(td => {
     const m = mine.find(t => t.id === String(td.id)), b = m && base.get(m.id), a = winSig(td), s = m && winSig(m);
     if (m && (s === a || (b === a && s !== b))) return m;

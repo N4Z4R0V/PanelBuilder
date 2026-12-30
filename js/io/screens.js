@@ -72,7 +72,7 @@ function bdPath(pts, r) {
 }
 let bdCtx = null;
 const bdFit = (s, w, font) => { const g = bdCtx = bdCtx || document.createElement('canvas').getContext('2d'); g.font = font; if (g.measureText(s).width <= w) return s; while (s && g.measureText(s + '…').width > w) s = s.slice(0, -1); return s.trimEnd() + '…'; };
-const bdSvg = (p, body) => `<svg xmlns="http://www.w3.org/2000/svg" width="${p.W}" height="${p.H}" viewBox="0 0 ${p.W} ${p.H}">${body}</svg>`;
+const bdSvg = (p, body) => `<svg xmlns="http://www.w3.org/2000/svg" width="${p.W}" height="${p.H}" viewBox="0 0 ${p.W} ${p.H}">${fontOnce(body)}</svg>`;
 /* wszystko poza ekranami: tło, tytuł, numery z nazwami, ramki kart bez obudowy i strzałki */
 function bdDeco(p, cards, o) {
   const u = p.u, dark = o.bg === 'dark', ink = dark ? '#f8fafc' : '#0f172a', bg = BD_BG[o.bg] || '', F = `font-family="'Segoe UI',Arial,sans-serif"`, title = String(o.title).trim(), fs = 20 * u;

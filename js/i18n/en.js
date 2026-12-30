@@ -1261,6 +1261,11 @@ PB.i18n.register('en', 'English', {
     'Bez zgody na użycie krojów pisma wybierz wynik „Kilka sztuk na arkuszu” albo obrazy': 'Without permission to use fonts, choose the “Several per sheet” output or images',
     'Sekcje zwijane': 'Accordion', 'Sekcje zwijane (pytania i odpowiedzi)': 'Accordion (questions and answers, FAQ)', 'Pytania i odpowiedzi': 'Questions and answers', 'Rozwinięte na początku': 'Open at start', 'Pierwsza sekcja': 'First section', 'Tylko jedna otwarta naraz': 'Only one open at a time', 'Kolor strzałek': 'Arrow color',
     'Jak złożyć zamówienie?\nWypełnij formularz i kliknij „Wyślij”.\n\nIle trwa realizacja?\nZwykle od 3 do 5 dni roboczych.\n\nCzy mogę zrezygnować?\nTak, bezpłatnie do 14 dni od zamówienia.': 'How do I place an order?\nFill in the form and click “Send”.\n\nHow long does it take?\nUsually 3 to 5 working days.\n\nCan I cancel?\nYes, free of charge within 14 days of ordering.',
+    'Wczytaj krój z pliku': 'Load a font file', 'Usuń krój z listy': 'Remove font from the list', 'Usunąć ten krój z listy?': 'Remove this font from the list?', 'Teksty, które go używają, dostaną krój Segoe UI.': 'Texts that use it will switch to Segoe UI.',
+    'Pliki TTF, OTF, WOFF lub WOFF2. Możesz wybrać od razu kilka odmian, np. zwykłą i pogrubioną.': 'TTF, OTF, WOFF or WOFF2 files. You can choose several styles at once, e.g. regular and bold.',
+    '⚠ Brakuje pliku tego kroju – wczytaj go, inaczej tekst będzie miał krój zastępczy.': '⚠ The file for this font is missing – load it, otherwise the text will use a substitute font.',
+    'Plik kroju jest za duży – limit to 8 MB': 'The font file is too large – the limit is 8 MB', 'Twórca tego kroju zabronił dołączania go do plików': 'The maker of this font does not allow embedding it in files',
+    'Nie udało się wczytać kroju – wybierz plik TTF, OTF, WOFF lub WOFF2': 'The font could not be loaded – choose a TTF, OTF, WOFF or WOFF2 file', 'Przeglądarka nie zapamięta tego kroju – zostanie tylko w pliku projektu': 'The browser cannot remember this font – it will stay only in the project file',
     'Jak złożyć zamówienie?': 'How do I place an order?', 'Wypełnij formularz i kliknij „Wyślij”.': 'Fill in the form and click “Send”.', 'Ile trwa realizacja?': 'How long does it take?', 'Zwykle od 3 do 5 dni roboczych.': 'Usually 3 to 5 working days.', 'Czy mogę zrezygnować?': 'Can I cancel?', 'Tak, bezpłatnie do 14 dni od zamówienia.': 'Yes, free of charge within 14 days of ordering.',
     '⚠ Element jest za niski – w PDF i na obrazie dolne sekcje będą ucięte.': '⚠ The element is too short – the bottom sections will be cut off in PDF and images.',
     'Pierwszy wiersz to pytanie, następne to odpowiedź. Pusty wiersz zaczyna kolejną sekcję.': 'The first line is the question, the next ones are the answer. An empty line starts another section.',
@@ -1516,6 +1521,7 @@ PB.i18n.register('en', 'English', {
     ['^(\\d+) str\\.$', '{1} pg.'],
     ['^Wybierz (.+)$', 'Choose {1}'],
     ['^Rozmiar czcionki w sekcji „Czcionka i tekst” jest wtedy bazowy \\(dla rozmiaru (.+)\\)\\.$', 'The font size in the “Font and text” section is then the base size (for a size of {1}).'],
+    ['^Wczytano krój: (.+)$', 'Font loaded: {1}'], ['^Brakuje pliku kroju: (.+)$', 'Font file missing: {1}'],
     ['^Zakładka 1, Zakładka 2, Zakładka 3$', 'Tab 1, Tab 2, Tab 3']
   ]
 });
