@@ -1,5 +1,10 @@
 # Historia zmian
 
+## 1.97.0 – 2026-12-30
+
+### Dodano
+- **Wideo i dźwięk.** Nowy element odtwarza film z YouTube lub Vimeo, plik z internetu albo plik z dysku (do 20 MB), zapisany w projekcie i działający bez internetu. Plik można też upuścić na płótno. Do wyboru: okładka, odtwarzanie w kółko i start od razu bez dźwięku. Film z YouTube wczytuje się dopiero po kliknięciu, a po zmianie karty lub zamknięciu okna odtwarzanie się zatrzymuje. W PDF, SVG i na obrazach widać okładkę, w PDF z linkiem do filmu.
+
 ## 1.96.0 – 2026-12-30
 
 ### Dodano

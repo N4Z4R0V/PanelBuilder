@@ -37,6 +37,7 @@ function a11yAudit() {
   list.forEach(e => {
     const add = (msg, fix) => out.push({ id:e.id, name:layerName(e), msg, fix });   // fix: 'contrast' | 'size' | 'rows' – to, co da się naprawić automatycznie
     if (e.type === 'image' && e.src && !e.ariaLabel) add('Obraz bez opisu alternatywnego (alt) – wpisz „Opis dla czytników ekranu”', 'desc');
+    if (e.type === 'media' && e.src && !e.label && !e.ariaLabel) add('Wideo lub dźwięk bez tytułu – wpisz „Tytuł” albo opis dla czytników ekranu', 'desc');
     if (A11Y_FIELDS.has(e.type) && !e.ariaLabel && !(A11Y_PLACEHOLDER.has(e.type) && e.placeholder) && !(e.type !== 'input' && e.label)) add('Pole bez nazwy dla czytników ekranu', 'desc');
     if (tblLow(e)) add('Tabela jest za niska – dolne wiersze są ucięte', 'rows');
     if ((e.type === 'button' || e.type === 'link') && !String(e.label || '').trim() && !e.ariaLabel) add('Pusty przycisk lub link', 'desc');

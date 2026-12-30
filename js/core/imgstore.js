@@ -48,7 +48,7 @@ const imgClean = used => imgTx('readwrite', (im, us) => {
   used.forEach(k => us.put(Date.now(), k));
   us.openCursor().onsuccess = e => { const c = e.target.result; if (!c) return; if (!used.includes(c.key) && c.value < Date.now() - IMG_KEEP) { im.delete(c.key); c.delete(); } c.continue(); };
 });
-const imgKeys = list => [...new Set(list.filter(e => e.type === 'image' && String(e.src).startsWith('pbimg:')).map(e => e.src.slice(6))), ...fontKeys(list)];   // także własne kroje pisma (fonts.js)
+const imgKeys = list => [...new Set(list.flatMap(imgRefs)), ...fontKeys(list)];   // także własne kroje pisma (fonts.js)
 const allElements = () => tabs.flatMap(t => t.id === activeTab ? elements : t.elements);
 /* Zdjęcia własnych szablonów i komponentów leżą w tej samej bazie. Zapis w localStorage trzyma pole „images” tylko dla zdjęć, których baza nie przyjęła;
    starsze zapisy z kompletem zdjęć działają dalej i są odchudzane przy starcie (libMigrate). Pobierane pliki .json zawsze zawierają zdjęcia (libFull). */

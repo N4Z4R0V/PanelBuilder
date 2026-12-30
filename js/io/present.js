@@ -17,7 +17,7 @@ function openPresent() {
   const box = document.createElement('div'), back = document.activeElement; box.id = 'present'; box.tabIndex = -1; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'Prezentacja');
   box.style.cssText = 'position:fixed;inset:0;z-index:400;background:#0b0f17;overflow:hidden;outline:none';
   const b = (k, icon, title) => `<button type="button" class="ib" data-pres="${k}" title="${title}" aria-label="${title}">${ic(icon, 'w-5 h-5')}</button>`;
-  box.innerHTML = `<iframe title="Prezentacja" style="position:absolute;left:50%;top:50%;width:1280px;height:800px;border:0;background:transparent;color-scheme:light;transform-origin:0 0;visibility:hidden"></iframe>
+  box.innerHTML = `<iframe title="Prezentacja" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" style="position:absolute;left:50%;top:50%;width:1280px;height:800px;border:0;background:transparent;color-scheme:light;transform-origin:0 0;visibility:hidden"></iframe>
     <div data-pres-bar class="absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-xl border border-ink-600 bg-ink-900 px-2 py-1 text-ink-100 shadow-2xl transition-opacity">
       <span class="inline-flex rotate-90">${b('prev', 'chevron', 'Poprzednia karta')}</span><span data-pres-num class="min-w-[56px] text-center text-xs tabular-nums" aria-live="polite" data-no-i18n></span><span class="inline-flex -rotate-90">${b('next', 'chevron', 'Następna karta')}</span>${b('close', 'x', 'Zakończ prezentację (Esc)')}</div>`;
   document.body.appendChild(box);
@@ -64,7 +64,7 @@ function presKey(e) {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const page = k === 'PageDown' || k === 'PageUp';   // pilot do prezentacji wysyła te klawisze i działa także z pola formularza
   if (!page && (/^(INPUT|TEXTAREA|SELECT)$/.test(tag) || t.isContentEditable)) return;
-  if ((k === ' ' || k === 'Enter') && t.closest && t.closest('button,a,summary,[role],[tabindex="0"]') && t !== pres.box) return;
+  if ((k === ' ' || k === 'Enter') && t.closest && t.closest('video,audio,button,a,summary,[role],[tabindex="0"]') && t !== pres.box) return;
   if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].includes(k)) presGo(1);
   else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(k)) presGo(-1);
   else if (k === 'Home' || k === 'End') presEdge(k === 'End'); else return;
@@ -83,7 +83,7 @@ function closePresent() {
 }
 window.addEventListener('keydown', presKey, true);
 window.addEventListener('resize', presFit);
-document.addEventListener('fullscreenchange', () => { if (!pres) return; if (document.fullscreenElement === pres.box) { pres.was = true; presFit(); } else if (pres.was) closePresent(); });   // Esc na pełnym ekranie zabiera przeglądarka
+document.addEventListener('fullscreenchange', () => { if (!pres) return; if (document.fullscreenElement === pres.box) { pres.was = true; presFit(); } else if (pres.was && !document.fullscreenElement) closePresent(); });   // Esc na pełnym ekranie zabiera przeglądarka
 document.addEventListener('pointermove', e => { if (pres && pres.box.contains(e.target)) presWake(); });
 document.addEventListener('click', e => {
   if (!pres || !pres.box.contains(e.target)) return; const b = e.target.closest('[data-pres]');
