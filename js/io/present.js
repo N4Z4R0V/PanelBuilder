@@ -59,7 +59,8 @@ function presWake() {
   clearTimeout(P.idle); show(true); P.idle = setTimeout(() => { if (pres === P && !P.box.querySelector('[data-pres-bar]').contains(document.activeElement)) show(false); }, PRES_IDLE);
 }
 function presKey(e) {
-  if (!pres) return; const k = e.key, t = e.target, tag = t && t.tagName || '';
+  if (!pres) return; const k = e.key, t = e.target, tag = t && t.tagName || '', lb = pres.f.contentDocument && pres.f.contentDocument.querySelector('[data-pblb]');
+  if (lb) { if (t.ownerDocument === document) lb.pbKey(e); return; }   // powiększone zdjęcie z galerii: klawisze zmieniają zdjęcia, a nie karty
   if (k === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); closePresent(); return; }
   if (!pres.f.contentWindow || t.ownerDocument === document) e.stopImmediatePropagation();   // skróty edytora nie działają pod pokazem
   if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -74,7 +75,7 @@ function presKey(e) {
 /* klik w puste miejsce karty = dalej; wszystko, co coś robi, ma na stronie kursor dłoni albo jest polem */
 function presClick(e) {
   const t = e.target, w = pres && pres.f.contentWindow; if (!w || !t.closest || t.hasAttribute('data-pbgo') || e.defaultPrevented) return;
-  if (t.closest('a,button,input,select,textarea,label,summary,canvas,iframe,video,audio,[role=button],[onclick],[data-pbgo]') || w.getComputedStyle(t).cursor === 'pointer' || String(w.getSelection())) return;
+  if (t.closest('a,button,input,select,textarea,label,summary,canvas,iframe,video,audio,[role=button],[onclick],[data-pbgo],[data-pblb]') || w.getComputedStyle(t).cursor === 'pointer' || String(w.getSelection())) return;
   presGo(1);
 }
 function closePresent() {

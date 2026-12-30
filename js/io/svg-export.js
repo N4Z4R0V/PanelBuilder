@@ -172,9 +172,9 @@ function svgxCellLines(node, cs, r, base, count) {
 }
 // treść większa niż element z „overflow:hidden” (np. za niska tabela) jest na ekranie ucięta na wewnętrznej krawędzi ramki – tu robi to clipPath, dodawany tylko wtedy, gdy coś naprawdę wystaje
 function svgxClip(node, cs, r, base, s) {
-  // to samo dotyczy tła wchodzącego w zaokrąglony róg (np. kolorowy pasek kafelka z liczbą)
+  // to samo dotyczy tła wchodzącego w zaokrąglony róg (np. kolorowy pasek kafelka z liczbą) i zdjęcia (okładka filmu)
   const [br] = svgxRad(cs, r.width, r.height), k = br * .29, corner = () => k > 1 && [...node.children].some(c => {
-    const q = c.getBoundingClientRect(), v = getComputedStyle(c); if (!q.width || !q.height || (v.backgroundImage === 'none' && !svgxColor(v.backgroundColor))) return false;
+    const q = c.getBoundingClientRect(), v = getComputedStyle(c); if (!q.width || !q.height || (c.tagName !== 'IMG' && v.backgroundImage === 'none' && !svgxColor(v.backgroundColor))) return false;
     return (q.left < r.left + k || q.right > r.right - k) && (q.top < r.top + k || q.bottom > r.bottom - k);
   });
   if (!s || (node.scrollHeight <= node.clientHeight + 1 && node.scrollWidth <= node.clientWidth + 1 && !corner())) return s;

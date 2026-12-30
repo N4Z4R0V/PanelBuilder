@@ -1,5 +1,13 @@
 # Historia zmian
 
+## 1.99.0 – 2026-12-30
+
+### Dodano
+- **Galeria zdjęć.** Nowy element układa kilka zdjęć w równą siatkę. Zdjęcia wczytujesz naraz albo upuszczasz na galerię, a potem ustawiasz ich kolejność, podpisy, liczbę kolumn i odstęp. Na zapisanej stronie, w Podglądzie i w prezentacji kliknięcie powiększa zdjęcie, a strzałki lub przesunięcie palcem pokazują następne. W PDF, SVG i na obrazach widać całą siatkę.
+
+### Poprawiono
+- Okładka filmu w SVG i PDF ma teraz zaokrąglone rogi, tak jak na płótnie.
+
 ## 1.98.0 – 2026-12-30
 
 ### Dodano

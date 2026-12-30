@@ -1271,6 +1271,11 @@ PB.i18n.register('en', 'English', {
     'Gdy pasuje kilka reguł, wygrywa ta wyżej. Porównywać można liczby (także z walutą lub %), daty i teksty.': 'When several rules match, the higher one wins. You can compare numbers (also with a currency or %), dates and texts.',
     'Prezentacja': 'Slideshow', 'Prezentacja na pełnym ekranie': 'Full-screen slideshow', 'Zakończ prezentację (Esc)': 'End slideshow (Esc)', 'Nie ma czego pokazać – dodaj elementy do karty': 'Nothing to show – add elements to the tab', 'Nie udało się otworzyć prezentacji': 'The slideshow could not be opened',
     'Pokazuje karty jedna po drugiej na pełnym ekranie, jak slajdy (Alt+Enter)': 'Shows the tabs one after another in full screen, like slides (Alt+Enter)',
+    'Galeria': 'Gallery', 'Galeria zdjęć z powiększaniem': 'Photo gallery with zoom', 'Dodaj zdjęcia…': 'Add photos…', 'Możesz wybrać kilka zdjęć naraz albo upuścić je na galerię': 'You can choose several photos at once or drop them onto the gallery',
+    'Podpis zdjęcia': 'Photo caption', 'Wcześniej': 'Earlier', 'Usuń zdjęcie': 'Delete photo', 'Kolumny': 'Columns', 'Odstęp (px)': 'Gap (px)', 'Pokaż podpisy pod zdjęciami': 'Show captions under photos',
+    'Kliknięcie zdjęcia powiększa je w Podglądzie, prezentacji i na zapisanej stronie. Następne pokazują strzałki lub przesunięcie palcem. W PDF i na obrazach widać całą siatkę.': 'Clicking a photo enlarges it in Preview, in the slideshow and on the saved page. Arrows or a swipe show the next one. PDFs and images show the whole grid.',
+    'Galeria mieści najwyżej 60 zdjęć': 'A gallery holds up to 60 photos', 'Części zdjęć nie udało się wczytać': 'Some photos could not be loaded', 'Wstaw galerię zdjęć': 'Insert a photo gallery',
+    'Zdjęcia w galerii bez podpisów – wpisz je albo opis dla czytników ekranu': 'Gallery photos without captions – add them or a description for screen readers',
     'Wczytano plik': 'File loaded', 'Wideo i dźwięk': 'Video and sound', 'Wideo i dźwięk (YouTube, Vimeo lub plik)': 'Video and sound (YouTube, Vimeo or a file)', 'Dźwięk': 'Sound', 'Plik zapisany w projekcie:': 'File saved in the project:', 'Brakuje tego pliku – wczytaj go jeszcze raz.': 'This file is missing – load it again.',
     'Link do filmu lub pliku': 'Link to a video or file', 'To nie jest link do jednego filmu. Skopiuj adres ze strony filmu.': 'This is not a link to a single video. Copy the address from the video page.',
     'Adres musi prowadzić wprost do pliku, np. .mp4 lub .mp3. Zwykła strona się nie odtworzy.': 'The address must lead straight to a file, e.g. .mp4 or .mp3. An ordinary page will not play.',
@@ -1536,6 +1541,7 @@ PB.i18n.register('en', 'English', {
     ['^(\\d+) str\\.$', '{1} pg.'],
     ['^Wybierz (.+)$', 'Choose {1}'],
     ['^Rozmiar czcionki w sekcji „Czcionka i tekst” jest wtedy bazowy \\(dla rozmiaru (.+)\\)\\.$', 'The font size in the “Font and text” section is then the base size (for a size of {1}).'],
+    ['^Dodano zdjęcia: (\\d+)$', 'Photos added: {1}'], ['^Podpis zdjęcia (\\d+)$', 'Photo {1} caption'],
     ['^Wczytano krój: (.+)$', 'Font loaded: {1}'], ['^Brakuje pliku kroju: (.+)$', 'Font file missing: {1}'],
     ['^Zakładka 1, Zakładka 2, Zakładka 3$', 'Tab 1, Tab 2, Tab 3']
   ]

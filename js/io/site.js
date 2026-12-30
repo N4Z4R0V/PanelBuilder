@@ -92,12 +92,12 @@ function exportSite() {
       body += `<section class="pb-card pbk${i}" id="${esc(c.slug)}" data-title="${esc(panel.title || '')}" aria-label="${esc(panel.title || '')}"${panel.remember === true ? '' : ' data-pbnokeep'}${i ? ' hidden' : ''}>\n` +
         phWrap(fitWrap(mode, html)) + '\n</section>\n';
       if (!i) lang = panelLoc().slice(0, 2);
-      on('fit', mode !== 'fixed'); on('dev', !!phDev()); on('go', elements.some(goIs)); on('slide', elements.some(e => goIs(e) && e.goFx)); on('cal', calNeeded()); on('sig', sigNeeded()); on('vis', visNeeded()); on('cond', condNeeded()); on('media', mediaNeeded()); on('submit', submitNeeded()); on('keep', keepNeeded());
+      on('fit', mode !== 'fixed'); on('dev', !!phDev()); on('go', elements.some(goIs)); on('slide', elements.some(e => goIs(e) && e.goFx)); on('cal', calNeeded()); on('sig', sigNeeded()); on('vis', visNeeded()); on('cond', condNeeded()); on('media', mediaNeeded()); on('gal', galNeeded()); on('submit', submitNeeded()); on('keep', keepNeeded());
       if (fxNeeded()) { need.fx = true; loc = loc || panelLoc(); }
       Object.assign(images, usedImgs(elements.filter(e => isOut(e) || !inPanel(e)), true));
     });
     panel = { ...cards[0].panel, locale: loc || cards[0].panel.locale };   // zapis liczb w formułach: wg pierwszej karty, która je ma
-    const js = [need.fit && `${pbFitPanel}\npbFitPanel();`, need.cal && calScript(), need.sig && sigInner(), need.fx && fxInner(), need.vis && visInner(!!need.cond), need.media && mediaInner(), need.submit && submitInner(), need.keep && keepInner(), need.slide && `${pbGhost}\n${pbSlide}`, `${pbCards}\npbCards();`].filter(Boolean);
+    const js = [need.fit && `${pbFitPanel}\npbFitPanel();`, need.cal && calScript(), need.sig && sigInner(), need.fx && fxInner(), need.vis && visInner(!!need.cond), need.media && mediaInner(), need.gal && galleryInner(), need.submit && submitInner(), need.keep && keepInner(), need.slide && `${pbGhost}\n${pbSlide}`, `${pbCards}\npbCards();`].filter(Boolean);
     const menu = cards.filter(c => c.panel.inMenu !== false), title = cards[0].panel.title || 'panel';
     const data = JSON.stringify({ v:3, active:cards[0].tab.id, tabs:cards.map(c => ({ id:c.tab.id, panel:c.panel, elements:c.tab.elements, nextId:c.tab.nextId, names:c.names })), ...(Object.keys(images).length ? { images } : {}) }).replace(/</g, '\\u003c');
     return `<!DOCTYPE html>

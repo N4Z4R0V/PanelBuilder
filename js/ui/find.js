@@ -48,6 +48,7 @@ function fndScan(t, re, to) {
       add(el, k, name, k === 'label' && el.type === 'text' && el.rich ? fndRich(el[k], re, to) : fndPlain(el[k], re, to), v => { el[k] = v; });
     });
     if (el.type === 'chart' && el.data) add(el, 'data', 'Dane', fndChart(String(el.data), re, to), v => { el.data = v; });
+    if (el.type === 'gallery') galList(el).forEach((p, i) => { if (p.cap) add(el, 'g' + i, 'Podpis zdjęcia', fndPlain(p.cap, re, to), v => { p.cap = v; }); });
     if (el.type === 'table' && Array.isArray(el.rows)) el.rows.forEach((row, r) => Array.isArray(row) && row.forEach((c, i) => {
       const s = String(c ?? ''); if (!s.trim().startsWith('=')) add(el, 'c' + r + ',' + i, 'Komórka', fndPlain(s, re, to), v => { row[i] = v; });
     }));

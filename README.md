@@ -27,6 +27,7 @@ Wizualny kreator paneli HTML działający w całości w przeglądarce. Układasz
 - **Kolory warunkowe w tabeli** – komórka lub cały wiersz zmienia kolor zależnie od wartości.
 - **Prezentacja na pełnym ekranie** – karty jedna po drugiej, jak slajdy, bez zapisywania pliku (Alt+Enter).
 - **Wideo i dźwięk** – film z YouTube lub Vimeo, plik z internetu albo z dysku; w PDF i na obrazach okładka.
+- **Galeria zdjęć** – siatka zdjęć z podpisami; na zapisanej stronie kliknięcie powiększa zdjęcie, a strzałki lub przesunięcie palcem pokazują następne.
 - **Sekcje zwijane** – pytania i odpowiedzi: kliknięcie pytania rozwija odpowiedź na zapisanej stronie (działa też z klawiatury), a w PDF i na obrazie widać wszystkie.
 - **Strona z kilku kart** – wszystkie otwarte karty w jednym pliku HTML z menu; przyciski „Przejdź do karty” pozwalają zbudować formularz na kilka kroków. „Otwórz stronę” obok listy kart (Ctrl+Shift+Enter) pokazuje gotową stronę od razu, bez zapisywania pliku.
 - **Makiety aplikacji mobilnych** – ramka iPhone'a, Androida lub tabletu, przewijany ekran z paskami stojącymi w miejscu, gotowe szablony aplikacji i klikalne przejścia między ekranami z animacją i „Wstecz”. **Plansza** pokazuje wszystkie ekrany na jednym obrazie (PNG, SVG lub PDF), z nazwami i strzałkami przejść.
