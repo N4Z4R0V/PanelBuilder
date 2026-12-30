@@ -25,6 +25,7 @@ Wizualny kreator paneli HTML działający w całości w przeglądarce. Układasz
 - **Działania na stronie** – przycisk pokazuje i ukrywa elementy, otwiera okna i zakładki; zakładki przełączają przypisaną do nich treść, a pola mogą pojawiać się pod warunkiem, np. „NIP” po zaznaczeniu „Chcę fakturę” (Podgląd i eksport HTML). Wyeksportowana strona może pamiętać wpisane dane po odświeżeniu, a przycisk może je wyczyścić.
 - **Własne kroje pisma** – wczytane z pliku TTF, OTF, WOFF lub WOFF2 i dołączane do projektu, HTML, SVG, obrazów i PDF.
 - **Kolory warunkowe w tabeli** – komórka lub cały wiersz zmienia kolor zależnie od wartości.
+- **Prezentacja na pełnym ekranie** – karty jedna po drugiej, jak slajdy, bez zapisywania pliku (Alt+Enter).
 - **Sekcje zwijane** – pytania i odpowiedzi: kliknięcie pytania rozwija odpowiedź na zapisanej stronie (działa też z klawiatury), a w PDF i na obrazie widać wszystkie.
 - **Strona z kilku kart** – wszystkie otwarte karty w jednym pliku HTML z menu; przyciski „Przejdź do karty” pozwalają zbudować formularz na kilka kroków. „Otwórz stronę” obok listy kart (Ctrl+Shift+Enter) pokazuje gotową stronę od razu, bez zapisywania pliku.
 - **Makiety aplikacji mobilnych** – ramka iPhone'a, Androida lub tabletu, przewijany ekran z paskami stojącymi w miejscu, gotowe szablony aplikacji i klikalne przejścia między ekranami z animacją i „Wstecz”. **Plansza** pokazuje wszystkie ekrany na jednym obrazie (PNG, SVG lub PDF), z nazwami i strzałkami przejść.

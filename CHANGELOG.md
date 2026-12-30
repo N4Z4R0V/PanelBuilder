@@ -1,5 +1,10 @@
 # Historia zmian
 
+## 1.96.0 – 2026-12-30
+
+### Dodano
+- **Prezentacja kart na pełnym ekranie.** Przycisk „Prezentacja” na pasku kart (albo Alt+Enter) pokazuje karty jedna po drugiej, jak slajdy dopasowane do ekranu. Dalej: strzałka, spacja lub klik w puste miejsce, wstecz: strzałka w lewo, koniec: Esc. Pola, zakładki i przyciski na kartach działają jak na zapisanej stronie, a puste karty są pomijane.
+
 ## 1.95.0 – 2026-12-30
 
 ### Dodano
