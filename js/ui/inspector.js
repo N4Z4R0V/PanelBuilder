@@ -273,7 +273,7 @@ function panelInspector() {
       <label class="fld"><span class="lbl">Skala</span><select class="field" data-prop="drawScale" data-scope="panel"><option value="" ${!panel.drawScale ? 'selected' : ''}>Brak (1 px = 1 jednostka)</option>${DRAW_SCALES.map(k => `<option value="${k}" ${panel.drawScale === k ? 'selected' : ''}>${k}${k === '1:1' ? ' (papier w rzeczywistym rozmiarze)' : ''}</option>`).join('')}</select></label>
       <p class="text-[10px] leading-snug text-ink-500">Dotyczy narzędzia „Wymiar” (D). Przy skali 1:1 arkusz A3 poziomo (1587 × 1123 px) odpowiada 420 × 297 mm; wymiar narysowany na rysunku 1:5 pokazuje długość rzeczywistą (pięciokrotnie większą). Po zmianie skali wszystkie wymiary przeliczają się same.</p>`) +
     sec('p-mobile', 'Eksport HTML na telefonie', `
-      <label class="fld"><span class="lbl">Tryb mobilny (ekran węższy niż 640 px)</span><select class="field" data-prop="mobileMode" data-scope="panel">${[['fixed', 'Stały rozmiar (jak dotąd)'], ['scale', 'Skalowanie do szerokości ekranu'], ['stack', 'Układ jednokolumnowy (elementy jeden pod drugim)']].map(([k, n]) => `<option value="${k}" ${(panel.mobileMode || 'fixed') === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+      <label class="fld"><span class="lbl">Tryb mobilny (wąski ekran)</span><select class="field" data-prop="mobileMode" data-scope="panel">${[['fixed', 'Stały rozmiar (jak dotąd)'], ['scale', 'Skalowanie do szerokości ekranu'], ['stack', 'Układ jednokolumnowy (elementy jeden pod drugim)']].map(([k, n]) => `<option value="${k}" ${(panel.mobileMode || 'fixed') === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
       ${panel.mobileMode === 'stack' ? `<label class="chk"><input type="checkbox" data-prop="stackHideDecor" data-scope="panel" ${panel.stackHideDecor === true ? 'checked' : ''}> Ukryj kontenery bez tekstu (tła, karty)</label>` : ''}
       <p class="text-[10px] leading-snug text-ink-500">Dotyczy tylko eksportu HTML (nie PNG / PDF). Układ jednokolumnowy sortuje elementy od góry do dołu, a w tym samym rzędzie od lewej (strzałki i adnotacje są ukrywane; przy układzie dwukolumnowym kolejność może wymagać ręcznej korekty pozycji); pola, formuły i wykresy działają jak na komputerze.</p>`) +
     sec('p-card', 'Strona z kilku kart', `
@@ -381,7 +381,9 @@ function setSel(ids) {
 function setZoom(z) {
   ui.zoom = clamp(Math.round(z * 100) / 100, .1, 4);
   $('#zoom-label').textContent = Math.round(ui.zoom * 100) + '%';
-  renderBoard(); renderFtb(); renderRegionBar();
+  // Podgląd zmienia tylko skalę: narysowany od nowa straciłby wpisany tekst i zatrzymał film
+  if (ui.live && board.dataset.live === activeTab) boardScale(); else renderBoard();
+  renderFtb(); renderRegionBar();
 }
 function fitZoom() {
   const z = Math.min((area.clientWidth - 112) / panel.width, (area.clientHeight - 140) / (ui.live ? phH() : panel.height), 1.5);

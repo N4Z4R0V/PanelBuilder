@@ -617,7 +617,7 @@ PB.i18n.register('en', 'English', {
     'Wyrównaj wysokości wszystkich wierszy': 'Equalize the heights of all rows',
     'Wiersz': 'Row',
     'Kolumna': 'Column',
-    'Tryb mobilny (ekran węższy niż 640 px)': 'Mobile mode (screen narrower than 640 px)',
+    'Tryb mobilny (wąski ekran)': 'Mobile mode (narrow screen)',
     'Skalowanie do szerokości ekranu': 'Scale to screen width',
     'Układ jednokolumnowy (elementy jeden pod drugim)': 'Single-column layout (elements one below another)',
     'Stały rozmiar (jak dotąd)': 'Fixed size (as before)',

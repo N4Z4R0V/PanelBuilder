@@ -25,19 +25,24 @@ function panelContainerHtml(mode, seal) {   // seal: druk do PDF – tabele bez 
     ? `\n  <div data-pbhp aria-hidden="true" style="position:absolute!important;left:-9999px!important;top:auto!important;width:1px!important;height:1px!important;overflow:hidden;opacity:0"><input type="text" name="website" tabindex="-1" autocomplete="off"></div>` : '';
   return `<div class="panel-container${stack ? ' pb-stack' + (panel.stackHideDecor === true ? ' pb-nodecor' : '') : ''}">\n${!seal && phScr() ? phScreen(list, stuck, html, trap) : `${list.map(html).join('\n')}\n${trap}`}\n</div>`;
 }
-/* skalowanie panelu do szerokości ekranu (tryb „scale”) – trafia do eksportu przez toString */
+/* opakowanie, które zmniejsza panel w oknie węższym niż on sam; w układzie jednokolumnowym działa od 640 px w górę, a niżej ustępuje kolumnie */
+const fitWrap = (mode, html, full = phFull()) => mode === 'fixed' ? html : `<div class="pb-fit" data-w="${panel.width}" data-h="${phH()}"${mode === 'stack' ? ' data-full="c"' : full} style="position:relative;flex:none;width:${panel.width}px;height:${phH()}px;">${html}</div>`;
+/* skalowanie panelu do szerokości okna – trafia do eksportu przez toString */
 function pbFitPanel() {
   Array.prototype.forEach.call(document.querySelectorAll('.pb-fit'), function (f) {
   var c = f.firstElementChild; if (!c) return;
   var W = +f.getAttribute('data-w'), H = +f.getAttribute('data-h');
   function fit() {
-    // z = makieta ekranu: wypełnia telefon także wtedy, gdy jest szerszy, a przewijana ('s') bierze całą jego wysokość
-    var w = window.innerWidth, z = f.getAttribute('data-full'), s = w >= 200 && w < 640 ? w / W : 1, m = s < 1 || (!!z && w >= 200 && w < 640), h = H;
-    if (m && z === 's') h = Math.ceil(window.innerHeight / s); if (z === 's') c.style.height = h === H ? '' : h + 'px';
+    // z = makieta ekranu: wypełnia telefon także wtedy, gdy jest szerszy, a przewijana ('s') bierze całą jego wysokość; 'c' = na telefonie jedna kolumna
+    var w = window.innerWidth, v = f.ownerDocument.documentElement.clientWidth || w, z = f.getAttribute('data-full'), tel = w < 640, dev = f.closest('.pb-dev'), h = H;   // v = szerokość bez paska przewijania
+    if (z === 'c' && tel) { c.style.transform = f.style.overflow = ''; f.style.width = f.style.height = 'auto'; return; }
+    if (dev) { var p = W + 2 * parseFloat(window.getComputedStyle(dev).paddingLeft); dev.style.zoom = !tel && v < p ? v / p : ''; }   // makieta zmniejsza się razem z obudową
+    var s = w >= 200 && (tel || (v < W && !dev)) ? v / W : 1, m = s < 1 || (!!z && w >= 200 && tel);
+    if (m && tel && z === 's') h = Math.ceil(window.innerHeight / s); if (z === 's') c.style.height = h === H ? '' : h + 'px';
     c.style.transformOrigin = '0 0'; c.style.transform = m ? 'scale(' + s + ')' : ''; if (!m) s = 1;
-    f.style.width = m ? '100%' : W + 'px'; f.style.height = (z === 's' ? Math.floor(h * s) : Math.ceil(H * s)) + 'px'; f.style.overflow = m ? 'hidden' : '';
+    f.style.width = m ? (tel ? '100%' : Math.floor(W * s) + 'px') : W + 'px'; f.style.height = (z === 's' ? Math.floor(h * s) : Math.ceil(H * s)) + 'px'; f.style.overflow = m ? 'hidden' : '';
   }
-  fit(); window.addEventListener('resize', fit);
+  fit(); fit(); window.addEventListener('resize', fit); window.addEventListener('load', fit);   // drugi raz: po zmianie wysokości pasek przewijania mógł zniknąć lub się pojawić
   });
 }
 /* wysyłka formularza: przycisk z atrybutem data-pbact zbiera wartości pól (data-pbtype) z tego samego panelu, sprawdza wymagane pola i format
@@ -275,7 +280,7 @@ function exportHtml(noMobile) {
     .pb-stack > [data-pbs="t"] { height:auto !important; min-height:1.6em; }
     .pb-stack > [data-pbs="x"], .pb-stack.pb-nodecor > [data-pbs="d"] { display:none !important; }
   }` : '';
-  const cont = dev(mode === 'scale' ? `<div class="pb-fit" data-w="${panel.width}" data-h="${H}"${phFull()} style="position:relative;width:${panel.width}px;height:${H}px;">${panelContainerHtml()}</div>` : panelContainerHtml(mode, noMobile));
+  const cont = dev(fitWrap(mode, panelContainerHtml(mode, noMobile)));
   const hiddenImgs = usedImgs(elements.filter(e => isOut(e) || !inPanel(e)), true);
   const data = JSON.stringify({ panel, elements, nextId, ...(Object.keys(hiddenImgs).length ? { images:hiddenImgs } : {}) }).replace(/</g, '\\u003c');
   return `<!DOCTYPE html>
@@ -286,13 +291,13 @@ function exportHtml(noMobile) {
 <title>${esc(panel.title)}</title>${pageMeta([panel])}
 <link rel="icon" type="image/svg+xml" href="${PB_FAVICON}">${fontTag(elements)}
 <style>
-  body { margin:0; font-family:'Segoe UI',Arial,sans-serif; background:#f0f2f5; display:flex; justify-content:center; align-items:center; min-height:100vh; }
-  .panel-container { position:relative; width:${panel.width}px; height:${H}px; background:${safeColor(panel.bgColor, '#fff')}; box-shadow:0 8px 24px rgba(0,0,0,.12); border-radius:6px; overflow:hidden; }${!noMobile && visNeeded() ? '\n  [data-pbo] { display:none !important; }' : ''}${mobCss}${noMobile ? '' : phCss() + flowCss()}
+  body { margin:0; font-family:'Segoe UI',Arial,sans-serif; background:#f0f2f5; display:flex; justify-content:safe center; align-items:center; min-height:100vh; }
+  .panel-container { position:relative; flex:none; width:${panel.width}px; height:${H}px; background:${safeColor(panel.bgColor, '#fff')}; box-shadow:0 8px 24px rgba(0,0,0,.12); border-radius:6px; overflow:hidden; }${!noMobile && visNeeded() ? '\n  [data-pbo] { display:none !important; }' : ''}${mobCss}${noMobile ? '' : phCss() + flowCss()}
 </style>
 </head>
 <body>
 ${cont}
-${mode === 'scale' ? `<script>\n${pbFitPanel}\npbFitPanel();\n<\/script>\n` : ''}${elements.some(e => e.type === 'calendar' && !isOut(e) && inPanel(e)) ? `<script>\n${calInner}\n${pbCalClick}\ndocument.addEventListener('click', pbCalClick);\n<\/script>\n` : ''}${!noMobile && sigNeeded() ? `<script>\n${sigInner()}\n<\/script>\n` : ''}${fxNeeded() ? fxScript() : ''}${!noMobile && visNeeded() ? `<script>\n${visInner()}\n<\/script>\n` : ''}${!noMobile && mediaNeeded() ? `<script>\n${mediaInner()}\n<\/script>\n` : ''}${submitScript()}${!noMobile && keepNeeded() ? `<script>\n${keepInner()}\n<\/script>\n` : ''}<!-- Metadane PanelBuilder (pozwalają ponownie wczytać ten plik do edytora) -->
+${mode !== 'fixed' ? `<script>\n${pbFitPanel}\npbFitPanel();\n<\/script>\n` : ''}${elements.some(e => e.type === 'calendar' && !isOut(e) && inPanel(e)) ? `<script>\n${calInner}\n${pbCalClick}\ndocument.addEventListener('click', pbCalClick);\n<\/script>\n` : ''}${!noMobile && sigNeeded() ? `<script>\n${sigInner()}\n<\/script>\n` : ''}${fxNeeded() ? fxScript() : ''}${!noMobile && visNeeded() ? `<script>\n${visInner()}\n<\/script>\n` : ''}${!noMobile && mediaNeeded() ? `<script>\n${mediaInner()}\n<\/script>\n` : ''}${submitScript()}${!noMobile && keepNeeded() ? `<script>\n${keepInner()}\n<\/script>\n` : ''}<!-- Metadane PanelBuilder (pozwalają ponownie wczytać ten plik do edytora) -->
 <script id="pb-project-data" type="application/json">${data}<\/script>
 </body>
 </html>`;
@@ -305,7 +310,7 @@ ${mode === 'scale' ? `<script>\n${pbFitPanel}\npbFitPanel();\n<\/script>\n` : ''
 function exportFragment() {
   const mode = phMode(['scale', 'stack'].includes(panel.mobileMode) ? panel.mobileMode : 'fixed'), H = phH();
   const rid = 'pb-' + Math.random().toString(36).slice(2, 8), R = '#' + rid;
-  const cont = phWrap(mode === 'scale' ? `<div class="pb-fit" data-w="${panel.width}" data-h="${H}"${phDev() ? ' data-full="1"' : ''} style="position:relative;width:${panel.width}px;height:${H}px;">${panelContainerHtml()}</div>` : panelContainerHtml(mode));   // we wklejonym fragmencie panel nie zajmuje całego ekranu telefonu
+  const cont = phWrap(fitWrap(mode, panelContainerHtml(mode), phDev() ? ' data-full="1"' : ''));   // we wklejonym fragmencie panel nie zajmuje całego ekranu telefonu
   const css = [
     fontCss(elements.filter(e => !isOut(e) && inPanel(e))),
     `${R}{all:initial;display:block;max-width:100%;overflow-x:auto;font-family:'Segoe UI',Arial,sans-serif;line-height:normal;text-align:left;color:#000}`,
@@ -316,7 +321,7 @@ function exportFragment() {
     ...(mode === 'stack' ? stackCss(R) : []), phCss(R + ' ').trim(), flowCss(R + ' ').trim()
   ].filter(Boolean).join('\n');
   const code = [
-    mode === 'scale' ? `${pbFitPanel}\npbFitPanel();` : '',
+    mode !== 'fixed' ? `${pbFitPanel}\npbFitPanel();` : '',
     calNeeded() ? calScript() : '',
     sigNeeded() ? sigInner() : '',
     fxNeeded() ? fxInner() : '',

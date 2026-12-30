@@ -1,5 +1,11 @@
 # Historia zmian
 
+## 1.97.1 – 2026-12-30
+
+### Poprawiono
+- **Zapisana strona w oknie węższym niż panel.** Wcześniej część panelu była ucięta i nie dało się do niej przewinąć. Teraz przy „Skalowaniu do szerokości ekranu” i „Układzie jednokolumnowym” panel zmniejsza się do szerokości okna, a przy „Stałym rozmiarze” stronę można przewinąć.
+- **Powiększanie w Podglądzie** nie kasuje już wpisanego tekstu, nie zatrzymuje filmu i nie zwija otwartych sekcji.
+
 ## 1.97.0 – 2026-12-30
 
 ### Dodano

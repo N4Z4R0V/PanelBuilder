@@ -1,8 +1,9 @@
 'use strict';
 /* =====================================================================
    PREZENTACJA: karty jedna po drugiej na pełnym ekranie, jak slajdy
+
    W ramce działa ta sama strona, którą zapisuje site.js, więc animacje, pola i przyciski „Przejdź do karty” zachowują się jak u odbiorcy.
-   Skalowana jest cała ramka: strona w środku ma stałą szerokość i nie przechodzi na układ telefonu.
+   Skalowana jest cała ramka: strona w środku ma stałą szerokość i nie dopasowuje się już do okna sama.
    ===================================================================== */
 const PRES_CSS = '<style>html,body{background:transparent!important;overflow:hidden!important}.pb-nav{display:none!important}.pb-card{padding:0!important}.pb-card>*{flex-shrink:0!important}.pb-card>.panel-container,.pb-card>.pb-fit>.panel-container{border-radius:0!important;box-shadow:none!important}.pb-dev{box-shadow:none!important}</style>';
 const PRES_MIN = 640, PRES_IDLE = 2500;   // od 640 px strona ma układ komputerowy; po 2,5 s bez ruchu chowa się pasek i kursor
@@ -22,7 +23,7 @@ function openPresent() {
       <span class="inline-flex rotate-90">${b('prev', 'chevron', 'Poprzednia karta')}</span><span data-pres-num class="min-w-[56px] text-center text-xs tabular-nums" aria-live="polite" data-no-i18n></span><span class="inline-flex -rotate-90">${b('next', 'chevron', 'Następna karta')}</span>${b('close', 'x', 'Zakończ prezentację (Esc)')}</div>`;
   document.body.appendChild(box);
   const f = box.querySelector('iframe'); pres = { box, f, back, full, cur:-1, idle:0, was:false, cards:[] };
-  f.onload = () => presReady(); f.srcdoc = html.replace('</head>', () => PRES_CSS + '</head>'); box.focus(); presWake();
+  f.onload = () => presReady(); f.srcdoc = html.replace('\npbFitPanel();', '').replace('</head>', () => PRES_CSS + '</head>'); box.focus(); presWake();
   // pełny ekran bywa zablokowany (np. w ramce lub na iPhonie); pokaz działa wtedy w oknie programu
   try { const p = box.requestFullscreen && box.requestFullscreen({ navigationUI:'hide' }); if (p && p.catch) p.catch(() => {}); } catch {}
 }

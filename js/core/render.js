@@ -26,14 +26,19 @@ function controlHtml(el, o) { return PB.renderEl(el, o); }
    ===================================================================== */
 const board = $('#board'), stage = $('#stage'), area = $('#area'), ftb = $('#ftb'), inspector = $('#inspector');
 
-function renderBoard() {
-  ensureLayers(); sortLayers(); syncLinks();
-  const z = ui.zoom, single = selIds.length === 1;
-  stage.style.width = panel.width * z + 'px';
-  const VH = ui.live ? phH() : panel.height;
-  stage.style.height = VH * z + 'px';
+/* rozmiar i powiększenie płótna; zwraca wysokość widocznej części */
+function boardSize() {
+  const z = ui.zoom, VH = ui.live ? phH() : panel.height;
+  stage.style.width = panel.width * z + 'px'; stage.style.height = VH * z + 'px';
   Object.assign(board.style, { width: panel.width + 'px', height: VH + 'px', background: safeColor(panel.bgColor, '#fff'), transform: `scale(${z})` });
   board.style.setProperty('--iz', 1 / z); board.style.setProperty('--gs', GRID + 'px');
+  return VH;
+}
+// zmiana samego powiększenia, bez rysowania elementów od nowa
+function boardScale() { boardSize(); phDraw(); requestAnimationFrame(drawRulers); }
+function renderBoard() {
+  ensureLayers(); sortLayers(); syncLinks();
+  const single = selIds.length === 1; boardSize(); board.dataset.live = ui.live ? activeTab : '';
   board.classList.toggle('grid', ui.grid && !ui.live);
   board.classList.toggle('live', ui.live);
   board.classList.toggle('drawing', ui.tool !== 'select' && !ui.live);
