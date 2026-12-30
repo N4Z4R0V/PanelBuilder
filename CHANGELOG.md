@@ -1,5 +1,14 @@
 # Historia zmian
 
+## 1.102.0 – 2026-12-30
+
+### Dodano
+- **Daty w formułach**, w polu „Formuła”, w tabeli i w warunkach widoczności. `today()` to dzisiejsza data, `today() + 14` to termin za 14 dni, `days(B2)` to liczba dni do daty z komórki, `addmonths(B2; 1)` to ta sama data za miesiąc. Są też `date`, `year`, `month`, `day` i `weekday`. Formuły czytają pole daty na stronie, np. `days({date_1})`. „Dzisiaj” liczy się w dniu otwarcia strony.
+- **Teksty w formułach tabeli**, np. `=if(B2<today(); "po terminie"; "w terminie")`. Wcześniej taka komórka pokazywała „—”.
+
+### Poprawiono
+- Dwie formuły, które odwołują się do siebie nawzajem przez tekst (np. `{formula_1$}`), nie zawieszają już programu.
+
 ## 1.101.1 – 2026-12-30
 
 ### Poprawiono
