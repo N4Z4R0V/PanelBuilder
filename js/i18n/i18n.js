@@ -179,7 +179,8 @@
     if (I.locales[I.lang] && d.panel) d.panel.locale = I.locales[I.lang];
     if (d.panel && d.panel.title) d.panel.title = t(d.panel.title);
     (d.elements || []).forEach(e => {
-      ['label', 'placeholder', 'ariaLabel', 'suffix'].forEach(k => { if (typeof e[k] === 'string' && e[k]) e[k] = t(e[k]); });
+      ['label', 'placeholder', 'ariaLabel', 'suffix', 'srcCol'].forEach(k => { if (typeof e[k] === 'string' && e[k]) e[k] = t(e[k]); });
+      if (Array.isArray(e.rules)) e.rules = e.rules.map(u => ({ ...u, v: t(u.v) }));   // reguły kolorów porównują się z przetłumaczonymi komórkami
       if (Array.isArray(e.rows)) e.rows = e.rows.map(r => Array.isArray(r) ? r.map(c => typeof c === 'string' && !/^\s*=/.test(c) ? t(c) : c) : r);
       if (typeof e.chartTitle === 'string') e.chartTitle = t(e.chartTitle);
       if (typeof e.chartSeries === 'string') e.chartSeries = e.chartSeries.split(';').map(s => t(s.trim())).join('; ');

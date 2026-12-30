@@ -1,5 +1,13 @@
 # Historia zmian
 
+## 1.98.0 – 2026-12-30
+
+### Dodano
+- **Cztery szablony** pokazujące nowsze funkcje: „Pytania i odpowiedzi” (sekcje zwijane), „Rejestr faktur” (kolory warunkowe, szukanie, sortowanie i suma), „Produkt z filmem” (film z własną okładką) i „Dyplom seryjny A4” (pola i zdjęcie z arkusza Excela). Razem jest ich 54.
+
+### Poprawiono
+- Napis „Obrazek” w pustym polu na zdjęcie jest teraz przetłumaczony także na zapisanej stronie i na obrazach.
+
 ## 1.97.1 – 2026-12-30
 
 ### Poprawiono

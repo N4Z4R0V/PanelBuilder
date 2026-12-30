@@ -326,7 +326,7 @@ PB.register('image', {
       }
       if (src) return `<img${attrs} src="${esc(src)}" alt="${esc(el.ariaLabel || el.aiId)}" style="${common}${frame}${clipCss(el)}object-fit:${['cover','contain','fill'].includes(el.fit) ? el.fit : 'cover'};">`;
       return `<div${attrs} style="${common}${flex}justify-content:center;gap:6px;${frame}${clipCss(el)}color:${safeColor(el.textColor, '#6b7280')};font:12px 'Segoe UI',sans-serif;">` +
-        `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON.image}</svg>Obrazek</div>`;
+        `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON.image}</svg>${PB.i18n.t('Obrazek')}</div>`;
     }
   },
   inspector: (e, F) => (String(e.src).startsWith('pbimg:')

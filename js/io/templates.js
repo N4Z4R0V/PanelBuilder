@@ -57,13 +57,14 @@ function tplPhones(t, boxW, boxH) {
 }
 function tplThumb(t, boxW, boxH) {
   if (Object.hasOwn(PH_FRAMES, t.panel.frame || '')) return tplPhones(t, boxW, boxH);
-  const key = t.id + '|' + boxW;
+  const key = t.id + '|' + boxW + '|' + PB.i18n.lang;
   if (!t.mine && tplThumbCache.has(key)) return tplThumbCache.get(key);
   const keep = { panel, elements, selIds }, W = +t.panel.width || 640, H = +t.panel.height || 400, s = Math.min(boxW / W, boxH / H);
   let inner = '';
   try {
-    panel = { ...DEFAULT_PANEL(), ...t.panel }; selIds = [];
-    elements = tplIds(JSON.parse(JSON.stringify(t.elements || [])), t.mine).map(normalize);
+    const d = JSON.parse(JSON.stringify({ panel:t.panel, elements:t.elements || [] })); if (!t.mine) PB.i18n.tpl(d);   // sekcje i reguły kolorów trzeba przetłumaczyć przed rysowaniem
+    panel = { ...DEFAULT_PANEL(), ...d.panel }; selIds = [];
+    elements = tplIds(d.elements, t.mine).map(normalize);
     inner = startVisible(elements.filter(e => !isOut(e))).map(e => controlHtml(e, { exp:true, snap:true, pos:`position:absolute;left:${e.x}px;top:${e.y}px;width:${e.w}px;height:${e.h}px;${e.rot ? `transform:rotate(${e.rot}deg);` : ''}` })).join('');
   } catch (err) { console.error(err); }
   finally { panel = keep.panel; elements = keep.elements; selIds = keep.selIds; }
