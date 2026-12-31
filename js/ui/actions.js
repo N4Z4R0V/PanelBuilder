@@ -112,6 +112,7 @@ document.addEventListener('click', e => {
     case 'poster': openPoster(); return;
     case 'nup': openNup(); return;
     case 'screens': openScreens(); return;
+    case 'xlsxall': closeSaveMenu(); xlsxSaveAll(); return;
     case 'serial': closeSaveMenu(); openSerial(); return;
     case 'cbcopy': doCopy(false, true); return;
     case 'cbpaste': pasteClipboard(); return;

@@ -1,5 +1,10 @@
 # Historia zmian
 
+## 1.116.0 – 2026-12-31
+
+### Dodano
+- **Wszystkie tabele w jednym pliku Excela**: „Zapisz” → „Tabele do Excela” zbiera tabele ze wszystkich kart, każdą na osobnym arkuszu nazwanym jak karta. Kolory, formaty i formuły działają tak samo jak przy zapisie jednej tabeli.
+
 ## 1.115.0 – 2026-12-31
 
 ### Dodano

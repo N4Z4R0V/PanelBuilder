@@ -154,42 +154,64 @@ function xoColor(css, back = 'FFFFFF') {
 }
 const xoBack = (cs, back) => { const g = cs.backgroundImage !== 'none' ? cs.backgroundImage : ''; return xoColor(g ? g.slice(g.lastIndexOf('gradient(')) : cs.backgroundColor, back); };
 
-function xlsxFiles(x) {
-  const { cells, stay } = xoCells(x), nr = cells.length, nc = cells[0].length, ms = tblMergesOf(x), { cw, rh } = tblDims(x);
+// tables: jedna tabela albo lista [{ x, use }] z kilku kart (use podstawia kartę); każda dostaje własny arkusz, a style są wspólne dla całego pliku
+function xlsxFiles(tables) {
+  const head = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n', NS = 'http://schemas.openxmlformats.org/', M = `xmlns="${NS}spreadsheetml/2006/main"`, R = `${NS}officeDocument/2006/relationships`;
   const list = a => { const m = new Map(a.map((s, i) => [s, i])); return { m, id:s => { if (!m.has(s)) m.set(s, m.size); return m.get(s); }, out:() => [...m.keys()].join('') }; };
   const font = (s, col, n, more = '') => `<font>${more}<sz val="${s}"/>${col ? `<color rgb="FF${col}"/>` : '<color theme="1"/>'}<name val="${xoEsc(n)}"/><family val="2"/></font>`;
-  const fonts = list([font(11, '', 'Calibri').replace('<color theme="1"/>', '<color rgb="FF000000"/>')]), fills = list(['<fill><patternFill patternType="none"/></fill>', '<fill><patternFill patternType="gray125"/></fill>']), borders = list(['<border><left/><right/><top/><bottom/><diagonal/></border>']), codes = list([]), xfs = list(['<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>']);
-  const host = document.createElement('div'), out = document.createElement('div'); out.style.cssText = 'all:initial'; host.style.cssText = `position:fixed;left:-99999px;top:0;font-family:'Segoe UI',Arial,sans-serif`; out.attachShadow({ mode:'open' }).append(host); document.body.append(out);   // shadow root: style programu nie zmieniają kolorów
-  let body = '';
-  try {
-    host.innerHTML = PB.renderEl(x, { exp:true, snap:true, animT:null, pos:`position:absolute;left:0;top:0;width:${x.w}px;height:${x.h}px;` });
-    const box = host.firstElementChild, back = xoBack(getComputedStyle(box)), at = PBFX.grid(box), bw = Math.max(0, +x.borderWidth || 0), mode = x.gridMode || 'all', pad = Math.max(0, +x.cellPad ?? 8), size = bw >= 3 ? 'thick' : bw >= 2 ? 'medium' : 'thin';
-    const g = parseGradient(x.borderColor); host.append(Object.assign(document.createElement('i'), { style:`color:${g ? g.stops[0].c : safeColor(x.borderColor, '#cbd5e1')}` })); const lc = xoColor(getComputedStyle(host.lastElementChild).color) || 'CBD5E1', side = (n, on) => on && bw ? `<${n} style="${size}"><color rgb="FF${lc}"/></${n}>` : `<${n}/>`;
-    for (let r = 0; r < nr; r++) {
-      body += `<row r="${r + 1}" ht="${(rh[r] * .75).toFixed(2)}" customHeight="1">`;
-      for (let c = 0; c < nc; c++) {
-        const o = at[r][c], cs = getComputedStyle(o.td), b = o.r === r && o.c === c ? cells[r][c] : { k:'blank' }, bg = xoBack(cs, back || 'FFFFFF') || (back === 'FFFFFF' ? '' : back), all = mode === 'all', row = mode !== 'none';
-        const fo = fonts.id(font(+(parseFloat(cs.fontSize) * .75).toFixed(1), xoColor(cs.color, bg || 'FFFFFF') || '000000', cs.fontFamily.split(',')[0].replace(/["']/g, '').trim() || 'Calibri', (+cs.fontWeight >= 600 ? '<b/>' : '') + (cs.fontStyle === 'italic' ? '<i/>' : '') + (/underline/.test(cs.textDecorationLine) ? '<u/>' : '')));
-        const fi = bg ? fills.id(`<fill><patternFill patternType="solid"><fgColor rgb="FF${bg}"/><bgColor indexed="64"/></patternFill></fill>`) : 0;
-        const bo = borders.id(`<border>${side('left', !c || (all && c === o.c))}${side('right', c === nc - 1 || (all && c === o.c + o.cs - 1))}${side('top', !r || (row && r === o.r))}${side('bottom', r === nr - 1 || (row && r === o.r + o.rs - 1))}<diagonal/></border>`);
-        const nf = b.code ? 164 + codes.id(b.code) : 0, ta = { center:'center', right:'right', end:'right' }[cs.textAlign] || 'left', va = { top:'top', bottom:'bottom' }[cs.verticalAlign] || 'center';
-        const s = xfs.id(`<xf numFmtId="${nf}" fontId="${fo}" fillId="${fi}" borderId="${bo}" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="${ta}" vertical="${va}"${ta !== 'center' && pad >= 4 ? ' indent="1"' : ''}${'ts'.includes(b.k) ? ' wrapText="1"' : 'ndh'.includes(b.k) ? ' shrinkToFit="1"' : ''}/></xf>`), a = `<c r="${xoRef(r, c)}" s="${s}"`, f = b.f ? `<f>${xoEsc(b.f)}</f>` : '', v = String(b.v ?? '').slice(0, 32000);
-        body += b.k === 'blank' ? a + '/>' : 'ndh'.includes(b.k) ? `${a}>${f}<v>${b.v}</v></c>` : f ? `${a} t="str">${f}<v>${xoEsc(v)}</v></c>` : `${a} t="inlineStr"><is><t xml:space="preserve">${xoEsc(v)}</t></is></c>`;
+  const fonts = list([font(11, '', 'Calibri').replace('<color theme="1"/>', '<color rgb="FF000000"/>')]), fills = list(['<fill><patternFill patternType="none"/></fill>', '<fill><patternFill patternType="gray125"/></fill>']), borders = list(['<border><left/><right/><top/><bottom/><diagonal/></border>']), codes = list([]), xfs = list(['<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>']), sheets = [], names = []; let stay = 0;
+  const add = x => {
+    const C = xoCells(x), cells = C.cells, nr = cells.length, nc = cells[0].length, ms = tblMergesOf(x), { cw, rh } = tblDims(x); stay += C.stay;
+    const host = document.createElement('div'), out = document.createElement('div'); out.style.cssText = 'all:initial'; host.style.cssText = `position:fixed;left:-99999px;top:0;font-family:'Segoe UI',Arial,sans-serif`; out.attachShadow({ mode:'open' }).append(host); document.body.append(out);   // shadow root: style programu nie zmieniają kolorów
+    let body = '';
+    try {
+      host.innerHTML = PB.renderEl(x, { exp:true, snap:true, animT:null, pos:`position:absolute;left:0;top:0;width:${x.w}px;height:${x.h}px;` });
+      const box = host.firstElementChild, back = xoBack(getComputedStyle(box)), at = PBFX.grid(box), bw = Math.max(0, +x.borderWidth || 0), mode = x.gridMode || 'all', pad = Math.max(0, +x.cellPad ?? 8), size = bw >= 3 ? 'thick' : bw >= 2 ? 'medium' : 'thin';
+      const g = parseGradient(x.borderColor); host.append(Object.assign(document.createElement('i'), { style:`color:${g ? g.stops[0].c : safeColor(x.borderColor, '#cbd5e1')}` })); const lc = xoColor(getComputedStyle(host.lastElementChild).color) || 'CBD5E1', side = (n, on) => on && bw ? `<${n} style="${size}"><color rgb="FF${lc}"/></${n}>` : `<${n}/>`;
+      for (let r = 0; r < nr; r++) {
+        body += `<row r="${r + 1}" ht="${(rh[r] * .75).toFixed(2)}" customHeight="1">`;
+        for (let c = 0; c < nc; c++) {
+          const o = at[r][c], cs = getComputedStyle(o.td), b = o.r === r && o.c === c ? cells[r][c] : { k:'blank' }, bg = xoBack(cs, back || 'FFFFFF') || (back === 'FFFFFF' ? '' : back), all = mode === 'all', row = mode !== 'none';
+          const fo = fonts.id(font(+(parseFloat(cs.fontSize) * .75).toFixed(1), xoColor(cs.color, bg || 'FFFFFF') || '000000', cs.fontFamily.split(',')[0].replace(/["']/g, '').trim() || 'Calibri', (+cs.fontWeight >= 600 ? '<b/>' : '') + (cs.fontStyle === 'italic' ? '<i/>' : '') + (/underline/.test(cs.textDecorationLine) ? '<u/>' : '')));
+          const fi = bg ? fills.id(`<fill><patternFill patternType="solid"><fgColor rgb="FF${bg}"/><bgColor indexed="64"/></patternFill></fill>`) : 0;
+          const bo = borders.id(`<border>${side('left', !c || (all && c === o.c))}${side('right', c === nc - 1 || (all && c === o.c + o.cs - 1))}${side('top', !r || (row && r === o.r))}${side('bottom', r === nr - 1 || (row && r === o.r + o.rs - 1))}<diagonal/></border>`);
+          const nf = b.code ? 164 + codes.id(b.code) : 0, ta = { center:'center', right:'right', end:'right' }[cs.textAlign] || 'left', va = { top:'top', bottom:'bottom' }[cs.verticalAlign] || 'center';
+          const s = xfs.id(`<xf numFmtId="${nf}" fontId="${fo}" fillId="${fi}" borderId="${bo}" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="${ta}" vertical="${va}"${ta !== 'center' && pad >= 4 ? ' indent="1"' : ''}${'ts'.includes(b.k) ? ' wrapText="1"' : 'ndh'.includes(b.k) ? ' shrinkToFit="1"' : ''}/></xf>`), a = `<c r="${xoRef(r, c)}" s="${s}"`, f = b.f ? `<f>${xoEsc(b.f)}</f>` : '', v = String(b.v ?? '').slice(0, 32000);
+          body += b.k === 'blank' ? a + '/>' : 'ndh'.includes(b.k) ? `${a}>${f}<v>${b.v}</v></c>` : f ? `${a} t="str">${f}<v>${xoEsc(v)}</v></c>` : `${a} t="inlineStr"><is><t xml:space="preserve">${xoEsc(v)}</t></is></c>`;
+        }
+        body += '</row>';
       }
-      body += '</row>';
-    }
-  } finally { out.remove(); }
-  const head = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n', NS = 'http://schemas.openxmlformats.org/', M = `xmlns="${NS}spreadsheetml/2006/main"`, R = `${NS}officeDocument/2006/relationships`, ref = `A1:${xoRef(nr - 1, nc - 1)}`, hr = x.headerRow !== false && nr > 1;
-  const name = (String(panel.title || '').replace(/[\\/*?:\[\]\x00-\x1f]/g, ' ').replace(/\s+/g, ' ').slice(0, 31).replace(/^[' ]+|[' ]+$/g, '')) || PB.i18n.t('Tabela'), last = nr - (x.footRow ? 1 : 0), top = Math.max(1, ...ms.filter(m => !m.r).map(m => m.rs));   // nagłówek scalony w pionie zajmuje kilka wierszy
-  const sheet = `<worksheet ${M}><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><dimension ref="${ref}"/><sheetViews><sheetView workbookViewId="0">${hr && top < nr ? `<pane ySplit="${top}" topLeftCell="A${top + 1}" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft"/>` : ''}</sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/>` +
-    `<cols>${cw.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${Math.max(1, w / 7).toFixed(2)}" customWidth="1"/>`).join('')}</cols><sheetData>${body}</sheetData>${x.sortable && hr && !ms.length && last > 1 ? `<autoFilter ref="A1:${xoRef(last - 1, nc - 1)}"/>` : ''}` +
-    `${ms.length ? `<mergeCells count="${ms.length}">${ms.map(m => `<mergeCell ref="${xoRef(m.r, m.c)}:${xoRef(m.r + m.rs - 1, m.c + m.cs - 1)}"/>`).join('')}</mergeCells>` : ''}<pageMargins left="0.5" right="0.5" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="${x.w > x.h * 1.3 ? 'landscape' : 'portrait'}" fitToHeight="0"/></worksheet>`;
+    } finally { out.remove(); }
+    const ref = `A1:${xoRef(nr - 1, nc - 1)}`, hr = x.headerRow !== false && nr > 1;
+    const name = (String(panel.title || '').replace(/[\\/*?:\[\]\x00-\x1f]/g, ' ').replace(/\s+/g, ' ').slice(0, 31).replace(/^[' ]+|[' ]+$/g, '')) || PB.i18n.t('Tabela'), last = nr - (x.footRow ? 1 : 0), top = Math.max(1, ...ms.filter(m => !m.r).map(m => m.rs));   // nagłówek scalony w pionie zajmuje kilka wierszy
+    let nm = name; for (let i = 2; names.some(n => n.toLowerCase() === nm.toLowerCase()); i++) nm = name.slice(0, 30 - String(i).length).trimEnd() + ' ' + i;   // Excel nie otworzy pliku z dwoma arkuszami o tej samej nazwie
+    names.push(nm);
+    sheets.push(`<worksheet ${M}><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><dimension ref="${ref}"/><sheetViews><sheetView workbookViewId="0">${hr && top < nr ? `<pane ySplit="${top}" topLeftCell="A${top + 1}" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft"/>` : ''}</sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/>` +
+      `<cols>${cw.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${Math.max(1, w / 7).toFixed(2)}" customWidth="1"/>`).join('')}</cols><sheetData>${body}</sheetData>${x.sortable && hr && !ms.length && last > 1 ? `<autoFilter ref="A1:${xoRef(last - 1, nc - 1)}"/>` : ''}` +
+      `${ms.length ? `<mergeCells count="${ms.length}">${ms.map(m => `<mergeCell ref="${xoRef(m.r, m.c)}:${xoRef(m.r + m.rs - 1, m.c + m.cs - 1)}"/>`).join('')}</mergeCells>` : ''}<pageMargins left="0.5" right="0.5" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="${x.w > x.h * 1.3 ? 'landscape' : 'portrait'}" fitToHeight="0"/></worksheet>`);
+  };
+  if (Array.isArray(tables)) tables.forEach(t => t.use(() => add(t.x))); else add(tables);
   const many = (tag, l) => `<${tag} count="${l.m.size}">${l.out()}</${tag}>`, styles = `<styleSheet ${M}>${codes.m.size ? `<numFmts count="${codes.m.size}">${[...codes.m].map(([k, i]) => `<numFmt numFmtId="${164 + i}" formatCode="${xoEsc(k)}"/>`).join('')}</numFmts>` : ''}${many('fonts', fonts)}${many('fills', fills)}${many('borders', borders)}<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>${many('cellXfs', xfs)}<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
   const ct = 'application/vnd.openxmlformats-officedocument.spreadsheetml.', rel = (id, k, to) => `<Relationship Id="${id}" Type="${R}/${k}" Target="${to}"/>`, rels = s => `<Relationships xmlns="${NS}package/2006/relationships">${s}</Relationships>`;
-  const files = [['[Content_Types].xml', `<Types xmlns="${NS}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${ct}sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="${ct}worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="${ct}styles+xml"/></Types>`],
-    ['_rels/.rels', rels(rel('rId1', 'officeDocument', 'xl/workbook.xml'))], ['xl/workbook.xml', `<workbook ${M} xmlns:r="${R}"><sheets><sheet name="${xoEsc(name)}" sheetId="1" r:id="rId1"/></sheets></workbook>`],
-    ['xl/_rels/workbook.xml.rels', rels(rel('rId1', 'worksheet', 'worksheets/sheet1.xml') + rel('rId2', 'styles', 'styles.xml'))], ['xl/worksheets/sheet1.xml', sheet], ['xl/styles.xml', styles]];
+  const files = [['[Content_Types].xml', `<Types xmlns="${NS}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${ct}sheet.main+xml"/>${sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="${ct}worksheet+xml"/>`).join('')}<Override PartName="/xl/styles.xml" ContentType="${ct}styles+xml"/></Types>`],
+    ['_rels/.rels', rels(rel('rId1', 'officeDocument', 'xl/workbook.xml'))], ['xl/workbook.xml', `<workbook ${M} xmlns:r="${R}"><sheets>${names.map((n, i) => `<sheet name="${xoEsc(n)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets></workbook>`],
+    ['xl/_rels/workbook.xml.rels', rels(sheets.map((_, i) => rel('rId' + (i + 1), 'worksheet', `worksheets/sheet${i + 1}.xml`)).join('') + rel('rId' + (sheets.length + 1), 'styles', 'styles.xml'))], ...sheets.map((s, i) => [`xl/worksheets/sheet${i + 1}.xml`, s]), ['xl/styles.xml', styles]];
   return { files:files.map(([n, s]) => ({ name:n, blob:new Blob([head + s]) })), stay };
+}
+// tabele ze wszystkich kart: kolejność kart, a na karcie od góry; tabela wspólna dla wielu kart tylko raz
+function xlsxTables() {
+  const seen = new Set(); stashTab();
+  return tabs.flatMap(t => {
+    const swap = redUse(t), use = fn => swap(() => { PBFX.setLoc(panelLoc()); return fn(); });   // liczby i daty czytamy w języku tej karty
+    return t.elements.filter(e => e.type === 'table' && swap(() => !isOut(e) && inPanel(e)) && !(e.shared && seen.has(e.shared)) && (seen.add(e.shared), true)).sort((a, b) => a.y - b.y || a.x - b.x).map(x => ({ x, use }));
+  });
+}
+async function xlsxSaveAll() {
+  const l = xlsxTables(); if (!l.length) return toast('Na kartach nie ma żadnej tabeli');
+  try {
+    let F; try { F = xlsxFiles(l); } finally { PBFX.setLoc(panelLoc()); }
+    if (await saveBlob(new Blob([await zipFile(F.files)], { type:XO_MIME }), fileBase() + '-' + PB.i18n.t('tabele') + '.xlsx')) toast(`Tabele zapisane w pliku Excela: ${l.length}` + (F.stay ? `. Formuły zapisane jako wyniki: ${F.stay}` : ''));
+  } catch (err) { console.error(err); toast('Nie udało się zapisać pliku'); }
 }
 async function xlsxSave(x) {
   try {
