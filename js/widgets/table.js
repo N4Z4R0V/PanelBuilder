@@ -1,6 +1,6 @@
 'use strict';
 /* =====================================================================
-   TABELA: dane i wymiary (tblRows, tblDims, tblSetDims, tblShift, tblOp), zaznaczanie komórek (tcRange, tcApply, tblCellAt),
+   TABELA: dane i wymiary (tblRows, tblDims, tblSetDims, tblShift, tblRefs, tblOp), zaznaczanie komórek (tcRange, tcApply, tblCellAt),
    uchwyty .tblh, edycja komórki na płótnie, wklejanie z Excela (\t\n), pasek formatowania komórek
    ===================================================================== */
 /* tabela: dane jako prostokątna tablica tekstów (kopia, nigdy referencja do DEFAULTS) */
@@ -65,6 +65,39 @@ function tblShift(x, axis, idx, delta) {
   x.cells = out;
   if (axis === 'c' && x.rules) tblSetRules(x, tblRules(x).filter(u => delta > 0 || u.c !== idx).map(u => ({ ...u, c:u.c >= idx && u.c >= 0 ? u.c + (delta > 0 ? 1 : u.c > idx ? -1 : 0) : u.c })));   // reguła idzie za swoją kolumną
 }
+/* Odwołania w formułach idą za swoimi komórkami, gdy wstawia się lub usuwa wiersz (axis 'r') albo kolumnę ('c'). Wywołać na wierszach sprzed zmiany.
+   ms = scalone komórki sprzed zmiany: po usunięciu ich pierwszego wiersza treść zostaje w następnym, więc odwołanie też. */
+function tblRefs(rows, axis, idx, delta, ms) {
+  const col = s => [...s.toUpperCase()].reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0) - 1;
+  const name = n => (n > 25 ? String.fromCharCode(64 + Math.floor(n / 26)) : '') + String.fromCharCode(65 + n % 26);
+  const parse = s => { const m = /^([A-Za-z]{1,2})(\d+)$/.exec(s); return m && { c:col(m[1]), r:+m[2] - 1 }; };
+  const out = a => name(a.c) + (a.r + 1);
+  const kept = a => ms.some(m => m.r === a.r && m.c === a.c && (axis === 'r' ? m.rs : m.cs) > 1);
+  rows.forEach((row, r) => row.forEach((raw, c) => {
+    if (!/^\s*=/.test(raw)) return;
+    // teksty w cudzysłowie i {pola} zostają bez zmian
+    row[c] = raw.replace(/"[^"]*"|'[^']*'|\{[^}]*\}|[A-Za-z_]\w*(?::[A-Za-z]{1,2}\d+(?!\w))?/g, (w, at) => {
+      const [p, q] = w.split(':'), a = parse(p), b = q && parse(q);
+      if (!a || /^\s*\(/.test(raw.slice(at + w.length))) return w;
+      if (!b) {
+        if (delta < 0 && a[axis] === idx && !kept(a)) return '#REF!';
+        if (delta > 0 ? a[axis] < idx : a[axis] <= idx) return w;
+        a[axis] += delta; return out(a);
+      }
+      const lo = a[axis] <= b[axis] ? a : b, hi = lo === a ? b : a, l = lo[axis], h = hi[axis];
+      if (delta > 0) {
+        if (l >= idx) lo[axis]++;
+        // nowy wiersz tuż nad podsumowaniem wchodzi do sumy, choć leży już za końcem zakresu
+        if (h >= idx || (h === idx - 1 && l < h && (axis === 'r' ? r : c) === idx)) hi[axis]++;
+      } else {
+        if (l === idx && h === idx && !kept(a)) return '#REF!';
+        if (l > idx) lo[axis]--;
+        if (h > idx || (h === idx && l < h)) hi[axis]--;
+      }
+      return lo[axis] === l && hi[axis] === h ? w : out(a) + ':' + out(b);
+    });
+  }));
+}
 /* zaznaczone komórki tabeli (ui.tc) – tylko gdy ta tabela jest jedynym zaznaczonym elementem */
 function tcRange(el) {
   const t = ui.tc; if (!t || ui.live || t.id !== el.id || selIds.length !== 1 || selIds[0] !== el.id) return null;
@@ -115,6 +148,7 @@ function tblOp(x, op, i) {
     rows[r][c] = rows[m.r][m.c]; x.cells = { ...(x.cells || {}) };
     if (x.cells[a]) x.cells[r + ',' + c] = x.cells[a]; else delete x.cells[r + ',' + c];
   });
+  if (op === 'insrow' || op === 'inscol' || (op === 'delrow' && nr > 1) || (op === 'delcol' && nc > 1)) tblRefs(rows, op.endsWith('row') ? 'r' : 'c', i, op.startsWith('ins') ? 1 : -1, tblMerges(x, nr, nc));
   if (op === 'addrow') { rows.push(Array(nc).fill('')); rh.push(avgR); }
   else if (op === 'insrow') { rows.splice(i, 0, Array(nc).fill('')); rh.splice(i, 0, avgR); tblShift(x, 'r', i, 1); }
   else if (op === 'inscol') { rows.forEach(r => r.splice(i, 0, '')); al.splice(i, 0, al[i] || 'left'); cw.splice(i, 0, avgC); tblShift(x, 'c', i, 1); }

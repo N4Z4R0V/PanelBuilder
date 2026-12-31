@@ -1,5 +1,14 @@
 # Historia zmian
 
+## 1.105.1 – 2026-12-31
+
+### Poprawiono
+- **Formuły w tabeli przesuwają się razem z komórkami** po wstawieniu lub usunięciu wiersza albo kolumny. Wcześniej `=sum(B2:B3)` po wstawieniu wiersza liczyło inne komórki i dawało zły wynik. Wiersz wstawiony tuż nad podsumowaniem wchodzi do sumy, a po usunięciu komórki, do której odwołuje się formuła, jest w niej `#REF!` i wynik „—”.
+- **Przecinek dziesiętny w formułach**: `=B2*1,23` i `round(2,345; 2)` działają w językach, które go używają. Argumenty oddzielaj średnikiem, bo `max(3,5)` to teraz jedna liczba. Kropka działa jak dotąd.
+- Liczba łączona z tekstem ma przecinek zgodnie z językiem panelu: `=B1 & " zł"` daje „1234,5 zł”.
+- **Procenty**: `200*23%` daje 46, a komórka „12%” liczy się w formule jako 0,12 (wcześniej jako 12). Suma i średnia samych procentów też są procentem. Zapis `7 % 3` nadal daje resztę z dzielenia.
+- Zakres w formule, np. `sum(B2:B5)`, uwzględnia liczby z minusem drukarskim (`−5`).
+
 ## 1.105.0 – 2026-12-31
 
 ### Dodano

@@ -5,6 +5,7 @@
    pbFxLib trafia też do wyeksportowanego HTML (przez toString) – musi pozostać samodzielną funkcją globalną.
    Składnia: liczby, + - * / % ^, nawiasy, {id_elementu}, round(x[;n]) floor ceil abs sqrt min max sum avg count,
    w tabeli także B2, B2:B5. Dzielenie przez zero → „—”.
+   Argumenty oddziela średnik lub przecinek; w językach z przecinkiem dziesiętnym „3,5” bez spacji to ułamek. 23% = 0,23, a „a % b” = reszta z dzielenia.
    Warunki: if(w; a; b) and or not, porównania < > <= >= = <>; tekst: "..", & (łączenie), len upper lower trim concat left right contains text value,
    Daty: today() date(r; m; d) days(do; od) addmonths(d; n) year month day weekday, data ± liczba dni, data − data = liczba dni.
    {id$} = tekst z pola (np. {imie$}). Wynik tekstowy jest wyświetlany bez przedrostka/przyrostka.
@@ -41,6 +42,8 @@ function pbFxLib() {
       if (/\s/.test(ch)) { i++; continue; }
       if (t.length > 400) throw 0;
       rest = s.slice(i);
+      /* przecinek dziesiętny; ciąg „1,2,3” to nadal osobne argumenty */
+      if (dec === ',' && s.charAt(i - 1) !== ',' && (m = /^(\d+),(\d+)(?![\d.]|,\d)/.exec(rest))) { t.push({ k: 'n', v: parseFloat(m[1] + '.' + m[2]) }); i += m[0].length; continue; }
       if ((m = /^(\d+(\.\d+)?|\.\d+)/.exec(rest))) { t.push({ k: 'n', v: parseFloat(m[1]) }); i += m[0].length; continue; }
       if ((m = /^\{([^\s{}()+\-*/%^,;]{1,60})\}/.exec(rest))) { t.push({ k: 'v', v: m[1] }); i += m[0].length; continue; }
       if ((m = /^[A-Za-z_][A-Za-z_0-9]*/.exec(rest))) {
@@ -66,7 +69,7 @@ function pbFxLib() {
     var t, p = 0, depth = 0; cx = cx || {};
     try { t = lex(String(expr == null ? '' : expr)); } catch (e) { return NaN; }
     function isO(v) { var x = t[p]; return !!x && x.k === 'o' && x.v === v; }
-    function N(v) { if (typeof v === 'string') { var q = v.replace(/[\s\u00a0]/g, '').replace(',', '.'); return q !== '' && isFinite(+q) ? +q : NaN; } return v && v.pbd ? +v : v; }
+    function N(v) { if (typeof v === 'string') { var q = v.replace(/[\s\u00a0]/g, '').replace(',', '.'), pc = /\d%$/.test(q); if (pc) q = q.slice(0, -1); return q !== '' && isFinite(+q) ? +q / (pc ? 100 : 1) : NaN; } return v && v.pbd ? +v : v; }
     function ref(id) {   // .d (strona) i L.md (edytor) znają pola i wyniki, które są datą; null = zwykła wartość
       var d = cx.v && cx.v.d ? cx.v.d(id) : L.md ? L.md(id) : null; return d !== null ? d : cx.v ? cx.v(id) : 0;
     }
@@ -76,7 +79,7 @@ function pbFxLib() {
       if (x && y) return o === '-' ? x - y : NaN;
       return x ? D(o === '+' ? +x + Math.round(sc(b)) : x - Math.round(sc(b))) : o === '+' ? D(+y + Math.round(sc(a))) : NaN;
     }
-    function S(v) { if (Array.isArray(v)) v = sc(v); return typeof v === 'number' ? String(Math.round(v * 1e12) / 1e12) : String(v); }
+    function S(v) { if (Array.isArray(v)) v = sc(v); return typeof v === 'number' ? String(Math.round(v * 1e12) / 1e12).replace('.', dec) : String(v); }
     function sc(v) { if (Array.isArray(v)) { var s = 0; v.forEach(function (x) { s += N(x); }); return s; } return N(v); }
     function T(x) { return typeof x === 'string' ? x !== '' : Array.isArray(x) ? sc(x) !== 0 : !!x && !isNaN(x); }
     function ex() { var v = tm(); if (!(isO('+') || isO('-'))) return Array.isArray(v) ? sc(v) : v; while (isO('+') || isO('-')) { var o = t[p++].v; v = ad(v, o, tm()); } return v; }
@@ -90,7 +93,10 @@ function pbFxLib() {
     }
     function cm() { var v = cc(); while (t[p] && t[p].k === 'o' && /^(<|>|<=|>=|=|==|!=|<>)$/.test(t[p].v)) { var o = t[p++].v, r = cc(); v = cmp(v, o, r) ? 1 : 0; } return v; }
     function un() { if (isO('-')) { p++; return -sc(un()); } if (isO('+')) { p++; return sc(un()); } return pw(); }
-    function pw() { var b = pr(); if (isO('^')) { p++; return Math.pow(sc(b), sc(un())); } return b; }
+    function pc() {   // znak % na końcu liczby to procent, a przed kolejną wartością – reszta z dzielenia
+      var v = pr(), q; while (isO('%') && (!(q = t[p + 1]) || (q.k === 'o' && q.v !== '('))) { p++; v = sc(v) / 100; } return v;
+    }
+    function pw() { var b = pc(); if (isO('^')) { p++; return Math.pow(sc(b), sc(un())); } return b; }
     function fn(n, a) {
       var f = []; a.forEach(function (x) { if (Array.isArray(x)) f = f.concat(x); else f.push(x); });
       var rz = function (x) { return Math.round(x * 1e12) / 1e12; };
@@ -160,11 +166,29 @@ function pbFxLib() {
   };
   /* tabela: grid = tablica wierszy z surowymi tekstami komórek; zwraca tablicę tekstów (null = zwykła komórka bez „=”) */
   L.calcTable = function (grid, val) {
-    var memo = {}, busy = {}, cx;
+    var memo = {}, busy = {}, pm = {}, cx;
     var isF = function (raw) { return String(raw).replace(/^\s+/, '').charAt(0) === '='; };
+    var isP = function (raw) { return /^[+\-\u2212]?[\d\s.,]*\d\s*%$/.test(String(raw).trim()); };
+    var isN = function (raw) { return isF(raw) || !isNaN(parseFloat(String(raw).replace(/\s/g, '').replace(/^\u2212/, '-').replace(',', '.'))); };
+    /* czy wynik pokazać jako procent: formuła tylko dodaje, uśrednia lub wybiera komórki z procentami */
+    function pct(c, r) {
+      var raw = grid[r] && grid[r][c]; if (raw == null) return false; if (!isF(raw)) return isP(raw);
+      var k = r + ',' + c, t, n = 0, ok; if (pm[k] !== undefined) return pm[k]; pm[k] = false;
+      try { t = lex(String(raw).replace(/^\s+/, '').slice(1)); } catch (e) { return false; }
+      var one = function (c1, r1) { var x = grid[r1] && grid[r1][c1]; if (x == null || !isN(x)) return true; n++; return pct(c1, r1); };
+      ok = t.every(function (x) {
+        if (x.k === 'f') return /^(sum|avg|average|min|max)$/.test(x.v);
+        if (x.k === 'o') return '+-(),'.indexOf(x.v) >= 0;
+        if (x.k === 'c') return one(x.a.c, x.a.r);
+        if (x.k !== 'g') return false;
+        for (var i = Math.min(x.a.r, x.b.r); i <= Math.max(x.a.r, x.b.r) && i < grid.length; i++) for (var j = Math.min(x.a.c, x.b.c); j <= Math.max(x.a.c, x.b.c); j++) if (!one(j, i)) return false;
+        return true;
+      });
+      return (pm[k] = ok && n > 0);
+    }
     function cv(c, r) {
       var row = grid[r], raw = row && row[c]; if (raw == null) return 0;
-      if (!isF(raw)) return dt(String(raw)) || num(raw);
+      if (!isF(raw)) return dt(String(raw)) || (isP(raw) ? num(raw) / 100 : num(raw));
       var k = r + ',' + c; if (memo[k] !== undefined) return memo[k]; if (busy[k]) return NaN;
       busy[k] = 1; var v = L.evalAny(String(raw).replace(/^\s+/, '').slice(1), cx); busy[k] = 0; return (memo[k] = v);
     }
@@ -172,11 +196,14 @@ function pbFxLib() {
       var out = [], ra = Math.min(r1, r2), rb = Math.max(r1, r2), ca = Math.min(c1, c2), cb = Math.max(c1, c2);
       for (var r = ra; r <= rb; r++) for (var c = ca; c <= cb; c++) {
         var raw = grid[r] && grid[r][c]; if (raw == null) continue;
-        if (isF(raw) || !isNaN(parseFloat(String(raw).replace(/[\s ]/g, '').replace(',', '.')))) out.push(cv(c, r));
+        if (isN(raw)) out.push(cv(c, r));
       }
       return out;
     } };
-    return grid.map(function (row, r) { return row.map(function (raw, c) { return isF(raw) ? L.fmt(cv(c, r), null) : null; }); });
+    return grid.map(function (row, r) { return row.map(function (raw, c) {
+      if (!isF(raw)) return null; var v = cv(c, r);
+      return typeof v === 'number' && pct(c, r) ? L.fmt(v * 100, null, '', '%') : L.fmt(v, null);
+    }); });
   };
   // komórki tabeli na swoich miejscach w siatce: scalona zajmuje kilka pól, więc numer komórki w wierszu nie wystarcza
   L.grid = function (tb) {
@@ -325,5 +352,5 @@ PB.register('formula', {
     `<div class="text-[11px] text-ink-300">Wynik (wartości początkowe): <b class="text-ink-50">${esc(fxFormat(e, fxEval(e)))}</b></div>` +
     `<div class="grid grid-cols-2 gap-2">${F.num('Miejsca po przecinku', 'precision', e.precision, { min:0, max:8 })}${F.text('Prefiks', 'prefix', e.prefix)}</div>` + F.text('Sufiks', 'suffix', e.suffix) +
     F.check('Separator tysięcy', 'group', e.group !== false) +
-    '<p class="text-[10px] leading-snug text-ink-500">Działania: + − * / % ^ i nawiasy; funkcje round(x; n), floor, ceil, abs, sqrt, min, max, sum, avg, pow(a; b), ln, log; trygonometria w radianach (sin, cos, tan, asin, acos, atan, atan2) i stopniach (sind, cosd, tand, asind, acosd, atand), rad(°), deg(rad); stałe pi i e. Checkbox / przełącznik = 1 lub 0. Lista: opcje w formie „Nazwa=cena”. Dzielenie przez zero daje „—”. Wynik przelicza się w Podglądzie i w wyeksportowanym HTML.</p>'
+    '<p class="text-[10px] leading-snug text-ink-500">Działania: + − * / % ^ i nawiasy; funkcje round(x; n), floor, ceil, abs, sqrt, min, max, sum, avg, pow(a; b), ln, log; trygonometria w radianach (sin, cos, tan, asin, acos, atan, atan2) i stopniach (sind, cosd, tand, asind, acosd, atand), rad(°), deg(rad); stałe pi i e. Checkbox / przełącznik = 1 lub 0. Lista: opcje w formie „Nazwa=cena”. Procent: 23% to 0,23. Argumenty oddzielaj średnikiem, bo 3,5 to ułamek. Dzielenie przez zero daje „—”. Wynik przelicza się w Podglądzie i w wyeksportowanym HTML.</p>'
 });
