@@ -23,6 +23,7 @@ PB.i18n.register('en', 'English', {
     'Jasne': 'Light',
     'Białe': 'White',
     'Ciemne': 'Dark',
+    'Zapisano SVG – rozmyta zasłona „Ukryj” jest w nim kryjącym polem': 'SVG saved – the blurred “Hide” cover is a solid field in it',
     'Przezroczyste': 'Transparent', 'Przezroczyste tło': 'Transparent background',
     'Numery i nazwy ekranów': 'Screen numbers and names',
     'Ramki telefonów': 'Phone frames',

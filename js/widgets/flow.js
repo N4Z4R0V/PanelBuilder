@@ -56,7 +56,7 @@ function flowPaint(el, w, h, kind) {
 /* Osoby, które wyłączyły animacje w systemie, widzą zapisaną stronę bez ruchu – tak samo jak PNG i PDF: znika sama nakładka, a linia lub ramka zostaje.
    Wystarcza reguła CSS, więc działa też tam, gdzie strona nie dopuszcza skryptów. */
 const flowWrap = s => s ? `<g data-pbflow>${s}</g>` : '';
-const flowCss = (R = '') => elements.some(e => flowOn(e) && !isOut(e) && inPanel(e)) ? `\n@media (prefers-reduced-motion:reduce){${R}[data-pbflow]{display:none}}` : '';
+const flowCss = (R = '') => (elements.some(e => e.type === 'blur' && !isOut(e)) ? `\n@media print{${coverCss(R)}}` : '') + (elements.some(e => flowOn(e) && !isOut(e) && inPanel(e)) ? `\n@media (prefers-reduced-motion:reduce){${R}[data-pbflow]{display:none}}` : '');
 // animacja przepływu wzdłuż dowolnej ścieżki d (linie, łączniki, linia łamana) – zwraca znaczniki SVG
 function pathFlow(el, d, sw, snap) {
   let flow = '';

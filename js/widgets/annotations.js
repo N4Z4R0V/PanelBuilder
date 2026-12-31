@@ -325,6 +325,8 @@ PB.register('pen', {
     }
   }
 });
+/* Na wydruku przeglądarka nie rozmywa tła, a kolory tła domyślnie pomija – bez tych reguł tekst pod zasłoną wyszedłby ostry */
+const COVER_BG = '#c9ced6', coverCss = (R = '') => `${R}[data-pbcover]{print-color-adjust:exact!important;-webkit-print-color-adjust:exact!important}${R}[data-pbcover=""]{background:${COVER_BG}!important}`;
 PB.register('blur', {
   name:'Rozmycie', pl:'Rozmyty (zasłonięty) obszar', icon:'blur',
   caps:{ ann:1, editable:false },
@@ -339,7 +341,7 @@ PB.register('blur', {
       else if (mode === 'pixel') st = `${bf(fx.r * .35)}background-image:linear-gradient(rgba(0,0,0,.12) 1px,transparent 1px),linear-gradient(90deg,rgba(0,0,0,.12) 1px,transparent 1px);background-size:${fx.block}px ${fx.block}px;`;
       else if (mode === 'frost') st = `${bf(fx.r)}background-color:rgba(255,255,255,.35);background-image:${noise};`;
       else st = `${bf(fx.r)}background:rgba(128,128,128,.04);`;
-      return `<div${attrs}${mode === 'solid' ? '' : ' data-pbcover'} style="${base}${pad}border-radius:${+el.radius || 0}px;${st}"></div>`;
+      return `<div${attrs} data-pbcover${mode === 'solid' ? '="solid"' : ''} style="${base}${pad}border-radius:${+el.radius || 0}px;${st}"></div>`;
     }
   }
 });

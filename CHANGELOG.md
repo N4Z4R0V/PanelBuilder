@@ -1,5 +1,11 @@
 # Historia zmian
 
+## 1.114.2 – 2026-12-31
+
+### Naprawiono
+- **Zasłona „Ukryj” w SVG jest kryjącym polem.** Wcześniej rozmycie działało tylko w części programów, a w pozostałych tekst pod zasłoną był ostry.
+- **Zapisana strona HTML, fragment i strona z kart: na wydruku zasłona jest kryjąca**, także w trybie jednolitego koloru, który przeglądarka pomijała razem z kolorami tła.
+
 ## 1.114.1 – 2026-12-31
 
 ### Naprawiono

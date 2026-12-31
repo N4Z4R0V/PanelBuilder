@@ -611,7 +611,7 @@ async function exportSvg() {
   try {
     const r = phSvg();   // wektorowo: natywne rect/text/image/svg, reszta w foreignObject (js/io/svg-export.js)
     if (await saveBlob(new Blob(['<?xml version="1.0" encoding="UTF-8"?>\n' + r.svg], { type:'image/svg+xml' }), fileBase() + '.svg'))
-      toast(r.vec !== r.total ? 'Zapisano SVG – wektorowo: ' + r.vec + ' z ' + r.total + ' elementów' : r.approx ? 'Zapisano SVG – rozmycie tła (szkło) nie ma odpowiednika w SVG i zostało pominięte' : 'Zapisano SVG');
+      toast(r.vec !== r.total ? 'Zapisano SVG – wektorowo: ' + r.vec + ' z ' + r.total + ' elementów' : r.cover ? 'Zapisano SVG – rozmyta zasłona „Ukryj” jest w nim kryjącym polem' : r.approx ? 'Zapisano SVG – rozmycie tła (szkło) nie ma odpowiednika w SVG i zostało pominięte' : 'Zapisano SVG');
   } catch (err) { console.error(err); toast('Nie udało się wygenerować SVG'); }
 }
 // PDF: wektorowy wydruk strony o rozmiarze panelu → w oknie drukowania wybierz „Zapisz jako PDF”
@@ -639,7 +639,7 @@ function printHtml(html, paper, size) {
   }
   const f = document.createElement('iframe'), W = Math.max(1, size && size.w || 1123), H = Math.max(1, size && size.h || 794);
   f.style.cssText = `position:fixed;left:-${W + 100}px;top:0;width:${W}px;height:${H}px;border:0;visibility:hidden;`;
-  f.srcdoc = html.replace('</head>', '<style>[data-pbcover]{background:#c9ced6!important}</style></head>');   // przeglądarka nie rozmywa tła na wydruku, więc zasłona jest tam pełna
+  f.srcdoc = html.replace('</head>', `<style>${coverCss()}</style></head>`);
   f.onload = () => { setTimeout(() => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch { toast('Nie udało się otworzyć drukowania'); } setTimeout(() => f.remove(), 60000); }, 300); };
   document.body.appendChild(f);
 }
