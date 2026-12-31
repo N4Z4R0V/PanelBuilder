@@ -53,7 +53,7 @@ function pbFxLib() {
         if (lw === 'pi' || lw === 'e') { t.push({ k: 'n', v: lw === 'pi' ? Math.PI : Math.E }); continue; }
         var cm = /^([A-Za-z]{1,2})(\d+)$/.exec(w); if (!cm) throw 0;
         var a = { c: colIdx(cm[1]), r: +cm[2] - 1 }, rm = /^:\$?([A-Za-z]{1,2})\$?(\d+)(?![\w])/.exec(rest);
-        if (rm) { i += rm[0].length; t.push({ k: 'g', a: a, b: { c: colIdx(rm[1]), r: +rm[2] - 1 } }); } else t.push({ k: 'c', a: a });
+        if (rm) { i += rm[0].length; t.push({ k: 'g', a: a, b: { c: colIdx(rm[1]), r: +rm[2] - 1 }, w: m[0] + rm[0] }); } else t.push({ k: 'c', a: a, w: m[0] });   // w: odwołanie tak, jak je wpisano (zapis do Excela)
         continue;
       }
       if ((m = /^"([^"]*)"|^'([^']*)'/.exec(rest))) { t.push({ k: 's', v: m[1] != null ? m[1] : m[2] }); i += m[0].length; continue; }
@@ -63,6 +63,7 @@ function pbFxLib() {
     }
     return t;
   }
+  L.lex = lex;
   /* cx = { v(id), c(kol, wiersz), r(k1, w1, k2, w2) → tablica }; zwraca liczbę lub NaN */
   L.eval = function (expr, cx) { var r = L.evalAny(expr, cx); return typeof r === 'number' ? r : NaN; };
   L.evalAny = function (expr, cx) {
@@ -177,8 +178,9 @@ function pbFxLib() {
     if (!u) return s;
     return /^en/.test(L.loc) && /^[$€£]$/.test(u) ? s.replace(/^(\D?)/, function (m) { return m + u; }) : s + '\u00a0' + u;
   };
-  /* tabela: grid = tablica wierszy z surowymi tekstami komórek, nf(wiersz, kolumna) = format liczby; zwraca tablicę tekstów (null = zwykła komórka bez „=”) */
-  L.calcTable = function (grid, val, nf) {
+  /* tabela: grid = tablica wierszy z surowymi tekstami komórek, nf(wiersz, kolumna) = format liczby; zwraca tablicę tekstów (null = zwykła komórka bez „=”); raw = zamiast tekstów same wartości: { v, p } (p = procent) */
+  L.calcTable = function (grid, val, nf, raw) {
+    var plain = raw;
     var memo = {}, busy = {}, pm = {}, cx;
     var isF = function (raw) { return String(raw).replace(/^\s+/, '').charAt(0) === '='; };
     var isP = function (raw) { return /^[+\-\u2212]?[\d\s.,]*\d\s*%$/.test(String(raw).trim()); };
@@ -214,6 +216,7 @@ function pbFxLib() {
       return out;
     } };
     return grid.map(function (row, r) { return row.map(function (raw, c) {
+      if (plain) return { v: cv(c, r), p: pct(c, r) };
       if (!isF(raw)) return null; var v = cv(c, r), s = nf && nf(r, c);
       if (s && typeof v === 'number') return L.nf(v, s);
       return typeof v === 'number' && pct(c, r) ? L.fmt(v * 100, null, '', '%') : L.fmt(v, null);

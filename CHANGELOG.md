@@ -1,5 +1,10 @@
 # Historia zmian
 
+## 1.110.0 – 2026-12-31
+
+### Dodano
+- **Zapis tabeli do Excela (.xlsx)**: przycisk „Zapisz tabelę do Excela” w prawym panelu tabeli i w wyszukiwarce poleceń (Ctrl + K). Plik ma kolory (także te z reguł warunkowych), czcionki, linie, scalone komórki i szerokości kolumn. Liczby, kwoty, procenty i daty są prawdziwymi wartościami z formatem, a formuły działają dalej. Formuły, których Excel nie policzyłby tak samo, np. z polami formularza, są zapisywane jako wyniki, a program podaje ich liczbę.
+
 ## 1.109.0 – 2026-12-31
 
 ### Dodano
