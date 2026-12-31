@@ -1,5 +1,10 @@
 # Historia zmian
 
+## 1.113.0 – 2026-12-31
+
+### Dodano
+- **Punkty za pytania w quizie**: każde pytanie może być za 1–100 punktów (pole „Punkty za pytanie” albo wiersz `# 3` w pytaniach wpisanych jako tekst). Wynik, procent, próg zaliczenia, plik CSV i test do druku liczą się z punktów, a uczestnik widzi, ile jest warte pytanie. Pytania bez podanej liczby są za 1 punkt.
+
 ## 1.112.0 – 2026-12-31
 
 ### Dodano
