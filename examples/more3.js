@@ -80,7 +80,7 @@
 
   /* ======================= CENNIK Z WYSZUKIWARKĄ ======================= */
   const DES = T('Projekt', 'Design'), WEB = T('Strony www', 'Websites'), MKT = T('Marketing', 'Marketing');
-  const price = [[T('Usługa', 'Service'), T('Kategoria', 'Category'), T('Czas (dni)', 'Time (days)'), T('Cena od (zł)', 'Price from (PLN)')],
+  const price = [[T('Usługa', 'Service'), T('Kategoria', 'Category'), T('Czas (dni)', 'Time (days)'), T('Cena od', 'Price from')],
     [T('Logo', 'Logo'), DES, '5', '900'], [T('Wizytówka', 'Business card'), DES, '2', '150'], [T('Katalog produktów', 'Product catalogue'), DES, '10', '1800'], [T('Strona firmowa', 'Company website'), WEB, '14', '3200'], [T('Sklep internetowy', 'Online shop'), WEB, '30', '7500'],
     [T('Opieka nad stroną (miesiąc)', 'Website care (month)'), WEB, '30', '250'], [T('Kampania reklamowa', 'Ad campaign'), MKT, '7', '1200'], [T('Prowadzenie profilu (miesiąc)', 'Social media (month)'), MKT, '30', '800'], [T('Zdjęcia produktów', 'Product photos'), MKT, '3', '600']];
   const t1 = { tabOf:'@views:1' }, t2 = { tabOf:'@views:2' };
@@ -88,7 +88,7 @@
     box('hdr', 0, 0, 760, 60, { bgColor:G('#9f1239', '#be123c') }), hd('title', 24, 13, 500, 34, T('Cennik usług', 'Service price list'), { textColor:'#ffffff' }), card('card', 24, 124, 712, 432),
     E('tabs', 'views', 24, 76, 712, 40, T('Cennik, Zapytanie', 'Price list, Enquiry'), { active:1, accent:'#9f1239' }),
     E('search', 'find', 44, 142, 300, 36, '', { placeholder:T('Szukaj usługi lub kategorii', 'Search for a service or category'), ariaLabel:T('Szukaj usługi lub kategorii', 'Search for a service or category'), ...t1 }), txt('hint', 364, 150, 352, 20, T('Kliknij nagłówek kolumny, aby posortować.', 'Click a column heading to sort.'), { fontSize:12, textColor:'#475569', textAlign:'right', ...t1 }),
-    E('table', 'prices', 44, 192, 672, 300, '', { rows:price, colW:[270, 162, 110, 130], colAlign:['left', 'left', 'right', 'right'], headBg:'#9f1239', sortable:true, searchBy:'find', striped:true, fontSize:13, cellPad:6, borderWidth:1, ...t1 }),
+    E('table', 'prices', 44, 192, 672, 300, '', { rows:price, colW:[270, 162, 110, 130], colAlign:['left', 'left', 'right', 'right'], headBg:'#9f1239', cells:Object.fromEntries(price.slice(1).map((_, i) => [i + 1 + ',3', { nf:'cur,0,1,PLN' }])), sortable:true, searchBy:'find', striped:true, fontSize:13, cellPad:6, borderWidth:1, ...t1 }),
     E('button', 'ask', 536, 504, 180, 38, T('Zapytaj o wycenę', 'Ask for a quote'), { action:'tab', actTo:'@views:2', bgColor:'#9f1239', ...t1 }),
     lab('l_name', 44, 144, T('Imię i nazwisko', 'Full name'), 326, t2), inp('name', 44, 166, 326, '', { required:true, ...t2 }), lab('l_mail', 390, 144, T('Adres e-mail', 'E-mail address'), 326, t2), inp('mail', 390, 166, 326, 'jan@example.com', { inputType:'email', required:true, ...t2 }),
     lab('l_msg', 44, 218, T('Czego potrzebujesz?', 'What do you need?'), 672, t2), E('textarea', 'message', 44, 240, 672, 230, '', { required:true, ...t2 }),

@@ -29,7 +29,7 @@
   const PAID = T('Zapłacona', 'Paid'), WAIT = T('Niezapłacona', 'Unpaid'), GARDEN = T('Studio Ogród', 'Garden Studio');
   // terminy liczone od dziś, żeby w każdym dniu było widać wszystkie kolory
   const day = n => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-  const inv = [[T('Faktura', 'Invoice'), T('Klient', 'Client'), T('Termin', 'Due date'), T('Kwota (zł)', 'Amount (PLN)'), T('Status', 'Status')],
+  const inv = [[T('Faktura', 'Invoice'), T('Klient', 'Client'), T('Termin', 'Due date'), T('Kwota', 'Amount'), T('Status', 'Status')],
     ['FV 101', GARDEN, day(-20), '4200', PAID], ['FV 102', T('Piekarnia Kłos', 'Golden Bakery'), day(-9), '860', WAIT], ['FV 103', T('Auto-Serwis Nowak', 'Nowak Car Service'), day(-4), '1500', PAID], ['FV 104', T('Biuro Plus', 'Office Plus'), day(3), '2350', WAIT],
     ['FV 105', GARDEN, day(5), '-300', PAID], ['FV 106', T('Hotel Jezioro', 'Lake Hotel'), day(-1), '7800', WAIT], ['FV 107', T('Sklep Rowerowy', 'Bike Shop'), day(21), '1120', WAIT], [T('Razem', 'Total'), '', '', '=SUM(D2:D8)', '']];
   const bold = { b:true }, leg = (id, x, w, bg, fg, t) => E('badge', id, x, 512, w, 28, t, { bgColor:bg, textColor:fg, fontSize:12 });
@@ -38,7 +38,7 @@
       box('hdr', 0, 0, 820, 64, { bgColor:'#1e293b' }), hd('title', 28, 15, 480, 34, T('Rejestr faktur', 'Invoice register'), { fontSize:24, textColor:'#ffffff' }),
       E('search', 'find', 28, 84, 320, 36, '', { placeholder:T('Szukaj klienta, faktury lub statusu', 'Search by client, invoice or status'), ariaLabel:T('Szukaj klienta, faktury lub statusu', 'Search by client, invoice or status') }),
       txt('hint', 380, 93, 412, 20, T('Kliknij nagłówek kolumny, aby posortować.', 'Click a column heading to sort.'), { fontSize:12, textColor:'#475569', textAlign:'right' }),
-      E('table', 'invoices', 28, 136, 764, 360, '', { rows:inv, colW:[130, 224, 130, 130, 150], colAlign:['left', 'left', 'center', 'right', 'center'], headBg:'#334155', borderColor:'#cbd5e1', borderWidth:1, striped:false, fontSize:14, cellPad:8, sortable:true, searchBy:'find', footRow:true, cells:{ '8,0':bold, '8,3':bold },
+      E('table', 'invoices', 28, 136, 764, 360, '', { rows:inv, colW:[130, 224, 130, 130, 150], colAlign:['left', 'left', 'center', 'right', 'center'], headBg:'#334155', borderColor:'#cbd5e1', borderWidth:1, striped:false, fontSize:14, cellPad:8, sortable:true, searchBy:'find', footRow:true, cells:{ ...Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map(n => [n + ',3', { nf:'cur,2,1,PLN' }])), '8,0':bold, '8,3':{ ...bold, nf:'cur,2,1,PLN' } },
         rules:[{ c:3, op:'lt', v:'0', bg:'', fg:'#b91c1c' }, { c:4, op:'eq', v:PAID, bg:'#dcfce7', fg:'#166534', row:true }, { c:2, op:'past', v:'', bg:'#fee2e2', fg:'#991b1b', row:true }, { c:2, op:'soon', v:'7', bg:'#fef9c3', fg:'#854d0e', row:true }].map(r => ({ row:false, ...r })) }),
       leg('leg1', 28, 130, '#dcfce7', '#166534', PAID), leg('leg2', 170, 130, '#fee2e2', '#991b1b', T('Po terminie', 'Overdue')), leg('leg3', 312, 190, '#fef9c3', '#854d0e', T('Termin w ciągu 7 dni', 'Due within 7 days'))] });
 

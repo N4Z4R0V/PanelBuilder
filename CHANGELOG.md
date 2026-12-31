@@ -1,5 +1,12 @@
 # Historia zmian
 
+## 1.107.1 – 2026-12-31
+
+### Zmieniono
+- Szablony „Faktura / wycena”, „Oferta handlowa”, „Cennik z wyszukiwarką” i „Rejestr faktur” pokazują w tabelach kwoty w pełnym zapisie, np. „1 200,00 zł”.
+- W szablonie dashboardu sprzedaży wartości przy suwakach nie mają już dopisku „zł”, bo są podane w tysiącach.
+- „Separator tysięcy” w formułach i kafelkach KPI działa po polsku od 1000 („4 820,00 zł”), tak samo jak w tabeli. Wcześniej odstęp pojawiał się dopiero od 10 000.
+
 ## 1.107.0 – 2026-12-31
 
 ### Dodano

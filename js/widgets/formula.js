@@ -158,7 +158,7 @@ function pbFxLib() {
   L.fmt = function (v, prec, pre, suf, grp) {
     if (typeof v === 'string') return v; if (v && v.pbd) return String(v);
     if (typeof v !== 'number' || !isFinite(v)) return '—';
-    var o = { useGrouping: !!grp };
+    var o = { useGrouping: grp ? 'always' : false };   // tak jak w tabeli: „4 820”, a nie „4820” obok „12 000”
     if (prec == null || prec === '') { o.minimumFractionDigits = 0; o.maximumFractionDigits = 2; }
     else { prec = Math.max(0, Math.min(8, Math.round(+prec) || 0)); o.minimumFractionDigits = o.maximumFractionDigits = prec; }
     var s; try { s = v.toLocaleString(L.loc, o); } catch (e) { s = v.toFixed(o.maximumFractionDigits); }
