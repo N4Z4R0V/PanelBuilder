@@ -1,6 +1,6 @@
 'use strict';
 /* =====================================================================
-   DODATKOWE SZABLONY, CZĘŚĆ 4: pytania i odpowiedzi, rejestr faktur, produkt z filmem, dyplom seryjny, quiz.
+   DODATKOWE SZABLONY, CZĘŚĆ 4: pytania i odpowiedzi, rejestr faktur, produkt z filmem, dyplom seryjny, quiz, karta czasu pracy.
    Pokazują sekcje zwijane, kolory warunkowe w tabeli, wideo z okładką oraz pola i zdjęcie z arkusza Excela.
    ===================================================================== */
 (function () {
@@ -72,6 +72,26 @@
       hd('title', 32, 28, 576, 42, T('Układ Słoneczny', 'Solar System'), { fontSize:30, textColor:'#4338ca' }), txt('lead', 32, 74, 576, 26, T('Sprawdź, co wiesz o planetach.', 'Check what you know about the planets.'), { fontSize:15 }),
       E('quiz', 'quiz', 32, 116, 576, 492, T('Która planeta leży najbliżej Słońca?\n- Wenus\n* Merkury\n- Mars\n> Merkury okrąża Słońce w 88 dni.\n\nKtóre planety są gazowymi olbrzymami?\n# 2\n* Jowisz\n- Mars\n* Saturn\n- Ziemia\n> Jowisz i Saturn składają się głównie z wodoru i helu.\n\nIle planet ma Układ Słoneczny?\n= 8 | osiem\n> Pluton od 2006 roku jest planetą karłowatą.\n\nWenus obraca się w przeciwnym kierunku niż Ziemia.\n* Prawda\n- Fałsz\n\nJak nazywa się największy księżyc Saturna?\n- Europa\n- Ganimedes\n* Tytan', 'Which planet is closest to the Sun?\n- Venus\n* Mercury\n- Mars\n> Mercury orbits the Sun in 88 days.\n\nWhich planets are gas giants?\n# 2\n* Jupiter\n- Mars\n* Saturn\n- Earth\n> Jupiter and Saturn are made mostly of hydrogen and helium.\n\nHow many planets are there in the Solar System?\n= 8 | eight\n> Pluto has been a dwarf planet since 2006.\n\nVenus spins in the opposite direction to Earth.\n* True\n- False\n\nWhat is the largest moon of Saturn called?\n- Europa\n- Ganymede\n* Titan'),
         { quizIntro:T('Odpowiedz na 5 pytań. Po każdym zobaczysz poprawną odpowiedź.', 'Answer 5 questions. After each one you will see the correct answer.'), quizName:true, quizPass:60, quizMixA:true, bgColor:'#ffffff', borderColor:'#c7d2fe', borderWidth:1, radius:14, fontSize:16, textColor:'#1e293b', accent:'#4f46e5' })] });
+
+  /* ======================= KARTA CZASU PRACY ======================= */
+  const monday = 1 - (new Date().getDay() || 7), WD = [T('Poniedziałek', 'Monday'), T('Wtorek', 'Tuesday'), T('Środa', 'Wednesday'), T('Czwartek', 'Thursday'), T('Piątek', 'Friday'), T('Sobota', 'Saturday'), T('Niedziela', 'Sunday')];
+  const shift = [['8:00', '16:30', '0:30'], ['7:45', '17:00', '0:30'], ['8:15', '16:15', '0:30'], ['7:00', '16:30', '0:30'], ['22:00', '6:30', '0:30'], ['', '', ''], ['', '', '']];
+  // timediff, a nie odejmowanie: zmiana nocna kończy się następnego dnia
+  const hrs = [[T('Dzień', 'Day'), T('Od', 'From'), T('Do', 'To'), T('Przerwa', 'Break'), T('Czas pracy', 'Hours worked'), T('Nadgodziny', 'Overtime')],
+    ...WD.map((d, i) => [d, ...shift[i], `=timediff(C${i + 2}; B${i + 2})-D${i + 2}`, `=max(E${i + 2}-8:00; 0:00)`]),
+    [T('Razem', 'Total'), '', '', '', '=sum(E2:E8)', '=sum(F2:F8)'], [T('Stawka za godzinę', 'Hourly rate'), '', '', '', '32.50', ''], [T('Dodatek za nadgodziny', 'Overtime bonus'), '', '', '', '50%', ''], [T('Do wypłaty', 'Pay'), '', '', '', '=E9*E10+F9*E10*E11', '']];
+  const cap = (id, x, y, w, t) => txt(id, x, y, w, 20, t, { fontSize:12, textColor:'#475569' }), sum = { bg:'#ccfbf1', b:true };
+  out.push({ id:'timesheet', cat:'Arkusze PDF', name:T('Karta czasu pracy A4', 'Timesheet A4'), desc:T('Tydzień pracy od–do z przerwami i zmianą nocną. Formuły liczą godziny, nadgodziny powyżej 8 godzin i wypłatę według stawki. Tabelę zapiszesz też do Excela.', 'A working week from–to with breaks and a night shift. Formulas count the hours, overtime above 8 hours and pay at the hourly rate. You can also save the table to Excel.'),
+    panel:P(T('Karta czasu pracy', 'Timesheet'), 794, 1123, '#ffffff'), clr:['#115e59', '#0f766e', '#475569', '#cbd5e1'], elements:[
+      box('hdr', 0, 0, 794, 96, { bgColor:G('#115e59', '#0f766e') }), hd('title', 40, 28, 714, 40, T('Karta czasu pracy', 'Timesheet'), { fontSize:30, textColor:'#ffffff' }),
+      cap('l_who', 40, 124, 340, T('Imię i nazwisko', 'Full name')), E('input', 'who', 40, 146, 340, 36, '', { placeholder:T('Np. Anna Nowak', 'E.g. Anna Nowak'), ariaLabel:T('Imię i nazwisko', 'Full name') }),
+      cap('l_week', 414, 124, 160, T('Tydzień od', 'Week from')), E('date', 'week', 414, 146, 160, 36, '', { value:day(monday), ariaLabel:T('Tydzień od', 'Week from') }),
+      cap('l_end', 594, 124, 160, T('Tydzień do', 'Week to')), E('formula', 'week_end', 594, 146, 160, 36, '', { formula:'{week} + 6', suffix:'', fontSize:15, fontWeight:'600', bgColor:'#f1f5f9', radius:6 }),
+      E('table', 'hours', 40, 212, 714, 560, '', { rows:hrs, merges:[[8, 0, 1, 4], [9, 0, 1, 4], [10, 0, 1, 4], [11, 0, 1, 4]], colW:[126, 72, 72, 84, 180, 180], colAlign:['left', 'center', 'center', 'center', 'right', 'right'], headBg:'#115e59', borderColor:'#cbd5e1', borderWidth:1, striped:false, fontSize:14, cellPad:10,
+        cells:{ '8,0':sum, '8,4':sum, '8,5':sum, '9,4':{ nf:'cur,2,1,PLN' }, '11,0':sum, '11,4':{ ...sum, nf:'cur,2,1,PLN' }, '11,5':sum },
+        rules:[{ c:5, op:'gt', v:'0:00', bg:'#fef3c7', fg:'#92400e' }, { c:4, op:'eq', v:'0:00', bg:'#f8fafc', fg:'#64748b', row:true }].map(r => ({ row:false, ...r })) }),
+      txt('hint', 40, 786, 714, 40, T('Kliknij dwukrotnie komórkę, aby wpisać swoje godziny. Dzień wolny zostaw pusty. Stawkę i dodatek zmienisz pod tabelą godzin.', 'Double-click a cell to enter your hours. Leave a day off empty. Change the rate and the bonus below the hours.'), { fontSize:12, lineHeight:150, textColor:'#475569' }),
+      E('signature', 'sig_emp', 40, 880, 330, 120, '', { ariaLabel:T('Podpis pracownika', 'Employee’s signature') }), cap('l_emp', 40, 1008, 330, T('Podpis pracownika', 'Employee’s signature')), E('signature', 'sig_boss', 424, 880, 330, 120, '', { ariaLabel:T('Podpis przełożonego', 'Manager’s signature') }), cap('l_boss', 424, 1008, 330, T('Podpis przełożonego', 'Manager’s signature'))] });
 
   const NAMES = [T('Główny', 'Primary'), T('Akcent', 'Accent'), T('Etykiety', 'Labels'), T('Ramki', 'Borders')];
   out.forEach(({ clr, ...t }) => PB.examples.push({ ...t, colors:clr.map((c, i) => [NAMES[i], c]) }));

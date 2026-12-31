@@ -37,7 +37,7 @@ function xoFormula(src, cell, range) {
   const t = PBFX.lex(src); let i = 0;
   const no = () => { throw XO_NO; }, isO = v => !!t[i] && t[i].k === 'o' && t[i].v === v, N = (s, p, ty, more) => ({ s, p, t:ty, ...more }), f = (n, ...a) => N(`${n}(${a.join(',')})`, 9, 'n');
   const wrap = (x, p) => x.p < p ? `(${x.s})` : x.s, num = x => x.t === 'n' ? x : x.t === 'h' ? N(wrap(x, 4) + '*24', 4, 'n') : x.t === 'b' ? f('N', x.s) : no(), val = x => x.t === 'b' ? num(x) : x, cond = x => 'nb'.includes(x.t) ? x : no();
-  const hour = x => x.t === 'h' ? x : x.lit !== undefined && PBFX.time(x.lit) ? clock(x.lit) : x.s === '0' ? { ...x, t:'h' } : N(wrap(num(x), 4) + '/24', 4, 'h'), clock = s => { const q = Math.round(PBFX.time(s) * 3600); return q < 0 ? no() : N(`${q}/86400`, 4, 'h'); }, sec = x => f('ROUND', x.s, 9);   // porównania: ułamki doby różnią się na dalekich miejscach
+  const hour = x => x.t === 'h' ? x : x.lit !== undefined && PBFX.time(x.lit) ? clock(x.lit) : x.s === '0' || x.blank ? { ...x, t:'h' } : N(wrap(num(x), 4) + '/24', 4, 'h'), clock = s => { const q = Math.round(PBFX.time(s) * 3600); return q < 0 ? no() : N(`${q}/86400`, 4, 'h'); }, sec = x => f('ROUND', x.s, 9);   // porównania: ułamki doby różnią się na dalekich miejscach
   const lit = s => { const d = pbCellDate(PBFX, s); if (d === null) no(); const n = Math.floor(d); return N(`DATE(${Math.floor(n / 1e4)},${Math.floor(n / 100) % 100},${n % 100})`, 9, 'd'); }, date = x => x.t === 'd' ? x : x.lit !== undefined ? lit(x.lit) : no();
   const bin = (a, o, b, p, ty) => N(wrap(a, p) + o + wrap(b, p + 1), p, ty);
   const cm = () => {

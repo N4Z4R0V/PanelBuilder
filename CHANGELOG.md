@@ -1,5 +1,13 @@
 # Historia zmian
 
+## 1.115.0 – 2026-12-31
+
+### Dodano
+- **Szablon „Karta czasu pracy A4”**: tydzień od–do z przerwami i zmianą nocną, godziny razem, nadgodziny powyżej 8 godzin i wypłata według stawki. Ma pola na nazwisko i podpisy, a tabelę można zapisać do Excela z działającymi formułami.
+
+### Naprawiono
+- Tabela z godzinami zapisana do Excela liczy dobrze także po wpisaniu w Excelu godzin w puste komórki.
+
 ## 1.114.2 – 2026-12-31
 
 ### Naprawiono
