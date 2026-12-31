@@ -182,6 +182,7 @@ document.addEventListener('click', e => {
     case 'del': deleteSel(); return;
     case 'preset': { const [w, h] = sizePick([PAPER_SIZES, SCREEN_SIZES].find(l => l.some(x => x[1] === p)) || [], p); delete panel.frame; delete panel.screenH; panel.width = w; panel.height = h; break; }
     case 'orient': if (p === 'p' ? panel.width > phH() : panel.width < phH()) phSize(phH(), panel.width); break;
+    case 'panelclear': if (panel.bgColor === 'transparent') panel.bgColor = ui.bgBack || '#ffffff'; else { ui.bgBack = panel.bgColor; panel.bgColor = 'transparent'; } break;   // drugie kliknięcie przywraca poprzedni kolor
     case 'phone': phSet(p); break;
     case 'phscr': phScroll(); break;
     default: return;

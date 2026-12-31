@@ -258,7 +258,7 @@ function panelInspector() {
       ${F.text('Nazwa panelu', 'title', panel.title, { scope:'panel' })}
       <div class="grid grid-cols-2 gap-2">${F.num('Szerokość', 'width', panel.width, { scope:'panel', min:1, max:3840 })}${F.num('Wysokość', 'height', panel.height, { scope:'panel', min:1, max:3840 })}</div>
       <div class="grid grid-cols-2 gap-1.5" role="group" aria-label="Położenie panelu">${orientBtn('p', 'Pionowo', panel.width < phH(), 'h-3.5 w-2.5')}${orientBtn('l', 'Poziomo', panel.width > phH(), 'h-2.5 w-3.5')}</div>
-      ${F.color('Kolor tła', 'bgColor', panel.bgColor, { scope:'panel' })}
+      ${F.color('Kolor tła', 'bgColor', panel.bgColor, { scope:'panel', before:`<button data-act="panelclear" title="Przezroczyste tło" aria-label="Przezroczyste tło" aria-pressed="${panel.bgColor === 'transparent'}" class="ib ib-sm shrink-0 ${panel.bgColor === 'transparent' ? 'on ring-2 ring-brand' : ''}" style="background-image:repeating-conic-gradient(#888 0 25%,#444 0 50%);background-size:8px 8px;border-radius:6px;width:28px;height:28px;border:1px solid #475569"></button>` })}
       <div class="group-title !pb-0">Ekran komputera</div>
       ${sizeBtns(SCREEN_SIZES, 'grid-cols-4')}
       <div class="group-title !pb-0">Arkusze do druku</div>

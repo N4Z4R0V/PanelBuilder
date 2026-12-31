@@ -141,7 +141,7 @@ function pbChartItems(L, lines, val) {
 }
 /* karta KPI: o = { v, t, prec, pre, suf, grp, tsuf } → { v, vt (tekst wartości), t, tt (tekst trendu), up } */
 function pbKpiCalc(L, o, val) {
-  var cx = { v: val }, d = L.evalAny(o.v, cx), v = typeof d === 'number' ? d : NaN, r = { v: v, vt: L.fmt(d && d.pbd ? d : v, o.prec, o.pre, o.suf, o.grp), t: null, tt: '', up: true };
+  var cx = { v: val }, d = L.evalAny(o.v, cx), v = typeof d === 'number' || (d && d.pbt) ? +d : NaN, r = { v: v, vt: L.fmt(d && (d.pbd || d.pbt) ? d : v, o.prec, o.pre, o.suf, o.grp), t: null, tt: '', up: true };
   if (String(o.t || '').replace(/\s/g, '')) {
     var t = L.eval(o.t, cx); r.t = t; r.up = !(isFinite(t) && t < 0);
     r.tt = isFinite(t) ? (t < 0 ? '▼ ' : '▲ ') + L.fmt(Math.abs(t), null, '', o.tsuf, 0) : '—';

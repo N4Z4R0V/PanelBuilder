@@ -1,5 +1,14 @@
 # Historia zmian
 
+## 1.114.0 – 2026-12-31
+
+### Dodano
+- **Godziny w formułach**: `=C2-B2` liczy czas pracy od–do, `=sum(D2:D6)` sumę godzin z tygodnia (także ponad dobę, np. 41:30), a `=D7*30` wypłatę według stawki. Działa w tabelach, w elemencie „Formuła”, w kartach KPI i z polami godziny. Nowe funkcje: `timediff(do; od)` (także przez północ), `hours(czas)` i `time(godziny; minuty)`. Godziny można sortować i porównywać w kolorach warunkowych, a w pliku Excela są prawdziwymi godzinami.
+- **Przycisk przezroczystego tła** przy polu „Kolor tła” panelu. Drugie kliknięcie przywraca poprzedni kolor. W edytorze przezroczystość widać jako szachownicę.
+
+### Naprawiono
+- Panel z przezroczystym tłem miał w pliku SVG czarne tło.
+
 ## 1.113.0 – 2026-12-31
 
 ### Dodano

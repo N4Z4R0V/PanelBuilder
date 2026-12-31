@@ -30,7 +30,9 @@ const board = $('#board'), stage = $('#stage'), area = $('#area'), ftb = $('#ftb
 function boardSize() {
   const z = ui.zoom, VH = ui.live ? phH() : panel.height;
   stage.style.width = panel.width * z + 'px'; stage.style.height = VH * z + 'px';
-  Object.assign(board.style, { width: panel.width + 'px', height: VH + 'px', background: safeColor(panel.bgColor, '#fff'), transform: `scale(${z})` });
+  // przezroczysty panel: w edytorze szachownica, w Podglądzie tło zapisanej strony
+  const bg = safeColor(panel.bgColor, '#fff'), see = bg !== 'transparent' ? bg : ui.live ? '#f0f2f5' : 'repeating-conic-gradient(#dfe3e8 0 25%, #fff 0 50%) 0 0 / 16px 16px';
+  Object.assign(board.style, { width: panel.width + 'px', height: VH + 'px', background: see, transform: `scale(${z})` });
   board.style.setProperty('--iz', 1 / z); board.style.setProperty('--gs', GRID + 'px');
   return VH;
 }

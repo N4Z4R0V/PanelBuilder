@@ -265,7 +265,7 @@ function tablePicker(e) {
     <div class="grid grid-cols-2 gap-2"><button class="btn" data-act="tbl:addrow">${ic('plus')} Wiersz</button><button class="btn" data-act="tbl:addcol">${ic('plus')} Kolumna</button><button class="btn" data-act="tbl:eqcols" title="Wyrównaj szerokości wszystkich kolumn">Równe kolumny</button><button class="btn" data-act="tbl:eqrows" title="Wyrównaj wysokości wszystkich wierszy">Równe wiersze</button><button class="btn col-span-2 justify-center" data-act="tbl:csv" title="Zastępuje dane tabeli danymi z pliku Excela (.xlsx) lub CSV. Kilka plików naraz, np. z odpowiedziami, program połączy w jedną tabelę">${ic('upload')} Wczytaj Excel lub CSV</button><button class="btn col-span-2 justify-center" data-act="tbl:csvout" title="Zapisuje dane tabeli do pliku, który otworzysz w Excelu. Zamiast formuł są w nim ich wyniki; kolory i scalenia nie są zapisywane">${ic('download')} Zapisz tabelę do CSV</button><button class="btn col-span-2 justify-center" data-act="tbl:xlsx" title="Plik .xlsx z kolorami, scaleniami, formatem liczb i działającymi formułami. Formuły, których Excel nie policzy tak samo, np. z polami formularza, zapisuje jako wyniki">${ic('download')} Zapisz tabelę do Excela</button></div>
     <p class="text-[10px] leading-snug text-ink-500">Szerokość kolumny i wysokość wiersza zmienisz w polach pod numerami kolumn i po prawej stronie wierszy albo przeciągając granice na zaznaczonej tabeli.</p>
     <p class="text-[10px] leading-snug text-ink-500">Edycja na płótnie: kliknij komórkę (Shift+klik = zakres), dwuklik lub zacznij pisać = edycja tekstu, Tab / Enter / strzałki = przejście do innej komórki. Nad tabelą pojawia się pasek formatowania komórek (wyrównanie, kolor, tło, format liczb, scalanie, wstawianie i usuwanie wierszy i kolumn). Dane z Excela możesz wkleić Ctrl+V w polu poniżej.</p>
-    <p class="text-[10px] leading-snug text-ink-500">Komórka zaczynająca się od „=” to formuła, np. =B2*C2, =sum(B2:B5), =days(B2) (dni do daty) lub =today()+14. Przycisk „↓ Wypełnij” nad tabelą kopiuje formułę do wierszy poniżej: =B2*C2 zmienia się w =B3*C3. Znak $ blokuje komórkę, np. =B2*$D$1. Wynik widać w Podglądzie i po zapisie.</p>
+    <p class="text-[10px] leading-snug text-ink-500">Komórka zaczynająca się od „=” to formuła, np. =B2*C2, =sum(B2:B5), =days(B2) (dni do daty) lub =today()+14. Godziny liczą się jak w arkuszu: =C2-B2, a =D2*30 to wypłata według stawki. Przycisk „↓ Wypełnij” nad tabelą kopiuje formułę do wierszy poniżej: =B2*C2 zmienia się w =B3*C3. Znak $ blokuje komórkę, np. =B2*$D$1. Wynik widać w Podglądzie i po zapisie.</p>
     ${F.check('Wyróżniony nagłówek (pierwszy wiersz)', 'headerRow', e.headerRow !== false)}
     ${F.check('Wyróżniona pierwsza kolumna', 'headerCol', e.headerCol)}
     ${F.check('Paski (co drugi wiersz)', 'striped', e.striped)}
@@ -438,6 +438,7 @@ function pbCellDate(L, s) {
 /* data albo liczba z jednostką („49,00 zł”, „12%”) → liczba do porównania; null = zwykły tekst (toString – trafia też na stronę) */
 function pbCellVal(L, s) {
   var t = s.replace(/[\s\u00a0\u202f]/g, '').replace(/\u2212/g, '-'), m, d = pbCellDate(L, s); if (d !== null) return d;
+  if ((m = L.time(s))) return +m;
   m = /^([-+]?)[$\u20ac\u00a3\u00a5]?([-+]?\d[\d.,]*)[^\d.,]{0,6}$/.exec(t);
   return m ? (m[1] === '-' ? -1 : 1) * L.num(m[2]) : null;
 }

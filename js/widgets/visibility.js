@@ -53,14 +53,14 @@ function condOf(e) {
 }
 function pbCond(L, c, val, txt) {
   var op = c[1], v = c[2], r, t;
-  if (op === 'fx') { r = L.evalAny(v, { v: val, t: txt }); return typeof r === 'string' ? r !== '' : r !== 0; }   // błąd w formule (NaN) nie ukrywa elementu
+  if (op === 'fx') { r = L.evalAny(v, { v: val, t: txt }); return typeof r === 'string' ? r !== '' : +r !== 0; }   // błąd w formule (NaN) nie ukrywa elementu
   if (op === 'on') return val(c[0]) !== 0; if (op === 'off') return val(c[0]) === 0;
   t = String(txt(c[0])).replace(/^\s+|\s+$/g, '');
   if (op === 'full') return t !== ''; if (op === 'empty') return t === '';
   if (op === 'is' || op === 'isnt') return (t.toLowerCase() === v.toLowerCase()) === (op === 'is');
   if (op === 'has' || op === 'hasnt') return ((', ' + t + ', ').indexOf(', ' + v + ', ') >= 0) === (op === 'has');
   // próg wpisuje się po swojemu: „4,5” to ułamek także w panelu z angielskim zapisem, a przecinek co trzy cyfry czyta się wg języka panelu
-  t = String(v).replace(/\s/g, ''); t = /^-?\d{1,3}([.,]\d{3})+/.test(t) ? L.num(t) : parseFloat(t.replace(',', '.')) || 0;
+  t = String(v).replace(/\s/g, ''); t = L.time(t) ? +L.time(t) : /^-?\d{1,3}([.,]\d{3})+/.test(t) ? L.num(t) : parseFloat(t.replace(',', '.')) || 0;
   r = val(c[0]); return op === 'gt' ? r > t : op === 'lt' ? r < t : (Math.abs(r - t) < 1e-9) === (op === 'eq');
 }
 const condMet = e => { const c = condOf(e); return !c || pbCond(PBFX, c, id => fxModelVal(id), fxModelText); };

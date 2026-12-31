@@ -9,7 +9,7 @@ const XO_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.she
 const xoEsc = s => esc(String(s).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]/g, ''));
 const xoRef = (r, c) => tblRefOut({ r, c, fc:'', fr:'' });
 
-/* wpisany tekst → { k:'blank' | 'n' | 'd' | 't', v, code }; code = format liczby w zapisie Excela */
+/* wpisany tekst → { k:'blank' | 'n' | 'd' | 'h' | 't', v, code }; code = format liczby w zapisie Excela */
 function xoPlain(raw, nf) {
   const s = String(raw).replace(/[\u00a0\u202f]/g, ' ').replace(/\u2212/g, '-').trim(), pl = PBFX.num('1,5') === 1.5; if (!s) return { k:'blank' };
   const d = /^\d{1,4} ?[.\/-] ?\d{1,2} ?[.\/-] ?\d{1,4}(?!\d)/.test(s) ? pbCellDate(PBFX, s) : null;
@@ -17,12 +17,14 @@ function xoPlain(raw, nf) {
     const n = Math.floor(d), day = Date.UTC(Math.floor(n / 1e4), Math.floor(n / 100) % 100 - 1, n % 100) / 864e5 + 25569, h = Math.round((d - n) * 86400) / 86400;
     if (day > 60) return { k:'d', v:day + h, code:xoDate(/^\d{4}/.test(s) ? '-' : (/[.\/-]/.exec(s) || ['.'])[0], /^\d{4}/.test(s)) + (/\d:\d/.test(s) ? ' hh:mm' + (/:\d\d:\d/.test(s) ? ':ss' : '') : '') };   // Excel nie zna dat sprzed 1900 roku
   }
+  const h = PBFX.time(s); if (h && +h >= 0) return { k:'h', v:h / 24, code:/m\.?$/i.test(s) ? `h:mm${h.pbt > 1 ? ':ss' : ''} AM/PM` : /^0\d/.test(s) ? 'hh:mm' + (h.pbt > 1 ? ':ss' : '') : xoTime(h) };
   const m = /^(-?) ?([$€£₴]?) ?(-?)(\d[\d ., ]*?) ?([^\d\s.,+-][^\d]*)?$/.exec(s), u = m && (m[2] || m[5] || '').trim().toLowerCase(), code = u && Object.keys(PBFX.cur).find(k => [k.toLowerCase(), PBFX.cur[k].toLowerCase()].includes(u));
   const t = m && m[4].trim(), ok = m && !(m[2] && m[5]) && (!u || u === '%' || code) && (pl ? /^(\d+|\d{1,3}( \d{3})+|\d{1,3}(\.\d{3})+(?=,))(,\d+)?$|^\d+\.\d+$/ : /^(\d+|\d{1,3}([ ,]\d{3})+)(\.\d+)?$/).test(t);
   if (!ok || /^0\d/.test(t) || t.replace(/\D/g, '').length > 15) return { k:'t', v:String(raw) };   // „007” i długie numery kont straciłyby cyfry
   const v = (m[1] || m[3] ? -1 : 1) * PBFX.num(t) / (u === '%' ? 100 : 1), dec = (/[.,](\d+)$/.exec(pl || t.includes('.') ? t : '') || ['', ''])[1].length, grp = pl ? /[ ]|\..*,/.test(t) : /[ ,]/.test(t);
   return { k:'n', v:+v.toPrecision(15), code:nf && tblPlain(raw, nf) !== null ? xoCode(nf) : xoCode(`${u === '%' ? 'pct' : code ? 'cur' : 'num'},${dec},${grp ? 1 : 0},${code || ''}`) };
 }
+const xoTime = h => '[h]:mm' + (h.pbt > 1 ? ':ss' : '');   // nawias: suma godzin może przekroczyć dobę
 function xoDate(sep, iso) { const s = sep === '/' ? '\\/' : sep; return iso ? 'yyyy-mm-dd' : (PBFX.loc === 'en-US' ? ['mm', 'dd', 'yyyy'] : ['dd', 'mm', 'yyyy']).join(s); }   // sam ukośnik Excel zamieniłby na separator dat z ustawień Windows
 function xoCode(spec) {
   const [k, d, g, code] = spec.split(','), n = (g === '1' ? '#,##0' : '0') + (+d ? '.' + '0'.repeat(+d) : ''), u = PBFX.cur[code]; if (k === 'pct') return n + '%';
@@ -30,18 +32,19 @@ function xoCode(spec) {
   return n === '0' && g !== '1' ? '' : n;   // pusty = ogólny
 }
 /* Formuła tabeli → formuła Excela albo wyjątek. cell(k, w) = typ komórki, range(a, b) = co jest w zakresie.
-   Typy: n liczba, b prawda/fałsz, s tekst, d data, m różne. p = siła wiązania, żeby nawiasy stały tylko tam, gdzie trzeba. */
+   Typy: n liczba, b prawda/fałsz, s tekst, d data, h godzina (u nas w godzinach, w Excelu jako część doby), m różne. p = siła wiązania, żeby nawiasy stały tylko tam, gdzie trzeba. */
 function xoFormula(src, cell, range) {
   const t = PBFX.lex(src); let i = 0;
   const no = () => { throw XO_NO; }, isO = v => !!t[i] && t[i].k === 'o' && t[i].v === v, N = (s, p, ty, more) => ({ s, p, t:ty, ...more }), f = (n, ...a) => N(`${n}(${a.join(',')})`, 9, 'n');
-  const wrap = (x, p) => x.p < p ? `(${x.s})` : x.s, num = x => x.t === 'n' ? x : x.t === 'b' ? f('N', x.s) : no(), val = x => x.t === 'b' ? num(x) : x, cond = x => 'nb'.includes(x.t) ? x : no();
+  const wrap = (x, p) => x.p < p ? `(${x.s})` : x.s, num = x => x.t === 'n' ? x : x.t === 'h' ? N(wrap(x, 4) + '*24', 4, 'n') : x.t === 'b' ? f('N', x.s) : no(), val = x => x.t === 'b' ? num(x) : x, cond = x => 'nb'.includes(x.t) ? x : no();
+  const hour = x => x.t === 'h' ? x : x.lit !== undefined && PBFX.time(x.lit) ? clock(x.lit) : x.s === '0' ? { ...x, t:'h' } : N(wrap(num(x), 4) + '/24', 4, 'h'), clock = s => { const q = Math.round(PBFX.time(s) * 3600); return q < 0 ? no() : N(`${q}/86400`, 4, 'h'); }, sec = x => f('ROUND', x.s, 9);   // porównania: ułamki doby różnią się na dalekich miejscach
   const lit = s => { const d = pbCellDate(PBFX, s); if (d === null) no(); const n = Math.floor(d); return N(`DATE(${Math.floor(n / 1e4)},${Math.floor(n / 100) % 100},${n % 100})`, 9, 'd'); }, date = x => x.t === 'd' ? x : x.lit !== undefined ? lit(x.lit) : no();
   const bin = (a, o, b, p, ty) => N(wrap(a, p) + o + wrap(b, p + 1), p, ty);
   const cm = () => {
     let a = cc();
     while (t[i] && t[i].k === 'o' && /^(<|>|<=|>=|=|==|!=|<>)$/.test(t[i].v)) {
       const o = { '==':'=', '!=':'<>' }[t[i].v] || t[i].v; i++; let b = cc(); a = val(a); b = val(b);
-      if (a.t === 'd' || b.t === 'd') { a = date(a); b = date(b); } else if (a.t !== b.t || a.t === 'm' || (a.t === 's' && !/^(=|<>)$/.test(o))) no();   // nasza tabela uzna "5" i 5 za równe, Excel nie
+      if ((a.t === 'h' && b.lit === '') || (b.t === 'h' && a.lit === '')) { if (!/^(=|<>)$/.test(o)) no(); } else if (a.t === 'h' || b.t === 'h') { if ('dm'.includes(a.t) || 'dm'.includes(b.t) || a.blank || b.blank) no(); a = sec(hour(a)); b = sec(hour(b)); } else if (a.t === 'd' || b.t === 'd') { a = date(a); b = date(b); } else if (a.t !== b.t || a.t === 'm' || (a.t === 's' && !/^(=|<>)$/.test(o))) no();   // nasza tabela uzna "5" i 5 za równe, Excel nie
       a = bin(a, o, b, 1, 'b');
     }
     return a;
@@ -51,18 +54,19 @@ function xoFormula(src, cell, range) {
   const ex = () => {
     let a = tm();
     while (isO('+') || isO('-')) {
-      const o = t[i++].v; let b = tm(); if (a.t !== 'd') a = num(a); if (b.t !== 'd') b = num(b); const d = (a.t === 'd') + 2 * (b.t === 'd'); if ((d === 3 && o === '+') || (d === 2 && o === '-')) no();
+      const o = t[i++].v; let b = tm(); if (a.t === 'h' || b.t === 'h') { if (a.t === 'd' || b.t === 'd') no(); a = bin(hour(a), o, hour(b), 3, 'h'); continue; } if (a.t !== 'd') a = num(a); if (b.t !== 'd') b = num(b); const d = (a.t === 'd') + 2 * (b.t === 'd'); if ((d === 3 && o === '+') || (d === 2 && o === '-')) no();
       a = bin(a, o, b, 3, d === 1 || d === 2 ? 'd' : 'n');
     }
     return a;
   };
   const tm = () => { let a = un(); while (isO('*') || isO('/') || isO('%')) { const o = t[i++].v; a = num(a); const b = num(un()); a = o === '%' ? N(`${wrap(a, 3)}-${wrap(b, 5)}*TRUNC(${wrap(a, 4)}/${wrap(b, 5)})`, 3, 'n') : bin(a, o, b, 4, 'n'); } return a; };
-  const un = () => { if (isO('-')) { i++; return N('-' + wrap(num(un()), 6), 6, 'n'); } if (isO('+')) { i++; return num(un()); } return pw(); };
+  const un = () => { if (isO('-')) { i++; const u = un(); return u.t === 'h' ? N('-' + wrap(u, 6), 6, 'h') : N('-' + wrap(num(u), 6), 6, 'n'); } if (isO('+')) { i++; const u = un(); return u.t === 'h' ? u : num(u); } return pw(); };
   const pc = () => { let a = pr(), q; while (isO('%') && (!(q = t[i + 1]) || (q.k === 'o' && q.v !== '('))) { i++; a = N(wrap(num(a), 6) + '%', 6, 'n'); } return a; };
   const pw = () => { const a = pc(); if (!isO('^')) return a; i++; return bin(num(a), '^', num(un()), 5, 'n'); };
   const pr = () => {
     const x = t[i++]; if (!x) no();
     if (x.k === 'n') return N(String(x.v).toUpperCase(), 9, 'n');
+    if (x.k === 'h') return clock(x.v);
     if (x.k === 's') return x.v.length > 255 ? no() : N('"' + x.v.replace(/"/g, '""') + '"', 9, 's', { lit:x.v });
     if (x.k === 'c') { const k = cell(x.a.c, x.a.r); return N(x.w.toUpperCase(), 9, k === 'blank' ? 'n' : k, { blank:k === 'blank' }); }
     if (x.k === 'o' && x.v === '(') { const a = cm(); if (!isO(')')) no(); i++; return a; }
@@ -79,17 +83,19 @@ function xoFormula(src, cell, range) {
     if (!/^(if|and|or|not)$/.test(n)) a = a.map(x => x.rg ? x : val(x));   // porównanie jako liczba: u nas 1 i 0, w Excelu PRAWDA i FAŁSZ
     const S = a.map(x => x.s), one = () => a.length === 1 ? num(a[0]) : no(), MATH = { abs:'ABS', sqrt:'SQRT', sin:'SIN', cos:'COS', tan:'TAN', tg:'TAN', asin:'ASIN', arcsin:'ASIN', acos:'ACOS', arccos:'ACOS', atan:'ATAN', arctg:'ATAN', atg:'ATAN', rad:'RADIANS', deg:'DEGREES', ln:'LN', log:'LOG10' };
     if (/^(sum|avg|average|min|max|count)$/.test(n)) {
-      if (!a.length) no(); const days = a.some(x => x.rg ? x.d : x.t === 'd'), many = a.reduce((k, x) => k + (x.rg ? x.n + x.d : 1), 0);
-      a.forEach(x => { if (!x.rg && x.t !== 'd') num(x); if (x.blank && n !== 'sum') no(); if (n === 'count' && !x.rg) no(); });
+      if (!a.length) no(); const days = a.some(x => x.rg ? x.d : x.t === 'd'), many = a.reduce((k, x) => k + (x.rg ? x.n + x.d + x.h : 1), 0), hrs = a.some(x => x.rg ? x.h : x.t === 'h');
+      if (hrs && n !== 'count' && a.some(x => x.rg ? x.n + x.d : x.t !== 'h')) no();   // liczba 2 obok godzin to u nas 2 godziny, a w Excelu 2 doby
+      a.forEach(x => { if (!x.rg && !'dh'.includes(x.t)) num(x); if (x.blank && n !== 'sum') no(); if (n === 'count' && !x.rg) no(); });
       if (days && !/^(min|max|count)$/.test(n)) no(); if (days && n !== 'count' && a.some(x => x.rg ? x.n : x.t !== 'd')) no(); if (/^av/.test(n) && !many) no();   // średnia z niczego to u nas 0, a w Excelu błąd
-      return { ...f({ avg:'AVERAGE', average:'AVERAGE' }[n] || n.toUpperCase(), ...S), t:days && n !== 'count' ? 'd' : 'n' };
+      return { ...f({ avg:'AVERAGE', average:'AVERAGE' }[n] || n.toUpperCase(), ...S), t:n === 'count' ? 'n' : days ? 'd' : hrs ? 'h' : 'n' };
     }
     if (a.some(x => x.rg)) no();
+    if (n === 'abs' && a.length === 1 && a[0].t === 'h') return { ...f('ABS', S[0]), t:'h' };
     if (MATH[n]) return f(MATH[n], one().s);
     if (/^(sin|cos|tan)d$/.test(n)) return f('ROUND', `${n.slice(0, 3).toUpperCase()}(RADIANS(${one().s}))`, 12); if (/^a(sin|cos|tan)d$/.test(n)) return f('DEGREES', `${n.slice(0, 4).toUpperCase()}(${one().s})`);
     const want = k => a.length === k || no(), int = k => /^\d+$/.test(S[k]) && +S[k] < 11;
     switch (n) {
-      case 'if': { if (a.length < 2 || a.length > 3) no(); const y = val(a[1]), z = a[2] ? val(a[2]) : N('0', 9, 'n'); return { ...f('IF', cond(a[0]).s, y.s, z.s), t:y.t === z.t ? y.t : 'm' }; }
+      case 'if': { if (a.length < 2 || a.length > 3) no(); const y = val(a[1]), z = a[2] ? val(a[2]) : N('0', 9, 'n'); if ((y.t === 'h' || z.t === 'h') && y.t !== z.t) { if ([y, z].some(q => !'hs'.includes(q.t) && q.s !== '0')) no(); if (y.t !== 's' && z.t !== 's') y.t = z.t = 'h'; } return { ...f('IF', cond(a[0]).s, y.s, z.s), t:y.t === z.t ? y.t : 'm' }; }
       case 'and': case 'or': if (!a.length) no(); a.forEach(cond); return { ...f(n.toUpperCase(), ...S), t:'b' };
       case 'not': want(1); cond(a[0]); return { ...f('NOT', S[0]), t:'b' };
       case 'round': if (a.length === 1) return f('ROUND', one().s, 0); want(2); num(a[0]); return int(1) ? f('ROUND', S[0], S[1]) : no();
@@ -99,6 +105,9 @@ function xoFormula(src, cell, range) {
       case 'left': case 'right': want(2); txt(a[0]); return int(1) ? { ...f(n.toUpperCase(), ...S), t:'s' } : no();
       case 'concat': case 'join': if (a.length < 2) no(); return a.map(txt).reduce((x, y) => bin(x, '&', y, 2, 's'));
       case 'contains': want(2); txt(a[0]); return a[1].lit && !/[?*~]/.test(a[1].lit) ? { ...f('ISNUMBER', `SEARCH(${S[1]},${S[0]})`), t:'b' } : no();
+      case 'hours': want(1); return num(a[0]);
+      case 'time': if (a.length === 1) return hour(a[0]); if (a.length > 3) no(); a = a.map(num); return N(`(${wrap(a[0], 3)}+${wrap(a[1], 5)}/60${a[2] ? `+${wrap(a[2], 5)}/3600` : ''})/24`, 4, 'h');
+      case 'timediff': want(2); a = a.map(hour); return { ...f('MOD', `ROUND(${wrap(a[0], 3)}-${wrap(a[1], 4)},12)`, 1), t:'h' };
       case 'today': want(0); return { ...f('TODAY'), t:'d' };
       case 'date': if (a.length === 1) return date(a[0]); want(3); a.forEach(num); return { ...f('DATE', ...S), t:'d' };
       case 'days': { if (a.length > 1) want(2); const y = a.length > 1 ? date(a[1]) : f('TODAY'); return bin(date(a[0] || no()), '-', y, 3, 'n'); }
@@ -115,18 +124,19 @@ function xoCells(x) {
   const hasN = PBFX.hasNum;   // takie komórki liczy sum() w tabeli
   const base = rows.map((row, r) => row.map((s, c) => {
     const e = raw[r][c].v; if (!isFx(s)) return xoPlain(s, nf(r, c));
-    if (typeof e === 'string') return { k:'s', v:e }; if (e && e.pbd) return +e + 25569 > 60 ? { k:'d', v:+e + 25569, code:xoDate('.') } : { k:'t', v:String(e) };
+    if (typeof e === 'string') return { k:'s', v:e }; if (e && e.pbt) return +e >= 0 ? { k:'h', v:e / 24, code:xoTime(e) } : { k:'t', v:String(e) };   // ujemnej godziny Excel nie pokaże
+    if (e && e.pbd) return +e + 25569 > 60 ? { k:'d', v:+e + 25569, code:xoDate('.') } : { k:'t', v:String(e) };
     if (typeof e !== 'number' || !isFinite(e)) return { k:'t', v:'—' };
     const dec = (/[.,](\d+)%?$/.exec(shown[r][c] || '') || ['', ''])[1].length, sp = nf(r, c); return { k:'n', v:e, code:xoCode(sp || `${raw[r][c].p ? 'pct' : 'num'},${dec},0,`) };
   }));
   // czy Excel zobaczy w komórce to samo, co nasza tabela
-  const same = (r, c) => { const b = base[r][c], e = raw[r][c].v; return isFx(rows[r][c]) ? b.k !== 't' : b.k === 'n' ? Math.abs(b.v - e) <= 1e-9 * Math.max(1, Math.abs(e)) : b.k === 'd' ? !!(e && e.pbd) && +e + 25569 === b.v : b.k === 'blank'; };
+  const same = (r, c) => { const b = base[r][c], e = raw[r][c].v; return isFx(rows[r][c]) ? b.k !== 't' : b.k === 'n' ? Math.abs(b.v - e) <= 1e-9 * Math.max(1, Math.abs(e)) : b.k === 'h' ? !!(e && e.pbt) : b.k === 'd' ? !!(e && e.pbd) && +e + 25569 === b.v : b.k === 'blank'; };
   const cell = (c, r) => { if (!base[r] || !base[r][c]) return 'blank'; if (!same(r, c)) throw XO_NO; return base[r][c].k; };
   const range = (a, b) => {
-    const o = { n:0, d:0 };
+    const o = { n:0, d:0, h:0 };
     for (let r = Math.min(a.r, b.r); r <= Math.max(a.r, b.r) && r < rows.length; r++) for (let c = Math.min(a.c, b.c); c <= Math.max(a.c, b.c) && c < rows[r].length; c++) {
       const s = rows[r][c], k = base[r][c].k; if (k === 'blank' || (k === 't' && !isFx(s) && !hasN(s))) continue;   // zwykły tekst pomijamy my i Excel
-      if (!same(r, c) || !'nd'.includes(k)) throw XO_NO; o[k]++;
+      if (!same(r, c) || !'ndh'.includes(k)) throw XO_NO; o[k]++;
     }
     return o;
   };
@@ -163,8 +173,8 @@ function xlsxFiles(x) {
         const fi = bg ? fills.id(`<fill><patternFill patternType="solid"><fgColor rgb="FF${bg}"/><bgColor indexed="64"/></patternFill></fill>`) : 0;
         const bo = borders.id(`<border>${side('left', !c || (all && c === o.c))}${side('right', c === nc - 1 || (all && c === o.c + o.cs - 1))}${side('top', !r || (row && r === o.r))}${side('bottom', r === nr - 1 || (row && r === o.r + o.rs - 1))}<diagonal/></border>`);
         const nf = b.code ? 164 + codes.id(b.code) : 0, ta = { center:'center', right:'right', end:'right' }[cs.textAlign] || 'left', va = { top:'top', bottom:'bottom' }[cs.verticalAlign] || 'center';
-        const s = xfs.id(`<xf numFmtId="${nf}" fontId="${fo}" fillId="${fi}" borderId="${bo}" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="${ta}" vertical="${va}"${ta !== 'center' && pad >= 4 ? ' indent="1"' : ''}${'ts'.includes(b.k) ? ' wrapText="1"' : 'nd'.includes(b.k) ? ' shrinkToFit="1"' : ''}/></xf>`), a = `<c r="${xoRef(r, c)}" s="${s}"`, f = b.f ? `<f>${xoEsc(b.f)}</f>` : '', v = String(b.v ?? '').slice(0, 32000);
-        body += b.k === 'blank' ? a + '/>' : 'nd'.includes(b.k) ? `${a}>${f}<v>${b.v}</v></c>` : f ? `${a} t="str">${f}<v>${xoEsc(v)}</v></c>` : `${a} t="inlineStr"><is><t xml:space="preserve">${xoEsc(v)}</t></is></c>`;
+        const s = xfs.id(`<xf numFmtId="${nf}" fontId="${fo}" fillId="${fi}" borderId="${bo}" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="${ta}" vertical="${va}"${ta !== 'center' && pad >= 4 ? ' indent="1"' : ''}${'ts'.includes(b.k) ? ' wrapText="1"' : 'ndh'.includes(b.k) ? ' shrinkToFit="1"' : ''}/></xf>`), a = `<c r="${xoRef(r, c)}" s="${s}"`, f = b.f ? `<f>${xoEsc(b.f)}</f>` : '', v = String(b.v ?? '').slice(0, 32000);
+        body += b.k === 'blank' ? a + '/>' : 'ndh'.includes(b.k) ? `${a}>${f}<v>${b.v}</v></c>` : f ? `${a} t="str">${f}<v>${xoEsc(v)}</v></c>` : `${a} t="inlineStr"><is><t xml:space="preserve">${xoEsc(v)}</t></is></c>`;
       }
       body += '</row>';
     }

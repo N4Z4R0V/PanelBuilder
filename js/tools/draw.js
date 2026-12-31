@@ -15,7 +15,7 @@ async function pickScreenColor() {
 // pobranie koloru z elementu (gdy brak EyeDropper API)
 function pickFromBoard(e) {
   const n = pointAt(e), el = n && byId(n.dataset.id);
-  let c = panel.bgColor;
+  let c = panel.bgColor === 'transparent' ? '#ffffff' : panel.bgColor;
   if (el) {
     const solid = v => v && v !== 'transparent' && v !== 'rgba(0,0,0,0)';
     c = isLine(el) || el.type === 'pen' ? el.stroke : solid(el.bgColor) ? el.bgColor : el.stroke && el.strokeWidth > 0 ? el.stroke : el.textColor;
