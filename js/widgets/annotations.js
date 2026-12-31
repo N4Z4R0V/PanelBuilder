@@ -333,13 +333,13 @@ PB.register('blur', {
     {
       const fx = blurFx(el), mode = el.mode || 'gauss', pad = `box-sizing:content-box;padding:${BLUR_PAD}px;margin:-${BLUR_PAD}px;`;
       const bf = v => `backdrop-filter:blur(${v}px);-webkit-backdrop-filter:blur(${v}px);`;
-      const noise = `url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='80' height='80'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/><feColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .6 0'/></filter><rect width='80' height='80' filter='url(%23n)'/></svg>")`;
+      const noise = `url(data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='80' height='80'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/><feColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .6 0'/></filter><rect width='80' height='80' filter='url(#n)'/></svg>`).replace(/['()]/g, c => '%' + c.charCodeAt(0).toString(16))})`;   // bez cudzysłowów, bo trafia do atrybutu style
       let st;
       if (mode === 'solid') st = `background:${el.maskColor || '#000'};`;
       else if (mode === 'pixel') st = `${bf(fx.r * .35)}background-image:linear-gradient(rgba(0,0,0,.12) 1px,transparent 1px),linear-gradient(90deg,rgba(0,0,0,.12) 1px,transparent 1px);background-size:${fx.block}px ${fx.block}px;`;
       else if (mode === 'frost') st = `${bf(fx.r)}background-color:rgba(255,255,255,.35);background-image:${noise};`;
       else st = `${bf(fx.r)}background:rgba(128,128,128,.04);`;
-      return `<div${attrs} style="${base}${pad}border-radius:${+el.radius || 0}px;${st}"></div>`;
+      return `<div${attrs}${mode === 'solid' ? '' : ' data-pbcover'} style="${base}${pad}border-radius:${+el.radius || 0}px;${st}"></div>`;
     }
   }
 });

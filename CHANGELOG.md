@@ -1,5 +1,12 @@
 # Historia zmian
 
+## 1.114.1 – 2026-12-31
+
+### Naprawiono
+- **Zasłona „Ukryj” nie przepuszcza już ostrego tekstu** w obrazach (PNG, JPEG, WebP, GIF, BMP, ICO) i w PDF, gdy panel ma przezroczyste tło. Na zwykłym tle tekst słabo prześwitywał przy krawędzi panelu.
+- Zasłona „Matowe szkło” nie pokazuje już znaków `");">` i ma swoją ziarnistość.
+- Na wydruku (okno drukowania, także plakat i kilka kart na arkuszu) rozmyta zasłona jest szara i kryjąca. Wcześniej tekst pod nią drukował się ostro, bo przeglądarka nie rozmywa tła na papierze.
+
 ## 1.114.0 – 2026-12-31
 
 ### Dodano

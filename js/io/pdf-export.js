@@ -365,7 +365,8 @@ async function pdfCovers(list, use) {
   for (const [i, e] of list.entries()) {
     if (e.type !== 'blur') { out.push(e); seg.push(e); continue; }
     if (seg.length || first) { const im = await loadImg('data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(use(() => panelSvg(seg, first, null, s % 1 !== 0)))))); ctx.drawImage(im, 0, 0, W * s, H * s); seg = []; first = false; }
-    canvasBlur(ctx, c, e, s); const k = use(() => redCut(c, s, e, 0)), key = 'pdfcover' + i; if (!(k.r.w > 0 && k.r.h > 0)) continue;
+    const full = canvasBlur(ctx, c, e, s), k = use(() => redCut(c, s, e, 0)), key = 'pdfcover' + i; if (!(k.r.w > 0 && k.r.h > 0)) continue;
+    if (!full) { k.ctx.globalCompositeOperation = 'destination-over'; k.ctx.fillStyle = '#fff'; k.ctx.fillRect(0, 0, k.c.width, k.c.height); }   // na przezroczystym panelu łata musi być kryjąca, bo tekst pod nią zostaje w PDF ostry
     regImg(key, k.c.toDataURL('image/png')); keys.push(key); const no = nextId, m = mk('image', { x:k.r.x, y:k.r.y, w:k.r.w, h:k.r.h, src:'pbimg:' + key, nw:k.c.width, nh:k.c.height }); nextId = no; out.push({ ...m, id:e.id, bgColor:'transparent', radius:0, borderWidth:0, boxShadow:false });
   }
   return { list:out, done:() => keys.forEach(k => { URL.revokeObjectURL(blobs[k]); delete imgs[k]; delete blobs[k]; }) };

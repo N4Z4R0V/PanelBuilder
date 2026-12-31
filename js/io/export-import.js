@@ -639,7 +639,7 @@ function printHtml(html, paper, size) {
   }
   const f = document.createElement('iframe'), W = Math.max(1, size && size.w || 1123), H = Math.max(1, size && size.h || 794);
   f.style.cssText = `position:fixed;left:-${W + 100}px;top:0;width:${W}px;height:${H}px;border:0;visibility:hidden;`;
-  f.srcdoc = html;
+  f.srcdoc = html.replace('</head>', '<style>[data-pbcover]{background:#c9ced6!important}</style></head>');   // przeglądarka nie rozmywa tła na wydruku, więc zasłona jest tam pełna
   f.onload = () => { setTimeout(() => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch { toast('Nie udało się otworzyć drukowania'); } setTimeout(() => f.remove(), 60000); }, 300); };
   document.body.appendChild(f);
 }
@@ -689,25 +689,30 @@ function canvasBlur(ctx, c, e, s) {
   ctx.beginPath(); ctx.moveTo(-w / 2 + r, -h / 2); ctx.arcTo(w / 2, -h / 2, w / 2, h / 2, r); ctx.arcTo(w / 2, h / 2, -w / 2, h / 2, r); ctx.arcTo(-w / 2, h / 2, -w / 2, -h / 2, r); ctx.arcTo(-w / 2, -h / 2, w / 2, -h / 2, r); ctx.closePath(); ctx.clip();
   const rot = (+e.rot || 0) * Math.PI / 180, cx = (e.x + e.w / 2) * s, cy = (e.y + e.h / 2) * s;
   ctx.rotate(-rot); ctx.translate(-cx, -cy);
+  // zasłona powstaje osobno i zastępuje to, co pod nią: nałożona na przezroczyste tło (albo przy krawędzi panelu) przepuszczałaby ostry tekst
+  const t = document.createElement('canvas'), g = t.getContext('2d'); t.width = pw; t.height = ph;
   const pixelate = () => {
     const sw = Math.max(1, Math.ceil(pw / block)), sh = Math.max(1, Math.ceil(ph / block));
     const small = document.createElement('canvas'); small.width = sw; small.height = sh;
     const sc = small.getContext('2d'); sc.imageSmoothingEnabled = true; sc.drawImage(src, 0, 0, sw, sh);
-    ctx.imageSmoothingEnabled = false; ctx.drawImage(small, 0, 0, sw, sh, bx, by, sw * block, sh * block); ctx.imageSmoothingEnabled = true;
+    g.imageSmoothingEnabled = false; g.drawImage(small, 0, 0, sw, sh, 0, 0, sw * block, sh * block); g.imageSmoothingEnabled = true;
   };
-  const gauss = rad => { if ('filter' in ctx) { ctx.filter = `blur(${rad}px)`; ctx.drawImage(src, bx, by); ctx.filter = 'none'; } else pixelate(); };
-  if (mode === 'solid') { ctx.fillStyle = e.maskColor || '#000'; ctx.fillRect(bx, by, pw, ph); }
+  const gauss = rad => { if ('filter' in g) { g.filter = `blur(${rad}px)`; g.drawImage(src, 0, 0); g.filter = 'none'; } else pixelate(); };
+  const px = src.getContext('2d').getImageData(0, 0, pw, ph).data; let full = true; for (let i = 3; i < px.length && full; i += 4) full = px[i] === 255;
+  if (mode === 'solid') { g.fillStyle = e.maskColor || '#000'; g.fillRect(0, 0, pw, ph); }
   else if (mode === 'pixel') pixelate();
   else {
     gauss(fx.r * s);
+    if (full) { const d = g.getImageData(0, 0, pw, ph); for (let i = 3; i < d.data.length; i += 4) d.data[i] = 255; g.putImageData(d, 0, 0); }   // rozmycie miesza brzeg wycinka z pustką, a tło panelu ma zostać pełne
     if (mode === 'frost') {
-      ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(bx, by, pw, ph);
+      g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(0, 0, pw, ph);
       const n = document.createElement('canvas'); n.width = n.height = 128; const nx = n.getContext('2d'), id = nx.createImageData(128, 128);
       for (let i = 0; i < id.data.length; i += 4) { const v = Math.random() * 255; id.data[i] = id.data[i + 1] = id.data[i + 2] = v; id.data[i + 3] = 60; }
-      nx.putImageData(id, 0, 0); ctx.fillStyle = ctx.createPattern(n, 'repeat'); ctx.fillRect(bx, by, pw, ph);
+      nx.putImageData(id, 0, 0); g.fillStyle = g.createPattern(n, 'repeat'); g.fillRect(0, 0, pw, ph);
     }
   }
-  ctx.restore();
+  ctx.globalCompositeOperation = 'copy'; ctx.drawImage(t, bx, by);   // tylko w obrębie zasłony (clip)
+  ctx.restore(); return full || mode === 'solid';
 }
 async function panelCanvas(list, bgOn, maxS, anim, H = panel.height) {   // H: sam pierwszy ekran makiety (js/widgets/phone.js)
   const W = panel.width;
