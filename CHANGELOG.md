@@ -1,5 +1,10 @@
 # Historia zmian
 
+## 1.108.0 – 2026-12-31
+
+### Dodano
+- **Automatyczny pokaz** w prezentacji: karty zmieniają się same co 5–120 sekund, a po ostatniej wraca pierwsza, np. na ekranie w recepcji. Włącza go klawisz A, przycisk na pasku prezentacji albo polecenie „Automatyczny pokaz” (Ctrl + K). Odliczanie zaczyna się od nowa, gdy ktoś klika lub pisze na karcie, wczytany z pliku film gra do końca, a ekran nie gaśnie.
+
 ## 1.107.1 – 2026-12-31
 
 ### Zmieniono

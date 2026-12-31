@@ -5,13 +5,15 @@
    Skalowana jest cała ramka: strona w środku ma stałą szerokość i nie dopasowuje się już do okna sama.
    Okno prowadzącego (klawisz N) pokazuje notatki karty (panel.notes), następną kartę, godzinę i czas pokazu. Notatki nie trafiają na stronę, do PDF ani na obrazy;
    wyjątkiem jest osobny plik PDF dla prowadzącego (notesPdf): miniatura każdej karty i jej notatki.
+   Automatyczny pokaz (klawisz A) zmienia karty co kilka sekund i po ostatniej wraca do pierwszej; liczba sekund jest zapamiętana w przeglądarce, a nie w projekcie.
    Wskaźnik (klawisz L) to kropka nad ramką: chodzi za myszą na slajdzie albo na miniaturze w oknie prowadzącego.
    ===================================================================== */
 const PRES_CSS = '<style>html,body{background:transparent!important;overflow:hidden!important}.pb-nav{display:none!important}.pb-card{padding:0!important}.pb-card>*{flex-shrink:0!important}.pb-card>.panel-container,.pb-card>.pb-fit>.panel-container{border-radius:0!important;box-shadow:none!important}.pb-dev{box-shadow:none!important}</style>';
 const PRES_MIN = 640, PRES_IDLE = 2500;   // od 640 px strona ma układ komputerowy; po 2,5 s bez ruchu chowa się pasek i kursor
+const AUTO_KEY = 'panelbuilder_autosec', AUTO_SEC = [5, 10, 15, 20, 30, 60, 120];
 let pres = null;   // ramka ma color-scheme:light, bo w ciemnym programie przeglądarka dawałaby pod stroną białe tło zamiast przezroczystego
 
-function openPresent() {
+function openPresent(auto = false) {
   if (pres) return; if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();   // pisany właśnie tekst trafia do pokazu
   stashTab(); const full = tabs.map(t => redUse(t)(() => elements.some(e => !isOut(e) && inPanel(e))));   // puste karty pomijamy
   if (!full.some(Boolean)) return toast('Nie ma czego pokazać – dodaj elementy do karty');
@@ -22,11 +24,11 @@ function openPresent() {
   const b = (k, icon, title) => `<button type="button" class="ib" data-pres="${k}" title="${title}" aria-label="${title}">${ic(icon, 'w-5 h-5')}</button>`;
   box.innerHTML = `<iframe title="Prezentacja" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" style="position:absolute;left:50%;top:50%;width:1280px;height:800px;border:0;background:transparent;color-scheme:light;transform-origin:0 0;visibility:hidden"></iframe>
     <div data-pres-bar class="absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-xl border border-ink-600 bg-ink-900 px-2 py-1 text-ink-100 shadow-2xl transition-opacity">
-      <span class="inline-flex rotate-90">${b('prev', 'chevron', 'Poprzednia karta')}</span><span data-pres-num class="min-w-[56px] text-center text-xs tabular-nums" aria-live="polite" data-no-i18n></span><span class="inline-flex -rotate-90">${b('next', 'chevron', 'Następna karta')}</span><span class="mx-1 h-5 w-px bg-ink-600"></span>${b('dot', 'laser', 'Wskaźnik – kropka zamiast kursora (L)')}${b('notes', 'textarea', 'Notatki i zegar w osobnym oknie (N)')}${b('full', 'fit', 'Pełny ekran (F)')}${b('close', 'x', 'Zakończ prezentację (Esc)')}<span data-pres-msg role="status" class="max-w-[280px] text-xs text-amber-300"></span></div>
+      <span class="inline-flex rotate-90">${b('prev', 'chevron', 'Poprzednia karta')}</span><span data-pres-num class="min-w-[56px] text-center text-xs tabular-nums" aria-live="polite" data-no-i18n></span><span class="inline-flex -rotate-90">${b('next', 'chevron', 'Następna karta')}</span><span class="mx-1 h-5 w-px bg-ink-600"></span>${b('auto', 'play', 'Automatyczny pokaz – karty zmieniają się same (A)')}<select data-pres-sec class="h-7 rounded-md border border-ink-600 bg-ink-950 px-1 text-[11px] text-ink-100 outline-none focus:border-brand" title="Co ile sekund zmienia się karta" aria-label="Co ile sekund zmienia się karta">${AUTO_SEC.map(s => `<option value="${s}" ${s === autoSec() ? 'selected' : ''}>${s} s</option>`).join('')}</select><span class="mx-1 h-5 w-px bg-ink-600"></span>${b('dot', 'laser', 'Wskaźnik – kropka zamiast kursora (L)')}${b('notes', 'textarea', 'Notatki i zegar w osobnym oknie (N)')}${b('full', 'fit', 'Pełny ekran (F)')}${b('close', 'x', 'Zakończ prezentację (Esc)')}<span data-pres-msg role="status" class="max-w-[280px] text-xs text-amber-300"></span></div>
     <div data-pres-dot hidden style="position:absolute;left:0;top:0;width:max(18px,2.4vmin);height:max(18px,2.4vmin);border-radius:50%;background:#ff1f3d;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.35),0 0 18px 6px rgba(255,31,61,.55);translate:-50% -50%;pointer-events:none"></div>`;
   document.body.appendChild(box);
-  const f = box.querySelector('iframe'); pres = { box, f, back, full, cur:-1, idle:0, was:false, cards:[], t0:Date.now(), note:null, noteFs:24, dot:false, at:null, deck:tabs.map(t => ({ panel:t.panel, elements:t.elements })) };
-  f.onload = () => presReady(); f.srcdoc = html.replace('\npbFitPanel();', '').replace('</head>', () => PRES_CSS + '</head>'); box.focus(); presWake();
+  const f = box.querySelector('iframe'); pres = { box, f, back, full, cur:-1, idle:0, was:false, cards:[], t0:Date.now(), note:null, noteFs:24, dot:false, at:null, auto:false, wake:null, deck:tabs.map(t => ({ panel:t.panel, elements:t.elements })) };
+  f.onload = () => presReady(); f.srcdoc = html.replace('\npbFitPanel();', '').replace('</head>', () => PRES_CSS + '</head>'); box.focus(); presWake(); if (auto) presAuto(true);
   // pełny ekran bywa zablokowany (np. w ramce lub na iPhonie); pokaz działa wtedy w oknie programu
   presFull();
 }
@@ -61,6 +63,31 @@ function presNotes() {
   });
   const now = d.querySelector('[data-now]'); now.addEventListener('pointermove', presThumb); now.addEventListener('pointerleave', () => presAt(null)); presDot(P.dot);
   n.addEventListener('keydown', presKey, true); clearInterval(P.tick); P.tick = setInterval(presTick, 500); presNoteSync(); n.focus();
+}
+/* ---------- automatyczny pokaz ---------- */
+const autoSec = () => { let s = 0; try { s = +localStorage.getItem(AUTO_KEY); } catch {} return AUTO_SEC.includes(s) ? s : 10; };
+function presAuto(on) {
+  const P = pres; if (!P) return; P.auto = on === undefined ? !P.auto : on;
+  if (P.auto && P.full.filter(Boolean).length < 2) { P.auto = false; P.box.querySelector('[data-pres-msg]').textContent = PB.i18n.t('Automatyczny pokaz wymaga co najmniej dwóch kart'); }
+  const b = P.box.querySelector('[data-pres=auto]'); b.innerHTML = ic(P.auto ? 'pause' : 'play', 'w-5 h-5'); b.classList.toggle('on', P.auto); b.setAttribute('aria-pressed', String(P.auto));
+  P.box.querySelector('[data-pres-num]').setAttribute('aria-live', P.auto ? 'off' : 'polite');   // czytnik ekranu nie odczytuje numeru co kilka sekund
+  presHold(); presAwake(); presWake();
+}
+// odlicza od nowa: po każdej zmianie karty i gdy ktoś klika, przewija albo pisze, żeby karta nie uciekła w trakcie
+function presHold() { const P = pres; if (!P) return; clearTimeout(P.autoT); if (P.auto) P.autoT = setTimeout(presNext, autoSec() * 1000); }
+function presNext() {
+  const P = pres, d = P && P.f.contentDocument; if (!P || !P.auto) return;
+  // film albo nagranie z karty gra do końca (zapętlone nigdy by się nie skończyło)
+  if (!P.cards.length || (d && [...d.querySelectorAll('.pb-card:not([hidden]) video,.pb-card:not([hidden]) audio')].some(v => !v.paused && !v.ended && !v.loop))) { P.autoT = setTimeout(presNext, 500); return; }
+  const lb = d && d.querySelector('[data-pblb]'); if (lb && lb.pbKey) lb.pbKey(new KeyboardEvent('keydown', { key:'Escape' }));   // zdjęcie zostawione w powiększeniu zasłaniałoby cały pokaz
+  const n = P.full.indexOf(true, P.cur + 1); presShow(n < 0 ? P.full.indexOf(true) : n); presHold();
+}
+// ekran nie gaśnie podczas pokazu; przeglądarka sama zdejmuje blokadę, gdy karta przeglądarki jest niewidoczna
+async function presAwake() {
+  const P = pres; if (!P) return;
+  if (!P.auto) { const k = P.wake; P.wake = null; if (k) k.release().catch(() => {}); return; }
+  if (!navigator.wakeLock || document.hidden || (P.wake && !P.wake.released)) return;
+  try { const k = await navigator.wakeLock.request('screen'); if (pres === P && P.auto && (!P.wake || P.wake.released)) P.wake = k; else k.release().catch(() => {}); } catch {}
 }
 /* ---------- wskaźnik ---------- */
 function presDot(on) {
@@ -143,12 +170,12 @@ function presNoteSync() {
 function presReady() {
   const P = pres, d = P && P.f.contentDocument; if (!d || !d.querySelector('.pb-card')) return;
   P.cards = [...d.querySelectorAll('.pb-card')]; const w = P.f.contentWindow;
-  w.addEventListener('keydown', presKey, true); w.addEventListener('click', presClick); ['pointermove', 'pointerdown'].forEach(k => w.addEventListener(k, presPoint)); d.documentElement.addEventListener('pointerleave', () => presAt(null));
+  w.addEventListener('keydown', presKey, true); w.addEventListener('click', presClick); ['pointermove', 'pointerdown'].forEach(k => w.addEventListener(k, presPoint)); ['pointerdown', 'keydown', 'input', 'wheel'].forEach(k => w.addEventListener(k, presHold, { passive:true, capture:true })); d.documentElement.addEventListener('pointerleave', () => presAt(null));
   P.seen = new w.MutationObserver(presSync); P.cards.forEach(c => P.seen.observe(c, { attributes:true, attributeFilter:['hidden'] }));   // kartę zmienia też przycisk na samej karcie
   presSync(); if (!P.full[P.cur]) presGo(1); P.f.style.visibility = ''; if (d.fonts && d.fonts.ready) d.fonts.ready.then(presFit);
 }
 function presSync() {
-  const P = pres; if (!P) return; P.cur = P.cards.findIndex(c => !c.hidden);
+  const P = pres; if (!P) return; const was = P.cur; P.cur = P.cards.findIndex(c => !c.hidden); if (P.cur !== was) presHold();
   const on = P.full.map((v, i) => v ? i : -1).filter(i => i >= 0), at = on.indexOf(P.cur);
   P.box.querySelector('[data-pres-num]').textContent = `${at < 0 ? '–' : at + 1} / ${on.length}`;
   P.box.querySelector('[data-pres=prev]').disabled = P.cur <= on[0]; P.box.querySelector('[data-pres=next]').disabled = P.cur >= on[on.length - 1];
@@ -183,7 +210,7 @@ function presKey(e) {
   if ((k === ' ' || k === 'Enter') && t.closest && t.closest('video,audio,button,a,summary,[role],[tabindex="0"]') && t !== pres.box) return;
   const nt = t.closest && t.closest('#nt');
   if (nt && (k === 'ArrowDown' || k === 'ArrowUp') && nt.scrollHeight > nt.clientHeight) return;   // długie notatki przewija się strzałkami
-  if (k === 'n' || k === 'N') presNotes(); else if (k === 'f' || k === 'F') presFull(); else if (k === 'l' || k === 'L') presDot();
+  if (k === 'a' || k === 'A') presAuto(); else if (k === 'n' || k === 'N') presNotes(); else if (k === 'f' || k === 'F') presFull(); else if (k === 'l' || k === 'L') presDot();
   else if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].includes(k)) presGo(1);
   else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(k)) presGo(-1);
   else if (k === 'Home' || k === 'End') presEdge(k === 'End'); else return;
@@ -196,7 +223,7 @@ function presClick(e) {
   presGo(1);
 }
 function closePresent() {
-  const P = pres; if (!P) return; pres = null; clearTimeout(P.idle); clearInterval(P.tick); if (P.note && !P.note.closed) P.note.close(); if (P.seen) P.seen.disconnect();
+  const P = pres; if (!P) return; P.auto = false; presAwake(); pres = null; clearTimeout(P.idle); clearTimeout(P.autoT); clearInterval(P.tick); if (P.note && !P.note.closed) P.note.close(); if (P.seen) P.seen.disconnect();
   if (document.fullscreenElement === P.box) document.exitFullscreen().catch(() => {});
   P.box.remove(); if (P.back && P.back.isConnected && P.back.focus) P.back.focus();
 }
@@ -204,9 +231,14 @@ window.addEventListener('keydown', presKey, true);
 window.addEventListener('resize', presFit);
 window.addEventListener('pagehide', () => { if (pres && pres.note) pres.note.close(); });
 document.addEventListener('fullscreenchange', () => { if (!pres) return; if (document.fullscreenElement === pres.box) { pres.was = true; presFit(); } else if (pres.was && !document.fullscreenElement) closePresent(); });   // Esc na pełnym ekranie zabiera przeglądarka
+document.addEventListener('change', e => {
+  if (!pres || !e.target.matches('[data-pres-sec]')) return;
+  try { localStorage.setItem(AUTO_KEY, e.target.value); } catch {} presAuto(true); pres.box.focus();   // wybór czasu od razu włącza pokaz
+});
+document.addEventListener('visibilitychange', () => { if (pres && !document.hidden) presAwake(); });
 document.addEventListener('pointermove', e => { if (pres && pres.box.contains(e.target)) presPoint(e); });
 document.addEventListener('click', e => {
   if (!pres || !pres.box.contains(e.target)) return; const b = e.target.closest('[data-pres]');
   if (!b) { if (e.target === pres.box) presGo(1); return; }
-  const k = b.dataset.pres; if (k === 'close') return closePresent(); if (k === 'notes') return presNotes(); if (k === 'dot') { presDot(); pres.box.focus(); return; } if (k === 'full') { presFull(); pres.box.focus(); return; } presGo(k === 'next' ? 1 : -1); if (pres) pres.box.focus();
+  const k = b.dataset.pres; if (k === 'close') return closePresent(); if (k === 'notes') return presNotes(); if (k === 'auto') { presAuto(); pres.box.focus(); return; } if (k === 'dot') { presDot(); pres.box.focus(); return; } if (k === 'full') { presFull(); pres.box.focus(); return; } presGo(k === 'next' ? 1 : -1); if (pres) pres.box.focus();
 });
