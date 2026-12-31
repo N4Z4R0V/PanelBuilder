@@ -50,7 +50,7 @@ function renderBoard() {
   const list = elements.filter(e => !isHid(e) && !(ui.crop && ui.crop.id === e.id)), html = e => V && inPanel(e) ? elHtml(e).replace('<div', '<div' + V.attr(e)) : elHtml(e);
   const scr = ui.live && phScr(), was = scr && board.dataset.scr === activeTab ? board.querySelector('[data-pbscr]') : null, top = was ? was.scrollTop : 0;   // odświeżenie Podglądu nie przewija ekranu na początek
   phLive = scr ? phStuck(list) : new Map(); board.dataset.scr = scr ? activeTab : '';
-  board.innerHTML = scr ? phScreen(list, phLive, html) : list.map(html).join('');
+  const music = musHold(); board.innerHTML = scr ? phScreen(list, phLive, html) : list.map(html).join(''); music();
   if (top) board.querySelector('[data-pbscr]').scrollTop = top;
   phDraw();
   if (ui.crop) renderCrop();

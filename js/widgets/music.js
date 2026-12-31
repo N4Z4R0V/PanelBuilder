@@ -77,6 +77,23 @@ function pbMusic(live) {
 const musicInner = () => `${pbMusic}\npbMusic();`;
 pbMusic(() => ui.live);
 
+/* Podgląd rysuje jedną kartę naraz, a „Graj dalej po przejściu na inną kartę” ma działać jak na stronie: na czas pokazywania innej karty odtwarzacz czeka w ukrytym miejscu.
+   Przeniesienie w obrębie strony nie zatrzymuje dźwięku, usunięcie już tak. */
+const musBox = Object.assign(document.createElement('div'), { hidden:true }); musBox.setAttribute('data-no-i18n', ''); document.body.append(musBox);
+let musTab = '';
+const musOff = n => { n.pbMus.pause(); n.remove(); }, musDrop = () => [...musBox.children].forEach(n => { if (!tabs.some(t => t.id === n.pbAt.tab)) musOff(n); });   // zamknięta karta nie gra dalej, także gdy oglądana jest inna
+function musHold() {
+  const id = n => (n.closest('[data-id]') || { dataset:{} }).dataset.id, all = () => [...board.querySelectorAll('[data-pbmus][data-pbon]')], pos = n => n.querySelector('[data-k="list"]');
+  if (ui.live) all().forEach(n => { if (n.pbMus && n.pbMus.getAttribute('src')) { n.pbAt = { tab:musTab, id:id(n), top:pos(n).scrollTop }; musBox.append(n); } });
+  return () => {   // po narysowaniu karty: odtwarzacz wraca na swoje miejsce, a po wyjściu z Podglądu, zamknięciu karty lub usunięciu elementu znika
+    musTab = ui.live ? activeTab : '';
+    [...musBox.children].forEach(n => {
+      const at = n.pbAt; if (ui.live && at.tab !== activeTab && tabs.some(t => t.id === at.tab)) return;
+      const to = ui.live && at.tab === activeTab && all().find(x => id(x) === at.id); if (to) { to.replaceWith(n); pos(n).scrollTop = at.top; } else musOff(n);
+    });
+  };
+}
+
 const MUS_IC = { play:'M8 5v14l11-7z', prev:'M6 5h2.5v14H6zM19 5v14l-9.5-7z', next:'M15.5 5H18v14h-2.5zM5 5v14l9.5-7z' };
 const MUS_LN = { mix:'M3 7h3.5c5 0 5.5 10 10.5 10H21M3 17h3.500c1.8 0 3-1.3 4-3M13.5 9.500C14.4 8 15.5 7 17 7h4M18 4l3 3-3 3M18 14l3 3-3 3', loop:'M4 11V9a3 3 0 0 1 3-3h13M17 3l3 3-3 3M20 13v2a3 3 0 0 1-3 3H4M7 21l-3-3 3-3', vol:'M4 9.500v5h3.500L12 18.500v-13L7.5 9.500zM15.5 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11' };
 

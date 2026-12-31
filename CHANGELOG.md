@@ -1,5 +1,11 @@
 # Historia zmian
 
+## 1.116.1 – 2027-01-01
+
+### Naprawiono
+- **Odtwarzacz muzyki w Podglądzie**: z włączonym „Graj dalej po przejściu na inną kartę” muzyka nie milknie przy zmianie karty, a po powrocie odtwarzacz pokazuje ten sam utwór i miejsce. Na zapisanej stronie działało to już wcześniej.
+- **Dokumenty seryjne**: pola z arkusza, np. `{Imię}`, są podmieniane także w tytułach utworów odtwarzacza muzyki.
+
 ## 1.116.0 – 2026-12-31
 
 ### Dodano

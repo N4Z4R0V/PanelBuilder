@@ -20,6 +20,7 @@ function serWalk(t, fn) {
       el[k] = fn(el[k], k === 'label' && el.type === 'text' && !!el.rich);
     });
     if (el.type === 'gallery') galList(el).forEach(p => { if (p.cap && p.cap.includes('{')) p.cap = fn(p.cap); });
+    if (el.type === 'music') el.tracks = musList(el).map(x => x.title && x.title.includes('{') ? { ...x, title:fn(x.title) } : x);
     if (el.type === 'table' && Array.isArray(el.rows)) el.rows.forEach(r => Array.isArray(r) && r.forEach((c, i) => { if (typeof c === 'string' && c.includes('{') && !c.trim().startsWith('=')) r[i] = fn(c); }));
   });
   return t;

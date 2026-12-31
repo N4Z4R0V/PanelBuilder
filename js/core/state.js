@@ -255,6 +255,7 @@ function renameTab(id) {
   askText('Zmień nazwę karty', 'Nazwa panelu', panel.title).then(n => { if (n && n.trim()) { panel.title = n.trim(); commit(); renderBoard(); renderInspector(); } });
 }
 function renderTabs() {
+  musDrop();
   const bar = $('#tabbar'); if (!bar) return;
   const had = bar.contains(document.activeElement);
   bar.innerHTML = tabs.map(t => {
