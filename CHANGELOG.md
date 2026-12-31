@@ -1,5 +1,10 @@
 # Historia zmian
 
+## 1.106.0 – 2026-12-31
+
+### Dodano
+- **Format liczb w tabeli**: kwota (zł, €, $, £, CHF, Kč, ₴), procent albo liczba, z odstępem co tysiąc i wybraną liczbą miejsc po przecinku. Zaznacz komórki lub całą kolumnę i wybierz format na pasku nad tabelą, np. „2469” zmieni się w „2 469,00 zł”. Formuły liczą dalej na zwykłych liczbach, a zapis dziesiętny zależy od języka panelu. Nowy wiersz przejmuje format od sąsiedniego. W pliku CSV kwoty są bez waluty, żeby Excel widział w nich liczby.
+
 ## 1.105.1 – 2026-12-31
 
 ### Poprawiono

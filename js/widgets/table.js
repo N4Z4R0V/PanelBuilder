@@ -98,6 +98,48 @@ function tblRefs(rows, axis, idx, delta, ms) {
     });
   }));
 }
+/* ---------- format liczb: x.cells["wiersz,kolumna"].nf = „rodzaj,miejsca,odstęp,waluta” (PBFX.nf). W x.rows zostaje to, co wpisano ---------- */
+const NF_RE = /^(num|cur|pct),([0-6]),([01]),([A-Z]{3})?$/;   // plik mógł być zmieniony ręcznie
+const tblNf = (x, r, c) => { const s = ((x.cells || {})[r + ',' + c] || {}).nf, m = NF_RE.exec(s || ''); return m && (m[1] !== 'cur' || PBFX.cur[m[4]]) ? s : ''; };
+const nfNew = v => v === 'num' ? 'num,2,1,' : v === 'int' ? 'num,2,0,' : v === 'pct' ? 'pct,0,1,' : PBFX.cur[v] ? `cur,2,1,${v}` : '';
+const nfKind = s => { const p = s.split(','); return !s ? '' : p[0] === 'cur' ? p[3] : p[0] === 'pct' ? 'pct' : p[2] === '1' ? 'num' : 'int'; };
+const isFx = s => /^\s*=/.test(s);
+const nfPure = s => (PBFX.num('1,5') === 1.5 ? /^(\d+([.,]\d+)?|\d{1,3}(\.\d{3})+,\d+)$/ : /^(\d+|\d{1,3}(,\d{3})+)(\.\d+)?$/).test(s);
+/* zwykła komórka z liczbą w wybranym formacie; null = zostaje wpisany tekst (nazwa, data, liczba sztuk albo kwota w innej walucie) */
+function tblPlain(raw, nf) {
+  const m = nf && /^([-+]?)([$€£₴]?)([-+]?)(\d[\d.,]*)(\D*)$/.exec(String(raw).replace(/\s/g, '').replace(/\u2212/g, '-'));
+  if (!m || !nfPure(m[4]) || (m[2] && m[5])) return null;
+  const [k, , , code] = nf.split(','), u = (m[2] || m[5]).toLowerCase(), is = c => u === c.toLowerCase() || u === PBFX.cur[c].toLowerCase();
+  if (u && !(k === 'cur' ? is(code) : k === 'pct' ? u === '%' : u === '%' || Object.keys(PBFX.cur).some(is))) return null;
+  return PBFX.nf((m[1] === '-' || m[3] === '-' ? -1 : 1) * PBFX.num(m[4]) / (u === '%' ? 100 : 1), nf);
+}
+/* teksty tabeli do pokazania: wyniki formuł i liczby w formacie; null = bez zmian. to(format) pozwala zapisowi do pliku zmienić format */
+function tblCalc(x, rows, to = s => s) {
+  const nf = (r, c) => { const s = tblNf(x, r, c); return s && to(s); };
+  return PBFX.calcTable(rows, id => fxModelVal(id), nf).map((row, r) => row.map((v, c) => v ?? (isFx(rows[r][c]) ? null : tblPlain(rows[r][c], nf(r, c)))));
+}
+// „23” wpisane w komórce z formatem procentowym to 23%, a nie 2300% (tak samo jak w arkuszu)
+const tblTyped = (x, r, c, v) => tblNf(x, r, c).startsWith('pct') && nfPure(v.trim().replace(/^[-+\u2212]/, '')) ? v.trim() + '%' : v;
+/* nowy wiersz dostaje format liczb od sąsiada: wiersza wyżej (jeśli to nie nagłówek) albo niżej */
+function tblRowNf(x, i) {
+  const nc = tblRows(x)[0].length;
+  for (let c = 0; c < nc; c++) {
+    const s = (i > (x.headerRow !== false ? 1 : 0) && tblNf(x, i - 1, c)) || tblNf(x, i + 1, c), k = i + ',' + c;
+    if (s) x.cells = { ...(x.cells || {}), [k]:{ ...((x.cells || {})[k] || {}), nf:s } };
+  }
+}
+/* zmiana formatu zaznaczonych komórek; nagłówek zaznaczony razem z kolumną zostaje bez zmian, bo „2026” to w nim rok, a nie kwota */
+function tcFormat(x, rg, fn) {
+  const skip = x.headerRow !== false && rg.r1 === 0 && rg.r2 > 0;
+  tcApply(x, (s, r, c) => { if (skip && r === 0) return; const v = fn(tblNf(x, r, c)); if (v) s.nf = v; else delete s.nf; });
+  if (tblRows(x).slice(rg.r1, rg.r2 + 1).some(r => r.slice(rg.c1, rg.c2 + 1).some(isFx))) toast('Wynik formuły w tym formacie zobaczysz w Podglądzie i po zapisie');
+}
+const nfCell = (x, rg) => [x.headerRow !== false && rg.r1 === 0 && rg.r2 > 0 ? 1 : rg.r1, rg.c1];
+document.addEventListener('change', e => {
+  const t = e.target; if (!t.dataset || t.dataset.cellnf === undefined || !t.closest('#ftb')) return;
+  const x = selected()[0]; if (!x || x.type !== 'table') return;
+  if (tcAction(x, 'nf', t.value)) { commit(); refresh(); const n = $('#ftb [data-cellnf]'); if (n) n.focus(); }
+});
 /* zaznaczone komórki tabeli (ui.tc) – tylko gdy ta tabela jest jedynym zaznaczonym elementem */
 function tcRange(el) {
   const t = ui.tc; if (!t || ui.live || t.id !== el.id || selIds.length !== 1 || selIds[0] !== el.id) return null;
@@ -128,7 +170,7 @@ function tcApply(x, fn) {
   const rg = tcRange(x); if (!rg) return;
   x.cells = { ...(x.cells || {}) };
   for (let r = rg.r1; r <= rg.r2; r++) for (let c = rg.c1; c <= rg.c2; c++) {
-    const k = r + ',' + c, s = { ...(x.cells[k] || {}) }; fn(s);
+    const k = r + ',' + c, s = { ...(x.cells[k] || {}) }; fn(s, r, c);
     if (Object.keys(s).length) x.cells[k] = s; else delete x.cells[k];
   }
 }
@@ -160,6 +202,7 @@ function tblOp(x, op, i) {
   else if (op === 'eqrows') rh.fill(x.h / nr);
   else if (op === 'fith') rh.splice(0, nr, ...tblFit(x).rh);
   x.rows = rows; x.colAlign = al; tblSetDims(x, cw, rh);
+  if (op === 'addrow') tblRowNf(x, nr); else if (op === 'insrow') tblRowNf(x, i);
 }
 /* Czy wszystkie wiersze się mieszczą: wysokości wierszy w CSS są tylko najmniejsze, więc przy za niskiej tabeli przeglądarka je powiększa, a ramka ucina dół.
    Mierzymy wersję z eksportu (z wyliczonymi formułami), wstawioną na chwilę na planszę, żeby miała te same style. Zwraca wysokości wierszy z miejscem na treść. */
@@ -196,7 +239,7 @@ function tablePicker(e) {
       <div class="max-h-72 overflow-auto rounded-md border border-ink-700 bg-ink-950 p-1.5"><div class="grid min-w-max gap-1" style="${cols}">${colHead}${wRow}${grid}</div></div></div>
     <div class="grid grid-cols-2 gap-2"><button class="btn" data-act="tbl:addrow">${ic('plus')} Wiersz</button><button class="btn" data-act="tbl:addcol">${ic('plus')} Kolumna</button><button class="btn" data-act="tbl:eqcols" title="Wyrównaj szerokości wszystkich kolumn">Równe kolumny</button><button class="btn" data-act="tbl:eqrows" title="Wyrównaj wysokości wszystkich wierszy">Równe wiersze</button><button class="btn col-span-2 justify-center" data-act="tbl:csv" title="Zastępuje dane tabeli danymi z pliku Excela (.xlsx) lub CSV. Kilka plików naraz, np. z odpowiedziami, program połączy w jedną tabelę">${ic('upload')} Wczytaj Excel lub CSV</button><button class="btn col-span-2 justify-center" data-act="tbl:csvout" title="Zapisuje dane tabeli do pliku, który otworzysz w Excelu. Zamiast formuł są w nim ich wyniki; kolory i scalenia nie są zapisywane">${ic('download')} Zapisz tabelę do CSV</button></div>
     <p class="text-[10px] leading-snug text-ink-500">Szerokość kolumny i wysokość wiersza zmienisz w polach pod numerami kolumn i po prawej stronie wierszy albo przeciągając granice na zaznaczonej tabeli.</p>
-    <p class="text-[10px] leading-snug text-ink-500">Edycja na płótnie: kliknij komórkę (Shift+klik = zakres), dwuklik lub zacznij pisać = edycja tekstu, Tab / Enter / strzałki = przejście do innej komórki. Nad tabelą pojawia się pasek formatowania komórek (wyrównanie, kolor, tło, scalanie, wstawianie i usuwanie wierszy i kolumn). Dane z Excela możesz wkleić Ctrl+V w polu poniżej.</p>
+    <p class="text-[10px] leading-snug text-ink-500">Edycja na płótnie: kliknij komórkę (Shift+klik = zakres), dwuklik lub zacznij pisać = edycja tekstu, Tab / Enter / strzałki = przejście do innej komórki. Nad tabelą pojawia się pasek formatowania komórek (wyrównanie, kolor, tło, format liczb, scalanie, wstawianie i usuwanie wierszy i kolumn). Dane z Excela możesz wkleić Ctrl+V w polu poniżej.</p>
     <p class="text-[10px] leading-snug text-ink-500">Komórka zaczynająca się od „=” to formuła, np. =B2*C2, =sum(B2:B5), =days(B2) (dni do daty) lub =today()+14. Wynik widać w Podglądzie i po zapisie.</p>
     ${F.check('Wyróżniony nagłówek (pierwszy wiersz)', 'headerRow', e.headerRow !== false)}
     ${F.check('Wyróżniona pierwsza kolumna', 'headerCol', e.headerCol)}
@@ -264,7 +307,7 @@ function openCellEditor(el, r0, c0, first) {
   let done = false;
   const finish = (ok, dr = 0, dc = 0) => {
     if (done) return; done = true;
-    if (ok && inp.value !== rows[r][c]) { const R = tblRows(el); R[r][c] = inp.value; el.rows = R; commit(); }
+    if (ok && inp.value !== rows[r][c]) { const R = tblRows(el); R[r][c] = tblTyped(el, r, c, inp.value); el.rows = R; commit(); }
     const { r:nr, c:nc } = tblStep(el, r, c, dr, dc);
     ui.tc = { id:el.id, r1:nr, c1:nc, r2:nr, c2:nc }; refresh();
   };
@@ -287,6 +330,11 @@ function tcAction(x, p, v) {
   else if (p === 'b') { const hd = (x.headerRow !== false && rg.r1 === 0) || (x.headerCol && rg.c1 === 0), cur = first.b !== undefined ? first.b : hd; tcApply(x, s => { s.b = !cur; }); }
   else if (p === 'i') { const nv = !first.i; tcApply(x, s => { if (nv) s.i = true; else delete s.i; }); }
   else if (p === 'u') { const nv = !first.u; tcApply(x, s => { if (nv) s.u = true; else delete s.u; }); }
+  else if (p === 'nf') tcFormat(x, rg, () => nfNew(v));
+  else if (p === 'dec') {   // bez formatu zaczynamy od zwykłej liczby bez odstępów, żeby zmieniły się tylko miejsca po przecinku
+    const f = (tblNf(x, ...nfCell(x, rg)) || 'num,0,0,').split(','), d = clamp(+f[1] + +v, 0, 6);
+    tcFormat(x, rg, s => { const q = (s || f.join(',')).split(','); q[1] = d; return q.join(','); });
+  }
   else if (p === 'clear') tcApply(x, s => { Object.keys(s).forEach(k => delete s[k]); });
   else if (p === 'merge') tcMerge(x, rg);
   else if (p === 'split') { const cut = tcMerges(x, rg); tblSetMerges(x, tblMergesOf(x).filter(m => !cut.some(k => k.r === m.r && k.c === m.c))); }
@@ -314,7 +362,12 @@ document.addEventListener('input', e => {
   const [r, c] = t.dataset.cell.split(',').map(Number), rows = tblRows(x); rows[r][c] = t.value; x.rows = rows;
   renderBoard();
 });
-document.addEventListener('change', e => { if (e.target.matches && e.target.matches('[data-cell]') && e.target.closest('#inspector')) commit(); });
+document.addEventListener('change', e => {
+  const t = e.target; if (!t.matches || !t.matches('[data-cell]') || !t.closest('#inspector')) return;
+  const x = selected()[0], [r, c] = t.dataset.cell.split(',').map(Number), v = x && x.type === 'table' ? tblTyped(x, r, c, t.value) : t.value;
+  if (v !== t.value) { const R = tblRows(x); R[r][c] = t.value = v; x.rows = R; renderBoard(); }
+  commit();
+});
 document.addEventListener('paste', e => {
   const t = e.target; if (!t.matches || !t.matches('[data-cell]') || !t.closest('#inspector')) return;
   const txt = (e.clipboardData || window.clipboardData).getData('text');
@@ -542,14 +595,14 @@ headBg:'#1e293b', headColor:'#ffffff', colBg:'#eef2f7', stripeColor:'#f8fafc' },
       const { cw, rh } = tblDims(el), iw = (el.w - 2 * bw) / el.w, ih = (el.h - 2 * bw) / el.h, sum = (a, n) => a.slice(0, n).reduce((x, y) => x + y, 0);   // tabela leży wewnątrz ramki
       const cg = '<colgroup>' + cw.map(v => `<col style="width:${(v / el.w * 100).toFixed(3)}%">`).join('') + '</colgroup>';
       const rg = !exp && !live && !o.snap ? tcRange(el) : null;   // zaznaczone komórki (tylko w edytorze)
-      const fx = exp || live || o.snap ? PBFX.calcTable(rows, id => fxModelVal(id)) : null;   // komórki „=…” (Podgląd, eksport, PNG)
-      const hasF = !!fx && fx.some(r => r.some(x => x !== null));
+      const fx = exp || live || o.snap ? tblCalc(el, rows) : null;   // komórki „=…” (Podgląd, eksport, PNG)
+      const hasF = !!fx && rows.some(r => r.some(isFx));
       const ms = tblMerges(el, nr, nc);
       const rules = tblRules(el).filter(u => u.bg || u.fg), tints = {}; let seen = null;
       // wygląd komórki razem z regułami; w edytorze komórka z formułą pokazuje wzór, ale kolor zależy od wyniku
       const cellSt = (r, c) => {
         const s = (el.cells || {})[r + ',' + c] || {}; if (!rules.length || r < (hr ? hEnd : 0) || r >= (el.footRow ? nr - 1 : nr)) return s;
-        if (!seen) { const f = fx || PBFX.calcTable(rows, id => fxModelVal(id)); seen = rows.map((row, i) => row.map((_, j) => { const m = tblSpan(ms, i, j); return f[m.r][m.c] ?? rows[m.r][m.c]; })); }
+        if (!seen) { const f = fx || tblCalc(el, rows); seen = rows.map((row, i) => row.map((_, j) => { const m = tblSpan(ms, i, j); return f[m.r][m.c] ?? rows[m.r][m.c]; })); }
         const k = r + ',' + c, t = tints[k] = tints[k] || pbTint(PBFX, rules, seen, r, c, tblSpan(ms, r, c).cs);
         return t.bg || t.fg ? { ...s, ...(t.bg ? { bg:t.bg } : {}), ...(t.fg ? { c:t.fg } : {}) } : s;
       };
@@ -615,8 +668,8 @@ headBg:'#1e293b', headColor:'#ffffff', colBg:'#eef2f7', stripeColor:'#f8fafc' },
             ui2 = ` data-l="${esc(lg ? lay.map(([g, at]) => g + ' ' + at).join(',') : '')}" data-b="${esc(base)}"${st.bg ? ` data-o="${esc(safeColor(st.bg, 'transparent'))}"` : ''}`;
             const own = (el.cells || {})[ri + ',' + ci] || {}; if (ruled) ui2 += (own.bg ? ` data-bo="${esc(safeColor(own.bg, 'transparent'))}"` : '') + (own.c ? ` data-co="${esc(safeColor(own.c, 'inherit'))}"` : '');
           }
-          const fv = fx ? fx[ri][ci] : null;
-          return `<${tag}${isH ? ` scope="col${cs > 1 ? 'group' : ''}"` : isC ? ` scope="row${rs > 1 ? 'group' : ''}"` : ''}${cs > 1 ? ` colspan="${cs}"` : ''}${rs > 1 ? ` rowspan="${rs}"` : ''}${fv !== null && !o.snap ? ` data-pbc="${esc(txt)}"` : ''}${ui2} style="${s}">${esc(fv !== null ? fv : txt)}${arrow}</${tag}>`;
+          const nf = tblNf(el, ri, ci), fv = fx ? fx[ri][ci] : nf && !isFx(txt) ? tblPlain(txt, nf) : null;
+          return `<${tag}${isH ? ` scope="col${cs > 1 ? 'group' : ''}"` : isC ? ` scope="row${rs > 1 ? 'group' : ''}"` : ''}${cs > 1 ? ` colspan="${cs}"` : ''}${rs > 1 ? ` rowspan="${rs}"` : ''}${fv !== null && !o.snap ? ` data-pbc="${esc(txt)}"${nf && isFx(txt) ? ` data-nf="${nf}"` : ''}` : ''}${ui2} style="${s}">${esc(fv !== null ? fv : txt)}${arrow}</${tag}>`;
         }).join('') + '</tr>';
       }).join('');
       let hdl = '';   // uchwyty do przeciągania granic (tylko w edytorze, dla zaznaczonej tabeli)
@@ -636,7 +689,7 @@ headBg:'#1e293b', headColor:'#ffffff', colBg:'#eef2f7', stripeColor:'#f8fafc' },
   ftb(e, caseMenu) {
     const rgc = tcRange(e); if (!rgc) return null;
         const st = (e.cells || {})[rgc.r1 + ',' + rgc.c1] || {}, hd = (e.headerRow !== false && rgc.r1 === 0) || (e.headerCol && rgc.c1 === 0);
-    const al = st.a || (e.colAlign || [])[rgc.c1] || e.textAlign || 'left', va = st.v || 'middle', bold = st.b !== undefined ? st.b : hd;
+    const al = st.a || (e.colAlign || [])[rgc.c1] || e.textAlign || 'left', va = st.v || 'middle', nk = nfKind(tblNf(e, ...nfCell(e, rgc))), bold = st.b !== undefined ? st.b : hd;
     const cb = (act, icon, title, on) => `<button class="ib ${on ? 'on' : ''}" data-act="${act}" title="${title}">${ic(icon, 'w-4 h-4')}</button>`;
     const tb = (act, txt, title) => `<button class="btn btn-sm" data-act="${act}" title="${title}">${txt}</button>`;
     const n = tcSingle(e, rgc) ? 1 : (rgc.r2 - rgc.r1 + 1) * (rgc.c2 - rgc.c1 + 1);
@@ -649,6 +702,10 @@ headBg:'#1e293b', headColor:'#ffffff', colBg:'#eef2f7', stripeColor:'#f8fafc' },
       `<div class="sep mx-1"></div>` +
       cb('tc:a:left', 'taL', 'Do lewej', al === 'left') + cb('tc:a:center', 'taC', 'Wyśrodkuj poziomo', al === 'center') + cb('tc:a:right', 'taR', 'Do prawej', al === 'right') +
       cb('tc:va:top', 'aT', 'Do góry komórki', va === 'top') + cb('tc:va:middle', 'aM', 'Środek komórki (pion)', va === 'middle') + cb('tc:va:bottom', 'aB', 'Do dołu komórki', va === 'bottom') +
+      `<div class="sep mx-1"></div><span class="inline-flex items-center gap-0.5"><select data-cellnf class="mx-0.5 h-7 w-[86px] rounded-md border border-ink-600 bg-ink-950 px-1 text-[11px] text-ink-100 outline-none focus:border-brand" title="Format liczb w komórkach">${
+        [['', 'Bez formatu'], ['num', 'Liczba'], ['int', 'Liczba bez odstępów'], ['pct', 'Procent']].map(([k, l]) => `<option value="${k}" ${nk === k ? 'selected' : ''}>${l}</option>`).join('')}<optgroup label="Kwota">${
+        Object.entries(PBFX.cur).map(([k, l]) => `<option value="${k}" data-no-i18n ${nk === k ? 'selected' : ''}>${l === k ? k : `${l} (${k})`}</option>`).join('')}</optgroup></select>` +
+      tb('tc:dec:-1', '−,0', 'Mniej miejsc po przecinku') + tb('tc:dec:1', '+,0', 'Więcej miejsc po przecinku') + '</span>' +
       `<div class="sep mx-1"></div>` +
       tb('tc:selrow', 'Wiersz', 'Zaznacz cały wiersz') + tb('tc:selcol', 'Kolumna', 'Zaznacz całą kolumnę') +
       (n > 1 ? tb('tc:merge', 'Scal', 'Scal zaznaczone komórki w jedną') : '') + (tcMerges(e, rgc).length ? tb('tc:split', 'Rozdziel', 'Rozdziel scalone komórki') : '') +

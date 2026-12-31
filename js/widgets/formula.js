@@ -164,8 +164,21 @@ function pbFxLib() {
     var s; try { s = v.toLocaleString(L.loc, o); } catch (e) { s = v.toFixed(o.maximumFractionDigits); }
     return (pre || '') + s + (suf || '');
   };
-  /* tabela: grid = tablica wierszy z surowymi tekstami komórek; zwraca tablicę tekstów (null = zwykła komórka bez „=”) */
-  L.calcTable = function (grid, val) {
+  /* format liczby w komórce tabeli: „rodzaj,miejsca,odstęp,waluta”, np. „cur,2,1,PLN”, „pct,0,1,”, „num,2,0,” */
+  L.cur = { PLN: 'zł', EUR: '€', USD: '$', GBP: '£', CHF: 'CHF', CZK: 'Kč', UAH: '₴' };
+  L.nf = function (v, spec) {
+    var p = String(spec).split(','), d = Math.max(0, Math.min(6, +p[1] || 0)), u = p[0] === 'cur' ? L.cur[p[3]] || p[3] || '' : '', s;
+    if (typeof v !== 'number' || !isFinite(v)) return L.fmt(v, null);
+    if (p[0] === 'pct') v = +(v * 100).toPrecision(14);   // 0,145 × 100 to w zapisie dwójkowym 14,4999…
+    if (Math.abs(v) < .5 * Math.pow(10, -d)) v = 0;       // bez „-0,00”
+    var o = { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: p[2] === '1' ? 'always' : false };   // „always”: po polsku odstęp jest domyślnie dopiero od 10 000
+    try { s = v.toLocaleString(L.loc, o); } catch (e) { o.useGrouping = p[2] === '1'; try { s = v.toLocaleString(L.loc, o); } catch (e2) { s = v.toFixed(d); } }
+    if (p[0] === 'pct') return s + '%';
+    if (!u) return s;
+    return /^en/.test(L.loc) && /^[$€£]$/.test(u) ? s.replace(/^(\D?)/, function (m) { return m + u; }) : s + '\u00a0' + u;
+  };
+  /* tabela: grid = tablica wierszy z surowymi tekstami komórek, nf(wiersz, kolumna) = format liczby; zwraca tablicę tekstów (null = zwykła komórka bez „=”) */
+  L.calcTable = function (grid, val, nf) {
     var memo = {}, busy = {}, pm = {}, cx;
     var isF = function (raw) { return String(raw).replace(/^\s+/, '').charAt(0) === '='; };
     var isP = function (raw) { return /^[+\-\u2212]?[\d\s.,]*\d\s*%$/.test(String(raw).trim()); };
@@ -201,7 +214,8 @@ function pbFxLib() {
       return out;
     } };
     return grid.map(function (row, r) { return row.map(function (raw, c) {
-      if (!isF(raw)) return null; var v = cv(c, r);
+      if (!isF(raw)) return null; var v = cv(c, r), s = nf && nf(r, c);
+      if (s && typeof v === 'number') return L.nf(v, s);
       return typeof v === 'number' && pct(c, r) ? L.fmt(v * 100, null, '', '%') : L.fmt(v, null);
     }); });
   };
@@ -262,7 +276,7 @@ function pbFxLib() {
       var cells = L.grid(tb), grid = cells.map(function (row, r) {
         return row.map(function (o, c) { return o.r !== r || o.c !== c ? '' : o.td.hasAttribute('data-pbc') ? o.td.getAttribute('data-pbc') : o.td.textContent; });
       });
-      var res = L.calcTable(grid, val);
+      var res = L.calcTable(grid, val, function (r, c) { return cells[r][c].td.getAttribute('data-nf'); });
       res.forEach(function (row, r) { row.forEach(function (txt, c) { if (txt !== null) cells[r][c].td.textContent = txt; }); });
     });
     L.hooks.forEach(function (h) { try { h(L, val); } catch (e) { if (window.console) console.warn('[PanelBuilder] hak formuły', e); } });

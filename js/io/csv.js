@@ -43,9 +43,10 @@ function csvParse(raw) {
   return out;
 }
 /* Tabela jako tekst CSV. Zamiast formuł są ich wyniki, bo po wczytaniu do arkusza odwołania do pól formularza nic by nie znaczyły.
+   Kwoty idą bez waluty i odstępów, żeby arkusz widział w nich liczby.
    Średnik albo przecinek zależy od języka panelu, tak jak w pliku z odpowiedziami: tego oczekuje Excel w danym kraju. */
 function csvText(x) {
-  const rows = tblRows(x), fx = PBFX.calcTable(rows, id => fxModelVal(id)), sep = (1.1).toLocaleString(panelLoc()).includes(',') ? ';' : ',';
+  const rows = tblRows(x), fx = tblCalc(x, rows, s => s.replace(/^cur,(\d),1,.*/, 'num,$1,0,').replace(/^(num|pct),(\d),1/, '$1,$2,0')), sep = (1.1).toLocaleString(panelLoc()).includes(',') ? ';' : ',';
   const cell = v => {
     v = v.replace(/[\u00a0\u202f]/g, ' ').replace(/^\u2212(?=\d)/, '-');   // Excel nie rozpoznaje liczby z twardą spacją ani z typograficznym minusem
     if (/^[=@\t\r]/.test(v) || (/^[+\-]./.test(v) && !/^[+\-][\d\s.,()\-]+$/.test(v) && isNaN(csvNum(v)))) v = "'" + v;   // arkusz nie może uruchomić tekstu jako formuły
