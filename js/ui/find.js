@@ -37,6 +37,12 @@ function fndChart(s, re, to) {
   const out = s.split('\n').map(l => { const i = l.indexOf(':'), r = fndPlain(i < 0 ? l : l.slice(0, i), re, to.replace(/:/g, ' ')); n += r.n; names.push(r.text); return r.out + (i < 0 ? '' : l.slice(i)); }).join('\n');
   return { text:names.join('\n'), n, out };
 }
+// quiz: wiersz ze zdjęciem zmienia się tylko w opisie, bo klucz lub adres pliku musi zostać
+function fndQuiz(s, re, to) {
+  let n = 0; const seen = [], put = x => { const r = fndPlain(x, re, to); n += r.n; seen.push(r.text); return r.out; };
+  const out = s.split('\n').map((l, i) => { const m = i && QUIZ_PIC.test(l) ? /^([^|]*\|?)(.*)$/.exec(l) : null; return m ? m[1] + put(m[2]) : put(l); }).join('\n');
+  return { text:seen.join('\n'), n, out };
+}
 function fndScan(t, re, to) {
   const out = [], ly = new Map((t.panel.layers || []).map(l => [l.id, l]));
   const add = (el, key, name, r, set) => { if (r.n) out.push({ id:[t.id, el ? el.id : '', key].join('|'), tab:t, el, name, text:r.text, n:r.n, lock:!!el && (!!el.locked || !!(ly.get(el.layer) || {}).locked), apply:() => set(r.out) }); };
@@ -46,7 +52,7 @@ function fndScan(t, re, to) {
   t.elements.forEach(el => {
     (el.type === 'qrcode' ? FND_FIELDS.concat(FND_QR[el.qrKind || 'text'] || []) : FND_FIELDS).forEach(([k, name]) => {
       if (typeof el[k] !== 'string' || !el[k] || (k === 'label' && (el.type === 'image' || (el.type === 'icon' && el.iconName)))) return;   // nazwa pliku zdjęcia i zapasowy znak ikony nie są treścią
-      add(el, k, name, k === 'label' && el.type === 'text' && el.rich ? fndRich(el[k], re, to) : fndPlain(el[k], re, to), v => { el[k] = v; });
+      add(el, k, name, k === 'label' && el.type === 'text' && el.rich ? fndRich(el[k], re, to) : k === 'label' && el.type === 'quiz' ? fndQuiz(el[k], re, to) : fndPlain(el[k], re, to), v => { el[k] = v; });
     });
     if (el.type === 'chart' && el.data) add(el, 'data', 'Dane', fndChart(String(el.data), re, to), v => { el.data = v; });
     if (el.type === 'gallery') galList(el).forEach((p, i) => { if (p.cap) add(el, 'g' + i, 'Podpis zdjęcia', fndPlain(p.cap, re, to), v => { p.cap = v; }); });

@@ -1,5 +1,10 @@
 # Historia zmian
 
+## 1.112.0 – 2026-12-31
+
+### Dodano
+- **Zdjęcia w pytaniach quizu**: „Dodaj zdjęcie” przy pytaniu w prawym panelu albo upuszczenie pliku na zaznaczony quiz. Zdjęcie ma opis dla niewidomych, wspólną wysokość ustawia się dla całego quizu. Jest zapisane w pliku HTML, widać je też w podsumowaniu wyniku i w teście do druku. W pytaniach wpisanych jako tekst można podać adres zdjęcia z internetu: `! https://… | opis`.
+
 ## 1.111.0 – 2026-12-31
 
 ### Dodano

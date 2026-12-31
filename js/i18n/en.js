@@ -1299,6 +1299,7 @@ PB.i18n.register('en', 'English', {
     'Które miasto jest stolicą Polski?\n- Kraków\n* Warszawa\n- Gdańsk\n> Warszawa jest stolicą od przełomu XVI i XVII wieku.\n\nKtóre z tych liczb są parzyste?\n* 2\n- 7\n* 10\n- 13\n\nIle to jest 6 × 7?\n= 42': 'Which city is the capital of Poland?\n- Kraków\n* Warsaw\n- Gdańsk\n> Warsaw has been the capital since around 1600.\n\nWhich of these numbers are even?\n* 2\n- 7\n* 10\n- 13\n\nHow much is 6 × 7?\n= 42',
     'Które miasto jest stolicą Polski?': 'Which city is the capital of Poland?', 'Kraków': 'Krakow', 'Gdańsk': 'Gdansk', 'Warszawa': 'Warsaw',
     'Ukryj kontenery bez tekstu (tła, karty)': 'Hide containers without text (backgrounds, cards)',
+    'Dodaj zdjęcie': 'Add picture', 'Zmień zdjęcie': 'Change picture', 'Opis zdjęcia dla niewidomych': 'Picture description for blind users', 'Możesz też upuścić plik na zaznaczony quiz': 'You can also drop a file on the selected quiz', 'Wysokość zdjęć (px)': 'Picture height (px)', 
     'Wpisz treść pytania': 'Enter the question', 'Wpisz poprawną odpowiedź': 'Enter the correct answer', 'Dodaj co najmniej dwie odpowiedzi': 'Add at least two answers', 'Zaznacz poprawną odpowiedź': 'Mark the correct answer',
     'Duplikuj pytanie': 'Duplicate question', 'Usuń pytanie': 'Delete question', 'Treść pytania': 'Question text', 'Poprawna odpowiedź': 'Correct answer', 'Odpowiedź': 'Answer', 'Usuń odpowiedź': 'Delete answer', 'Dodaj odpowiedź': 'Add answer', 'Wyjaśnienie po odpowiedzi (opcjonalnie)': 'Explanation after the answer (optional)',
     'Kilka uznawanych odpowiedzi oddziel znakiem |. Wielkość liter nie ma znaczenia.': 'Separate several accepted answers with |. Upper and lower case do not matter.', 'Pytania:': 'Questions:', 'Do poprawy:': 'To fix:', 'Pytanie': 'Question', 'Pytania': 'Questions', 'Prawda / fałsz': 'True / false', 'Wpisywana': 'Typed answer',
@@ -1588,7 +1589,7 @@ PB.i18n.register('en', 'English', {
     ['^Rozmiar czcionki w sekcji „Czcionka i tekst” jest wtedy bazowy \\(dla rozmiaru (.+)\\)\\.$', 'The font size in the “Font and text” section is then the base size (for a size of {1}).'],
     ['^Zapisano plik Excela\\. Formuły zapisane jako wyniki: (\\d+)$', 'Excel file saved. Formulas saved as results: {1}'],
     ['^Dodano utwory: (\\d+)$', 'Tracks added: {1}'], ['^Tytuł utworu (\\d+)$', 'Track {1} title'], ['^Nie udało się wczytać utworów: (\\d+)$', 'Tracks that could not be loaded: {1}'], ['^Dodano, ale te linki teraz nie działają: (\\d+)$', 'Added, but these links do not work right now: {1}'], ['^Pominięto utwory ponad limit: (\\d+) .*$', 'Tracks skipped because of the limit: {1} (20 MB per file, 100 MB and 100 tracks per list)'],
-    ['^Dodano zdjęcia: (\\d+)$', 'Photos added: {1}'], ['^Podpis zdjęcia (\\d+)$', 'Photo {1} caption'],
+    ['^Dodano zdjęcie do pytania: (\\d+)$', 'Picture added to question {1}'], ['^Dodano zdjęcia: (\\d+)$', 'Photos added: {1}'], ['^Podpis zdjęcia (\\d+)$', 'Photo {1} caption'],
     ['^Wczytano krój: (.+)$', 'Font loaded: {1}'], ['^Brakuje pliku kroju: (.+)$', 'Font file missing: {1}'],
     ['^Zakładka 1, Zakładka 2, Zakładka 3$', 'Tab 1, Tab 2, Tab 3']
   ]
