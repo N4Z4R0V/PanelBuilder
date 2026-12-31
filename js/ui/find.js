@@ -50,6 +50,7 @@ function fndScan(t, re, to) {
     });
     if (el.type === 'chart' && el.data) add(el, 'data', 'Dane', fndChart(String(el.data), re, to), v => { el.data = v; });
     if (el.type === 'gallery') galList(el).forEach((p, i) => { if (p.cap) add(el, 'g' + i, 'Podpis zdjęcia', fndPlain(p.cap, re, to), v => { p.cap = v; }); });
+    if (el.type === 'music') musList(el).forEach((t, i) => { if (t.title) add(el, 'm' + i, 'Tytuł utworu', fndPlain(t.title, re, to), v => { t.title = v; }); });
     if (el.type === 'table' && Array.isArray(el.rows)) el.rows.forEach((row, r) => Array.isArray(row) && row.forEach((c, i) => {
       const s = String(c ?? ''); if (!s.trim().startsWith('=')) add(el, 'c' + r + ',' + i, 'Komórka', fndPlain(s, re, to), v => { row[i] = v; });
     }));

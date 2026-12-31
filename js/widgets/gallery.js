@@ -99,4 +99,4 @@ async function galAdd(files, id) {
   const x = byId(id); x.photos = [...galList(x), ...got]; commit(); refresh(); toast(bad.length ? 'Części zdjęć nie udało się wczytać' : 'Dodano zdjęcia: ' + got.length);
 }
 function galPick(id) { const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.multiple = true; inp.onchange = () => { if (inp.files.length) galAdd(inp.files, id); }; inp.click(); }
-const galAt = p => p && [...elements].reverse().find(e => e.type === 'gallery' && !isHid(e) && !isLock(e) && p.x >= e.x && p.x <= e.x + e.w && p.y >= e.y && p.y <= e.y + e.h);
+const galAt = (p, type = 'gallery') => p && [...elements].reverse().find(e => e.type === type && !isHid(e) && !isLock(e) && p.x >= e.x && p.x <= e.x + e.w && p.y >= e.y && p.y <= e.y + e.h);

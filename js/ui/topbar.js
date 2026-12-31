@@ -7,7 +7,7 @@ function setLive(on) {
   $('#left').classList.toggle('hidden', on); inspector.classList.toggle('hidden', on);
   const b = $('#btn-preview'); b.classList.toggle('btn-on', on);
   b.innerHTML = on ? `${ic('pencil')} Edycja` : `${ic('play')} Podgląd`;
-  if (on) fitZoom();
+  if (on) fitZoom(); else refresh();   // bez nowego rysowania film i muzyka z Podglądu grałyby dalej w edytorze
 }
 /* Rozwijana lista „Zapisz” (okno przyczepione do <body>, bo pasek górny ma overflow) */
 const saveMenu = document.createElement('div');

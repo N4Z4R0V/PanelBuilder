@@ -77,8 +77,8 @@ function presAuto(on) {
 function presHold() { const P = pres; if (!P) return; clearTimeout(P.autoT); if (P.auto) P.autoT = setTimeout(presNext, autoSec() * 1000); }
 function presNext() {
   const P = pres, d = P && P.f.contentDocument; if (!P || !P.auto) return;
-  // film albo nagranie z karty gra do końca (zapętlone nigdy by się nie skończyło)
-  if (!P.cards.length || (d && [...d.querySelectorAll('.pb-card:not([hidden]) video,.pb-card:not([hidden]) audio')].some(v => !v.paused && !v.ended && !v.loop))) { P.autoT = setTimeout(presNext, 500); return; }
+  // film albo nagranie z karty gra do końca (zapętlone nigdy by się nie skończyło, a lista muzyki trwałaby godzinę)
+  if (!P.cards.length || (d && [...d.querySelectorAll('.pb-card:not([hidden]) video,.pb-card:not([hidden]) audio')].some(v => !v.paused && !v.ended && !v.loop && !v.closest('[data-pbmus]')))) { P.autoT = setTimeout(presNext, 500); return; }
   const lb = d && d.querySelector('[data-pblb]'); if (lb && lb.pbKey) lb.pbKey(new KeyboardEvent('keydown', { key:'Escape' }));   // zdjęcie zostawione w powiększeniu zasłaniałoby cały pokaz
   const n = P.full.indexOf(true, P.cur + 1); presShow(n < 0 ? P.full.indexOf(true) : n); presHold();
 }
@@ -219,7 +219,7 @@ function presKey(e) {
 /* klik w puste miejsce karty = dalej; wszystko, co coś robi, ma na stronie kursor dłoni albo jest polem */
 function presClick(e) {
   const t = e.target, w = pres && pres.f.contentWindow; if (!w || !t.closest || t.hasAttribute('data-pbgo') || e.defaultPrevented) return;
-  if (t.closest('a,button,input,select,textarea,label,summary,canvas,iframe,video,audio,[role=button],[onclick],[data-pbgo],[data-pblb]') || w.getComputedStyle(t).cursor === 'pointer' || String(w.getSelection())) return;
+  if (t.closest('a,button,input,select,textarea,label,summary,canvas,iframe,video,audio,[role=button],[onclick],[data-pbgo],[data-pblb],[data-pbmus]') || w.getComputedStyle(t).cursor === 'pointer' || String(w.getSelection())) return;
   presGo(1);
 }
 function closePresent() {

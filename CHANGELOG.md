@@ -1,5 +1,13 @@
 # Historia zmian
 
+## 1.109.0 – 2026-12-31
+
+### Dodano
+- **Odtwarzacz muzyki** (lewy panel, grupa „Tekst i media”): własna lista utworów z plików, całego folderu albo linków, także do radia internetowego. Utworom można zmieniać tytuły i kolejność. Na stronie, w Podglądzie i w prezentacji działa odtwarzanie, przewijanie utworu, głośność, losowa kolejność i powtarzanie listy, a po włączeniu opcji muzyka gra dalej po przejściu na inną kartę. Niedziałający link jest pomijany. Pliki są zapisywane w projekcie: do 20 MB każdy i 100 MB razem.
+
+### Naprawiono
+- Film i dźwięk włączone w Podglądzie milkną po powrocie do edycji. Wcześniej grały dalej.
+
 ## 1.108.0 – 2026-12-31
 
 ### Dodano

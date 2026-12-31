@@ -26,7 +26,7 @@ function imgSrc(el, exp) {
   return safeUrl(s);
 }
 // klucze plików osadzonych w elemencie: zdjęcie, zdjęcia galerii, wideo lub dźwięk i jego okładka
-const imgRefs = e => (e.type === 'image' ? [e.src] : e.type === 'media' ? [e.src, e.poster] : e.type === 'gallery' ? galList(e).map(p => p.src) : []).filter(s => String(s).startsWith('pbimg:')).map(s => s.slice(6));
+const imgRefs = e => (e.type === 'image' ? [e.src] : e.type === 'media' ? [e.src, e.poster] : e.type === 'gallery' ? galList(e).map(p => p.src) : e.type === 'music' ? musList(e).map(t => t.src) : []).filter(s => String(s).startsWith('pbimg:')).map(s => s.slice(6));
 const usedImgs = (list = elements, picsOnly) => { const o = {}; if (!picsOnly) fontKeys(list).forEach(k => { if (imgs[k]) o[k] = imgs[k]; }); list.forEach(e => imgRefs(e).forEach(k => { if (imgs[k]) o[k] = imgs[k]; })); return o; };
 let hist = [], hi = -1, clipboard = [], pasteN = 0, drag = null;
 

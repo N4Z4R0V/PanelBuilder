@@ -273,6 +273,7 @@ function editList(el, node) {
 }
 function editEl(el) {
   if (el && el.type === 'gallery' && !isLock(el)) { galPick(el.id); return; }
+  if (el && el.type === 'music' && !isLock(el)) { musPick(el.id); return; }
   if (!el || isLock(el) || NO_EDIT.includes(el.type)) return;
   const node = board.querySelector(`.el[data-id="${el.id}"]`); if (!node) return;
   if (el.type === 'image' && String(el.src).startsWith('pbimg:')) { pickImage(el.id); return; }

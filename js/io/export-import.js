@@ -298,7 +298,7 @@ function exportHtml(noMobile) {
 </head>
 <body>
 ${cont}
-${mode !== 'fixed' ? `<script>\n${pbFitPanel}\npbFitPanel();\n<\/script>\n` : ''}${elements.some(e => e.type === 'calendar' && !isOut(e) && inPanel(e)) ? `<script>\n${calInner}\n${pbCalClick}\ndocument.addEventListener('click', pbCalClick);\n<\/script>\n` : ''}${!noMobile && sigNeeded() ? `<script>\n${sigInner()}\n<\/script>\n` : ''}${fxNeeded() ? fxScript() : ''}${!noMobile && visNeeded() ? `<script>\n${visInner()}\n<\/script>\n` : ''}${!noMobile && mediaNeeded() ? `<script>\n${mediaInner()}\n<\/script>\n` : ''}${!noMobile && galNeeded() ? `<script>\n${galleryInner()}\n<\/script>\n` : ''}${submitScript()}${!noMobile && keepNeeded() ? `<script>\n${keepInner()}\n<\/script>\n` : ''}<!-- Metadane PanelBuilder (pozwalają ponownie wczytać ten plik do edytora) -->
+${mode !== 'fixed' ? `<script>\n${pbFitPanel}\npbFitPanel();\n<\/script>\n` : ''}${elements.some(e => e.type === 'calendar' && !isOut(e) && inPanel(e)) ? `<script>\n${calInner}\n${pbCalClick}\ndocument.addEventListener('click', pbCalClick);\n<\/script>\n` : ''}${!noMobile && sigNeeded() ? `<script>\n${sigInner()}\n<\/script>\n` : ''}${fxNeeded() ? fxScript() : ''}${!noMobile && visNeeded() ? `<script>\n${visInner()}\n<\/script>\n` : ''}${!noMobile && mediaNeeded() ? `<script>\n${mediaInner()}\n<\/script>\n` : ''}${!noMobile && galNeeded() ? `<script>\n${galleryInner()}\n<\/script>\n` : ''}${!noMobile && musNeeded() ? `<script>\n${musicInner()}\n<\/script>\n` : ''}${submitScript()}${!noMobile && keepNeeded() ? `<script>\n${keepInner()}\n<\/script>\n` : ''}<!-- Metadane PanelBuilder (pozwalają ponownie wczytać ten plik do edytora) -->
 <script id="pb-project-data" type="application/json">${data}<\/script>
 </body>
 </html>`;
@@ -329,6 +329,7 @@ function exportFragment() {
     visNeeded() ? visInner() : '',
     mediaNeeded() ? mediaInner() : '',
     galNeeded() ? galleryInner() : '',
+    musNeeded() ? musicInner() : '',
     submitNeeded() ? submitInner() : '',
     keepNeeded() ? keepInner() : ''
   ].filter(Boolean).join('\n');
@@ -407,7 +408,7 @@ function importText(raw, drop) {
     const d = JSON.parse(emb.textContent); fontFromPage(doc);
     Object.entries(d.images || {}).forEach(([k, v]) => { addImg(k, v); });
     // zdjęcia widocznych elementów są w treści strony, a nie w danych projektu
-    const pics = (els, names = {}) => (els || []).forEach(el => { if (el.type === 'gallery') { const n = doc.getElementById(names[el.aiId] || el.aiId), T = n ? [...n.children] : []; galList(el).forEach((p, i) => { const g = T[i] && T[i].querySelector('img'), s = g && g.getAttribute('src'); if (s && p.src.startsWith('pbimg:')) addImg(p.src.slice(6), s); }); return; } if (el.type === 'media') { const n = doc.getElementById(names[el.aiId] || el.aiId), m = n && n.querySelector('video,audio'), g = n && n.querySelector('img'); [[el.src, m && m.getAttribute('src')], [el.poster, m ? m.getAttribute('poster') : g && g.getAttribute('src')]].forEach(([k, s]) => { if (s && String(k).startsWith('pbimg:')) addImg(k.slice(6), s); }); return; } if (String(el.src).startsWith('pbimg:')) { const im0 = doc.getElementById(names[el.aiId] || el.aiId), im = im0 && (im0.tagName === 'IMG' ? im0 : im0.querySelector('img')), s = im && im.getAttribute('src'); if (s) regImg(el.src.slice(6), s); } });
+    const pics = (els, names = {}) => (els || []).forEach(el => { if (el.type === 'music') { const n = doc.getElementById(names[el.aiId] || el.aiId), T = n ? n.querySelectorAll('[data-pbtrk]') : []; musList(el).forEach((t, i) => { const s = T[i] && T[i].getAttribute('data-src'); if (s && t.src.startsWith('pbimg:')) addImg(t.src.slice(6), s); }); return; } if (el.type === 'gallery') { const n = doc.getElementById(names[el.aiId] || el.aiId), T = n ? [...n.children] : []; galList(el).forEach((p, i) => { const g = T[i] && T[i].querySelector('img'), s = g && g.getAttribute('src'); if (s && p.src.startsWith('pbimg:')) addImg(p.src.slice(6), s); }); return; } if (el.type === 'media') { const n = doc.getElementById(names[el.aiId] || el.aiId), m = n && n.querySelector('video,audio'), g = n && n.querySelector('img'); [[el.src, m && m.getAttribute('src')], [el.poster, m ? m.getAttribute('poster') : g && g.getAttribute('src')]].forEach(([k, s]) => { if (s && String(k).startsWith('pbimg:')) addImg(k.slice(6), s); }); return; } if (String(el.src).startsWith('pbimg:')) { const im0 = doc.getElementById(names[el.aiId] || el.aiId), im = im0 && (im0.tagName === 'IMG' ? im0 : im0.querySelector('img')), s = im && im.getAttribute('src'); if (s) regImg(el.src.slice(6), s); } });
     if (Array.isArray(d.tabs) && !d.panel) { d.tabs.forEach(t => pics(t.elements, t.names)); return loadTabsProject(d, drop); }
     pics(d.elements); if (d.panel) delete d.panel.colorSet; shStrip(d.elements);
     loadProject(d); commit(); refresh(); fitZoom(); return toast('Wczytano zapisany projekt HTML'); }
@@ -549,7 +550,7 @@ document.addEventListener('drop', e => {
   const r = board.getBoundingClientRect(), inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
   const data = files.filter(f => /\.(csv|tsv|xlsx|xlsm|xls)$/i.test(f.name)); if (data.length) { csvDrop(data, inside ? toPanel(e) : null); return; }
   const faces = files.filter(f => FONT_FILES.test(f.name)); if (faces.length) { fontAdd(faces); return; }
-  const med = files.filter(medType); if (med.length) { (async () => { for (const f of med) await mediaAdd(f, null, inside ? toPanel(e) : null); })(); return; }
+  const med = files.filter(medType); if (med.length) { const mus = inside && galAt(toPanel(e), 'music'); if (mus && med.every(f => /^audio/.test(medType(f)))) { musAdd(med, mus.id); return; } (async () => { for (const f of med) await mediaAdd(f, null, inside ? toPanel(e) : null); })(); return; }
   const pics = files.filter(f => /^image\//.test(f.type)); if (!pics.length) return toast('Upuść obraz, film, dźwięk, PDF, projekt albo plik Excel lub CSV');
   const gal = inside && galAt(toPanel(e)); if (gal) { galAdd(pics, gal.id); return; }
   pics.forEach(f => insertImageFile(f, inside ? toPanel(e) : null));
