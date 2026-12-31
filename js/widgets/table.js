@@ -65,20 +65,23 @@ function tblShift(x, axis, idx, delta) {
   x.cells = out;
   if (axis === 'c' && x.rules) tblSetRules(x, tblRules(x).filter(u => delta > 0 || u.c !== idx).map(u => ({ ...u, c:u.c >= idx && u.c >= 0 ? u.c + (delta > 0 ? 1 : u.c > idx ? -1 : 0) : u.c })));   // reguła idzie za swoją kolumną
 }
+/* Przepisuje odwołania w formule: fn(a, b, tekst) dostaje komórkę albo zakres i zwraca nowy zapis. Teksty w cudzysłowie, {pola} i nazwy funkcji zostają. */
+function tblRefMap(raw, fn) {
+  const col = s => [...s.toUpperCase()].reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0) - 1;
+  const parse = s => { const m = /^(\$?)([A-Za-z]{1,2})(\$?)(\d+)$/.exec(s); return m && { c:col(m[2]), r:+m[4] - 1, fc:m[1], fr:m[3] }; };
+  return raw.replace(/"[^"]*"|'[^']*'|\{[^}]*\}|(?:\$?[A-Za-z]{1,2}\$?\d+(?!\w)|[A-Za-z_]\w*)(?::\$?[A-Za-z]{1,2}\$?\d+(?!\w))?/g, (w, at) => {
+    const [p, q] = w.split(':'), a = parse(p), b = q && parse(q);
+    return !a || /^\s*\(/.test(raw.slice(at + w.length)) ? w : fn(a, b, w);
+  });
+}
+const tblRefOut = a => a.fc + (a.c > 25 ? String.fromCharCode(64 + Math.floor(a.c / 26)) : '') + String.fromCharCode(65 + a.c % 26) + a.fr + (a.r + 1);
 /* Odwołania w formułach idą za swoimi komórkami, gdy wstawia się lub usuwa wiersz (axis 'r') albo kolumnę ('c'). Wywołać na wierszach sprzed zmiany.
    ms = scalone komórki sprzed zmiany: po usunięciu ich pierwszego wiersza treść zostaje w następnym, więc odwołanie też. */
 function tblRefs(rows, axis, idx, delta, ms) {
-  const col = s => [...s.toUpperCase()].reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0) - 1;
-  const name = n => (n > 25 ? String.fromCharCode(64 + Math.floor(n / 26)) : '') + String.fromCharCode(65 + n % 26);
-  const parse = s => { const m = /^([A-Za-z]{1,2})(\d+)$/.exec(s); return m && { c:col(m[1]), r:+m[2] - 1 }; };
-  const out = a => name(a.c) + (a.r + 1);
-  const kept = a => ms.some(m => m.r === a.r && m.c === a.c && (axis === 'r' ? m.rs : m.cs) > 1);
+  const out = tblRefOut, kept = a => ms.some(m => m.r === a.r && m.c === a.c && (axis === 'r' ? m.rs : m.cs) > 1);
   rows.forEach((row, r) => row.forEach((raw, c) => {
     if (!/^\s*=/.test(raw)) return;
-    // teksty w cudzysłowie i {pola} zostają bez zmian
-    row[c] = raw.replace(/"[^"]*"|'[^']*'|\{[^}]*\}|[A-Za-z_]\w*(?::[A-Za-z]{1,2}\d+(?!\w))?/g, (w, at) => {
-      const [p, q] = w.split(':'), a = parse(p), b = q && parse(q);
-      if (!a || /^\s*\(/.test(raw.slice(at + w.length))) return w;
+    row[c] = tblRefMap(raw, (a, b, w) => {
       if (!b) {
         if (delta < 0 && a[axis] === idx && !kept(a)) return '#REF!';
         if (delta > 0 ? a[axis] < idx : a[axis] <= idx) return w;
@@ -140,6 +143,28 @@ document.addEventListener('change', e => {
   const x = selected()[0]; if (!x || x.type !== 'table') return;
   if (tcAction(x, 'nf', t.value)) { commit(); refresh(); const n = $('#ftb [data-cellnf]'); if (n) n.focus(); }
 });
+/* Wypełnianie w dół: pierwszy zaznaczony wiersz idzie do następnych, a numery wierszy w formułach rosną ($ je blokuje).
+   Zaznaczony jeden wiersz wypełnia puste komórki pod spodem, do pierwszej zajętej. Podsumowanie (suma zakresu) zostaje nietknięte. Zwraca liczbę komórek. */
+function tcFill(x, rg) {
+  const R = tblRows(x), nr = R.length, ms = tblMergesOf(x), r0 = nfCell(x, rg)[0], one = rg.r2 === r0;
+  const own = (r, c) => { const m = tblSpan(ms, r, c); return m.r === r && m.c === c; }, sums = r => R[r].some(v => isFx(v) && /[A-Za-z]\$?\d+:\$?[A-Za-z]/.test(v));
+  const total = r => (x.footRow && r === nr - 1) || (sums(r) && !sums(r0));
+  let n = 0, last = r0; const src = [...R[r0]];
+  for (let c = rg.c1; c <= rg.c2; c++) {
+    if (!src[c].trim() || !own(r0, c)) continue;
+    for (let r = r0 + 1; r <= (one ? nr - 1 : rg.r2); r++) {
+      if (one && (total(r) || R[r][c].trim())) break;
+      if (total(r) || !own(r, c)) continue;
+      const d = r - r0, mv = a => tblRefOut({ ...a, r:a.fr ? a.r : a.r + d }), nf = tblNf(x, r0, c), k = r + ',' + c, s = { ...((x.cells || {})[k] || {}) };
+      R[r][c] = isFx(src[c]) ? tblRefMap(src[c], (a, b) => mv(a) + (b ? ':' + mv(b) : '')) : src[c];
+      if (nf) s.nf = nf; else delete s.nf;
+      x.cells = { ...(x.cells || {}) }; if (Object.keys(s).length) x.cells[k] = s; else delete x.cells[k];
+      n++; last = Math.max(last, r);
+    }
+  }
+  if (n) { x.rows = R; if (one) ui.tc = { id:x.id, r1:r0, c1:rg.c1, r2:last, c2:rg.c2 }; }
+  return n;
+}
 /* zaznaczone komórki tabeli (ui.tc) – tylko gdy ta tabela jest jedynym zaznaczonym elementem */
 function tcRange(el) {
   const t = ui.tc; if (!t || ui.live || t.id !== el.id || selIds.length !== 1 || selIds[0] !== el.id) return null;
@@ -240,7 +265,7 @@ function tablePicker(e) {
     <div class="grid grid-cols-2 gap-2"><button class="btn" data-act="tbl:addrow">${ic('plus')} Wiersz</button><button class="btn" data-act="tbl:addcol">${ic('plus')} Kolumna</button><button class="btn" data-act="tbl:eqcols" title="Wyrównaj szerokości wszystkich kolumn">Równe kolumny</button><button class="btn" data-act="tbl:eqrows" title="Wyrównaj wysokości wszystkich wierszy">Równe wiersze</button><button class="btn col-span-2 justify-center" data-act="tbl:csv" title="Zastępuje dane tabeli danymi z pliku Excela (.xlsx) lub CSV. Kilka plików naraz, np. z odpowiedziami, program połączy w jedną tabelę">${ic('upload')} Wczytaj Excel lub CSV</button><button class="btn col-span-2 justify-center" data-act="tbl:csvout" title="Zapisuje dane tabeli do pliku, który otworzysz w Excelu. Zamiast formuł są w nim ich wyniki; kolory i scalenia nie są zapisywane">${ic('download')} Zapisz tabelę do CSV</button></div>
     <p class="text-[10px] leading-snug text-ink-500">Szerokość kolumny i wysokość wiersza zmienisz w polach pod numerami kolumn i po prawej stronie wierszy albo przeciągając granice na zaznaczonej tabeli.</p>
     <p class="text-[10px] leading-snug text-ink-500">Edycja na płótnie: kliknij komórkę (Shift+klik = zakres), dwuklik lub zacznij pisać = edycja tekstu, Tab / Enter / strzałki = przejście do innej komórki. Nad tabelą pojawia się pasek formatowania komórek (wyrównanie, kolor, tło, format liczb, scalanie, wstawianie i usuwanie wierszy i kolumn). Dane z Excela możesz wkleić Ctrl+V w polu poniżej.</p>
-    <p class="text-[10px] leading-snug text-ink-500">Komórka zaczynająca się od „=” to formuła, np. =B2*C2, =sum(B2:B5), =days(B2) (dni do daty) lub =today()+14. Wynik widać w Podglądzie i po zapisie.</p>
+    <p class="text-[10px] leading-snug text-ink-500">Komórka zaczynająca się od „=” to formuła, np. =B2*C2, =sum(B2:B5), =days(B2) (dni do daty) lub =today()+14. Przycisk „↓ Wypełnij” nad tabelą kopiuje formułę do wierszy poniżej: =B2*C2 zmienia się w =B3*C3. Znak $ blokuje komórkę, np. =B2*$D$1. Wynik widać w Podglądzie i po zapisie.</p>
     ${F.check('Wyróżniony nagłówek (pierwszy wiersz)', 'headerRow', e.headerRow !== false)}
     ${F.check('Wyróżniona pierwsza kolumna', 'headerCol', e.headerCol)}
     ${F.check('Paski (co drugi wiersz)', 'striped', e.striped)}
@@ -331,6 +356,7 @@ function tcAction(x, p, v) {
   else if (p === 'i') { const nv = !first.i; tcApply(x, s => { if (nv) s.i = true; else delete s.i; }); }
   else if (p === 'u') { const nv = !first.u; tcApply(x, s => { if (nv) s.u = true; else delete s.u; }); }
   else if (p === 'nf') tcFormat(x, rg, () => nfNew(v));
+  else if (p === 'fill') { const n = tcFill(x, rg); toast(n ? `Wypełniono komórki: ${n}` : 'Nie ma czego wypełnić. Zaznacz komórkę z formułą albo tekstem i puste komórki pod nią'); if (!n) return false; }
   else if (p === 'dec') {   // bez formatu zaczynamy od zwykłej liczby bez odstępów, żeby zmieniły się tylko miejsca po przecinku
     const f = (tblNf(x, ...nfCell(x, rg)) || 'num,0,0,').split(','), d = clamp(+f[1] + +v, 0, 6);
     tcFormat(x, rg, s => { const q = (s || f.join(',')).split(','); q[1] = d; return q.join(','); });
@@ -710,6 +736,7 @@ headBg:'#1e293b', headColor:'#ffffff', colBg:'#eef2f7', stripeColor:'#f8fafc' },
       tb('tc:selrow', 'Wiersz', 'Zaznacz cały wiersz') + tb('tc:selcol', 'Kolumna', 'Zaznacz całą kolumnę') +
       (n > 1 ? tb('tc:merge', 'Scal', 'Scal zaznaczone komórki w jedną') : '') + (tcMerges(e, rgc).length ? tb('tc:split', 'Rozdziel', 'Rozdziel scalone komórki') : '') +
       `<div class="sep mx-1"></div>` +
+      tb('tc:fill', '↓ Wypełnij', 'Kopiuje pierwszą zaznaczoną komórkę w dół. Numery wierszy w formule zmieniają się same') +
       tb('tc:insrow:above', '+W↑', 'Wstaw wiersz powyżej') + tb('tc:insrow:below', '+W↓', 'Wstaw wiersz poniżej') +
       tb('tc:inscol:left', '+K←', 'Wstaw kolumnę z lewej') + tb('tc:inscol:right', '+K→', 'Wstaw kolumnę z prawej') +
       `<button class="btn btn-sm hover:!bg-red-950 hover:!text-red-400" data-act="tc:delrow" title="Usuń zaznaczone wiersze">−W</button><button class="btn btn-sm hover:!bg-red-950 hover:!text-red-400" data-act="tc:delcol" title="Usuń zaznaczone kolumny">−K</button>` +

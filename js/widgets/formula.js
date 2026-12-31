@@ -46,13 +46,13 @@ function pbFxLib() {
       if (dec === ',' && s.charAt(i - 1) !== ',' && (m = /^(\d+),(\d+)(?![\d.]|,\d)/.exec(rest))) { t.push({ k: 'n', v: parseFloat(m[1] + '.' + m[2]) }); i += m[0].length; continue; }
       if ((m = /^(\d+(\.\d+)?|\.\d+)/.exec(rest))) { t.push({ k: 'n', v: parseFloat(m[1]) }); i += m[0].length; continue; }
       if ((m = /^\{([^\s{}()+\-*/%^,;]{1,60})\}/.exec(rest))) { t.push({ k: 'v', v: m[1] }); i += m[0].length; continue; }
-      if ((m = /^[A-Za-z_][A-Za-z_0-9]*/.exec(rest))) {
-        var w = m[0]; i += w.length; rest = s.slice(i);
+      if ((m = /^(\$?[A-Za-z]{1,2}\$?\d+(?!\w)|[A-Za-z_][A-Za-z_0-9]*)/.exec(rest))) {   // $B$2 = B2; znak $ liczy się tylko przy wypełnianiu w dół
+        i += m[0].length; rest = s.slice(i); var w = m[0].replace(/\$/g, '');
         if (/^\s*\(/.test(rest)) { t.push({ k: 'f', v: w.toLowerCase() }); continue; }
         var lw = w.toLowerCase();   // stałe: pi, e (samo „e” – bez cyfr, więc nie myli się z komórką E2)
         if (lw === 'pi' || lw === 'e') { t.push({ k: 'n', v: lw === 'pi' ? Math.PI : Math.E }); continue; }
         var cm = /^([A-Za-z]{1,2})(\d+)$/.exec(w); if (!cm) throw 0;
-        var a = { c: colIdx(cm[1]), r: +cm[2] - 1 }, rm = /^:([A-Za-z]{1,2})(\d+)(?![\w])/.exec(rest);
+        var a = { c: colIdx(cm[1]), r: +cm[2] - 1 }, rm = /^:\$?([A-Za-z]{1,2})\$?(\d+)(?![\w])/.exec(rest);
         if (rm) { i += rm[0].length; t.push({ k: 'g', a: a, b: { c: colIdx(rm[1]), r: +rm[2] - 1 } }); } else t.push({ k: 'c', a: a });
         continue;
       }

@@ -1,5 +1,11 @@
 # Historia zmian
 
+## 1.107.0 – 2026-12-31
+
+### Dodano
+- **Wypełnianie formuły w dół**: przycisk „↓ Wypełnij” na pasku nad tabelą kopiuje zaznaczoną komórkę do wierszy poniżej, a `=B2*C2` zmienia się w `=B3*C3`, `=B4*C4` i tak dalej. Jedna komórka wypełnia puste pola pod sobą, a zaznaczony zakres – wszystkie swoje wiersze. Razem z formułą kopiuje się format liczb, a wiersz z sumą zostaje bez zmian.
+- **Znak `$` w formułach tabeli** blokuje komórkę przy wypełnianiu, np. `=B2*$D$1` liczy zawsze ze stawką z D1.
+
 ## 1.106.0 – 2026-12-31
 
 ### Dodano
