@@ -112,7 +112,7 @@ function xoFormula(src, cell, range) {
 /* wartości komórek: [{ k, v, code, f }] w układzie tabeli; stay = ile formuł zapisano jako wyniki */
 function xoCells(x) {
   const rows = tblRows(x), nf = (r, c) => tblNf(x, r, c), raw = PBFX.calcTable(rows, id => fxModelVal(id), null, true), shown = tblCalc(x, rows); let stay = 0;
-  const hasN = s => !isNaN(parseFloat(s.replace(/\s/g, '').replace(/^\u2212/, '-').replace(',', '.')));   // takie komórki liczy sum() w tabeli
+  const hasN = PBFX.hasNum;   // takie komórki liczy sum() w tabeli
   const base = rows.map((row, r) => row.map((s, c) => {
     const e = raw[r][c].v; if (!isFx(s)) return xoPlain(s, nf(r, c));
     if (typeof e === 'string') return { k:'s', v:e }; if (e && e.pbd) return +e + 25569 > 60 ? { k:'d', v:+e + 25569, code:xoDate('.') } : { k:'t', v:String(e) };
@@ -163,7 +163,7 @@ function xlsxFiles(x) {
         const fi = bg ? fills.id(`<fill><patternFill patternType="solid"><fgColor rgb="FF${bg}"/><bgColor indexed="64"/></patternFill></fill>`) : 0;
         const bo = borders.id(`<border>${side('left', !c || (all && c === o.c))}${side('right', c === nc - 1 || (all && c === o.c + o.cs - 1))}${side('top', !r || (row && r === o.r))}${side('bottom', r === nr - 1 || (row && r === o.r + o.rs - 1))}<diagonal/></border>`);
         const nf = b.code ? 164 + codes.id(b.code) : 0, ta = { center:'center', right:'right', end:'right' }[cs.textAlign] || 'left', va = { top:'top', bottom:'bottom' }[cs.verticalAlign] || 'center';
-        const s = xfs.id(`<xf numFmtId="${nf}" fontId="${fo}" fillId="${fi}" borderId="${bo}" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="${ta}" vertical="${va}"${ta !== 'center' && pad >= 4 ? ' indent="1"' : ''}${'ts'.includes(b.k) ? ' wrapText="1"' : ''}/></xf>`), a = `<c r="${xoRef(r, c)}" s="${s}"`, f = b.f ? `<f>${xoEsc(b.f)}</f>` : '', v = String(b.v ?? '').slice(0, 32000);
+        const s = xfs.id(`<xf numFmtId="${nf}" fontId="${fo}" fillId="${fi}" borderId="${bo}" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="${ta}" vertical="${va}"${ta !== 'center' && pad >= 4 ? ' indent="1"' : ''}${'ts'.includes(b.k) ? ' wrapText="1"' : 'nd'.includes(b.k) ? ' shrinkToFit="1"' : ''}/></xf>`), a = `<c r="${xoRef(r, c)}" s="${s}"`, f = b.f ? `<f>${xoEsc(b.f)}</f>` : '', v = String(b.v ?? '').slice(0, 32000);
         body += b.k === 'blank' ? a + '/>' : 'nd'.includes(b.k) ? `${a}>${f}<v>${b.v}</v></c>` : f ? `${a} t="str">${f}<v>${xoEsc(v)}</v></c>` : `${a} t="inlineStr"><is><t xml:space="preserve">${xoEsc(v)}</t></is></c>`;
       }
       body += '</row>';

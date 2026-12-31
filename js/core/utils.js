@@ -29,9 +29,9 @@ const PX = {
 };
 const pxt = k => (PX[panelLoc().slice(0, 2)] || PX.en)[k];
 /* typy elementów, których wartości wysyła przycisk z akcją „wyślij formularz” */
-const SUBMIT_TYPES = new Set(['input', 'textarea', 'select', 'checkbox', 'radio', 'switch', 'slider', 'date', 'time', 'calendar', 'password', 'search', 'colorpick', 'fileinput', 'range', 'rating', 'checklist', 'radiogroup', 'formula', 'signature']);
+const SUBMIT_TYPES = new Set(['input', 'textarea', 'select', 'checkbox', 'radio', 'switch', 'slider', 'date', 'time', 'calendar', 'password', 'search', 'colorpick', 'fileinput', 'range', 'rating', 'checklist', 'radiogroup', 'formula', 'signature', 'quiz']);
 /* walidacja przy wysyłce: które pola mogą być wymagane i które mają format (e-mail, telefon…) */
-const VALIDATABLE = new Set(['input', 'textarea', 'password', 'search', 'checkbox', 'radio', 'switch', 'date', 'time', 'fileinput', 'checklist', 'radiogroup', 'rating', 'signature']);
+const VALIDATABLE = new Set(['input', 'textarea', 'password', 'search', 'checkbox', 'radio', 'switch', 'date', 'time', 'fileinput', 'checklist', 'radiogroup', 'rating', 'signature', 'quiz']);
 const FORMAT_TYPES = new Set(['input', 'textarea', 'search']);
 const pbTypeAttr = (el, exp) => {
   if (!exp || !SUBMIT_TYPES.has(el.type)) return '';

@@ -15,10 +15,12 @@ function pbFxLib() {
   var L = { hooks: [], loc: 'pl-PL', yes: 'tak', no: 'nie' }, dec = ',';
   function num(s) {
     s = String(s == null ? '' : s).replace(/[\s ]/g, '');
-    s = s.replace(/^\u2212/, '-');   // minus drukarski, np. wklejony z Worda
+    s = s.replace(/^\u2212/, '-').replace(/^([-+]?)(?:[$\u20ac\u00a3\u20b4\u00a5]|(?:PLN|EUR|USD|GBP|CHF|CZK|UAH)(?=[-+\d.]))/i, '$1');   // minus drukarski, np. wklejony z Worda, i waluta z przodu („$5”)
     if (dec === '.') s = s.replace(/,/g, ''); else { if (s.indexOf(',') >= 0) s = s.replace(/\./g, ''); s = s.replace(',', '.'); }
     var x = parseFloat(s); return isNaN(x) ? 0 : x;
   }
+  // czy tekst zaczyna się liczbą, także po znaku waluty: takie komórki liczą się do sumy
+  L.hasNum = function (s) { return /^[-+\u2212]?(?:[$\u20ac\u00a3\u20b4\u00a5]|(?:PLN|EUR|USD|GBP|CHF|CZK|UAH)(?=[-+\d.,]))?[-+]?[.,]?\d/i.test(String(s).replace(/\s/g, '')); };
   /* język i format panelu: separator dziesiętny, zapis liczb oraz słowa tak / nie dla pól zaznaczanych (np. {zgoda$}) */
   L.setLoc = function (loc) {
     L.loc = loc || 'pl-PL';
@@ -184,7 +186,7 @@ function pbFxLib() {
     var memo = {}, busy = {}, pm = {}, cx;
     var isF = function (raw) { return String(raw).replace(/^\s+/, '').charAt(0) === '='; };
     var isP = function (raw) { return /^[+\-\u2212]?[\d\s.,]*\d\s*%$/.test(String(raw).trim()); };
-    var isN = function (raw) { return isF(raw) || !isNaN(parseFloat(String(raw).replace(/\s/g, '').replace(/^\u2212/, '-').replace(',', '.'))); };
+    var isN = function (raw) { return isF(raw) || L.hasNum(raw); };
     /* czy wynik pokazać jako procent: formuła tylko dodaje, uśrednia lub wybiera komórki z procentami */
     function pct(c, r) {
       var raw = grid[r] && grid[r][c]; if (raw == null) return false; if (!isF(raw)) return isP(raw);
@@ -261,6 +263,7 @@ function pbFxLib() {
       var n = m[id]; if (!n) return '';
       if (n.type === 'checkbox' || n.type === 'radio') return n.checked ? L.yes : L.no;
       if (n.hasAttribute('data-sig')) return n.getAttribute('data-sig') ? '✓' : '';
+      if (n.hasAttribute('data-pbquiz')) return n.hasAttribute('data-done') ? n.getAttribute('data-value') : '';
       if (n.options && n.selectedIndex >= 0) return n.options[n.selectedIndex].text;
       if (/^(radiogroup|group)$/.test(n.getAttribute('role')) && n.hasAttribute('data-value')) {   // grupa opcji i lista pól: nazwy zaznaczonych
         var on = []; Array.prototype.forEach.call(n.querySelectorAll('input'), function (i) { if (i.checked) on.push(i.nextElementSibling.textContent); }); return on.join(', ');
@@ -316,7 +319,7 @@ const fxModelText = id => {
     case 'input': case 'textarea': return String(e.label == null ? '' : e.label);
     case 'select': return fxOptions(e.label)[0].t;
     case 'date': case 'time': return String(e.value || '');
-    case 'signature': return '';
+    case 'signature': case 'quiz': return '';
     case 'search': return String(e.label || '');
     case 'radiogroup': case 'checklist': { const o = exOpts(e.label, 'Opcja', e.type === 'radiogroup'), on = [...exSet(e.value, o.length)]; return (e.type === 'radiogroup' ? on.slice(0, 1) : on.sort((a, b) => a - b)).map(k => o[k - 1].t).join(', '); }
   }
@@ -336,7 +339,7 @@ const fxInner = () => `${pbChartSvg}\n${pbChartItems}\n${pbKpiCalc}\n${pbChartTi
 const fxScript = () => `<script>\n${fxInner()}<\/script>\n`;
 
 /* elementy, które można zliczać – chipy w inspektorze */
-const FX_TYPES = ['input', 'slider', 'select', 'checkbox', 'radio', 'switch', 'progress', 'rating', 'ring', 'range', 'steps', 'checklist', 'radiogroup', 'date', 'formula', 'kpi'];
+const FX_TYPES = ['input', 'slider', 'select', 'checkbox', 'radio', 'switch', 'progress', 'rating', 'ring', 'range', 'steps', 'checklist', 'radiogroup', 'date', 'formula', 'kpi', 'quiz'];
 function fxChips(self, forProp, ops = true) {
   const list = elements.filter(x => x !== self && FX_TYPES.includes(x.type) && x.aiId);
   const chip = 'rounded border border-ink-600 bg-ink-800 px-1.5 py-0.5 font-mono text-[10px] text-ink-100 hover:bg-ink-700';

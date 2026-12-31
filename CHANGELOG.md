@@ -1,5 +1,18 @@
 # Historia zmian
 
+## 1.111.0 – 2026-12-31
+
+### Dodano
+- **Quiz** (lewy panel, grupa „Pola formularza”): pytania z jedną, kilkoma lub wpisywaną odpowiedzią, prawda / fałsz i wyjaśnienia. Pytania układa się w prawym panelu albo wkleja jako tekst. Do wyboru: pytania po jednym lub wszystkie naraz, losowa kolejność, losowanie części pytań, limit czasu, próg zaliczenia i pytanie o imię.
+- Quiz działa w Podglądzie, w prezentacji i w zapisanym pliku HTML. Wynik można zapisać do pliku CSV albo wysłać przyciskiem formularza, a formuły i warunki widoczności mogą z niego korzystać, np. pokazać dyplom od 80%.
+- „Utwórz test do druku” robi z quizu karty A4 z pytaniami i osobną kartę z kluczem odpowiedzi.
+- Szablon „Quiz z oceną”.
+
+### Naprawiono
+- Kwoty ze znakiem waluty z przodu, np. „$1,234.50” lub „€3”, liczą się w formułach. Wcześniej dawały 0.
+- Liczby niemieszczące się w kolumnie po zapisie tabeli do Excela są zmniejszane, zamiast pokazywać „####”.
+- Pasek prezentacji mieści się na ekranie telefonu.
+
 ## 1.110.0 – 2026-12-31
 
 ### Dodano

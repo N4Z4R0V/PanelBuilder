@@ -341,6 +341,7 @@ ICON.search = '<circle cx="11" cy="11" r="6.500"/><path d="m16 16 4.500 4.500"/>
 ICON.colorpick = '<path d="M12 3a9 9 0 1 0 0 18c1.500 0 2-1 1.500-2.200-.6-1.300.2-2.800 1.800-2.800H18a3 3 0 0 0 3-3C21 6.500 17 3 12 3z"/><circle cx="7.500" cy="11" r="1"/><circle cx="10" cy="7.500" r="1"/><circle cx="14.500" cy="7.500" r="1"/>';
 ICON.range = '<path d="M3 12h18"/><circle cx="8" cy="12" r="2.500" fill="currentColor"/><circle cx="16" cy="12" r="2.500" fill="currentColor"/>';
 ICON.steps = '<circle cx="5" cy="12" r="2.500"/><circle cx="12" cy="12" r="2.500"/><circle cx="19" cy="12" r="2.500"/><path d="M7.500 12h2M14.500 12h2"/>';
+ICON.quiz = '<rect x="3.500" y="3.500" width="17" height="17" rx="2.500"/><path d="M9 8.700a2.700 2.700 0 1 1 4 2.500c-.8.500-1 1-1 1.900M12 16.300v.1"/>';
 ICON.gallery = '<rect x="3" y="7" width="14" height="14" rx="2"/><path d="M7 3.500h11a2.500 2.500 0 0 1 2.500 2.500v11M3.500 18l4-4 6 6"/><circle cx="12.500" cy="11.500" r="1.200"/>';
 ICON.media = '<rect x="3" y="5" width="18" height="14" rx="2.500"/><path d="M10 9v6l5-3z"/>';
 ICON.accordion = '<rect x="3" y="3.500" width="18" height="10" rx="2"/><path d="M6 7h7M6 10.500h10M16 7.500l1.300-1.300 1.300 1.300"/><rect x="3" y="16" width="18" height="5" rx="2"/><path d="M6 18.500h7M16 18l1.300 1.300L18.600 18"/>';

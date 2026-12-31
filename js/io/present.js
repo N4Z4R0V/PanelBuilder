@@ -23,7 +23,7 @@ function openPresent(auto = false) {
   box.style.cssText = 'position:fixed;inset:0;z-index:400;background:#0b0f17;overflow:hidden;outline:none';
   const b = (k, icon, title) => `<button type="button" class="ib" data-pres="${k}" title="${title}" aria-label="${title}">${ic(icon, 'w-5 h-5')}</button>`;
   box.innerHTML = `<iframe title="Prezentacja" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" style="position:absolute;left:50%;top:50%;width:1280px;height:800px;border:0;background:transparent;color-scheme:light;transform-origin:0 0;visibility:hidden"></iframe>
-    <div data-pres-bar class="absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-xl border border-ink-600 bg-ink-900 px-2 py-1 text-ink-100 shadow-2xl transition-opacity">
+    <div data-pres-bar class="absolute bottom-4 left-1/2 flex w-max max-w-[calc(100%-16px)] -translate-x-1/2 flex-wrap items-center justify-center gap-1 rounded-xl border border-ink-600 bg-ink-900 px-2 py-1 text-ink-100 shadow-2xl transition-opacity">
       <span class="inline-flex rotate-90">${b('prev', 'chevron', 'Poprzednia karta')}</span><span data-pres-num class="min-w-[56px] text-center text-xs tabular-nums" aria-live="polite" data-no-i18n></span><span class="inline-flex -rotate-90">${b('next', 'chevron', 'Następna karta')}</span><span class="mx-1 h-5 w-px bg-ink-600"></span>${b('auto', 'play', 'Automatyczny pokaz – karty zmieniają się same (A)')}<select data-pres-sec class="h-7 rounded-md border border-ink-600 bg-ink-950 px-1 text-[11px] text-ink-100 outline-none focus:border-brand" title="Co ile sekund zmienia się karta" aria-label="Co ile sekund zmienia się karta">${AUTO_SEC.map(s => `<option value="${s}" ${s === autoSec() ? 'selected' : ''}>${s} s</option>`).join('')}</select><span class="mx-1 h-5 w-px bg-ink-600"></span>${b('dot', 'laser', 'Wskaźnik – kropka zamiast kursora (L)')}${b('notes', 'textarea', 'Notatki i zegar w osobnym oknie (N)')}${b('full', 'fit', 'Pełny ekran (F)')}${b('close', 'x', 'Zakończ prezentację (Esc)')}<span data-pres-msg role="status" class="max-w-[280px] text-xs text-amber-300"></span></div>
     <div data-pres-dot hidden style="position:absolute;left:0;top:0;width:max(18px,2.4vmin);height:max(18px,2.4vmin);border-radius:50%;background:#ff1f3d;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.35),0 0 18px 6px rgba(255,31,61,.55);translate:-50% -50%;pointer-events:none"></div>`;
   document.body.appendChild(box);
@@ -219,7 +219,7 @@ function presKey(e) {
 /* klik w puste miejsce karty = dalej; wszystko, co coś robi, ma na stronie kursor dłoni albo jest polem */
 function presClick(e) {
   const t = e.target, w = pres && pres.f.contentWindow; if (!w || !t.closest || t.hasAttribute('data-pbgo') || e.defaultPrevented) return;
-  if (t.closest('a,button,input,select,textarea,label,summary,canvas,iframe,video,audio,[role=button],[onclick],[data-pbgo],[data-pblb],[data-pbmus]') || w.getComputedStyle(t).cursor === 'pointer' || String(w.getSelection())) return;
+  if (t.closest('a,button,input,select,textarea,label,summary,canvas,iframe,video,audio,[role=button],[onclick],[data-pbgo],[data-pblb],[data-pbmus],[data-pbquiz]') || w.getComputedStyle(t).cursor === 'pointer' || String(w.getSelection())) return;
   presGo(1);
 }
 function closePresent() {

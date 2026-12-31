@@ -1,6 +1,6 @@
 'use strict';
 /* =====================================================================
-   DODATKOWE SZABLONY, CZĘŚĆ 4: pytania i odpowiedzi, rejestr faktur, produkt z filmem, dyplom seryjny.
+   DODATKOWE SZABLONY, CZĘŚĆ 4: pytania i odpowiedzi, rejestr faktur, produkt z filmem, dyplom seryjny, quiz.
    Pokazują sekcje zwijane, kolory warunkowe w tabeli, wideo z okładką oraz pola i zdjęcie z arkusza Excela.
    ===================================================================== */
 (function () {
@@ -65,6 +65,13 @@
       txt('for', 90, 390, 943, 26, T('otrzymuje', 'is awarded to'), { fontSize:17, ...mid }), hd('person', 90, 420, 943, 60, T('{Imię i nazwisko}', '{Full name}'), { fontSize:42, textColor:'#1e3a5f', ...mid }),
       txt('what', 190, 496, 743, 64, T('za ukończenie kursu „{Kurs}” w wymiarze {Godziny} godzin.', 'for completing the course “{Course}”, {Hours} hours in total.'), { fontSize:20, lineHeight:150, ...mid }),
       line('line1', 140), line('line2', 723), txt('date', 140, 638, 260, 26, T('{Data}', '{Date}'), { fontSize:17, ...mid }), txt('l_date', 140, 676, 260, 22, T('data', 'date'), mid), txt('l_sign', 723, 676, 260, 22, T('podpis prowadzącego', 'instructor’s signature'), mid)] });
+
+  /* ======================= QUIZ ======================= */
+  out.push({ id:'quiz-knowledge', cat:'Formularze', name:T('Quiz z oceną', 'Graded quiz'), desc:T('Pytania z jedną, kilkoma i wpisywaną odpowiedzią, próg zaliczenia i zapis wyniku. Zapisz jako HTML i wyślij uczestnikom.', 'Questions with one, several and typed answers, a pass mark and saving the result. Save it as HTML and send it to the participants.'),
+    panel:P(T('Quiz: Układ Słoneczny', 'Quiz: Solar System'), 640, 640, '#eef2ff', { mobileMode:'stack' }), clr:['#4338ca', '#4f46e5', '#1e293b', '#c7d2fe'], elements:[
+      hd('title', 32, 28, 576, 42, T('Układ Słoneczny', 'Solar System'), { fontSize:30, textColor:'#4338ca' }), txt('lead', 32, 74, 576, 26, T('Sprawdź, co wiesz o planetach.', 'Check what you know about the planets.'), { fontSize:15 }),
+      E('quiz', 'quiz', 32, 116, 576, 492, T('Która planeta leży najbliżej Słońca?\n- Wenus\n* Merkury\n- Mars\n> Merkury okrąża Słońce w 88 dni.\n\nKtóre planety są gazowymi olbrzymami?\n* Jowisz\n- Mars\n* Saturn\n- Ziemia\n> Jowisz i Saturn składają się głównie z wodoru i helu.\n\nIle planet ma Układ Słoneczny?\n= 8 | osiem\n> Pluton od 2006 roku jest planetą karłowatą.\n\nWenus obraca się w przeciwnym kierunku niż Ziemia.\n* Prawda\n- Fałsz\n\nJak nazywa się największy księżyc Saturna?\n- Europa\n- Ganimedes\n* Tytan', 'Which planet is closest to the Sun?\n- Venus\n* Mercury\n- Mars\n> Mercury orbits the Sun in 88 days.\n\nWhich planets are gas giants?\n* Jupiter\n- Mars\n* Saturn\n- Earth\n> Jupiter and Saturn are made mostly of hydrogen and helium.\n\nHow many planets are there in the Solar System?\n= 8 | eight\n> Pluto has been a dwarf planet since 2006.\n\nVenus spins in the opposite direction to Earth.\n* True\n- False\n\nWhat is the largest moon of Saturn called?\n- Europa\n- Ganymede\n* Titan'),
+        { quizIntro:T('Odpowiedz na 5 pytań. Po każdym zobaczysz poprawną odpowiedź.', 'Answer 5 questions. After each one you will see the correct answer.'), quizName:true, quizPass:60, quizMixA:true, bgColor:'#ffffff', borderColor:'#c7d2fe', borderWidth:1, radius:14, fontSize:16, textColor:'#1e293b', accent:'#4f46e5' })] });
 
   const NAMES = [T('Główny', 'Primary'), T('Akcent', 'Accent'), T('Etykiety', 'Labels'), T('Ramki', 'Borders')];
   out.forEach(({ clr, ...t }) => PB.examples.push({ ...t, colors:clr.map((c, i) => [NAMES[i], c]) }));

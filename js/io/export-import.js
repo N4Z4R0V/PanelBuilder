@@ -10,7 +10,7 @@ const PB_FAVICON = pbIconUri(false);
 function panelContainerHtml(mode, seal) {   // seal: druk do PDF – tabele bez prześwitów między komórkami
   const all = elements.filter(e => !isOut(e) && inPanel(e)), list = seal ? startVisible(all) : all, V = !seal && visNeeded() ? visMap(all) : null, stack = mode === 'stack', stuck = seal ? new Map() : phStuck(all);
   const rank = stack ? new Map([...list].sort((a, b) => a.y - b.y || a.x - b.x).map((e, i) => [e, i])) : null;
-  const kind = e => (PB.widgets[e.type].caps || {}).ann ? 'x' : e.type === 'box' && !String(e.label || '').trim() ? 'd' : ['heading', 'text', 'accordion'].includes(e.type) ? 't' : '';
+  const kind = e => (PB.widgets[e.type].caps || {}).ann ? 'x' : e.type === 'box' && !String(e.label || '').trim() ? 'd' : ['heading', 'text', 'accordion', 'quiz'].includes(e.type) ? 't' : '';
   const html = e => {
     const s = stuck.get(e);   // na telefonie ekran bywa niższy lub wyższy niż w projekcie, dlatego dolny pasek liczymy od dołu
     let h = controlHtml(e, { exp:true, seal, pos:`position:absolute;left:${e.x}px;${s === 'b' ? `bottom:${panel.height - e.y - e.h}px` : `top:${e.y}px`};width:${e.w}px;height:${e.h}px;${e.rot ? `transform:rotate(${e.rot}deg);` : ''}${stack ? `order:${rank.get(e)};` : ''}` });
@@ -106,7 +106,7 @@ function pbKeep(name, tmp) {
   }
   function now() { var o = {}; each(function (n, k, t) { var v = read(n, t); if (k in sent) { if (sent[k] === v) return; delete sent[k]; } if (v !== init[k]) o[k] = v; }); return JSON.stringify(o); }
   function save() { var s = now(); try { if (s === '{}') st.removeItem(key); else st.setItem(key, s); } catch (e) { } }
-  each(function (n, k, t) { if (t === 'password' || t === 'fileinput' || t === 'signature' || t === 'formula' || n.type === 'password' || n.closest('[data-pbnokeep]')) skip[k] = 1; });
+  each(function (n, k, t) { if (t === 'password' || t === 'fileinput' || t === 'signature' || t === 'formula' || t === 'quiz' || n.type === 'password' || n.closest('[data-pbnokeep]')) skip[k] = 1; });
   each(function (n, k, t) { init[k] = read(n, t, true); });
   var old = {}; try { old = JSON.parse(st.getItem(key)) || {}; } catch (e) { }
   each(function (n, k, t) { if (Object.prototype.hasOwnProperty.call(old, k)) write(n, t, old[k]); });
@@ -152,6 +152,10 @@ function pbSubmit(e) {
         a = atob(v.split(',')[1]); i = new Uint8Array(a.length); for (k = 0; k < a.length; k++) i[k] = a.charCodeAt(k);
         v = key + '.png'; files[key] = new File([i], v, { type: 'image/png' });
       }
+    }
+    else if (t === 'quiz') {   // same liczby: „8/10” arkusz zamieniłby na datę
+      a = n.hasAttribute('data-done'); v = a ? n.getAttribute('data-value') : ''; data[key] = v;
+      ['pts', 'max', 'ans'].forEach(function (x, i) { data[key + ['_punkty', '_maksimum', '_odpowiedzi'][i]] = a ? n.getAttribute('data-q' + x) : ''; });
     }
     else if (t === 'formula') v = n.textContent;
     else if (t === 'select' && act === 'csv') v = n.selectedIndex < 0 ? '' : n.options[n.selectedIndex].text;   // w pliku czyta to człowiek: „Kubek”, a nie jego cena
@@ -255,7 +259,7 @@ const stackCss = R => [
   `${R} .pb-stack>[data-pbs="x"],${R} .pb-stack.pb-nodecor>[data-pbs="d"]{display:none!important}`,
   `}`];
 const submitNeeded = () => elements.some(e => e.type === 'button' && ['post', 'json', 'mailto', 'csv', 'reset'].includes(e.action) && !isOut(e) && inPanel(e));
-const keepNeeded = () => panel.remember === true && elements.some(e => SUBMIT_TYPES.has(e.type) && !['password', 'fileinput', 'signature', 'formula'].includes(e.type) && !isOut(e) && inPanel(e));
+const keepNeeded = () => panel.remember === true && elements.some(e => SUBMIT_TYPES.has(e.type) && !['password', 'fileinput', 'signature', 'formula', 'quiz'].includes(e.type) && !isOut(e) && inPanel(e));
 let siteTry = false;   // strona tylko do sprawdzenia, nie do zapisu
 const keepInner = () => `${pbKeep}\npbKeep(${JSON.stringify(String(panel.title || 'panel')).replace(/</g, '\\u003c')}${siteTry ? ', true' : ''});`;   // po pbSnap, żeby „stan początkowy” był sprzed wczytania zapisu
 const submitInner = () => `${pbSnap}\n${pbReset}\n${pbSubmit}\npbSubmit.s = pbSnap();\n['click', 'input', 'change'].forEach(function (n) { document.addEventListener(n, pbSubmit); });`;
@@ -298,7 +302,7 @@ function exportHtml(noMobile) {
 </head>
 <body>
 ${cont}
-${mode !== 'fixed' ? `<script>\n${pbFitPanel}\npbFitPanel();\n<\/script>\n` : ''}${elements.some(e => e.type === 'calendar' && !isOut(e) && inPanel(e)) ? `<script>\n${calInner}\n${pbCalClick}\ndocument.addEventListener('click', pbCalClick);\n<\/script>\n` : ''}${!noMobile && sigNeeded() ? `<script>\n${sigInner()}\n<\/script>\n` : ''}${fxNeeded() ? fxScript() : ''}${!noMobile && visNeeded() ? `<script>\n${visInner()}\n<\/script>\n` : ''}${!noMobile && mediaNeeded() ? `<script>\n${mediaInner()}\n<\/script>\n` : ''}${!noMobile && galNeeded() ? `<script>\n${galleryInner()}\n<\/script>\n` : ''}${!noMobile && musNeeded() ? `<script>\n${musicInner()}\n<\/script>\n` : ''}${submitScript()}${!noMobile && keepNeeded() ? `<script>\n${keepInner()}\n<\/script>\n` : ''}<!-- Metadane PanelBuilder (pozwalają ponownie wczytać ten plik do edytora) -->
+${mode !== 'fixed' ? `<script>\n${pbFitPanel}\npbFitPanel();\n<\/script>\n` : ''}${elements.some(e => e.type === 'calendar' && !isOut(e) && inPanel(e)) ? `<script>\n${calInner}\n${pbCalClick}\ndocument.addEventListener('click', pbCalClick);\n<\/script>\n` : ''}${!noMobile && sigNeeded() ? `<script>\n${sigInner()}\n<\/script>\n` : ''}${fxNeeded() ? fxScript() : ''}${!noMobile && visNeeded() ? `<script>\n${visInner()}\n<\/script>\n` : ''}${!noMobile && mediaNeeded() ? `<script>\n${mediaInner()}\n<\/script>\n` : ''}${!noMobile && galNeeded() ? `<script>\n${galleryInner()}\n<\/script>\n` : ''}${!noMobile && musNeeded() ? `<script>\n${musicInner()}\n<\/script>\n` : ''}${!noMobile && quizNeeded() ? `<script>\n${quizInner()}\n<\/script>\n` : ''}${submitScript()}${!noMobile && keepNeeded() ? `<script>\n${keepInner()}\n<\/script>\n` : ''}<!-- Metadane PanelBuilder (pozwalają ponownie wczytać ten plik do edytora) -->
 <script id="pb-project-data" type="application/json">${data}<\/script>
 </body>
 </html>`;
@@ -330,6 +334,7 @@ function exportFragment() {
     mediaNeeded() ? mediaInner() : '',
     galNeeded() ? galleryInner() : '',
     musNeeded() ? musicInner() : '',
+    quizNeeded() ? quizInner() : '',
     submitNeeded() ? submitInner() : '',
     keepNeeded() ? keepInner() : ''
   ].filter(Boolean).join('\n');

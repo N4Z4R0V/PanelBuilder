@@ -50,7 +50,7 @@ async function redHits(e, covers, s0, grow = 0, use = fn => fn()) {
   const hit = use(() => covers.filter(b => {
     const p = redPixels(redCut(c, s, b, grow)), q = back && redPixels(redCut(back, s, b, grow));
     for (let i = 0; i < p.length; i += 4) if (q ? Math.abs(p[i] - q[i]) + Math.abs(p[i + 1] - q[i + 1]) + Math.abs(p[i + 2] - q[i + 2]) + Math.abs(p[i + 3] - q[i + 3]) > 12 : p[i + 3]) return true;
-    return e.type === 'html' || e.type === 'media' || e.type === 'gallery' || e.type === 'music';   // własny kod, film, muzyka i przycięte zdjęcia galerii mogą mieć treść, której obraz nie pokazuje
+    return e.type === 'html' || e.type === 'media' || e.type === 'gallery' || e.type === 'music' || e.type === 'quiz';   // własny kod, film, muzyka, dalsze pytania quizu i przycięte zdjęcia galerii mogą mieć treść, której obraz nie pokazuje
   }));
   return { c, s, hit };
 }
