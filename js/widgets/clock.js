@@ -63,7 +63,7 @@ function clkDateWide(el, o) {
 const clkSize = (em, wide) => `font-size:${em}em;font-size:min(${em}em,calc(100cqw / ${(Math.max(1, wide) * 1.04).toFixed(2)}));`;   // pierwsza wartość: przeglądarki bez cqw
 
 PB.register('clock', {
-  name:'Zegar', pl:'Zegar z datą albo odliczanie do wybranej chwili', group:'Dane i obliczenia',
+  name:'Zegar', pl:'Zegar z datą albo odliczanie do wybranej chwili', group:'Dane i obliczenia', icon:'clockel',   // „clock” to ikona zegara w bibliotece ikon
   caps:{ text:1, frame:1, editable:true, linkable:1 },
   defaults: { w:300, h:110, clockKind:'now', clockTime:'hm', clockDate:'long', clockTo:'', clockSec:true, clockDone:'', fontSize:48, fontWeight:'700', textAlign:'center', radius:10 },
   render(el, c) { const { attrs, common, T, frame, labg } = c;

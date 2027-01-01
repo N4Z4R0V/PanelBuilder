@@ -1,4 +1,4 @@
-# CLAUDE.md – PanelBuilder (v1.120.0)
+# CLAUDE.md – PanelBuilder (v1.121.0)
 
 Wizualny kreator paneli HTML działający w całości w przeglądarce (drag & drop, eksport do HTML/obrazu/SVG/PDF). Szczegóły funkcji: `README.md`, historia: `CHANGELOG.md`. Repo: https://github.com/N4Z4R0V/PanelBuilder (demo: GitHub Pages z `main`).
 
@@ -27,7 +27,7 @@ Wizualny kreator paneli HTML działający w całości w przeglądarce (drag & dr
 - `js/io/` – `export-import.js`, `files.js` (plik projektu: Ctrl+S do tego samego pliku, „Zapisz jako…”, ostatnie pliki; uchwyty w IndexedDB, baza `panelbuilder-files`), `backups.js` (automatyczne kopie zapasowe w bazie `panelbuilder-backups`: co 10 minut, przerzedzane do 14 dni), `svg-export.js` (wektorowy SVG: natywne rect/text/image/svg, pola formularzy, tabele i cienie; filtry i rozmycia w foreignObject), `svg-import.js` (SVG jako edytowalne kształty i teksty), `raster.js`, `pdf-export.js` (PDF bez okna drukowania: SVG panelu → polecenia PDF, rozmyte efekty jako obrazy w swoim miejscu), `pdf-form.js` (pola do wypełniania w PDF), `pdf-fonts.js` (kroje z komputera przez `queryLocalFonts`, w pliku tylko użyte litery), `poster.js` (plakat z kartek A4/A3 do sklejenia, kilka kart na arkuszu i broszura), `screens.js` (plansza ze wszystkimi ekranami i strzałkami przejść: PNG, SVG, PDF), `zip.js` (wszystkie karty jako obrazy w jednym pliku ZIP, własny zapis archiwum), `site.js` (wszystkie karty jako jedna strona HTML z menu), `present.js` (karty jako slajdy na pełnym ekranie, notatki do druku w PDF, wskaźnik, automatyczny pokaz (`panelbuilder_autosec`); w ramce działa strona z `site.js`), `pdf-vector.js` (rysowanie PDF.js zapisane jako SVG), `pdf-import.js` (podkład i PDF do edycji), `csv.js` (jeden lub kilka plików CSV do tabeli i wykresu, zapis tabeli do CSV), `xlsx.js` (arkusz Excela jako takie same wiersze), `xlsx-out.js` (zapis tabeli do .xlsx, jednej lub wszystkich ze wszystkich kart: wygląd z narysowanej tabeli, formuły tylko takie, które Excel policzy tak samo), `serial.js` (dokumenty seryjne: pola `{Kolumna}` w tekstach, jeden dokument z każdego wiersza arkusza), `templates.js`.
 - `js/i18n/` – `i18n.js` (rdzeń), `en.js`, `en-examples.js`.
 - `examples/` – szablony (`manifest.js`, `more.js`, `more2.js`, `more3.js`, `more4.js`, `apps.js` (aplikacje z kilku ekranów, `cid` = nazwa ekranu dla `goTo`), `drawing.js`; `index.json` – opcjonalny, celowo pusty). Szablon z kilku kart: pierwsza w `panel` + `elements`, następne w `cards` = `[{ panel, elements }]`; własne szablony mają też `nextId` i `cid` (dawne id karty, dla przycisków „Przejdź do karty”).
-- `tests/index.html` – testy automatyczne (235).
+- `tests/index.html` – testy automatyczne (236).
 
 ## Uruchamianie i testy
 - Aplikacja: otwórz `index.html` w przeglądarce (`file://` działa).

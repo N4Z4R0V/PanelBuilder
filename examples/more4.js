@@ -1,6 +1,6 @@
 'use strict';
 /* =====================================================================
-   DODATKOWE SZABLONY, CZĘŚĆ 4: pytania i odpowiedzi, rejestr faktur, produkt z filmem, dyplom seryjny, quiz, karta czasu pracy.
+   DODATKOWE SZABLONY, CZĘŚĆ 4: pytania i odpowiedzi, rejestr faktur, produkt z filmem, dyplom seryjny, quiz, karta czasu pracy, ekran w recepcji.
    Pokazują sekcje zwijane, kolory warunkowe w tabeli, wideo z okładką oraz pola i zdjęcie z arkusza Excela.
    ===================================================================== */
 (function () {
@@ -92,6 +92,28 @@
         rules:[{ c:5, op:'gt', v:'0:00', bg:'#fef3c7', fg:'#92400e' }, { c:4, op:'eq', v:'0:00', bg:'#f8fafc', fg:'#64748b', row:true }].map(r => ({ row:false, ...r })) }),
       txt('hint', 40, 786, 714, 40, T('Kliknij dwukrotnie komórkę, aby wpisać swoje godziny. Dzień wolny zostaw pusty. Stawkę i dodatek zmienisz pod tabelą godzin.', 'Double-click a cell to enter your hours. Leave a day off empty. Change the rate and the bonus below the hours.'), { fontSize:12, lineHeight:150, textColor:'#475569' }),
       E('signature', 'sig_emp', 40, 880, 330, 120, '', { ariaLabel:T('Podpis pracownika', 'Employee’s signature') }), cap('l_emp', 40, 1008, 330, T('Podpis pracownika', 'Employee’s signature')), E('signature', 'sig_boss', 424, 880, 330, 120, '', { ariaLabel:T('Podpis przełożonego', 'Manager’s signature') }), cap('l_boss', 424, 1008, 330, T('Podpis przełożonego', 'Manager’s signature'))] });
+
+  /* ======================= EKRAN W RECEPCJI ======================= */
+  // telewizor ogląda się z kilku metrów, więc najmniejszy tekst ma tu ponad 20 px; kart nie ma w menu, żeby nie zasłaniało ekranu
+  const SCR = title => P(title, 1280, 720, '#f1f5f9', { siteAuto:'15', siteFit:true, inMenu:false }), FIRM = T('Przychodnia Lipa', 'Linden Clinic');
+  const top = (title, icon) => [box('hdr', 0, 0, 1280, 130, { bgColor:G('#0f3d5c', '#0e7490') }), E('icon', 'ico', 60, 35, 60, 60, '', { iconName:icon, fontSize:60, textColor:'#ffffff' }), hd('title', 144, 32, 700, 66, title, { fontSize:48, textColor:'#ffffff' }),
+    E('clock', 'clock', 880, 11, 340, 108, '', { clockDate:'day', fontSize:58, textAlign:'right', textColor:'#ffffff' }), box('ftr', 0, 650, 1280, 70, { bgColor:'#0f3d5c' }), txt('foot', 60, 664, 1160, 42, T('Przychodnia Lipa  ·  tel. 61 000 00 00  ·  recepcja@example.com', 'Linden Clinic  ·  tel. 61 000 00 00  ·  reception@example.com'), { fontSize:24, textColor:'#ffffff', textAlign:'center' })];
+  const big = (id, y, h, rows, o) => E('table', id, 80, y, 1120, h, '', { rows, headBg:'#0e7490', borderColor:'#cbd5e1', borderWidth:1, gridMode:'rows', striped:true, fontSize:28, cellPad:20, bgColor:'#ffffff', radius:12, ...o });
+  const open = [[T('Dzień', 'Day'), T('Recepcja', 'Front desk'), T('Gabinety', 'Doctors')], [T('Poniedziałek – czwartek', 'Monday – Thursday'), T('7:30 – 19:00', '7:30 AM – 7:00 PM'), T('8:00 – 19:00', '8:00 AM – 7:00 PM')], [T('Piątek', 'Friday'), T('7:30 – 17:00', '7:30 AM – 5:00 PM'), T('8:00 – 16:00', '8:00 AM – 4:00 PM')],
+    [T('Sobota', 'Saturday'), T('9:00 – 13:00', '9:00 AM – 1:00 PM'), T('9:00 – 13:00', '9:00 AM – 1:00 PM')], [T('Niedziela i święta', 'Sundays and holidays'), T('nieczynne', 'closed'), T('nieczynne', 'closed')]];
+  const fees = [[T('Usługa', 'Service'), T('Cena', 'Price')], [T('Konsultacja internisty', 'General consultation'), '180'], [T('Konsultacja specjalisty', 'Specialist consultation'), '250'], [T('Badanie USG', 'Ultrasound scan'), '220'], [T('EKG z opisem', 'ECG with a report'), '90'], [T('Szczepienie (bez szczepionki)', 'Vaccination (vaccine not included)'), '60']];
+  out.push({ id:'reception', cat:'Dashboardy', name:T('Ekran w recepcji', 'Reception screen'), desc:T('Cztery karty na telewizor: powitanie z zegarem, godziny otwarcia, cennik i odliczanie do wydarzenia. Zapisz jako HTML ze wszystkimi kartami i otwórz na cały ekran (F11): karty zmieniają się co 15 sekund.', 'Four tabs for a TV: a welcome with a clock, opening hours, a price list and a countdown to an event. Save as HTML with all tabs and open it in full screen (F11): the tabs change every 15 seconds.'),
+    panel:SCR(T('Powitanie', 'Welcome')), clr:['#0f3d5c', '#0e7490', '#475569', '#cbd5e1'], elements:[
+      box('bg', 0, 0, 1280, 720, { bgColor:G('#0f3d5c', '#0e7490', 135) }), txt('firm', 80, 60, 900, 50, FIRM, { fontSize:32, fontWeight:'600', textColor:'#ffffff' }), hd('title', 80, 150, 760, 110, T('Dzień dobry!', 'Welcome!'), { fontSize:88, textColor:'#ffffff' }),
+      txt('lead', 80, 276, 700, 100, T('Zgłoś się do rejestracji albo zajmij miejsce. Zaprosimy Cię do gabinetu.', 'Please check in at the front desk or take a seat. We will call you in.'), { fontSize:30, lineHeight:150, textColor:'#ffffff' }),
+      E('clock', 'clock', 70, 420, 640, 234, '', { textAlign:'left', fontSize:54, textColor:'#ffffff' }),
+      box('wifi_bg', 860, 170, 340, 430, { bgColor:'#ffffff', borderColor:'#cbd5e1', borderWidth:1, radius:24 }), E('qrcode', 'wifi', 910, 210, 240, 240, '', { qrKind:'wifi', qrSsid:'Lipa-Goscie', qrPass:'zdrowie2027', codeColor:'#0f3d5c', ariaLabel:T('Kod QR do sieci Wi-Fi dla gości', 'QR code for the guest Wi-Fi') }),
+      txt('wifi_t', 880, 470, 300, 100, T('Wi-Fi dla gości:\nzeskanuj kod telefonem', 'Guest Wi-Fi:\nscan with your phone'), { fontSize:22, fontWeight:'600', lineHeight:145, textAlign:'center', textColor:'#475569' })],
+    cards:[{ panel:SCR(T('Godziny otwarcia', 'Opening hours')), elements:[...top(T('Godziny otwarcia', 'Opening hours'), 'clock'), big('hours', 180, 420, open, { colW:[480, 320, 320], colAlign:['left', 'center', 'center'] })] },
+      { panel:SCR(T('Cennik', 'Price list')), elements:[...top(T('Cennik', 'Price list'), 'tag'), big('fees', 166, 450, fees, { colW:[820, 300], colAlign:['left', 'right'], cells:Object.fromEntries(fees.slice(1).map((_, i) => [i + 1 + ',1', { nf:'cur,0,1,PLN', b:true }])) })] },
+      { panel:SCR(T('Dzień otwarty', 'Open day')), elements:[...top(T('Dzień otwarty', 'Open day'), 'calendar'), txt('what', 80, 176, 1120, 50, T('Bezpłatne pomiary ciśnienia i cukru oraz porady dietetyka', 'Free blood pressure and sugar checks, and advice from a dietitian'), { fontSize:32, fontWeight:'600', textAlign:'center', textColor:'#0f3d5c' }),
+        E('clock', 'countdown', 140, 256, 1000, 270, T('Zaczynamy za', 'Starting in'), { clockKind:'left', clockTo:day(30) + 'T10:00', clockDone:T('Zapraszamy!', 'Come and join us!'), fontSize:44, textColor:'#0e7490', bgColor:'#ffffff', borderWidth:1, borderColor:'#cbd5e1', radius:24 }),
+        txt('where', 80, 558, 1120, 44, T('Zapisy w rejestracji. Liczba miejsc jest ograniczona.', 'Sign up at the front desk. Places are limited.'), { fontSize:26, textAlign:'center', textColor:'#475569' })] }] });
 
   const NAMES = [T('Główny', 'Primary'), T('Akcent', 'Accent'), T('Etykiety', 'Labels'), T('Ramki', 'Borders')];
   out.forEach(({ clr, ...t }) => PB.examples.push({ ...t, colors:clr.map((c, i) => [NAMES[i], c]) }));

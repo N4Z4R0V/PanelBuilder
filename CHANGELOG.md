@@ -1,5 +1,13 @@
 # Historia zmian
 
+## 1.121.0 – 2027-01-01
+
+### Dodano
+- **Szablon „Ekran w recepcji”**: cztery karty na telewizor – powitanie z zegarem i kodem Wi-Fi, godziny otwarcia, cennik i odliczanie do wydarzenia. Karty same się zmieniają co 15 sekund i wypełniają cały ekran. Zapisz je jako HTML ze wszystkimi kartami.
+
+### Naprawiono
+- **Ikona zegara**: w bibliotece ikon i w elementach „Ikona” znów jest zegar ze wskazówkami (w 1.120.0 zastąpiła go ikona nowego elementu).
+
 ## 1.120.0 – 2027-01-01
 
 ### Dodano
