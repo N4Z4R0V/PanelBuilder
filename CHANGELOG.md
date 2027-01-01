@@ -1,5 +1,14 @@
 # Historia zmian
 
+## 1.118.0 – 2027-01-01
+
+### Dodano
+- **Karty na całym ekranie**: w „Strona z kilku kart” zaznacz „Dopasuj karty do całego ekranu”, a na zapisanej stronie każda karta wypełni okno, np. na telewizorze. Proporcje zostają, a wolne miejsce obok dostaje kolor tła karty. Na telefonie i na wydruku nic się nie zmienia.
+
+### Naprawiono
+- **Układ jednokolumnowy na telefonie**: karta z krótkimi tekstami zajmuje całą szerokość ekranu zapisanej strony, a nie wąski pasek na środku.
+- **Wydruk strony z kilku kart**: obudowa makiety telefonu nie rozciąga się na całą szerokość kartki.
+
 ## 1.117.0 – 2027-01-01
 
 ### Dodano

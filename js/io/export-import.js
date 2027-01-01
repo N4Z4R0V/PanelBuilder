@@ -35,7 +35,7 @@ function pbFitPanel() {
   function fit() {
     // z = makieta ekranu: wypełnia telefon także wtedy, gdy jest szerszy, a przewijana ('s') bierze całą jego wysokość; 'c' = na telefonie jedna kolumna
     var w = window.innerWidth, v = f.ownerDocument.documentElement.clientWidth || w, z = f.getAttribute('data-full'), tel = w < 640, dev = f.closest('.pb-dev'), h = H;   // v = szerokość bez paska przewijania
-    if (z === 'c' && tel) { c.style.transform = f.style.overflow = ''; f.style.width = f.style.height = 'auto'; return; }
+    if (z === 'c' && tel) { c.style.transform = f.style.overflow = ''; f.style.width = '100%'; f.style.height = 'auto'; return; }
     if (dev) { var p = W + 2 * parseFloat(window.getComputedStyle(dev).paddingLeft); dev.style.zoom = !tel && v < p ? v / p : ''; }   // makieta zmniejsza się razem z obudową
     var s = w >= 200 && (tel || (v < W && !dev)) ? v / W : 1, m = s < 1 || (!!z && w >= 200 && tel);
     if (m && tel && z === 's') h = Math.ceil(window.innerHeight / s); if (z === 's') c.style.height = h === H ? '' : h + 'px';

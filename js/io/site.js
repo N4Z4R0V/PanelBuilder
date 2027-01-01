@@ -13,7 +13,7 @@ function pbCards() {
   function screen(i) { return C[i].querySelector('.panel-container'); }
   function show(i, fx, back) {
     if (i === cur) return; var first = cur < 0, old = !first && fx ? pbGhost(screen(cur)) : null; cur = i;
-    C.forEach(function (c, j) { c.hidden = j !== i; });
+    C.forEach(function (c, j) { c.hidden = j !== i; }); if (pbCards.fit) pbCards.fit();
     Array.prototype.forEach.call(document.querySelectorAll('.pb-nav a'), function (a) { if (a.getAttribute('data-pbgo') === C[i].id) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     if (bar) bar.lastChild.textContent = C[i].getAttribute('data-title') || 'Menu';
     document.title = C[i].getAttribute('data-title'); if (!first) window.scrollTo(0, 0);
@@ -58,6 +58,22 @@ function pbCards() {
   };
   show(Math.max(0, find(hash()))); fold();
 }
+
+/* widoczna karta powiększona albo zmniejszona do całego okna, pod menu; na telefonie (do 639 px) zostaje zwykły układ – trafia do eksportu przez toString */
+function pbFull() {
+  var root = document.documentElement, nav = document.querySelector('.pb-nav');
+  function fit() {
+    var b = document.querySelector('.pb-card:not([hidden])>.pb-full'), k = b && b.firstElementChild, n, r, s; if (!k) return;
+    k.style.transform = b.style.width = b.style.height = ''; if (window.innerWidth < 640) return;
+    n = nav ? Math.ceil(nav.getBoundingClientRect().height) : 0; root.style.setProperty('--pbn', n + 'px');
+    r = k.getBoundingClientRect(); s = Math.min(root.clientWidth / r.width, (window.innerHeight - n) / r.height); if (!(s > 0) || !isFinite(s)) return;
+    k.style.transform = 'scale(' + s + ')'; b.style.width = Math.floor(r.width * s) + 'px'; b.style.height = Math.floor(r.height * s) + 'px';
+  }
+  pbCards.fit = function () { fit(); fit(); };   // drugi raz: pasek przewijania mógł zniknąć
+  window.addEventListener('resize', pbCards.fit); window.addEventListener('load', pbCards.fit);
+}
+// karty zapisanej strony na całym ekranie; ustawienie jest wspólne dla wszystkich kart
+const siteFull = (list = tabs.map(t => t.id === activeTab ? panel : t.panel)) => list.some(p => p.siteFit === true);
 
 /* karty zmieniają się same co sec sekund, np. na ekranie w recepcji; w = [napis „zatrzymaj”, napis „wznów”] – trafia do eksportu przez toString */
 function pbAuto(sec, ids, w) {
@@ -113,8 +129,8 @@ function siteCards() {
   });
 }
 let siteOn = false;   // trwa składanie strony ze wszystkich kart: tylko w niej przejścia mają dokąd prowadzić
-function exportSite(auto = true) {   // auto = false: prezentacja w programie ma własny pokaz
-  const cards = siteCards(), full = [], keep = { panel, elements }, need = {}, on = (k, v) => { if (v) need[k] = need[k] || v; };
+function exportSite(live = true) {   // live = false: prezentacja w programie sama zmienia i skaluje karty
+  const cards = siteCards(), full = [], keep = { panel, elements }, need = {}, big = live && siteFull(cards.map(c => c.panel)), on = (k, v) => { if (v) need[k] = need[k] || v; };
   let css = '', body = '', images = {}, lang = '', loc = null;
   try {
     siteOn = true;
@@ -123,9 +139,10 @@ function exportSite(auto = true) {   // auto = false: prezentacja w programie ma
       const mode = phMode(['scale', 'stack'].includes(panel.mobileMode) ? panel.mobileMode : 'fixed'), R = `.pbk${i}`, size = `width:${panel.width}px;height:${phH()}px;`;
       const html = panelContainerHtml(mode);
       css += `\n${R} .panel-container{position:relative;flex:none;${size}background:${safeColor(panel.bgColor, '#fff')};box-shadow:0 8px 24px rgba(0,0,0,.12);border-radius:6px;overflow:hidden}` +
-        (mode === 'fixed' ? '' : `\n@media screen and (max-width:639px){${R}{padding:0;background:#fff}${R} .panel-container{box-shadow:none;border-radius:0}}`) + (mode === 'stack' ? '\n' + stackCss(R).join('\n') : '') + phCss(R + ' ') + flowCss(R + ' ');
+        (mode === 'fixed' ? '' : `\n@media screen and (max-width:639px){${R}{padding:0;background:#fff}${R} .panel-container{box-shadow:none;border-radius:0}}`) + (mode === 'stack' ? '\n' + stackCss(R).join('\n') : '') + phCss(R + ' ') + flowCss(R + ' ') +
+        (big && !phDev() && !isGradient(panel.bgColor) ? `\n@media screen and (min-width:640px){${R}{background:${safeColor(panel.bgColor, '#fff')}}}` : '');   // tło karty sięga brzegów ekranu, także gdy ma ona inne proporcje
       body += `<section class="pb-card pbk${i}" id="${esc(c.slug)}" data-title="${esc(panel.title || '')}" aria-label="${esc(panel.title || '')}"${panel.remember === true ? '' : ' data-pbnokeep'}${i ? ' hidden' : ''}>\n` +
-        phWrap(fitWrap(mode, html)) + '\n</section>\n';
+        (big ? `<div class="pb-full">${phWrap(fitWrap(mode, html))}</div>` : phWrap(fitWrap(mode, html))) + '\n</section>\n';
       if (!i) lang = panelLoc().slice(0, 2);
       if (elements.some(e => !isOut(e) && inPanel(e))) full.push(c);
       on('fit', mode !== 'fixed'); on('dev', !!phDev()); on('go', elements.some(goIs)); on('slide', elements.some(e => goIs(e) && e.goFx)); on('cal', calNeeded()); on('sig', sigNeeded()); on('vis', visNeeded()); on('cond', condNeeded()); on('media', mediaNeeded()); on('gal', galNeeded()); on('mus', musNeeded()); on('quiz', quizNeeded()); on('submit', submitNeeded()); on('keep', keepNeeded());
@@ -135,8 +152,8 @@ function exportSite(auto = true) {   // auto = false: prezentacja w programie ma
     panel = { ...cards[0].panel, locale: loc || cards[0].panel.locale };   // zapis liczb w formułach: wg pierwszej karty, która je ma
     const menu = cards.filter(c => c.panel.inMenu !== false), title = cards[0].panel.title || 'panel';
     // same zmieniają się karty z menu; bez menu wszystkie. Puste pomijamy
-    const list = menu.length > 1 ? full.filter(c => menu.includes(c)) : full, sec = auto && list.length > 1 ? siteSec(cards.map(c => c.panel)) : 0;
-    const js = [need.fit && `${pbFitPanel}\npbFitPanel();`, need.cal && calScript(), need.sig && sigInner(), need.fx && fxInner(), need.vis && visInner(!!need.cond), need.media && mediaInner(), need.gal && galleryInner(), need.mus && musicInner(), need.quiz && quizInner(), need.submit && submitInner(), need.keep && keepInner(), need.slide && `${pbGhost}\n${pbSlide}`, `${pbCards}\npbCards();`, sec && `${pbAuto}\npbAuto(${sec}, ${JSON.stringify(list.map(c => c.slug))}, ${JSON.stringify(lang === 'pl' ? ['Zatrzymaj zmianę kart', 'Wznów zmianę kart'] : ['Pause changing pages', 'Resume changing pages'])});`].filter(Boolean);
+    const list = menu.length > 1 ? full.filter(c => menu.includes(c)) : full, sec = live && list.length > 1 ? siteSec(cards.map(c => c.panel)) : 0;
+    const js = [need.fit && `${pbFitPanel}\npbFitPanel();`, need.cal && calScript(), need.sig && sigInner(), need.fx && fxInner(), need.vis && visInner(!!need.cond), need.media && mediaInner(), need.gal && galleryInner(), need.mus && musicInner(), need.quiz && quizInner(), need.submit && submitInner(), need.keep && keepInner(), need.slide && `${pbGhost}\n${pbSlide}`, `${pbCards}\n${big ? `${pbFull}\npbFull();\n` : ''}pbCards();`, sec && `${pbAuto}\npbAuto(${sec}, ${JSON.stringify(list.map(c => c.slug))}, ${JSON.stringify(lang === 'pl' ? ['Zatrzymaj zmianę kart', 'Wznów zmianę kart'] : ['Pause changing pages', 'Resume changing pages'])});`].filter(Boolean);
     const data = JSON.stringify({ v:3, active:cards[0].tab.id, tabs:cards.map(c => ({ id:c.tab.id, panel:noNotes(c.panel), elements:c.tab.elements, nextId:c.tab.nextId, names:c.names })), ...(Object.keys(images).length ? { images } : {}) }).replace(/</g, '\\u003c');
     return `<!DOCTYPE html>
 <html lang="${lang}">
@@ -159,8 +176,8 @@ body{margin:0;font-family:'Segoe UI',Arial,sans-serif;background:#f0f2f5}
 .pb-nav a:hover{background:#e2e8f0}
 .pb-nav a[aria-current]{background:#0f172a;color:#fff}
 .pb-card{display:flex;justify-content:safe center;box-sizing:border-box;padding:24px 0}
-.pb-card[hidden]{display:none}${sec ? '\n.pb-auto{position:fixed;right:12px;bottom:12px;z-index:10001;display:flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border:2px solid #fff;border-radius:50%;background:#0f172a;color:#fff;cursor:pointer;opacity:.35;transition:opacity .2s}\n.pb-auto:hover,.pb-auto:focus-visible,.pb-auto.pb-off{opacity:1}' : ''}${need.go ? '\n[data-pbgo]{cursor:pointer}' : ''}${need.dev ? '\n@media screen and (max-width:639px){.pb-nav{display:none}}' : ''}${need.vis ? '\n[data-pbo]{display:none!important}' : ''}${css}
-@media print{.pb-nav${sec ? ',.pb-auto' : ''}{display:none}.pb-card,.pb-card[hidden]{display:block;padding:0;break-after:page}.pb-card:last-child{break-after:auto}}
+.pb-card[hidden]{display:none}${sec ? '\n.pb-auto{position:fixed;right:12px;bottom:12px;z-index:10001;display:flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border:2px solid #fff;border-radius:50%;background:#0f172a;color:#fff;cursor:pointer;opacity:.35;transition:opacity .2s}\n.pb-auto:hover,.pb-auto:focus-visible,.pb-auto.pb-off{opacity:1}' : ''}${big ? '\n.pb-full{display:flex;align-items:flex-start;flex:none}\n.pb-full>*{transform-origin:0 0}\n@media screen and (min-width:640px){.pb-card{align-items:center;min-height:calc(100vh - var(--pbn,0px));padding:0}.pb-card .pb-full>.panel-container,.pb-card .pb-full>.pb-fit>.panel-container{border-radius:0;box-shadow:none}}\n@media screen and (max-width:639px){.pb-full{display:contents}}\n@media print{.pb-full{display:contents}.pb-full>*{transform:none!important}}' : ''}${need.go ? '\n[data-pbgo]{cursor:pointer}' : ''}${need.dev ? '\n@media screen and (max-width:639px){.pb-nav{display:none}}' : ''}${need.vis ? '\n[data-pbo]{display:none!important}' : ''}${css}
+@media print{.pb-nav${sec ? ',.pb-auto' : ''}{display:none}.pb-card,.pb-card[hidden]{display:block;padding:0;break-after:page}${need.dev ? '.pb-dev{width:fit-content}' : ''}.pb-card:last-child{break-after:auto}}
 </style>
 </head>
 <body>
