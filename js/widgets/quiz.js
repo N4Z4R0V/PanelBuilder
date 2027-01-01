@@ -30,13 +30,13 @@ const quizPics = e => quizItems(e.label).filter(it => it.img).map(it => it.img.s
 const quizNeeded = () => elements.some(e => e.type === 'quiz' && !isOut(e) && inPanel(e));
 
 /* Ekran quizu jako HTML: ten sam kod rysuje go w edytorze (on = false) i na stronie (toString – bez odwołań do edytora).
-   d = dane quizu, s = stan: { scr, i, order:[{ k, a }], ans, seen, warn, name } */
+   d = dane quizu, s = stan: { scr, i, order:[{ k, a }], ans, ok, got (część punktów 0–1), gp (punkty jako napis), seen, warn, name } */
 function pbQuizHtml(d, s, on) {
   var W = d.w, n = s.order.length, off = on ? '' : ' tabindex="-1"', small = 'font-size:.86em;', mute = small + 'opacity:.72;', h = '';
   function e(x) { return String(x == null ? '' : x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
   function btn(k, t, main) { return '<button type="button" data-qz="' + k + '"' + off + ' style="margin:0;padding:.6em 1.2em;border-radius:8px;border:1px solid ' + d.ac + ';background:' + (main ? d.ac : 'transparent') + ';color:' + (main ? '#ffffff' : 'inherit') + ';font:inherit;font-weight:600;cursor:pointer;">' + e(t) + '</button>'; }
   function row(x) { return '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;">' + x + '</div>'; }
-  function note(good, x) { return '<div role="status" style="margin-top:10px;padding:8px 12px;border-radius:8px;border:1px solid ' + (good ? '#16a34a' : '#dc2626') + ';background:' + (good ? 'rgba(22,163,74,.12)' : 'rgba(220,38,38,.1)') + ';overflow-wrap:break-word;white-space:pre-wrap;">' + x + '</div>'; }
+  function note(good, x) { return '<div role="status" style="margin-top:10px;padding:8px 12px;border-radius:8px;border:1px solid ' + (good === 2 ? '#d97706' : good ? '#16a34a' : '#dc2626') + ';background:' + (good === 2 ? 'rgba(217,119,6,.12)' : good ? 'rgba(22,163,74,.12)' : 'rgba(220,38,38,.1)') + ';overflow-wrap:break-word;white-space:pre-wrap;">' + x + '</div>'; }
   function pt(k) { return k + ' ' + (k === 1 ? W.pt1 : W.pt); }
   function right(q) { return q.v ? q.v[0] : q.a.filter(function (a, i) { return q.ok.indexOf(i) >= 0; }).join(', '); }
   function given(q, a) { return q.v ? String(a || '') : (a || []).map(function (i) { return q.a[i]; }).join(', '); }
@@ -46,7 +46,8 @@ function pbQuizHtml(d, s, on) {
     return '<img src="' + e(g.s) + '" alt="' + e(g.alt || W.pic) + '" style="display:block;margin:0 0 12px;border-radius:8px;' + (g.w && g.h ? 'width:' + Math.min(g.w, Math.round(top * g.w / g.h)) + 'px;max-width:100%;height:auto;aspect-ratio:' + g.w + '/' + g.h + ';' : 'max-width:100%;max-height:' + top + 'px;') + '">';
   }
   // kto widzi wynik: „✓ Dobrze” i kolor, bo sam kolor nie wystarczy osobom, które go nie rozróżniają
-  function verdict(j, q) { return note(s.ok[j], '<b>' + (s.ok[j] ? '✓ ' + e(W.good) : '✗ ' + e(W.bad)) + '</b>' + (s.ok[j] ? '' : '\n' + e(W.right) + ' ' + e(right(q))) + (q.ex ? '\n' + e(q.ex) : '')); }
+  function half(j) { return !s.ok[j] && s.got[j] > 0; }
+  function verdict(j, q) { return note(half(j) ? 2 : s.ok[j], '<b>' + (s.ok[j] ? '✓ ' + e(W.good) : half(j) ? '◐ ' + e(W.half) + ' (' + s.gp[j] + ' / ' + pt(q.p || 1) + ')' : '✗ ' + e(W.bad)) + '</b>' + (s.ok[j] ? '' : '\n' + e(W.right) + ' ' + e(right(q))) + (q.ex ? '\n' + e(q.ex) : '')); }
   function ask(j) {
     var o = s.order[j], q = d.q[o.k], a = s.ans[j], seen = s.seen[j], r = '';
     if (q.v) r = '<input type="text" data-qa="' + j + '" value="' + e(a || '') + '" aria-label="' + e(W.type) + '" placeholder="' + e(W.type) + '" autocomplete="off"' + (seen ? ' readonly' : '') + off + ' style="display:block;width:100%;box-sizing:border-box;margin:0;padding:.6em .8em;border:1px solid ' + d.bc + ';border-radius:8px;background:transparent;color:inherit;font:inherit;">';
@@ -54,7 +55,7 @@ function pbQuizHtml(d, s, on) {
       var sel = !!a && a.indexOf(x) >= 0, good = seen && q.ok.indexOf(x) >= 0, bad = seen && sel && !good;
       r += '<label style="display:flex;align-items:flex-start;gap:.7em;margin:0 0 8px;padding:.6em .8em;border:1px solid ' + (good ? '#16a34a' : bad ? '#dc2626' : sel ? d.ac : d.bc) + ';border-radius:8px;' + (good ? 'background:rgba(22,163,74,.12);' : bad ? 'background:rgba(220,38,38,.1);' : '') + (seen ? '' : 'cursor:pointer;') + '"><input type="' + (q.m ? 'checkbox' : 'radio') + '" name="' + e(d.id) + '_' + j + '" data-qa="' + j + '" value="' + x + '"' + (sel ? ' checked' : '') + (seen ? ' disabled' : '') + off + ' style="flex:none;width:1.15em;height:1.15em;margin:.15em 0 0;accent-color:' + d.ac + ';"><span style="flex:1;min-width:0;overflow-wrap:break-word;">' + e(q.a[x]) + '</span></label>';
     });
-    return '<div role="group" aria-labelledby="' + e(d.id) + '_q' + j + '"' + (d.all && j ? ' style="margin-top:22px;"' : '') + '><div id="' + e(d.id) + '_q' + j + '" tabindex="-1" data-qh style="outline:none;margin-bottom:12px;font-size:1.15em;font-weight:700;line-height:1.35;overflow-wrap:break-word;white-space:pre-wrap;">' + (d.all ? (j + 1) + '. ' : '') + e(q.q) + '</div>' + (d.all && d.pts ? '<div style="margin:-6px 0 10px;' + mute + '">' + pt(q.p || 1) + '</div>' : '') + pic(q, d.picH) + (q.m ? '<div style="margin:-6px 0 10px;' + mute + '">' + e(W.many) + '</div>' : '') + r + '</div>' + (seen ? verdict(j, q) : '');
+    return '<div role="group" aria-labelledby="' + e(d.id) + '_q' + j + '"' + (d.all && j ? ' style="margin-top:22px;"' : '') + '><div id="' + e(d.id) + '_q' + j + '" tabindex="-1" data-qh style="outline:none;margin-bottom:12px;font-size:1.15em;font-weight:700;line-height:1.35;overflow-wrap:break-word;white-space:pre-wrap;">' + (d.all ? (j + 1) + '. ' : '') + e(q.q) + '</div>' + (d.all && d.pts ? '<div style="margin:-6px 0 10px;' + mute + '">' + pt(q.p || 1) + '</div>' : '') + pic(q, d.picH) + (q.m ? '<div style="margin:-6px 0 10px;' + mute + '">' + e(W.many + (d.part ? W.minus : '')) + '</div>' : '') + r + '</div>' + (seen ? verdict(j, q) : '');
   }
   var head = d.title ? '<div style="font-size:1.3em;font-weight:700;line-height:1.3;margin-bottom:8px;overflow-wrap:break-word;">' + e(d.title) + '</div>' : '';
   if (s.scr === 'start') {
@@ -70,7 +71,7 @@ function pbQuizHtml(d, s, on) {
       row((d.save ? btn('save', W.save, true) : '') + (d.retry ? btn('again', W.again, !d.save) : ''));
     if (d.fb !== 'none') s.order.forEach(function (o, j) {
       var q = d.q[o.k], g = given(q, s.ans[j]);
-      h += '<div style="margin-top:14px;padding-top:12px;border-top:1px solid ' + d.bc + ';overflow-wrap:break-word;"><div style="font-weight:600;white-space:pre-wrap;">' + (j + 1) + '. ' + e(q.q) + '</div>' + (q.img ? '<div style="margin-top:6px;">' + pic(q, Math.min(110, d.picH)) + '</div>' : '') + '<div style="margin-top:4px;"><b style="color:' + (s.ok[j] ? '#16a34a' : '#dc2626') + ';">' + (s.ok[j] ? '✓' : '✗') + '</b> ' + e(W.yours) + ' ' + (g ? e(g) : '—') + (d.pts ? ' <span style="' + mute + 'white-space:nowrap;">(' + (s.ok[j] ? q.p || 1 : 0) + ' / ' + pt(q.p || 1) + ')</span>' : '') + '</div>' + (s.ok[j] ? '' : '<div>' + e(W.right) + ' ' + e(right(q)) + '</div>') + (q.ex ? '<div style="margin-top:4px;white-space:pre-wrap;' + mute + '">' + e(q.ex) + '</div>' : '') + '</div>';
+      h += '<div style="margin-top:14px;padding-top:12px;border-top:1px solid ' + d.bc + ';overflow-wrap:break-word;"><div style="font-weight:600;white-space:pre-wrap;">' + (j + 1) + '. ' + e(q.q) + '</div>' + (q.img ? '<div style="margin-top:6px;">' + pic(q, Math.min(110, d.picH)) + '</div>' : '') + '<div style="margin-top:4px;"><b style="color:' + (s.ok[j] ? '#16a34a' : half(j) ? '#d97706' : '#dc2626') + ';">' + (s.ok[j] ? '✓' : half(j) ? '◐' : '✗') + '</b> ' + e(W.yours) + ' ' + (g ? e(g) : '—') + (d.pts ? ' <span style="' + mute + 'white-space:nowrap;">(' + s.gp[j] + ' / ' + pt(q.p || 1) + ')</span>' : '') + '</div>' + (s.ok[j] ? '' : '<div>' + e(W.right) + ' ' + e(right(q)) + '</div>') + (q.ex ? '<div style="margin-top:4px;white-space:pre-wrap;' + mute + '">' + e(q.ex) + '</div>' : '') + '</div>';
     });
     return h;
   }
@@ -91,7 +92,7 @@ function pbQuiz(live) {
     function range(k) { for (var a = [], i = 0; i < k; i++) a.push(i); return a; }
     function fresh() {
       var L = range(d.q.length); clearInterval(timer); if (d.mix || d.take < L.length) mix(L); L = L.slice(0, d.take); if (!d.mix) L.sort(function (a, b) { return a - b; });
-      s = { scr: d.first ? 'start' : 'q', i: 0, ans: [], ok: [], seen: [], warn: '', name: name, order: L.map(function (k) { var a = range(d.q[k].a.length); return { k: k, a: d.mixa ? mix(a) : a }; }) };
+      s = { scr: d.first ? 'start' : 'q', i: 0, ans: [], ok: [], got: [], gp: [], seen: [], warn: '', name: name, order: L.map(function (k) { var a = range(d.q[k].a.length); return { k: k, a: d.mixa ? mix(a) : a }; }) };
       n.removeAttribute('data-done'); n.setAttribute('data-value', '0'); ['pts', 'max', 'ans'].forEach(function (k) { n.removeAttribute('data-q' + k); });
       if (s.scr === 'q') go();
     }
@@ -101,10 +102,13 @@ function pbQuiz(live) {
     function mark(j) {
       var q = d.q[s.order[j].k], a = s.ans[j];
       s.ok[j] = !empty(j) && (q.v ? q.v.some(function (v) { return same(v, a); }) : a.length === q.ok.length && a.every(function (x) { return q.ok.indexOf(x) >= 0; }));
+      // błędna odpowiedź odejmuje tyle, ile dodaje poprawna: inaczej opłacałoby się zaznaczyć wszystko
+      s.got[j] = s.ok[j] ? 1 : d.part && q.m && !empty(j) ? Math.max(0, a.reduce(function (z, x) { return z + (q.ok.indexOf(x) >= 0 ? 1 : -1); }, 0) / q.ok.length) : 0; s.gp[j] = fmt((q.p || 1) * s.got[j]);
     }
-    function text(j) { var q = d.q[s.order[j].k], a = s.ans[j]; return empty(j) ? '—' : (q.v ? a.replace(/^\s+|\s+$/g, '') : a.map(function (x) { return q.a[x]; }).join(', ')) + (s.ok[j] ? ' ✓' : ' ✗'); }
+    function fmt(x) { x = String(Math.round(x * 100) / 100); return d.sep === ';' ? x.replace('.', ',') : x; }   // „1.5” polski arkusz zamieniłby na datę
+    function text(j) { var q = d.q[s.order[j].k], a = s.ans[j]; return empty(j) ? '—' : (q.v ? a.replace(/^\s+|\s+$/g, '') : a.map(function (x) { return q.a[x]; }).join(', ')) + (s.ok[j] ? ' ✓' : s.got[j] ? ' ◐' : ' ✗'); }
     function finish() {
-      clearInterval(timer); s.order.forEach(function (o, j) { mark(j); }); s.scr = 'end'; s.pts = s.max = 0; s.order.forEach(function (o, j) { var p = d.q[o.k].p || 1; s.max += p; if (s.ok[j]) s.pts += p; }); s.pass = 100 * s.pts / s.max >= d.pass; s.pct = Math.floor(100 * s.pts / s.max + 1e-9); s.sec = Math.round((Date.now() - t0) / 1000);   // w dół: 79,6% nie może wyglądać jak zdane 80%
+      clearInterval(timer); s.order.forEach(function (o, j) { mark(j); }); s.scr = 'end'; s.pts = s.max = 0; s.order.forEach(function (o, j) { var p = d.q[o.k].p || 1; s.max += p; s.pts += p * s.got[j]; }); s.pass = 100 * s.pts / s.max + 1e-9 >= d.pass; s.pct = Math.floor(100 * s.pts / s.max + 1e-9); s.pts = fmt(s.pts); s.sec = Math.round((Date.now() - t0) / 1000);   // w dół: 79,6% nie może wyglądać jak zdane 80%
       n.setAttribute('data-value', s.pct); n.setAttribute('data-done', ''); n.setAttribute('data-qpts', s.pts); n.setAttribute('data-qmax', s.max); n.setAttribute('data-qans', (s.name ? s.name + '\n' : '') + s.order.map(function (o, j) { return (j + 1) + '. ' + d.q[o.k].q.replace(/\s+/g, ' ') + ' ' + text(j); }).join('\n'));
       n.dispatchEvent(new Event('change', { bubbles: true }));   // formuły i warunki widoczności
     }
@@ -117,7 +121,7 @@ function pbQuiz(live) {
       var z = new Date(), p2 = function (x) { return (x < 10 ? '0' : '') + x; }, day = z.getFullYear() + '-' + p2(z.getMonth() + 1) + '-' + p2(z.getDate()), at = p2(z.getHours()) + ':' + p2(z.getMinutes()), R = [], a;
       if (d.name) R.push([W.name, s.name]); R.push([W.date, day + ' ' + at], [W.pts, s.pts], [W.max, s.max], [W.pct, s.pct]); if (d.pass) R.push([W.okq, s.pass ? W.yes : W.no]); R.push([W.dur, Math.floor(s.sec / 60) + ':' + p2(s.sec % 60)]);
       d.q.forEach(function (q, k) { var j = -1; s.order.forEach(function (o, x) { if (o.k === k) j = x; }); R.push([(k + 1) + '. ' + q.q.replace(/\s+/g, ' '), j < 0 ? '' : text(j)]); });
-      var cell = function (v) { v = String(v); if (/^[=@\t\r]/.test(v) || (/^[+\-]/.test(v) && !/^[+\-][\d\s.,()\-]+[✓✗]?$/.test(v))) v = "'" + v; return v.indexOf(d.sep) >= 0 || /["\r\n]|^\s|\s$/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };   // arkusz nie może uruchomić wpisanego tekstu jako formuły
+      var cell = function (v) { v = String(v); if (/^[=@\t\r]/.test(v) || (/^[+\-]/.test(v) && !/^[+\-][\d\s.,()\-]+[✓✗◐]?$/.test(v))) v = "'" + v; return v.indexOf(d.sep) >= 0 || /["\r\n]|^\s|\s$/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };   // arkusz nie może uruchomić wpisanego tekstu jako formuły
       a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + [0, 1].map(function (i) { return R.map(function (r) { return cell(r[i]); }).join(d.sep); }).join('\r\n') + '\r\n'], { type: 'text/csv;charset=utf-8' }));
       a.download = ((d.title || 'quiz') + (s.name ? ' - ' + s.name : '')).replace(/[\\/:*?"<>|\s\x00-\x1f]+/g, ' ').replace(/^[\s.]+|[\s.]+$/g, '').slice(0, 80) + '_' + day + '_' + at.replace(':', '-') + '.csv';
       a.style.display = 'none'; document.body.appendChild(a); a.click(); document.body.removeChild(a); setTimeout(function () { URL.revokeObjectURL(a.href); }, 10000);
@@ -151,8 +155,8 @@ const quizInner = () => `${pbQuizHtml}\n${pbQuiz}\npbQuiz();`;
 pbQuiz(() => ui.live);
 
 /* napisy na stronie: w języku panelu, a nie programu */
-const quizWords = () => /^pl/i.test(panelLoc()) ? { good:'Dobrze', bad:'Źle', right:'Poprawna odpowiedź:', yours:'Twoja odpowiedź:', type:'Wpisz odpowiedź', many:'Zaznacz wszystkie poprawne odpowiedzi', count:'Liczba pytań:', time:'Czas:', need:'Próg zaliczenia:', name:'Imię i nazwisko', start:'Rozpocznij', passed:'Gratulacje, quiz zaliczony!', failed:'Tym razem się nie udało.', result:'Wynik:', late:'Czas minął.', save:'Zapisz wynik', again:'Spróbuj ponownie', q:'Pytanie', back:'Wstecz', check:'Sprawdź', next:'Dalej', end:'Zakończ', noname:'Wpisz imię i nazwisko', pick:'Najpierw podaj odpowiedź', left:'Pytania bez odpowiedzi:', sure:'Kliknij „Zakończ” jeszcze raz, aby zakończyć mimo to.', date:'Data', pts:'Punkty', max:'Maksimum', pct:'Procent', okq:'Zaliczone', dur:'Czas', yes:'tak', no:'nie', score:'Wynik', key:'Klucz odpowiedzi', ans:'Odpowiedź', pic:'Zdjęcie do pytania', pt:'pkt', pt1:'pkt' }
-  : { good:'Correct', bad:'Incorrect', right:'Correct answer:', yours:'Your answer:', type:'Type your answer', many:'Select all correct answers', count:'Questions:', time:'Time:', need:'Pass mark:', name:'Full name', start:'Start', passed:'Congratulations, you passed!', failed:'You did not pass this time.', result:'Result:', late:'Time is up.', save:'Save result', again:'Try again', q:'Question', back:'Back', check:'Check', next:'Next', end:'Finish', noname:'Enter your full name', pick:'Give an answer first', left:'Unanswered questions:', sure:'Click “Finish” again to finish anyway.', date:'Date', pts:'Points', max:'Maximum', pct:'Percent', okq:'Passed', dur:'Time', yes:'yes', no:'no', score:'Score', key:'Answer key', ans:'Answer', pic:'Picture for the question', pt:'pts', pt1:'pt' };
+const quizWords = () => /^pl/i.test(panelLoc()) ? { good:'Dobrze', bad:'Źle', half:'Częściowo dobrze', minus:'. Błędne odejmują punkty.', right:'Poprawna odpowiedź:', yours:'Twoja odpowiedź:', type:'Wpisz odpowiedź', many:'Zaznacz wszystkie poprawne odpowiedzi', count:'Liczba pytań:', time:'Czas:', need:'Próg zaliczenia:', name:'Imię i nazwisko', start:'Rozpocznij', passed:'Gratulacje, quiz zaliczony!', failed:'Tym razem się nie udało.', result:'Wynik:', late:'Czas minął.', save:'Zapisz wynik', again:'Spróbuj ponownie', q:'Pytanie', back:'Wstecz', check:'Sprawdź', next:'Dalej', end:'Zakończ', noname:'Wpisz imię i nazwisko', pick:'Najpierw podaj odpowiedź', left:'Pytania bez odpowiedzi:', sure:'Kliknij „Zakończ” jeszcze raz, aby zakończyć mimo to.', date:'Data', pts:'Punkty', max:'Maksimum', pct:'Procent', okq:'Zaliczone', dur:'Czas', yes:'tak', no:'nie', score:'Wynik', key:'Klucz odpowiedzi', ans:'Odpowiedź', pic:'Zdjęcie do pytania', pt:'pkt', pt1:'pkt' }
+  : { good:'Correct', bad:'Incorrect', half:'Partly correct', minus:'. Wrong ones subtract points.', right:'Correct answer:', yours:'Your answer:', type:'Type your answer', many:'Select all correct answers', count:'Questions:', time:'Time:', need:'Pass mark:', name:'Full name', start:'Start', passed:'Congratulations, you passed!', failed:'You did not pass this time.', result:'Result:', late:'Time is up.', save:'Save result', again:'Try again', q:'Question', back:'Back', check:'Check', next:'Next', end:'Finish', noname:'Enter your full name', pick:'Give an answer first', left:'Unanswered questions:', sure:'Click “Finish” again to finish anyway.', date:'Date', pts:'Points', max:'Maximum', pct:'Percent', okq:'Passed', dur:'Time', yes:'yes', no:'no', score:'Score', key:'Answer key', ans:'Answer', pic:'Picture for the question', pt:'pts', pt1:'pt' };
 function quizData(e, ac, bc, exp) {
   const pic = it => it.img ? { img:{ s:imgSrc(it.img, exp), w:it.img.nw, h:it.img.nh, alt:it.img.alt, ...(it.img.src.startsWith('pbimg:') ? { k:it.img.src.slice(6) } : {}) } } : {}, all = quizItems(e.label);
   const num = (v, max) => clamp(Math.round(+v || 0), 0, max), q = all.filter(it => !quizBadWhy(it)).map(it => {
@@ -160,7 +164,8 @@ function quizData(e, ac, bc, exp) {
     const a = it.a.filter(x => x.t.trim()), ok = a.map((x, i) => x.ok ? i : -1).filter(i => i >= 0); return { q:it.q, a:a.map(x => x.t), ok, ...(ok.length > 1 ? { m:1 } : {}), ex:it.ex, ...(it.pts ? { p:it.pts } : {}), ...pic(it) };
   });
   const lost = exp ? all.filter(it => it.img && quizBadWhy(it)).map(pic) : [];   // zdjęcia pomijanych pytań: bez nich zniknęłyby po wczytaniu strony do programu
-  const d = { id:e.aiId, picH:num(e.quizPicH, 2000) || 200, ...(q.some(x => x.p) ? { pts:1 } : {}), ...(lost.length ? { lost } : {}), title:e.quizTitle || '', intro:e.quizIntro || '', q, take:num(e.quizTake, 9999) ? Math.min(num(e.quizTake, 9999), q.length) : q.length, all:e.quizView === 'all', fb:e.quizFb || 'now', mix:!!e.quizMix, mixa:!!e.quizMixA, pass:num(e.quizPass, 100), time:num(e.quizTime, 600), name:!!e.quizName, retry:e.quizRetry !== false, save:e.quizSave !== false, good:e.quizGood || '', poor:e.quizPoor || '', sep:/^en/i.test(panelLoc()) ? ',' : ';', ac, bc, w:quizWords() };
+  const part = !!e.quizPart && q.some(x => x.m);   // bez pytań z kilkoma odpowiedziami nie ma czego dzielić
+  const d = { id:e.aiId, picH:num(e.quizPicH, 2000) || 200, ...(part || q.some(x => x.p) ? { pts:1 } : {}), ...(part ? { part:1 } : {}), ...(lost.length ? { lost } : {}), title:e.quizTitle || '', intro:e.quizIntro || '', q, take:num(e.quizTake, 9999) ? Math.min(num(e.quizTake, 9999), q.length) : q.length, all:e.quizView === 'all', fb:e.quizFb || 'now', mix:!!e.quizMix, mixa:!!e.quizMixA, pass:num(e.quizPass, 100), time:num(e.quizTime, 600), name:!!e.quizName, retry:e.quizRetry !== false, save:e.quizSave !== false, good:e.quizGood || '', poor:e.quizPoor || '', sep:/^en/i.test(panelLoc()) ? ',' : ';', ac, bc, w:quizWords() };
   d.first = !!(d.intro || d.name || d.time); return d;
 }
 
@@ -171,7 +176,7 @@ const quizUi = { id:'', open:0 };   // które pytanie jest rozwinięte w prawym 
 PB.register('quiz', {
   name:'Quiz', pl:'Quiz lub test z oceną (pytania, wynik, zapis do pliku)', icon:'quiz', group:'Pola formularza',
   caps:{ text:1, frame:1, accent:1, editable:false },
-  defaults: { w:460, h:400, label:'Które miasto jest stolicą Polski?\n- Kraków\n* Warszawa\n- Gdańsk\n> Warszawa jest stolicą od przełomu XVI i XVII wieku.\n\nKtóre z tych liczb są parzyste?\n* 2\n- 7\n* 10\n- 13\n\nIle to jest 6 × 7?\n= 42', quizTitle:'', quizIntro:'', quizView:'one', quizFb:'now', quizTake:0, quizMix:false, quizMixA:false, quizPass:0, quizTime:0, quizPicH:200, quizName:false, quizRetry:true, quizSave:true, quizGood:'', quizPoor:'', bgColor:'#ffffff', textColor:'#1f2937', fontSize:15, borderWidth:1, borderColor:'#cbd5e1', radius:12, accent:'#2563eb' },
+  defaults: { w:460, h:400, label:'Które miasto jest stolicą Polski?\n- Kraków\n* Warszawa\n- Gdańsk\n> Warszawa jest stolicą od przełomu XVI i XVII wieku.\n\nKtóre z tych liczb są parzyste?\n* 2\n- 7\n* 10\n- 13\n\nIle to jest 6 × 7?\n= 42', quizTitle:'', quizIntro:'', quizView:'one', quizFb:'now', quizTake:0, quizMix:false, quizMixA:false, quizPass:0, quizPart:false, quizTime:0, quizPicH:200, quizName:false, quizRetry:true, quizSave:true, quizGood:'', quizPoor:'', bgColor:'#ffffff', textColor:'#1f2937', fontSize:15, borderWidth:1, borderColor:'#cbd5e1', radius:12, accent:'#2563eb' },
   acts:['quiz'],
   onAction(els, act, p, v) {
     const e = els[0]; if (els.length !== 1) return false;
@@ -193,7 +198,7 @@ PB.register('quiz', {
   },
   render(el, c) {
     const { attrs, common, T, frame, bc, ac, o, live, exp } = c, on = (live || exp) && !o.snap && !o.seal, d = quizData(el, ac, bc, exp);
-    const s = { scr:d.first ? 'start' : 'q', i:0, ans:[], ok:[], seen:[], warn:'', name:'', order:d.q.slice(0, d.take).map((q, k) => ({ k, a:q.a.map((_, i) => i) })) };
+    const s = { scr:d.first ? 'start' : 'q', i:0, ans:[], ok:[], got:[], gp:[], seen:[], warn:'', name:'', order:d.q.slice(0, d.take).map((q, k) => ({ k, a:q.a.map((_, i) => i) })) };
     const first = on && exp ? { ...d, q:d.q.map(({ img, ...q }) => q) } : d;   // skrypt i tak rysuje ekran od nowa, a zdjęcie byłoby w pliku dwa razy
     const box = `${common}${T}${frame}box-sizing:border-box;padding:18px;text-align:left;line-height:1.45;white-space:normal;overflow:${on ? 'auto' : 'hidden'};`;
     if (!d.q.length) return `<div${attrs} style="${box}">${on || o.snap || o.seal ? '' : esc(PB.i18n.t('Dodaj pytania w prawym panelu'))}</div>`;
@@ -215,11 +220,12 @@ PB.register('quiz', {
     };
     return `<div class="flex items-center justify-between text-[11px] text-ink-400"><span><span>Pytania:</span> <span data-no-i18n>${L.length}</span> · <span>Punkty razem:</span> <span data-no-i18n>${L.reduce((s, it) => s + (quizBadWhy(it) ? 0 : it.pts || 1), 0)}</span></span>${bad ? `<span class="text-amber-400"><span>Do poprawy:</span> <span data-no-i18n>${bad}</span></span>` : ''}</div>` + L.map(card).join('') +
       `<div class="flex flex-wrap gap-1.5"><button class="btn btn-sm flex-1 justify-center" data-act="quiz:add:one">${ic('plus')} Pytanie</button><button class="btn btn-sm flex-1 justify-center" data-act="quiz:add:tf">${ic('plus')} Prawda / fałsz</button><button class="btn btn-sm flex-1 justify-center" data-act="quiz:add:text">${ic('plus')} Wpisywana</button></div>` +
-      tip('Zaznacz poprawne odpowiedzi. Gdy zaznaczysz kilka, w quizie też trzeba będzie wybrać wszystkie. Pytania z żółtą ramką są pomijane.') +
+      tip(e.quizPart ? 'Zaznacz poprawne odpowiedzi. Gdy zaznaczysz kilka, wybranie części z nich da część punktów. Pytania z żółtą ramką są pomijane.' : 'Zaznacz poprawne odpowiedzi. Gdy zaznaczysz kilka, w quizie też trzeba będzie wybrać wszystkie. Pytania z żółtą ramką są pomijane.') +
       `<details class="rounded border border-ink-700 px-2 py-1"><summary class="cursor-pointer text-[11px] text-ink-300">Pytania jako tekst (do wklejenia listy)</summary><div class="mt-1.5 flex flex-col gap-1.5">${F.area('Pytania', 'label', e.label, { rows:10 })}${tip('Pierwszy wiersz to pytanie. Dalej: * poprawna, - błędna, = wpisywana, &gt; wyjaśnienie, # 3 liczba punktów. Pusty wiersz zaczyna następne pytanie.')}</div></details>` +
       '<div class="group-title">Przebieg</div>' + F.text('Tytuł', 'quizTitle', e.quizTitle) + F.area('Wstęp', 'quizIntro', e.quizIntro, { rows:2 }) +
       F.select('Pytania na ekranie', 'quizView', e.quizView || 'one', [['one', 'Po jednym'], ['all', 'Wszystkie naraz']]) + F.select('Poprawne odpowiedzi', 'quizFb', e.quizFb || 'now', [['now', e.quizView === 'all' ? 'Pokaż na końcu' : 'Pokaż po każdym pytaniu'], ...(e.quizView === 'all' ? [] : [['end', 'Pokaż na końcu']]), ['none', 'Nie pokazuj']]) +
       `<div class="grid grid-cols-3 gap-2">${F.num('Losuj pytań (0 = wszystkie)', 'quizTake', e.quizTake || 0, { min:0, max:999 })}${F.num('Limit czasu (min)', 'quizTime', e.quizTime || 0, { min:0, max:600 })}${F.num('Próg zaliczenia (%)', 'quizPass', e.quizPass || 0, { min:0, max:100 })}${L.some(it => it.img) ? F.num('Wysokość zdjęć (px)', 'quizPicH', e.quizPicH || 200, { min:40, max:2000 }) : ''}</div>` +
+      F.check('Część punktów za część poprawnych odpowiedzi', 'quizPart', e.quizPart) + (e.quizPart ? tip('Działa w pytaniach z kilkoma poprawnymi odpowiedziami. Każda błędna odejmuje tyle, ile dodaje poprawna, ale pytanie nigdy nie daje mniej niż 0 punktów.') : '') +
       F.check('Losowa kolejność pytań', 'quizMix', e.quizMix) + F.check('Losowa kolejność odpowiedzi', 'quizMixA', e.quizMixA) + F.check('Pytaj o imię i nazwisko', 'quizName', e.quizName) + F.check('Pozwól spróbować ponownie', 'quizRetry', e.quizRetry !== false) + F.check('Przycisk zapisu wyniku do pliku (CSV)', 'quizSave', e.quizSave !== false) +
       F.text('Komunikat po ukończeniu lub zaliczeniu', 'quizGood', e.quizGood) + (+e.quizPass ? F.text('Komunikat po niezaliczeniu', 'quizPoor', e.quizPoor) : '') +
       `<button class="btn w-full justify-center" data-act="quiz:print" title="Tworzy karty A4 z pytaniami i osobną kartę z kluczem odpowiedzi">${ic('file')} Utwórz test do druku</button>` +

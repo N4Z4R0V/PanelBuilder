@@ -1,5 +1,10 @@
 # Historia zmian
 
+## 1.119.0 – 2027-01-01
+
+### Dodano
+- **Częściowe punkty w quizie**: zaznacz „Część punktów za część poprawnych odpowiedzi”, a w pytaniu z kilkoma poprawnymi odpowiedziami wybranie tylko części z nich da część punktów. Każda błędna odejmuje tyle, ile dodaje poprawna, najmniej do zera. Takie odpowiedzi są oznaczone „◐ Częściowo dobrze”, a ułamki punktów widać w wyniku i w pliku CSV.
+
 ## 1.118.0 – 2027-01-01
 
 ### Dodano
