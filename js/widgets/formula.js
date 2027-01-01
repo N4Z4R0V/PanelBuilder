@@ -139,7 +139,7 @@ function pbFxLib() {
         case 'time': return a.length > 1 ? H(sc(a[0]) + sc(a[1]) / 60 + (a.length > 2 ? sc(a[2]) / 3600 : 0), a.length > 2) : (typeof a[0] === 'string' && L.time(a[0])) || (a[0] && a[0].pbt ? a[0] : H(sc(a[0])));
         case 'timediff': { var k0 = (sc(a[0]) - sc(a[1])) % 24, w0 = L.time(a[0]), w1 = L.time(a[1]); return H(k0 < -1e-6 ? k0 + 24 : Math.max(0, k0), (w0 && w0.pbt > 1) || (w1 && w1.pbt > 1)); }   // zmiana nocna: 22:00–6:00 to 8 godzin
         case 'text': if (a.length < 2 && L.time(a[0])) return S(L.time(a[0])); if (dt(a[0])) return S(dt(a[0])); return L.fmt(sc(a[0]), a.length > 1 ? Math.max(0, Math.round(sc(a[1]) || 0)) : null, '', '', false);
-        case 'round': var d = a.length > 1 ? Math.max(0, Math.min(10, Math.round(sc(a[1])))) : 0, k = Math.pow(10, d); return Math.round(sc(a[0]) * k) / k;
+        case 'round': var d = a.length > 1 ? Math.max(0, Math.min(10, Math.round(sc(a[1])))) : 0, k = Math.pow(10, d), rv = sc(a[0]), rs = Math.abs(rv) * k; if (rs < 1e15) rs = Math.floor(+rs.toPrecision(15) + .5); return (rv < 0 ? -rs : rs) / k;   // jak w Excelu: połówki od zera, a 0,035 × 100 to w zapisie dwójkowym 3,4999…
         case 'floor': return Math.floor(f[0]); case 'ceil': return Math.ceil(f[0]); case 'abs': return HR(Math.abs(f[0])); case 'sqrt': return Math.sqrt(f[0]);
         case 'min': case 'max': if (f.length && f.every(function (x) { return x && x.pbd; })) return D(Math[n].apply(null, f)); return f.length ? HR(Math[n].apply(null, f)) : 0;
 
@@ -176,7 +176,7 @@ function pbFxLib() {
       else throw 0;
       depth--; return v;
     }
-    try { var r = cm(); if (Array.isArray(r)) r = sc(r); if (p < t.length) return NaN; if (typeof r === 'string') return r; if (r && (r.pbd || r.pbt)) return isFinite(r) ? r : NaN; return typeof r === 'number' && isFinite(r) ? r : NaN; } catch (e) { return NaN; }
+    try { var r = cm(); if (Array.isArray(r)) r = sc(r); if (p < t.length) return NaN; if (typeof r === 'string') return r; if (r && (r.pbd || r.pbt)) return isFinite(r) ? r : NaN; return typeof r === 'number' && isFinite(r) ? r + 0 : NaN; } catch (e) { return NaN; }   // + 0: bez „-0”
   };
   L.num = num;
   L.fmt = function (v, prec, pre, suf, grp) {
@@ -185,6 +185,7 @@ function pbFxLib() {
     var o = { useGrouping: grp ? 'always' : false };   // tak jak w tabeli: „4 820”, a nie „4820” obok „12 000”
     if (prec == null || prec === '') { o.minimumFractionDigits = 0; o.maximumFractionDigits = 2; }
     else { prec = Math.max(0, Math.min(8, Math.round(+prec) || 0)); o.minimumFractionDigits = o.maximumFractionDigits = prec; }
+    if (Math.abs(v) < .5 * Math.pow(10, -o.maximumFractionDigits)) v = 0;   // bez „-0,00”
     var s; try { s = v.toLocaleString(L.loc, o); } catch (e) { s = v.toFixed(o.maximumFractionDigits); }
     return (pre || '') + s + (suf || '');
   };

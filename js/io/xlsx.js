@@ -35,7 +35,7 @@ const xlCol = ref => { let c = 0; for (const ch of ref) { const k = ch.charCodeA
 function xlFormat(id, code) {
   if (XL_DATE[id]) return { date:XL_DATE[id] };
   const f = String(XL_FMT[id] || code || '').split(';')[0].replace(/\[\$([^\]-]*)[^\]]*\]/g, '"$1"').replace(/\[(?![hms]+\])[^\]]*\]/gi, '').replace(/[_*]./g, '').replace(/([#0?])(?:\\[ ,.\u00A0]|[ \u00A0])(?=##0)/g, '$1,');   // odstęp tysięcy bywa zapisany jako zwykły znak
-  if (/\[h+\]/i.test(f)) return { date:'e' };   // suma godzin może przekroczyć dobę
+  if (/\[h+\]/i.test(f)) return { date:/s/i.test(f) ? 'es' : 'e' };   // suma godzin może przekroczyć dobę
   const lit = f.replace(/"([^"]*)"|\\(.)/g, ''), text = s => s.replace(/"([^"]*)"|\\(.)/g, (_, a, b) => a === undefined ? b : a).replace(/[%?]/g, '');
   if (/[ydhs]/i.test(lit) || /^m+$/i.test(lit)) {
     const day = /[yd]/i.test(lit) || /^m+$/i.test(lit), time = /[hs]/i.test(lit);
@@ -47,7 +47,7 @@ function xlFormat(id, code) {
   return { num:true, pct:lit.includes('%'), group:/,/.test(int), min:(dec.match(/0/g) || []).length, max:dec.replace(/[^#0?]/g, '').length, pre:text(f.slice(0, m.index)), post:text(f.slice(m.index + m[0].length)) };
 }
 function xlShow(n, f, loc, y1904) {
-  if (f.date === 'e' && n >= 0) { const m = Math.round(n * 1440); return Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0'); }
+  if (f.date && f.date[0] === 'e' && n >= 0) { const q = Math.round(n * 86400), m = Math.floor(q / 60), two = v => ':' + String(v).padStart(2, '0'); return Math.floor(m / 60) + two(m % 60) + (f.date === 'es' ? two(q % 60) : ''); }   // Excel ucina sekundy, a nie zaokrągla minut
   if (f.date && n >= 0 && n < 2958466) {
     const d = new Date(Math.round((n + (y1904 ? 1462 : n < 60 ? 1 : 0) - 25569) * 86400) * 1000), o = { timeZone:'UTC' };   // Excel liczy nieistniejący 29.02.1900
     const day = f.date[0] === 'd' ? d.toLocaleDateString(loc, { ...o, day:'2-digit', month:'2-digit', year:'numeric' }) : '', t = f.date.includes('t') ? d.toLocaleTimeString(loc, { ...o, hour:'2-digit', minute:'2-digit', hourCycle:'h23', ...(f.date.endsWith('s') ? { second:'2-digit' } : {}) }) : '';

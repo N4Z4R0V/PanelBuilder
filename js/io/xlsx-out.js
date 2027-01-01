@@ -22,14 +22,14 @@ function xoPlain(raw, nf) {
   const t = m && m[4].trim(), ok = m && !(m[2] && m[5]) && (!u || u === '%' || code) && (pl ? /^(\d+|\d{1,3}( \d{3})+|\d{1,3}(\.\d{3})+(?=,))(,\d+)?$|^\d+\.\d+$/ : /^(\d+|\d{1,3}([ ,]\d{3})+)(\.\d+)?$/).test(t);
   if (!ok || /^0\d/.test(t) || t.replace(/\D/g, '').length > 15) return { k:'t', v:String(raw) };   // „007” i długie numery kont straciłyby cyfry
   const v = (m[1] || m[3] ? -1 : 1) * PBFX.num(t) / (u === '%' ? 100 : 1), dec = (/[.,](\d+)$/.exec(pl || t.includes('.') ? t : '') || ['', ''])[1].length, grp = pl ? /[ ]|\..*,/.test(t) : /[ ,]/.test(t);
-  return { k:'n', v:+v.toPrecision(15), code:nf && tblPlain(raw, nf) !== null ? xoCode(nf) : xoCode(`${u === '%' ? 'pct' : code ? 'cur' : 'num'},${dec},${grp ? 1 : 0},${code || ''}`) };
+  return { k:'n', v:+v.toPrecision(15), code:nf && tblPlain(raw, nf) !== null ? xoCode(nf, v) : xoCode(`${u === '%' ? 'pct' : code ? 'cur' : 'num'},${dec},${grp ? 1 : 0},${code || ''}`) };
 }
 const xoTime = h => '[h]:mm' + (h.pbt > 1 ? ':ss' : '');   // nawias: suma godzin może przekroczyć dobę
 function xoDate(sep, iso) { const s = sep === '/' ? '\\/' : sep; return iso ? 'yyyy-mm-dd' : (PBFX.loc === 'en-US' ? ['mm', 'dd', 'yyyy'] : ['dd', 'mm', 'yyyy']).join(s); }   // sam ukośnik Excel zamieniłby na separator dat z ustawień Windows
-function xoCode(spec) {
+function xoCode(spec, v = 0) {
   const [k, d, g, code] = spec.split(','), n = (g === '1' ? '#,##0' : '0') + (+d ? '.' + '0'.repeat(+d) : ''), u = PBFX.cur[code]; if (k === 'pct') return n + '%';
   if (k === 'cur') return /^en/.test(PBFX.loc) && /^[$€£]$/.test(u) ? `"${u}"${n}` : `${n}"\u00a0${u}"`;
-  return n === '0' && g !== '1' ? '' : n;   // pusty = ogólny
+  return n === '0' && Number.isInteger(v) ? '' : n;   // pusty = ogólny; pokazałby jednak miejsca po przecinku, które tabela zaokrągla
 }
 /* Formuła tabeli → formuła Excela albo wyjątek. cell(k, w) = typ komórki, range(a, b) = co jest w zakresie.
    Typy: n liczba, b prawda/fałsz, s tekst, d data, h godzina (u nas w godzinach, w Excelu jako część doby), m różne. p = siła wiązania, żeby nawiasy stały tylko tam, gdzie trzeba. */
@@ -127,7 +127,7 @@ function xoCells(x) {
     if (typeof e === 'string') return { k:'s', v:e }; if (e && e.pbt) return +e >= 0 ? { k:'h', v:e / 24, code:xoTime(e) } : { k:'t', v:String(e) };   // ujemnej godziny Excel nie pokaże
     if (e && e.pbd) return +e + 25569 > 60 ? { k:'d', v:+e + 25569, code:xoDate('.') } : { k:'t', v:String(e) };
     if (typeof e !== 'number' || !isFinite(e)) return { k:'t', v:'—' };
-    const dec = (/[.,](\d+)%?$/.exec(shown[r][c] || '') || ['', ''])[1].length, sp = nf(r, c); return { k:'n', v:e, code:xoCode(sp || `${raw[r][c].p ? 'pct' : 'num'},${dec},0,`) };
+    const dec = (/[.,](\d+)%?$/.exec(shown[r][c] || '') || ['', ''])[1].length, sp = nf(r, c); return { k:'n', v:e, code:xoCode(sp || `${raw[r][c].p ? 'pct' : 'num'},${dec},0,`, e) };
   }));
   // czy Excel zobaczy w komórce to samo, co nasza tabela
   const same = (r, c) => { const b = base[r][c], e = raw[r][c].v; return isFx(rows[r][c]) ? b.k !== 't' : b.k === 'n' ? Math.abs(b.v - e) <= 1e-9 * Math.max(1, Math.abs(e)) : b.k === 'h' ? !!(e && e.pbt) : b.k === 'd' ? !!(e && e.pbd) && +e + 25569 === b.v : b.k === 'blank'; };

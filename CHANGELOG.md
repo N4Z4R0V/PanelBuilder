@@ -1,5 +1,14 @@
 # Historia zmian
 
+## 1.119.1 – 2027-01-01
+
+### Naprawiono
+- **Zaokrąglanie w formułach**: `round` przy końcówce dokładnie pół grosza czasem zaokrąglał w dół, np. `round(0,70*5%; 2)` dawało 0,03 zamiast 0,04. Teraz liczy tak jak Excel, także dla liczb ujemnych (`round(-2,5)` to -3).
+- **„-0” w wynikach**: formuły i tabele pokazują zwykłe zero.
+- **Karty na całym ekranie**: po obróceniu telefonu karta od razu mieści się pod rozwiniętym menu.
+- **Godziny z Excela**: czas w formacie `[h]:mm` z sekundami nie jest już zawyżany o minutę, a `[h]:mm:ss` zachowuje sekundy.
+- **Zapis do Excela**: wynik zaokrąglony w tabeli do liczby całkowitej wygląda tak samo w pliku, a dokładna wartość zostaje w komórce.
+
 ## 1.119.0 – 2027-01-01
 
 ### Dodano

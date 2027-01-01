@@ -26,6 +26,7 @@ function pbCards() {
     if (!nav || wide === window.innerWidth) return; wide = window.innerWidth;   // przewijanie na telefonie zmienia samą wysokość okna
     var L = nav.querySelectorAll('a'); menu(false); nav.classList.remove('pb-fold');
     if (wide < 640 && L[L.length - 1].offsetTop > L[0].offsetTop) nav.classList.add('pb-fold');
+    if (pbCards.fit) pbCards.fit();   // menu zmieniło wysokość
   }
   if (bar) {
     bar.addEventListener('click', function () { menu(!nav.classList.contains('pb-open')); });
