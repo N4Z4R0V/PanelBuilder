@@ -48,7 +48,7 @@ PB.ctx = function (el, o) {
   const bg = safeColor(el.bgColor), bcg = parseGradient(el.borderColor), bc = bcg ? bcg.stops[0].c : safeColor(el.borderColor, '#cbd5e1'), ac = safeColor(el.accent, '#2563eb');
   const pid = (live || exp) && el.aiId ? ` data-pbid="${esc(el.aiId)}"` : '';   // wiąże element z formułami / wykresami (Podgląd i eksport)
   const attrs = exp ? ` id="${esc(el.aiId)}"${pid}${pbTypeAttr(el, exp)}${el.aiNote ? ` data-role="${esc(el.aiNote)}"` : ''}${el.ariaLabel ? ` aria-label="${esc(el.ariaLabel)}"` : ''}` : ` class="ctl"${pid}`;
-  const dsc = el.type === 'calendar' ? Math.min(el.w / 260, el.h / 268) : el.type === 'date' ? Math.min(el.h / 34, el.w / 150) : 1;
+  const dsc = el.type === 'calendar' ? Math.min(el.w / 260, el.h / 268) : el.type === 'date' ? Math.min(el.h / 34, el.w / 150) : el.type === 'clock' ? Math.min(el.w / 300, el.h / 110) : 1;
   const sc = el.autoScale === false ? 1 : clamp(dsc, .5, 8);   // tekst kalendarza / daty rośnie razem z rozmiarem elementu
   const T = textCss(sc === 1 ? el : { ...el, fontSize: (+el.fontSize || 14) * sc });
   const isAnn = el.stroke !== undefined || !!(PB.widgets[el.type] && PB.widgets[el.type].caps && PB.widgets[el.type].caps.ann);

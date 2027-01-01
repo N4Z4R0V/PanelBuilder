@@ -1,5 +1,10 @@
 # Historia zmian
 
+## 1.120.0 – 2027-01-01
+
+### Dodano
+- **Zegar i odliczanie**: nowy element w grupie „Dane i obliczenia”. Pokazuje bieżącą godzinę i datę albo czas, który został do wybranej chwili, np. na ekranie w recepcji. Wybierasz sekundy, zapis daty, napis nad zegarem i napis po zakończeniu odliczania. Zegar działa bez internetu, a nazwy dni i miesięcy są w języku panelu.
+
 ## 1.119.1 – 2027-01-01
 
 ### Naprawiono

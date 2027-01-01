@@ -146,7 +146,7 @@ function exportSite(live = true) {   // live = false: prezentacja w programie sa
         (big ? `<div class="pb-full">${phWrap(fitWrap(mode, html))}</div>` : phWrap(fitWrap(mode, html))) + '\n</section>\n';
       if (!i) lang = panelLoc().slice(0, 2);
       if (elements.some(e => !isOut(e) && inPanel(e))) full.push(c);
-      on('fit', mode !== 'fixed'); on('dev', !!phDev()); on('go', elements.some(goIs)); on('slide', elements.some(e => goIs(e) && e.goFx)); on('cal', calNeeded()); on('sig', sigNeeded()); on('vis', visNeeded()); on('cond', condNeeded()); on('media', mediaNeeded()); on('gal', galNeeded()); on('mus', musNeeded()); on('quiz', quizNeeded()); on('submit', submitNeeded()); on('keep', keepNeeded());
+      on('fit', mode !== 'fixed'); on('dev', !!phDev()); on('go', elements.some(goIs)); on('slide', elements.some(e => goIs(e) && e.goFx)); on('cal', calNeeded()); on('sig', sigNeeded()); on('vis', visNeeded()); on('cond', condNeeded()); on('media', mediaNeeded()); on('gal', galNeeded()); on('mus', musNeeded()); on('quiz', quizNeeded()); on('clk', clkNeeded()); on('submit', submitNeeded()); on('keep', keepNeeded());
       if (fxNeeded()) { need.fx = true; loc = loc || panelLoc(); }
       Object.assign(images, usedImgs(elements.filter(e => isOut(e) || !inPanel(e)), true));
     });
@@ -154,7 +154,7 @@ function exportSite(live = true) {   // live = false: prezentacja w programie sa
     const menu = cards.filter(c => c.panel.inMenu !== false), title = cards[0].panel.title || 'panel';
     // same zmieniają się karty z menu; bez menu wszystkie. Puste pomijamy
     const list = menu.length > 1 ? full.filter(c => menu.includes(c)) : full, sec = live && list.length > 1 ? siteSec(cards.map(c => c.panel)) : 0;
-    const js = [need.fit && `${pbFitPanel}\npbFitPanel();`, need.cal && calScript(), need.sig && sigInner(), need.fx && fxInner(), need.vis && visInner(!!need.cond), need.media && mediaInner(), need.gal && galleryInner(), need.mus && musicInner(), need.quiz && quizInner(), need.submit && submitInner(), need.keep && keepInner(), need.slide && `${pbGhost}\n${pbSlide}`, `${pbCards}\n${big ? `${pbFull}\npbFull();\n` : ''}pbCards();`, sec && `${pbAuto}\npbAuto(${sec}, ${JSON.stringify(list.map(c => c.slug))}, ${JSON.stringify(lang === 'pl' ? ['Zatrzymaj zmianę kart', 'Wznów zmianę kart'] : ['Pause changing pages', 'Resume changing pages'])});`].filter(Boolean);
+    const js = [need.fit && `${pbFitPanel}\npbFitPanel();`, need.cal && calScript(), need.sig && sigInner(), need.fx && fxInner(), need.vis && visInner(!!need.cond), need.media && mediaInner(), need.gal && galleryInner(), need.mus && musicInner(), need.quiz && quizInner(), need.clk && clkInner(), need.submit && submitInner(), need.keep && keepInner(), need.slide && `${pbGhost}\n${pbSlide}`, `${pbCards}\n${big ? `${pbFull}\npbFull();\n` : ''}pbCards();`, sec && `${pbAuto}\npbAuto(${sec}, ${JSON.stringify(list.map(c => c.slug))}, ${JSON.stringify(lang === 'pl' ? ['Zatrzymaj zmianę kart', 'Wznów zmianę kart'] : ['Pause changing pages', 'Resume changing pages'])});`].filter(Boolean);
     const data = JSON.stringify({ v:3, active:cards[0].tab.id, tabs:cards.map(c => ({ id:c.tab.id, panel:noNotes(c.panel), elements:c.tab.elements, nextId:c.tab.nextId, names:c.names })), ...(Object.keys(images).length ? { images } : {}) }).replace(/</g, '\\u003c');
     return `<!DOCTYPE html>
 <html lang="${lang}">

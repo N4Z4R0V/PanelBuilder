@@ -349,6 +349,7 @@ ICON.checklist = '<rect x="3.500" y="4" width="5" height="5" rx="1"/><path d="m4
 ICON.radiogroup = '<circle cx="6" cy="7" r="2.800"/><circle cx="6" cy="7" r="1" fill="currentColor"/><path d="M12 7h8.500"/><circle cx="6" cy="17" r="2.800"/><path d="M12 17h8.500"/>';
 ICON.ring = '<circle cx="12" cy="12" r="8.500" opacity=".35"/><path d="M12 3.500a8.500 8.500 0 0 1 8.500 8.500"/>';
 ICON.link = '<path d="M10 14a4 4 0 0 0 5.700 0l3-3a4 4 0 0 0-5.700-5.700l-1 1"/><path d="M14 10a4 4 0 0 0-5.700 0l-3 3a4 4 0 0 0 5.700 5.700l1-1"/>';
+ICON.clock = '<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M7 9.5v5M10 10.8v.1M10 13.3v.1M13 9.5h4V12h-4v2.5h4"/>';
 ICON.time = '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>';
 ICON.shapes = '<path d="M8 3 3 11h10z"/><circle cx="17" cy="8" r="4"/><rect x="4" y="14" width="8" height="7" rx="1"/><path d="m16 14 5 7h-10z" stroke-dasharray="0"/>';
 ICONLIB.forEach(([k, , d]) => { if (d && !ICON[k]) ICON[k] = d; });

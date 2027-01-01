@@ -302,7 +302,7 @@ function exportHtml(noMobile) {
 </head>
 <body>
 ${cont}
-${mode !== 'fixed' ? `<script>\n${pbFitPanel}\npbFitPanel();\n<\/script>\n` : ''}${elements.some(e => e.type === 'calendar' && !isOut(e) && inPanel(e)) ? `<script>\n${calInner}\n${pbCalClick}\ndocument.addEventListener('click', pbCalClick);\n<\/script>\n` : ''}${!noMobile && sigNeeded() ? `<script>\n${sigInner()}\n<\/script>\n` : ''}${fxNeeded() ? fxScript() : ''}${!noMobile && visNeeded() ? `<script>\n${visInner()}\n<\/script>\n` : ''}${!noMobile && mediaNeeded() ? `<script>\n${mediaInner()}\n<\/script>\n` : ''}${!noMobile && galNeeded() ? `<script>\n${galleryInner()}\n<\/script>\n` : ''}${!noMobile && musNeeded() ? `<script>\n${musicInner()}\n<\/script>\n` : ''}${!noMobile && quizNeeded() ? `<script>\n${quizInner()}\n<\/script>\n` : ''}${submitScript()}${!noMobile && keepNeeded() ? `<script>\n${keepInner()}\n<\/script>\n` : ''}<!-- Metadane PanelBuilder (pozwalają ponownie wczytać ten plik do edytora) -->
+${mode !== 'fixed' ? `<script>\n${pbFitPanel}\npbFitPanel();\n<\/script>\n` : ''}${elements.some(e => e.type === 'calendar' && !isOut(e) && inPanel(e)) ? `<script>\n${calInner}\n${pbCalClick}\ndocument.addEventListener('click', pbCalClick);\n<\/script>\n` : ''}${!noMobile && sigNeeded() ? `<script>\n${sigInner()}\n<\/script>\n` : ''}${fxNeeded() ? fxScript() : ''}${!noMobile && visNeeded() ? `<script>\n${visInner()}\n<\/script>\n` : ''}${!noMobile && mediaNeeded() ? `<script>\n${mediaInner()}\n<\/script>\n` : ''}${!noMobile && galNeeded() ? `<script>\n${galleryInner()}\n<\/script>\n` : ''}${!noMobile && musNeeded() ? `<script>\n${musicInner()}\n<\/script>\n` : ''}${!noMobile && quizNeeded() ? `<script>\n${quizInner()}\n<\/script>\n` : ''}${!noMobile && clkNeeded() ? `<script>\n${clkInner()}\n<\/script>\n` : ''}${submitScript()}${!noMobile && keepNeeded() ? `<script>\n${keepInner()}\n<\/script>\n` : ''}<!-- Metadane PanelBuilder (pozwalają ponownie wczytać ten plik do edytora) -->
 <script id="pb-project-data" type="application/json">${data}<\/script>
 </body>
 </html>`;
@@ -335,6 +335,7 @@ function exportFragment() {
     galNeeded() ? galleryInner() : '',
     musNeeded() ? musicInner() : '',
     quizNeeded() ? quizInner() : '',
+    clkNeeded() ? clkInner() : '',
     submitNeeded() ? submitInner() : '',
     keepNeeded() ? keepInner() : ''
   ].filter(Boolean).join('\n');
