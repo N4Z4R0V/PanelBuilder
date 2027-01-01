@@ -1,5 +1,10 @@
 # Historia zmian
 
+## 1.117.0 – 2027-01-01
+
+### Dodano
+- **Strona, która sama zmienia karty**: w „Strona z kilku kart” ustaw „Karty zmieniają się same” (co 5–120 sekund), a zapisana strona pokazuje karty w kółko, np. na ekranie w recepcji. Po kliknięciu lub pisaniu karta czeka co najmniej minutę, wideo i nagrania z pliku grają do końca, a przycisk w rogu zatrzymuje zmianę. Ekran nie gaśnie, jeśli przeglądarka na to pozwala.
+
 ## 1.116.1 – 2027-01-01
 
 ### Naprawiono

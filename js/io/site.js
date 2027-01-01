@@ -51,8 +51,43 @@ function pbCards() {
   document.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.getAttribute && e.target.getAttribute('role') === 'link' && e.target.hasAttribute('data-pbgo')) { e.preventDefault(); e.target.click(); } });
   window.addEventListener('popstate', back); window.addEventListener('hashchange', back);
   pbCards.open = function (n) { go(near(n)); };   // np. karta z błędnie wypełnionym polem
+  /* następna karta z listy, na końcu znowu pierwsza; bez nowego wpisu w historii, bo „Wstecz” cofałoby przez cały dzień pokazu */
+  pbCards.turn = function (ids) {
+    var L = ids.map(find).filter(function (i) { return i >= 0; }), n = L.filter(function (i) { return i > cur; }); if (!L.length) return;
+    show(n.length ? n[0] : L[0]); try { history.replaceState(history.state, '', '#' + encodeURIComponent(C[cur].id)); } catch (e) { }
+  };
   show(Math.max(0, find(hash()))); fold();
 }
+
+/* karty zmieniają się same co sec sekund, np. na ekranie w recepcji; w = [napis „zatrzymaj”, napis „wznów”] – trafia do eksportu przez toString */
+function pbAuto(sec, ids, w) {
+  var b = document.querySelector('.pb-auto'), on = true, t = 0, lock = null;
+  function arm(s) { clearTimeout(t); if (on) t = setTimeout(next, s * 1000); }
+  function hold() { arm(Math.max(sec, 60)); }   // ktoś klika albo pisze: karta nie może mu uciec
+  function next() {
+    // film albo nagranie gra do końca (zapętlone nigdy by się nie skończyło, a lista muzyki trwałaby godzinę)
+    var M = document.querySelectorAll('.pb-card:not([hidden]) video,.pb-card:not([hidden]) audio'), i, z = document.querySelector('[data-pblb]');
+    for (i = 0; i < M.length; i++) if (!M[i].paused && !M[i].ended && !M[i].loop && !M[i].closest('[data-pbmus]')) { arm(0.5); return; }
+    if (z && z.pbKey) z.pbKey(new KeyboardEvent('keydown', { key: 'Escape' }));   // zdjęcie zostawione w powiększeniu zasłaniałoby kolejne karty
+    pbCards.turn(ids); arm(sec);
+  }
+  function awake() {   // ekran nie gaśnie; przeglądarka sama zdejmuje blokadę, gdy strona jest niewidoczna
+    if (!on) { if (lock) lock.release().catch(function () { }); lock = null; return; }
+    if (!navigator.wakeLock || document.hidden || (lock && !lock.released)) return;
+    navigator.wakeLock.request('screen').then(function (k) { if (on && (!lock || lock.released)) lock = k; else k.release(); }).catch(function () { });
+  }
+  function face() {
+    b.title = w[on ? 0 : 1]; b.setAttribute('aria-label', b.title); b.classList.toggle('pb-off', !on);
+    b.querySelector('path').setAttribute('d', on ? 'M7 5h4v14H7zM13 5h4v14h-4z' : 'M8 5v14l11-7z');
+  }
+  ['pointerdown', 'keydown', 'wheel', 'input'].forEach(function (k) { document.addEventListener(k, hold, { capture: true, passive: true }); });
+  window.addEventListener('blur', function () { var a = document.activeElement; if (a && a.tagName === 'IFRAME') hold(); });   // kliknięcia w osadzonej stronie nie docierają tutaj
+  document.addEventListener('visibilitychange', awake);
+  b.addEventListener('click', function () { on = !on; face(); arm(sec); awake(); });
+  face(); arm(sec); awake();
+}
+// co ile sekund zmieniają się karty zapisanej strony (0 = nie zmieniają się); ustawienie jest wspólne dla wszystkich kart
+const siteSec = (list = tabs.map(t => t.id === activeTab ? panel : t.panel)) => list.map(p => +p.siteAuto).find(s => AUTO_SEC.includes(s)) || 0;
 
 /* kopie wszystkich kart z identyfikatorami unikalnymi w całej stronie; names = { stare ID: nowe ID } danej karty */
 function siteCards() {
@@ -78,8 +113,8 @@ function siteCards() {
   });
 }
 let siteOn = false;   // trwa składanie strony ze wszystkich kart: tylko w niej przejścia mają dokąd prowadzić
-function exportSite() {
-  const cards = siteCards(), keep = { panel, elements }, need = {}, on = (k, v) => { if (v) need[k] = need[k] || v; };
+function exportSite(auto = true) {   // auto = false: prezentacja w programie ma własny pokaz
+  const cards = siteCards(), full = [], keep = { panel, elements }, need = {}, on = (k, v) => { if (v) need[k] = need[k] || v; };
   let css = '', body = '', images = {}, lang = '', loc = null;
   try {
     siteOn = true;
@@ -92,13 +127,16 @@ function exportSite() {
       body += `<section class="pb-card pbk${i}" id="${esc(c.slug)}" data-title="${esc(panel.title || '')}" aria-label="${esc(panel.title || '')}"${panel.remember === true ? '' : ' data-pbnokeep'}${i ? ' hidden' : ''}>\n` +
         phWrap(fitWrap(mode, html)) + '\n</section>\n';
       if (!i) lang = panelLoc().slice(0, 2);
+      if (elements.some(e => !isOut(e) && inPanel(e))) full.push(c);
       on('fit', mode !== 'fixed'); on('dev', !!phDev()); on('go', elements.some(goIs)); on('slide', elements.some(e => goIs(e) && e.goFx)); on('cal', calNeeded()); on('sig', sigNeeded()); on('vis', visNeeded()); on('cond', condNeeded()); on('media', mediaNeeded()); on('gal', galNeeded()); on('mus', musNeeded()); on('quiz', quizNeeded()); on('submit', submitNeeded()); on('keep', keepNeeded());
       if (fxNeeded()) { need.fx = true; loc = loc || panelLoc(); }
       Object.assign(images, usedImgs(elements.filter(e => isOut(e) || !inPanel(e)), true));
     });
     panel = { ...cards[0].panel, locale: loc || cards[0].panel.locale };   // zapis liczb w formułach: wg pierwszej karty, która je ma
-    const js = [need.fit && `${pbFitPanel}\npbFitPanel();`, need.cal && calScript(), need.sig && sigInner(), need.fx && fxInner(), need.vis && visInner(!!need.cond), need.media && mediaInner(), need.gal && galleryInner(), need.mus && musicInner(), need.quiz && quizInner(), need.submit && submitInner(), need.keep && keepInner(), need.slide && `${pbGhost}\n${pbSlide}`, `${pbCards}\npbCards();`].filter(Boolean);
     const menu = cards.filter(c => c.panel.inMenu !== false), title = cards[0].panel.title || 'panel';
+    // same zmieniają się karty z menu; bez menu wszystkie. Puste pomijamy
+    const list = menu.length > 1 ? full.filter(c => menu.includes(c)) : full, sec = auto && list.length > 1 ? siteSec(cards.map(c => c.panel)) : 0;
+    const js = [need.fit && `${pbFitPanel}\npbFitPanel();`, need.cal && calScript(), need.sig && sigInner(), need.fx && fxInner(), need.vis && visInner(!!need.cond), need.media && mediaInner(), need.gal && galleryInner(), need.mus && musicInner(), need.quiz && quizInner(), need.submit && submitInner(), need.keep && keepInner(), need.slide && `${pbGhost}\n${pbSlide}`, `${pbCards}\npbCards();`, sec && `${pbAuto}\npbAuto(${sec}, ${JSON.stringify(list.map(c => c.slug))}, ${JSON.stringify(lang === 'pl' ? ['Zatrzymaj zmianę kart', 'Wznów zmianę kart'] : ['Pause changing pages', 'Resume changing pages'])});`].filter(Boolean);
     const data = JSON.stringify({ v:3, active:cards[0].tab.id, tabs:cards.map(c => ({ id:c.tab.id, panel:noNotes(c.panel), elements:c.tab.elements, nextId:c.tab.nextId, names:c.names })), ...(Object.keys(images).length ? { images } : {}) }).replace(/</g, '\\u003c');
     return `<!DOCTYPE html>
 <html lang="${lang}">
@@ -121,13 +159,13 @@ body{margin:0;font-family:'Segoe UI',Arial,sans-serif;background:#f0f2f5}
 .pb-nav a:hover{background:#e2e8f0}
 .pb-nav a[aria-current]{background:#0f172a;color:#fff}
 .pb-card{display:flex;justify-content:safe center;box-sizing:border-box;padding:24px 0}
-.pb-card[hidden]{display:none}${need.go ? '\n[data-pbgo]{cursor:pointer}' : ''}${need.dev ? '\n@media screen and (max-width:639px){.pb-nav{display:none}}' : ''}${need.vis ? '\n[data-pbo]{display:none!important}' : ''}${css}
-@media print{.pb-nav{display:none}.pb-card,.pb-card[hidden]{display:block;padding:0;break-after:page}.pb-card:last-child{break-after:auto}}
+.pb-card[hidden]{display:none}${sec ? '\n.pb-auto{position:fixed;right:12px;bottom:12px;z-index:10001;display:flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border:2px solid #fff;border-radius:50%;background:#0f172a;color:#fff;cursor:pointer;opacity:.35;transition:opacity .2s}\n.pb-auto:hover,.pb-auto:focus-visible,.pb-auto.pb-off{opacity:1}' : ''}${need.go ? '\n[data-pbgo]{cursor:pointer}' : ''}${need.dev ? '\n@media screen and (max-width:639px){.pb-nav{display:none}}' : ''}${need.vis ? '\n[data-pbo]{display:none!important}' : ''}${css}
+@media print{.pb-nav${sec ? ',.pb-auto' : ''}{display:none}.pb-card,.pb-card[hidden]{display:block;padding:0;break-after:page}.pb-card:last-child{break-after:auto}}
 </style>
 </head>
 <body>
 ${menu.length > 1 ? `<nav class="pb-nav" aria-label="Menu"><button type="button" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" role="img" aria-label="Menu"><path d="M3 5h14M3 10h14M3 15h14"/></svg><span></span></button><div>${menu.map(c => `<a href="#${encodeURIComponent(c.slug)}" data-pbgo="${esc(c.slug)}">${esc(c.panel.title || c.slug)}</a>`).join('')}</div></nav>\n` : ''}<main class="pb-cards">
-${body}</main>
+${body}</main>${sec ? '\n<button type="button" class="pb-auto"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d=""/></svg></button>' : ''}
 ${js.map(s => `<script>\n${s}\n<\/script>\n`).join('')}<!-- Metadane PanelBuilder (pozwalają ponownie wczytać ten plik do edytora) -->
 <script id="pb-project-data" type="application/json">${data}<\/script>
 </body>

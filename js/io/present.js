@@ -17,7 +17,7 @@ function openPresent(auto = false) {
   if (pres) return; if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();   // pisany właśnie tekst trafia do pokazu
   stashTab(); const full = tabs.map(t => redUse(t)(() => elements.some(e => !isOut(e) && inPanel(e))));   // puste karty pomijamy
   if (!full.some(Boolean)) return toast('Nie ma czego pokazać – dodaj elementy do karty');
-  let html = ''; siteTry = true; try { html = exportSite(); } catch (err) { console.error(err); } finally { siteTry = false; }
+  let html = ''; siteTry = true; try { html = exportSite(false); } catch (err) { console.error(err); } finally { siteTry = false; }
   if (!html) return toast('Nie udało się otworzyć prezentacji');
   const box = document.createElement('div'), back = document.activeElement; box.id = 'present'; box.tabIndex = -1; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'Prezentacja');
   box.style.cssText = 'position:fixed;inset:0;z-index:400;background:#0b0f17;overflow:hidden;outline:none';
