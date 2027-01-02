@@ -27,7 +27,7 @@ async function insertComponent(id) {
   /* wstawiamy na środek panelu; kolejne wstawienia przesuwają się, żeby nie leżały dokładnie jedno na drugim */
   compN = (compN + 1) % 6;
   const dx = Math.max(0, Math.round((panel.width - c.w) / 2)) + compN * 16, dy = Math.max(0, Math.round((panel.height - c.h) / 2)) + compN * 16;
-  const copies = cloneEls(JSON.parse(JSON.stringify(c.elements)), { dx, dy });
+  const copies = cloneEls(JSON.parse(JSON.stringify(c.elements)), { dx, dy }, true);
   elements.push(...copies); commit(); setSel(copies.map(x => x.id)); refresh();
   toast('Wstawiono komponent: ' + c.name);
 }

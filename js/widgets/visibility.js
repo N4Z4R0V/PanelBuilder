@@ -91,6 +91,9 @@ function visMap(list) {
   // zakładki schowane w edytorze nie trafią na stronę, więc ich nieaktywna treść też zostaje ukryta
   const off = e => !!e.startOff || (!!T(e) && !list.includes(T(e).T) && tabHid(e));
   const met = new Map(list.map(e => [e, condMet(e)]));
+  // pole schowane warunkiem chowa też to, co od niego zależy, np. NIP po odznaczeniu „Firma”, gdy pytał o niego „Płatnik VAT”
+  const gone = (e, d = 0) => d < 20 && (met.get(e) === false || (!!T(e) && gone(T(e).T, d + 1)) || (own.has(e) && gone(own.get(e), d + 1)));
+  for (let ch = true; ch;) { ch = false; list.forEach(e => { if (met.get(e) && e.ifId !== 'fx' && condOf(e) && gone(byId(e.ifId))) { met.set(e, false); ch = true; } }); }
   const hid = (e, d = 0) => d < 20 && (off(e) || met.get(e) === false || tabHid(e) || (!!T(e) && hid(T(e).T, d + 1)) || (own.has(e) && hid(own.get(e), d + 1)));
   return { hid, attr: e => ` data-pbe="${esc(e.id)}"${own.has(e) ? ` data-pbp="${esc(own.get(e).id)}"` : ''}${T(e) && list.includes(T(e).T) ? ` data-pbtab="${esc(T(e).T.id)}:${T(e).n}"` : ''}${off(e) ? ' data-pbh' : ''}${condOf(e) ? ` data-pbif="${esc(JSON.stringify(condOf(e)))}"${met.get(e) ? '' : ' data-pbn'}` : ''}${hid(e) ? ' data-pbo' : ''}` };
 }
@@ -162,12 +165,14 @@ function pbVis(live) {
   document.addEventListener('click', click); document.addEventListener('keydown', key);
   // warunki sprawdzane po każdej zmianie pola (hak formuł)
   pbVis.cond = function (L, val) {
-    if (live && !live()) return; var ch = false;
-    all('[data-pbif]').forEach(function (n) {
-      var c, on = true; try { c = JSON.parse(g(n, 'if')); on = pbCond(L, c, val, L.txt); } catch (e) { }
-      if (on === n.hasAttribute('data-pbn')) { ch = true; if (on) n.removeAttribute('data-pbn'); else n.setAttribute('data-pbn', ''); }
+    if (live && !live()) return; var list = all('[data-pbif]'), F = {}, ch = true; if (!list.length) return; scan();
+    all('[data-pbid]').forEach(function (n) { F[n.getAttribute('data-pbid')] = n.closest('[data-pbe]'); });
+    var was = list.map(function (n) { return n.hasAttribute('data-pbn'); }), from = list.map(function (n) {
+      var c = [], on = true; try { c = JSON.parse(g(n, 'if')); on = pbCond(L, c, val, L.txt); } catch (e) { }
+      if (on) n.removeAttribute('data-pbn'); else n.setAttribute('data-pbn', ''); return F[c[0]];
     });
-    if (ch) sync();
+    while (ch) { ch = false; list.forEach(function (n, i) { if (!n.hasAttribute('data-pbn') && from[i] && own(from[i], 'data-pbn', 0)) { n.setAttribute('data-pbn', ''); ch = true; } }); }   // pole schowane warunkiem chowa też to, co od niego zależy
+    if (list.some(function (n, i) { return was[i] !== n.hasAttribute('data-pbn'); })) sync();
   };
   // dla wysyłki formularza: 'cond' = niespełniony warunek, 'own' = pole ukryte przyciskiem, 'tab' = w innej zakładce, '' = widoczne
   pbVis.state = function (n) { scan(); return !n || !off(n, 0) ? '' : own(n, 'data-pbn', 0) ? 'cond' : own(n, 'data-pbh', 0) ? 'own' : 'tab'; };
@@ -213,10 +218,11 @@ function condFields(e, els, F) {
   return h + (f || fx ? '<p class="text-[10px] leading-snug text-ink-500">Sprawdzane na bieżąco w Podglądzie i w wyeksportowanym HTML. Pole ukryte warunkiem nie jest wysyłane z formularzem.</p>' : '');
 }
 // kopie wskazują na skopiowane elementy; odnośnik do elementu spoza kopii zostaje, jeśli taki jest w tym panelu
-function visRemap(c, ids, groups, names) {
+function visRemap(c, ids, groups, names, foreign) {
+  const here = id => !foreign && !!byId(id);
   if (c.ifId === 'fx') c.ifVal = String(c.ifVal || '').replace(/\{([^\s{}$]+)(\$?)\}/g, (m, id, t) => names[id] ? `{${names[id]}${t}}` : m);
-  else if (c.ifId) { if (ids[c.ifId]) c.ifId = ids[c.ifId]; else if (!byId(c.ifId)) ['ifId', 'ifOp', 'ifVal'].forEach(k => delete c[k]); }
-  const el = v => { const [id, n] = v.split(':'), to = ids[id] || (byId(id) ? id : ''); return to && to + (n ? ':' + n : ''); };
+  else if (c.ifId) { if (ids[c.ifId]) c.ifId = ids[c.ifId]; else if (!here(c.ifId)) ['ifId', 'ifOp', 'ifVal'].forEach(k => delete c[k]); }
+  const el = v => { const [id, n] = v.split(':'), to = ids[id] || (here(id) ? id : ''); return to && to + (n ? ':' + n : ''); };
   if (c.tabOf) { c.tabOf = el(c.tabOf); if (!c.tabOf) delete c.tabOf; }
-  if (c.actTo) { const m = /^g:(.*)/.exec(c.actTo); c.actTo = m ? (groups[m[1]] ? 'g:' + groups[m[1]] : elements.some(e => e.groupId === m[1]) ? c.actTo : '') : el(c.actTo); if (!c.actTo) delete c.actTo; }
+  if (c.actTo) { const m = /^g:(.*)/.exec(c.actTo); c.actTo = m ? (groups[m[1]] ? 'g:' + groups[m[1]] : !foreign && elements.some(e => e.groupId === m[1]) ? c.actTo : '') : el(c.actTo); if (!c.actTo) delete c.actTo; }
 }

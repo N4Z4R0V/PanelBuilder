@@ -223,12 +223,15 @@ async function encodeImage(c, fmt, dpi) {
    (dłuższa pętla – rzadsze klatki); klatka najwyżej ok. 1,5 mln pikseli (wybrana skala, w razie potrzeby mniejsza – rozmiar pliku i czas zapisu).
    Paleta wspólna z czterech klatek; każda następna klatka zapisuje tylko prostokąt, który się zmienił (klatka bez zmian wydłuża poprzednią). null = brak animacji. */
 async function encodeGifAnim(list, sc) {
+  // długi zapis: klatki powstają z kopii, więc edycja i zmiana karty w tym czasie ich nie psują
+  const P = structuredClone(panel), E = structuredClone(elements), ids = new Map(E.map(e => [e.id, e])); list = list.map(e => ids.get(e.id) || structuredClone(e));
+  const use = fn => { const k = { panel, elements }; panel = P; elements = E; try { return fn(); } finally { panel = k.panel; elements = k.elements; } };
   const W = panel.width, H = panel.height, probe = document.createElement('div');
   probe.innerHTML = list.map(e => controlHtml(e, { exp:true, snap:true, animT:0, pos:'' })).join('');
   const T = smilCycle(probe); if (!(T > 0)) return null;
   const s = Math.min(sc, Math.sqrt(1.5e6 / (W * H)));
   let delay = 5, n = Math.round(T * 100 / delay); if (n > 240) { delay = Math.ceil(T * 100 / 240); n = Math.max(1, Math.round(T * 100 / delay)); }
-  const grab = async t => { const { c } = await phCanvas(list, s, { t, T }), f = flatCanvas(c, '#ffffff'); return f.getContext('2d').getImageData(0, 0, f.width, f.height); };
+  const grab = async t => { const { c } = await use(() => phCanvas(list, s, { t, T })), f = flatCanvas(c, '#ffffff'); return f.getContext('2d').getImageData(0, 0, f.width, f.height); };
   const smp = []; for (let k = 0; k < 4; k++) smp.push(await grab(T * k / 4));
   const all = new Uint8ClampedArray(smp.reduce((a, m) => a + m.data.length, 0)); let o = 0; smp.forEach(m => { all.set(m.data, o); o += m.data.length; });
   const pal = medianCut({ data:all }, 256), memo = paletteMemo(), w = smp[0].width, h = smp[0].height, frames = [];
@@ -255,18 +258,18 @@ async function encodeGifAnim(list, sc) {
 async function exportImage(fmt) {
   const F = IMG_FORMATS[fmt] || IMG_FORMATS.png; fmt = IMG_FORMATS[fmt] ? fmt : 'png';
   try {
-    const sc = +imgScale(), list = visibleEls();
+    const sc = +imgScale(), list = visibleEls(), base = fileBase();
     if (fmt === 'gif' && list.some(flowOn)) {   // animacje na panelu → animowany GIF
       toast('Przygotowuję animowany GIF…');
       await new Promise(r => setTimeout(r, 30));
       const blob = await encodeGifAnim(list, sc);
-      if (blob) { if (await saveBlob(blob, fileBase() + '.gif')) toast('Zapisano animowany GIF'); return; }
+      if (blob) { if (await saveBlob(blob, base + '.gif')) toast('Zapisano animowany GIF'); return; }
     }
     const { c, s } = await phCanvas(list, fmt === 'ico' ? 512 / Math.max(panel.width, panel.height) : sc);   // ikona: dłuższy bok 512 px (2× największego rozmiaru), wybrana rozdzielczość nie ma znaczenia
     if (fmt !== 'png' && c.width * c.height > 4e6) toast('Przygotowuję obraz ' + F.label + '…');
     await new Promise(r => setTimeout(r, 30));   // pozwala wyświetlić komunikat przed dłuższym kodowaniem
     const blob = await encodeImage(c, fmt, Math.round(96 * s));
     if (!blob) return toast(fmt === 'webp' ? 'Ta przeglądarka nie umie zapisać WebP – wybierz PNG lub JPEG' : 'Nie udało się wygenerować obrazu ' + F.label);
-    if (await saveBlob(blob, fileBase() + '.' + F.ext)) toast('Zapisano obraz ' + F.label);
+    if (await saveBlob(blob, base + '.' + F.ext)) toast('Zapisano obraz ' + F.label);
   } catch (err) { console.error(err); toast('Nie udało się wygenerować obrazu ' + F.label); }
 }

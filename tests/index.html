@@ -1712,6 +1712,38 @@ document.getElementById('app').addEventListener('load', async () => {
       const g = await site(mk1(2), 390); nr.two = !g.contentDocument.querySelector('.pb-fold') && g.contentDocument.querySelector('.pb-nav').offsetHeight < 60; g.remove();
       t('strona z kart: zwijane menu na telefonie', Object.keys(nr).length === 6 && Object.values(nr).every(Boolean), nr);
     }
+    // przegląd kodu: historia, skróty, kopiowanie i rysowanie
+    const rvh = await ev(`(async () => { const r = {}, t0 = activeTab, all = tabs, ts = toast, J = JSON.stringify, mine = [], fresh = l => { mine.push(newTab()); (l || []).forEach(e => elements.push(e)); commit(); refresh(); return activeTab; };
+      const key = (k, o) => { if (document.activeElement.blur) document.activeElement.blur(); document.dispatchEvent(new KeyboardEvent('keydown', { key:k, bubbles:true, cancelable:true, ...o })); };
+      try { toast = () => {}; fresh([mk('button'), mk('button')]); setLive(true); key('a', { ctrlKey:true }); key('Delete'); r.live = elements.length === 2; setLive(false);
+        tabs = []; const A = fresh(), B = fresh(), foot = v => { const i = document.createElement('input'); i.dataset.prop = 'pdfFoot'; i.dataset.scope = 'panel'; i.value = v; applyField(i, true); commit(); }, F = () => [A, B].map(i => (i === activeTab ? panel : tabs.find(t => t.id === i).panel).pdfFoot || '').join();
+        foot('X'); undo(); r.foot = F() === ','; redo(); r.foot = r.foot && F() === 'X,X'; switchTab(A); panel.title = 'inny'; commit(); switchTab(B); foot('Y'); switchTab(A); undo(); r.keep = F() === 'Y,Y' && panel.title !== 'inny';
+        fresh([mk('button', { x:5, y:5 }), mk('box', { x:100, y:100 })]); const [a, b] = elements.map(e => e.id); setSel([a]); const p = doCopy(true, false); setSel([b]); await p; r.cut = !byId(a) && !!byId(b);
+        fresh([mk('button')]); commit(); setTool('poly'); const e = mk('pen', { poly:true }); elements.push(e); ui.poly = { el:e, pts:[[5, 5]], tool:'poly' }; undo(); r.poly = elements.length === 1 && !ui.poly; polyFinish(); setTool('select');
+        const P = mk('button', { action:'toggle' }); P.id = 'el_1'; P.actTo = 'el_2'; const Q = mk('box'); Q.id = 'el_2'; fresh([P, Q]); setSel(['el_1']); await doCopy(false, false); const Z = mk('button'); Z.id = 'el_2'; fresh([Z]); pasteElements(); r.paste = !elements[1].actTo;
+        const c1 = mk('box', { x:10, y:10, w:50, h:50 }), c2 = mk('box', { x:200, y:10, w:50, h:50 }); fresh([c1, c2]); const l = newLink(c1, c2); commit(); refresh(); setSel([c1.id]); key('ArrowDown'); document.dispatchEvent(new KeyboardEvent('keyup', { key:'ArrowDown', bubbles:true })); r.nudge = c1.y === 11 && board.querySelector('.el[data-id="' + l.id + '"]').style.top === l.y + 'px';
+      } finally { toast = ts; ui.poly = null; if (ui.live) setLive(false); tabs = [...new Set([...all, ...tabs])]; mine.forEach(t => closeTab(t.id, true)); switchTab(t0); setSel([]); refresh(); } return r; })()`);
+    t('przegląd: cofanie, Podgląd, wycinanie, wklejanie na inną kartę', Object.keys(rvh).length === 7 && Object.values(rvh).every(Boolean), rvh);
+    // przegląd kodu: style, wielkość liter, formuły w tabeli i kwoty w wykresach
+    const rvf = ev(`(() => { const r = {}, J = JSON.stringify, loc = PBFX.loc; try { PBFX.setLoc('pl-PL');
+      const e = mk('arrow'); setLineEnds(e, 50, 50, 250, 50); styleApply([e], { strokeWidth:16 }); r.ends = lineEnds(e).join() === '50,50,250,50'; r.shadow = styleOf(mk('button', { sh1:true })).sh1 === true;
+      const b = mk('button', { boxShadow:true }); styleApply([b], { ...styleOf(mk('shape')), boxShadow:true }); r.stroke = b.stroke === undefined && /box-shadow/.test(controlHtml(b, { pos:'' }));
+      r.case = caseText({ type:'text', rich:true, label:'Ala <a href="https://A.pl/x">ma</a>' }, 'upper') === 'ALA <a href="https://A.pl/x">MA</a>' && caseText({ type:'quiz', label:['Ile?', '! pbimg:img_ab 8x6', '*dwa', '# 2'].join('\\n') }, 'upper') === ['ILE?', '! pbimg:img_ab 8x6', '*DWA', '# 2'].join('\\n');
+      PBFX.setLoc('pl-PL'); r.text = J(PBFX.calcTable([['tak', '', '=if(A1="tak";1;0)', '=A1&"!"', '=if(B1="";"brak";"ok")', '=B1=0', '=A1*2', '=A1>5', '=sum(A1:D1)']], () => 0)[0].slice(2)) === J(['1', 'tak!', 'brak', '1', '0', '0', '1']);
+      r.field = PBFX.calcTable([['="x"&{pole$}']], () => 0, null, false, () => 'Ala')[0][0] === 'xAla'; r.amt = J(pbChartItems(PBFX, chartLines(['A: 1 234,50 zł', 'B: 1 200', 'C: 5*2'].join('\\n')), () => 0).map(x => x.v)) === '[1234.5,1200,10]';
+      PBFX.setLoc('en-US'); r.en = PBFX.evalAny('value("1,500")', {}) === 1500; r.cells = J(csvSplit('"a\\nb"\\tRura 1/2"\\n\\t\\nc\\td', '\\t', true)) === J([['a\\nb', 'Rura 1/2"'], ['', ''], ['c', 'd']]);
+      } finally { PBFX.setLoc(loc); } return r; })()`);
+    t('przegląd: style, wielkość liter, tekst w formułach tabeli', Object.keys(rvf).length === 9 && Object.values(rvf).every(Boolean), rvf);
+    // przegląd kodu: import SVG, odnośniki w PDF, warunki zależne od siebie, karta „Back”, własny szablon
+    const rve = await ev(`(async () => { const r = {}, t0 = activeTab, all = tabs, ts = toast, l0 = PB.i18n.lang, mine = [], fresh = l => { mine.push(newTab()); elements.push(...l); commit(); refresh(); }, S = s => svgToElements('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">' + s + '</svg>').els;
+      try { toast = () => {}; const q = S('<rect width="50" height="50" fill="transparent" stroke="red"/><path d="M0 0h24v24H0z" fill="none"/><g style="display:none"><path d="M0 0H50V50Z"/></g><g opacity=".5"><path d="M0 0H50V50Z"/></g>'); r.svg = q.length === 2 && q[0].bgColor === 'transparent' && q[1].opacity === 50;
+        const uri = []; for (const u of ['https://a.pl/?u=https%3A%2F%2Fb.pl', 'https://a.pl/?r=50%']) { fresh([mk('link', { label:'x', href:u, url:u, x:5, y:5 })]); uri.push((await (await pdfBuild([{ panel, elements }], await pdfFontBook())).blob.text()).includes('/URI(' + u + ')')); } r.pdf = uri.every(Boolean);
+        fresh([mk('text', { label:'a' + String.fromCharCode(11) + 'b', x:5, y:5 })]); r.xml = [panelSvg(visibleEls(), true), panelSvgVector(visibleEls(), true).svg].every(s => !new DOMParser().parseFromString(s, 'image/svg+xml').querySelector('parsererror'));
+        const a = mk('checkbox', { x:5, y:5, checked:false }), b = mk('checkbox', { x:5, y:50, checked:true }), c = mk('input', { x:5, y:90 }); fresh([a, b, c]); Object.assign(b, { ifId:a.id, ifOp:'on' }); Object.assign(c, { ifId:b.id, ifOp:'on' }); commit(); const V = visMap(elements); r.chain = V.hid(b) && V.hid(c);
+        panel.title = 'Back'; commit(); r.back = siteCards().every(x => !/^(next|prev|back)$/.test(x.slug));
+        PB.i18n.lang = 'en'; fresh([]); tplInsert({ mine:true, name:'x', panel:{ ...NEW_PANEL(), title:'x', locale:'pl-PL' }, elements:[{ type:'button', label:'Wyślij', x:0, y:0, w:99, h:30 }] }); r.mine = elements[0].label === 'Wyślij' && panel.locale === 'pl-PL';
+      } finally { PB.i18n.lang = l0; toast = ts; mine.forEach(t => closeTab(t.id, true)); switchTab(t0); setSel([]); refresh(); } return r; })()`);
+    t('przegląd: import SVG, odnośniki w PDF, warunki, karta „Back”', Object.keys(rve).length === 6 && Object.values(rve).every(Boolean), rve);
     // brak pliku programu: komunikat zamiast po cichu pustych elementów, a zapisany projekt zostaje nietknięty
     {
       const KEY0 = ev('KEY'), S = w.localStorage, was = S.getItem(KEY0), mark = JSON.stringify({ panel:{ title:'BRAK' }, elements:[{ type:'button', id:'el_1', x:0, y:0, w:90, h:30, label:'B' }], nextId:2 });

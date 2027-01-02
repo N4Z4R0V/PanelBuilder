@@ -401,7 +401,7 @@ document.addEventListener('paste', e => {
   e.preventDefault();
   const x = selected()[0]; if (!x || x.type !== 'table') return;
   const [r0, c0] = t.dataset.cell.split(',').map(Number);
-  tblPaste(x, r0, c0, txt.replace(/\r?\n$/, '').split(/\r?\n/).map(l => l.split('\t').map(v => v.replace(/^"|"$/g, ''))));
+  tblPaste(x, r0, c0, csvSplit(txt.replace(/\r\n?/g, '\n').replace(/\n$/, ''), '\t', true));
 });
 // wpisuje dane od wskazanej komórki; tabela powiększa się, gdy się nie mieszczą
 function tblPaste(x, r0, c0, data) {
@@ -502,10 +502,11 @@ function pbTableUi(L) {
     var u = setup(box), list = u.groups.slice(), id = box.getAttribute('data-q'), f = null, body = u.rows[0].parentNode, txt = function (g) { return u.at[g.a][u.c].td.textContent.trim(); };
     if (id) each(document.querySelectorAll('[data-pbid]'), function (n) { if (!f && n.getAttribute('data-pbid') === id) f = n; });
     if (u.d) {
-      var ks = list.map(function (g, i) { var s = txt(g); return { g: g, i: i, s: s, v: val(s) }; }), nums = ks.every(function (k) { return !k.s || k.v !== null; });
+      var ks = list.map(function (g, i) { var s = txt(g); return { g: g, i: i, s: s, v: val(s) }; });
       ks.sort(function (a, b) {
         if (!a.s || !b.s) return a.s ? -1 : b.s ? 1 : a.i - b.i;   // puste zawsze na końcu
-        return ((nums ? a.v - b.v : 0) || a.s.localeCompare(b.s, L.loc, { numeric: true, sensitivity: 'base' })) * u.d || a.i - b.i;
+        if ((a.v === null) !== (b.v === null)) return (a.v === null ? 1 : -1) * u.d;   // „—” albo „brak” nie zmienia kolejności liczb
+        return ((a.v !== null ? a.v - b.v : 0) || a.s.localeCompare(b.s, L.loc, { numeric: true, sensitivity: 'base' })) * u.d || a.i - b.i;
       });
       list = ks.map(function (k) { return k.g; });
     }

@@ -78,6 +78,7 @@ async function raster(pts, kind, list, bgOn) {
 // mode: brak = wymaż (przezroczysta dziura), 'auto' = zamaluj kolorem z krawędzi zaznaczenia, inaczej = zamaluj podanym kolorem
 async function eraseFromImage(el, pts, mode) {
   const src = imgSrc(el, true); if (!src) return false;
+  if (+el.rot) { const a = -el.rot * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), ox = el.x + el.w / 2, oy = el.y + el.h / 2; pts = pts.map(([x, y]) => [ox + (x - ox) * c - (y - oy) * s, oy + (x - ox) * s + (y - oy) * c]); }   // zaznaczenie w układzie nieobróconego zdjęcia
   const bb = ptsBox(pts); if (bb.x > el.x + el.w || bb.x + bb.w < el.x || bb.y > el.y + el.h || bb.y + bb.h < el.y) return false;
   const im = await loadImg(src), nw = im.naturalWidth, nh = im.naturalHeight;
   const cw = +el.cw || 1, ch = +el.ch || 1, cx = +el.cx || 0, cy = +el.cy || 0;
@@ -152,10 +153,11 @@ async function doCopy(cut, whole) {
     }
     const sel = selected();
     if (sel.length) {
-      clipboard = JSON.parse(JSON.stringify(sel)); pasteN = 0; ui.lastKind = 'els'; ui.lastSize = -1;
+      clipboard = JSON.parse(JSON.stringify(sel)); clipTab = activeTab; pasteN = 0; ui.lastKind = 'els'; ui.lastSize = -1;
       const b = bbox(sel), x1 = Math.max(0, b.x), y1 = Math.max(0, b.y), x2 = Math.min(panel.width, b.x + b.w), y2 = Math.min(panel.height, b.y + b.h);
-      if (x2 - x1 > 1 && y2 - y1 > 1) { try { const res = await raster([[x1, y1], [x2, y1], [x2, y2], [x1, y2]], 'rsel', sel.filter(e => !isHid(e)), false); ui.lastSize = res.blob.size; await sysWrite(res.blob); } catch (e) { pbWarn('auto-kopiowanie zaznaczenia', e); } }
-      if (cut) deleteSel();
+      const pic = x2 - x1 > 1 && y2 - y1 > 1 ? raster([[x1, y1], [x2, y1], [x2, y2], [x1, y2]], 'rsel', sel.filter(e => !isHid(e)), false).catch(e => { pbWarn('auto-kopiowanie zaznaczenia', e); }) : null;
+      if (cut) deleteSel();   // przed czekaniem na obraz: w tym czasie można już zaznaczyć lub wkleić coś innego
+      if (pic) { const res = await pic; if (res) { ui.lastSize = res.blob.size; await sysWrite(res.blob); } }
       toast(cut ? 'Wycięto elementy' : 'Skopiowano elementy'); return;
     }
     if (whole) await copyPanelImage();
@@ -171,11 +173,11 @@ async function copyPanelImage() {
 }
 function pasteElements() {
   if (!clipboard.length) return false;
-  pasteN++; const copies = cloneEls(clipboard, 16 * pasteN); elements.push(...copies); commit(); setSel(copies.map(c => c.id)); return true;
+  pasteN++; const copies = cloneEls(clipboard, 16 * pasteN, clipTab !== activeTab); elements.push(...copies); commit(); setSel(copies.map(c => c.id)); return true;
 }
 // wklejenie tego, co skopiowano w edytorze (elementy albo wycinek) – bez odczytu schowka systemowego
 function pasteInternal() {
-  if (pasteElements()) return true;
+  if (ui.lastKind === 'els' && pasteElements()) return true;
   if (ui.buf) { placeImage(ui.buf.url, ui.buf.pw, ui.buf.ph, 'wycinek', null, null, { w:ui.buf.w, h:ui.buf.h }); return true; }
   return false;
 }
@@ -250,7 +252,9 @@ function endCrop(apply) {
   if (apply && el && (c.x !== el.x || c.y !== el.y || c.w !== el.w || c.h !== el.h)) {
     el.cx = +((c.x - c.fx) / c.fw).toFixed(5); el.cy = +((c.y - c.fy) / c.fh).toFixed(5);
     el.cw = +(c.w / c.fw).toFixed(5); el.ch = +(c.h / c.fh).toFixed(5);
-    el.x = c.x; el.y = c.y; el.w = c.w; el.h = c.h;
+    // przycięte zdjęcie ma inny środek obrotu: przesunięcie zostawia widoczny fragment na swoim miejscu
+    const a = (+el.rot || 0) * Math.PI / 180, mx = c.x + c.w / 2 - el.x - el.w / 2, my = c.y + c.h / 2 - el.y - el.h / 2;
+    el.x = Math.round(c.x + mx * (Math.cos(a) - 1) - my * Math.sin(a)); el.y = Math.round(c.y + mx * Math.sin(a) + my * (Math.cos(a) - 1)); el.w = c.w; el.h = c.h;
     commit();
   }
   refresh();

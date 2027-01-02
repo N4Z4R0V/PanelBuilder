@@ -8,7 +8,7 @@
 function pbChartSvg(type, items, o) {
   var W = o.w || 300, H = o.h || 200, n = items.length;
   var e = function (s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
-  var nf = function (v) { return String(Math.round(v * 100) / 100).replace('.', ','); };
+  var nf = function (v) { return String(Math.round(v * 100) / 100).replace('.', o.sep || ','); };
   if (o.title) {   // tytuł zabiera pasek u góry, a cały wykres rysuje się w niższym polu pod nim
     var o2 = {}, tm = Math.max(3, Math.floor((W - 8) / 6.8)), tt = String(o.title); for (var key in o) o2[key] = o[key];
     o2.title = ''; o2.h = Math.max(40, H - 22); var body = pbChartSvg(type, items, o2);
@@ -24,7 +24,7 @@ function pbChartSvg(type, items, o) {
   var serN = function (i) { return (o.ser || [])[i] || String(i + 1); };
   var op = function (i) { var c = ns > 1 ? ns : n; return (round || ns > 1) && !mix && !cols[i] && c > 1 ? (1 - .6 * i / (c - 1)).toFixed(2) : '1'; };
   var head = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" height="100%" preserveAspectRatio="xMidYMid meet" style="display:block" role="img">';
-  if (!n) return head + '<text x="' + W / 2 + '" y="' + H / 2 + '" text-anchor="middle" font-size="12" fill="currentColor" opacity=".5">Brak danych</text></svg>';
+  if (!n) return head + '<text x="' + W / 2 + '" y="' + H / 2 + '" text-anchor="middle" font-size="12" fill="currentColor" opacity=".5">' + (o.en ? 'No data' : 'Brak danych') + '</text></svg>';
   var tw = function (t) { return String(t).length * 5.8; };
   var s = head, i, v = items.map(function (x) { return Math.max(0, x.v); });
   if (round) {
@@ -135,13 +135,13 @@ function pbChartSvg(type, items, o) {
 /* lines: [[etykieta, wyrażenie, wyrażenie 2. serii, …], …] → [{ l, v, vs }] (błąd / dzielenie przez zero = 0); v = pierwsza seria */
 function pbChartItems(L, lines, val) {
   return lines.map(function (r) {
-    var vs = r.slice(1).map(function (x) { var v = L.eval(x, { v: val }); return isFinite(v) ? v : 0; });
+    var vs = r.slice(1).map(function (x) { var v = L.amt(x, { v: val }); return (typeof v === 'number' || (v && v.pbt)) && isFinite(v) ? +v : 0; });
     return { l: String(r[0]), v: vs[0] || 0, vs: vs };
   });
 }
 /* karta KPI: o = { v, t, prec, pre, suf, grp, tsuf } → { v, vt (tekst wartości), t, tt (tekst trendu), up } */
 function pbKpiCalc(L, o, val) {
-  var cx = { v: val }, d = L.evalAny(o.v, cx), v = typeof d === 'number' || (d && d.pbt) ? +d : NaN, r = { v: v, vt: L.fmt(d && (d.pbd || d.pbt) ? d : v, o.prec, o.pre, o.suf, o.grp), t: null, tt: '', up: true };
+  var cx = { v: val }, d = L.amt(o.v, cx), v = typeof d === 'number' || (d && d.pbt) ? +d : NaN, r = { v: v, vt: L.fmt(d && (d.pbd || d.pbt) ? d : v, o.prec, o.pre, o.suf, o.grp), t: null, tt: '', up: true };
   if (String(o.t || '').replace(/\s/g, '')) {
     var t = L.eval(o.t, cx); r.t = t; r.up = !(isFinite(t) && t < 0);
     r.tt = isFinite(t) ? (t < 0 ? '▼ ' : '▲ ') + L.fmt(Math.abs(t), null, '', o.tsuf, 0) : '—';
@@ -190,7 +190,7 @@ function pbVizHook(L, val) {
     var lines, cols, ser; try { lines = JSON.parse(g(n, 'lines') || '[]'); } catch (e) { lines = []; }
     try { cols = JSON.parse(g(n, 'cols') || '[]'); } catch (e) { cols = []; }
     try { ser = JSON.parse(g(n, 'ser') || '[]'); } catch (e) { ser = []; }
-    n.innerHTML = pbChartSvg(g(n, 'ct'), pbChartItems(L, lines, val), { w: +g(n, 'w'), h: +g(n, 'h'), grid: g(n, 'grid') === '1', leg: g(n, 'leg') === '1', pal: g(n, 'pal'), ac: g(n, 'ac'), cols: cols, ser: ser, title: g(n, 'tt'), unit: g(n, 'u'), min: g(n, 'min'), max: g(n, 'max'), tip: true });
+    n.innerHTML = pbChartSvg(g(n, 'ct'), pbChartItems(L, lines, val), { w: +g(n, 'w'), h: +g(n, 'h'), grid: g(n, 'grid') === '1', leg: g(n, 'leg') === '1', pal: g(n, 'pal'), ac: g(n, 'ac'), cols: cols, ser: ser, title: g(n, 'tt'), unit: g(n, 'u'), min: g(n, 'min'), max: g(n, 'max'), tip: true, sep: L.sep(), en: /^en/.test(L.loc) });
   });
   all('[data-pbkpi]', function (n) {
     var r = pbKpiCalc(L, { v: g(n, 'v'), t: g(n, 't'), prec: g(n, 'prec'), pre: g(n, 'pre'), suf: g(n, 'suf'), grp: g(n, 'grp') === '1', tsuf: g(n, 'tsuf') }, val);
@@ -261,7 +261,7 @@ PB.register('chart', {
   render(el, c) { const { attrs, common, T, frame, ac, live } = c;
     const ct = CHART_TYPES.some(t => t[0] === el.chartType) ? el.chartType : 'bar', lines = chartLines(el.data), pal = chartPal(el) === 'accent' ? 'accent' : 'mix', ns = chartNs(el, lines), cols = chartCols(el, ns > 1 ? ns : lines.length), ser = ns > 1 ? chartSer(el).slice(0, ns) : [];
     const title = String(el.chartTitle || '').trim(), unit = String(el.chartUnit || '').trim(), min = chartLim(el.axisMin), max = chartLim(el.axisMax), da = (k, v) => v ? ` data-${k}="${esc(v)}"` : '';
-    const svg = pbChartSvg(ct, pbChartItems(PBFX, lines, id => fxModelVal(id)), { w: el.w, h: el.h, grid: el.grid !== false, leg: el.legend !== false, pal, ac, cols, ser, title, unit, min, max, tip:!!live });
+    const svg = pbChartSvg(ct, pbChartItems(PBFX, lines, id => fxModelVal(id)), { w: el.w, h: el.h, grid: el.grid !== false, leg: el.legend !== false, pal, ac, cols, ser, title, unit, min, max, tip:!!live, sep:PBFX.sep(), en:/^en/.test(PBFX.loc) });
     return `<div${attrs} data-pbchart data-ct="${ct}" data-w="${el.w}" data-h="${el.h}" data-grid="${el.grid !== false ? 1 : 0}" data-leg="${el.legend !== false ? 1 : 0}" data-pal="${pal}" data-ac="${esc(ac)}"${cols.length ? ` data-cols="${esc(JSON.stringify(cols))}"` : ''}${ser.some(Boolean) ? ` data-ser="${esc(JSON.stringify(ser))}"` : ''}${da('tt', title)}${da('u', unit)}${da('min', min)}${da('max', max)} data-lines="${esc(JSON.stringify(lines))}" style="${common}${frame}${T}overflow:hidden;padding:4px;">${svg}</div>`;
   },
   inspector: (e, F) => F.select('Typ wykresu', 'chartType', e.chartType, CHART_TYPES) + F.text('Tytuł wykresu', 'chartTitle', e.chartTitle || '') +

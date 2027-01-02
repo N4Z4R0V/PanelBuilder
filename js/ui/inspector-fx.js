@@ -25,7 +25,7 @@ const fxFields = (els, e) => {
     const on = e['sh' + n], p = 'sh' + n;
     return F.check(n === 1 ? 'Cień rzucany' : 'Cień rzucany 2', p, on) + (on ?
       F.color('Kolor cienia', p + 'C', e[p + 'C'] || '#000000') +
-      fxSl('Przesunięcie X', p + 'X', e[p + 'X'] ?? 2, 'off') + fxSl('Przesunięcie Y', p + 'Y', e[p + 'Y'] ?? (n === 1 ? 4 : 8), 'off') +
+      fxSl('Przesunięcie X', p + 'X', e[p + 'X'] ?? (n === 1 ? 2 : 0), 'off') + fxSl('Przesunięcie Y', p + 'Y', e[p + 'Y'] ?? (n === 1 ? 4 : 8), 'off') +
       fxSl('Rozmycie', p + 'B', e[p + 'B'] ?? (n === 1 ? 8 : 24), 'blur') + (html ? fxSl('Rozmiar (spread)', p + 'S', e[p + 'S'] ?? 0, 'spread') : '') +
       fxSl('Krycie (%)', p + 'A', e[p + 'A'] ?? (n === 1 ? 35 : 20), 'pct') : '');
   };

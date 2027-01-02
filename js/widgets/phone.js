@@ -130,7 +130,7 @@ const GO_FX = [['', 'Bez animacji'], ['push', 'Wsunięcie z boku'], ['up', 'Wsun
 const goIs = e => e.type === 'button' ? e.action === 'card' && e.goTo !== '' : GO_TYPES.has(e.type) && !!e.goTo;
 const goAttr = e => ` data-pbgo="${esc(e.goTo || 'next')}"${GO_FX.some(f => f[0] && f[0] === e.goFx) ? ` data-pbfx="${e.goFx}"` : ''}`;
 // element inny niż przycisk zachowuje się jak odnośnik; puste pole klikalne musi mieć nazwę dla czytnika ekranu
-const goLink = e => `${goAttr(e)} role="link" tabindex="0"${e.ariaLabel || String(e.label || '').trim() ? '' : ` aria-label="${esc(e.aiNote || goName(e.goTo))}"`}`;
+const goLink = e => `${goAttr(e)} role="link" tabindex="0"${e.ariaLabel || String(e.label || '').trim() ? '' : ` aria-label="${esc(e.aiNote || e.goTitle || goName(e.goTo))}"`}`;
 const goName = to => { const t = tabs.find(x => x.id === to); return t ? (t.id === activeTab ? panel : t.panel).title || '' : ({ prev:'‹', back:'‹' })[to] || '›'; };
 const goHot = e => e.type === 'box' && goIs(e) && !+e.borderWidth && (!e.bgColor || e.bgColor === 'transparent') && !String(e.label || '').trim();   // niewidoczne pole klikalne: w edytorze dostaje obrys
 const goOpts = () => [['next', 'Następna karta'], ['prev', 'Poprzednia karta'], ['back', 'Wstecz (poprzednio oglądana karta)'], ...tabs.map(t => [t.id, (t.id === activeTab ? panel : t.panel).title || 'Bez nazwy'])];

@@ -109,7 +109,7 @@ const siteSec = (list = tabs.map(t => t.id === activeTab ? panel : t.panel)) => 
 /* kopie wszystkich kart z identyfikatorami unikalnymi w całej stronie; names = { stare ID: nowe ID } danej karty */
 function siteCards() {
   stashTab();
-  const taken = new Set(['pb-project-data', ...tabs.flatMap(t => t.elements.map(e => e.aiId))]), seen = new Set();
+  const taken = new Set(['pb-project-data', 'next', 'prev', 'back', ...tabs.flatMap(t => t.elements.map(e => e.aiId))]), seen = new Set();
   const free = (s, sep) => { let k = s, n = 2; while (taken.has(k)) k = s + sep + n++; taken.add(k); return k; };
   const slugs = tabs.map((t, i) => free(String(t.panel.title || '').normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'karta-' + (i + 1), '-'));
   return tabs.map((t, i) => {
@@ -124,7 +124,7 @@ function siteCards() {
       if (e.ifId && e.ifId !== 'fx') e.ifId = id(e.ifId);
       if (e.actTo) e.actTo = /^g:/.test(e.actTo) ? 'g:' + id(e.actTo.slice(2)) : id(e.actTo);
       if (e.type === 'radio') e.group = id(e.group || 'grupa1');   // ta sama nazwa grupy na dwóch kartach to dwie osobne grupy
-      if (e.goTo && !/^(next|prev|back)$/.test(e.goTo)) e.goTo = slugs[tabs.findIndex(x => x.id === e.goTo)] || '';
+      if (e.goTo && !/^(next|prev|back)$/.test(e.goTo)) { const n = tabs.findIndex(x => x.id === e.goTo); e.goTo = slugs[n] || ''; if (n >= 0) e.goTitle = tabs[n].panel.title || ''; }
     });
     return { tab: t, slug: slugs[i], names, panel: t.panel, elements: els };
   });

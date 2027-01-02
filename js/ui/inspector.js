@@ -339,6 +339,20 @@ function renderLeftTabs() {
 }
 function refresh() { renderBoard(); renderInspector(); renderLayers(); renderFtb(); renderRegionBar(); renderStatus(); renderTop(); syncToolbar(); fndRefresh(); }
 const CASES = [['lower','lower case'],['upper','UPPER CASE'],['title','Title Case'],['sentence','Sentence case'],['camel','lowerCamelCase'],['pascal','UpperCamelCase'],['snake','snake_case'],['kebab','kebab-case'],['constant','CONSTANT_CASE']];
+// wielkość liter bez zmiany znaczników tekstu formatowanego oraz znaków i zdjęć w quizie
+function caseText(el, kind) {
+  const s = String(el.label ?? '');
+  if (el.type === 'text' && el.rich) {
+    const body = new DOMParser().parseFromString('<body>' + s, 'text/html').body, w = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
+    while (w.nextNode()) { const n = w.currentNode, m = /^(\s*)([\s\S]*?)(\s*)$/.exec(n.nodeValue); if (m[2]) n.nodeValue = m[1] + caseConv(kind, m[2]) + m[3]; }
+    return body.innerHTML;
+  }
+  if (el.type !== 'quiz') return caseConv(kind, s);
+  return s.split('\n').map((l, i) => {
+    if (i && QUIZ_PIC.test(l) || /^\s*#/.test(l)) return l;
+    const m = /^(\s*[*\-=>]?\s*)(.*)$/.exec(l), to = v => caseConv(kind, v); return m[1] + (/=/.test(m[1]) ? m[2].split('|').map(v => to(v.trim())).join(' | ') : to(m[2]));
+  }).join('\n');
+}
 function caseConv(kind, s) {
   s = String(s ?? '');
   const words = t => (t.replace(/(\p{Ll}|\p{N})(\p{Lu})/gu, '$1 $2').match(/[\p{L}\p{N}]+/gu) || []).map(w => w.toLowerCase());
@@ -412,7 +426,7 @@ function addEl(id, x, y) {
   const st = id.startsWith('stamp:') ? STAMPS[id.slice(6)] : null;
   if (st) id = 'box';
   const t = TOOLS[id], type = t ? t.type : id;
-  const el = PB.i18n.el(mk(type, st ? { textAlign:'center', fontWeight:700, fontSize:15, vMid:true, ...st.props } : t ? t.make() : {}));
+  const el = PB.i18n.el(mk(type, st ? { textAlign:'center', fontWeight:'700', fontSize:15, vMid:true, ...st.props } : t ? t.make() : {}));
   if (isLine(el)) setLineEnds(el, x - 60, y, x + 60, y);
   else {
     const sn = v => ui.grid && !t ? Math.round(v / GRID) * GRID : Math.round(v);
@@ -429,7 +443,8 @@ function deleteSel() {
   elements = elements.filter(e => !ids.includes(e.id));
   commit(); setSel([]); if (left) toast('Usunięto tylko z tej karty – na innych kartach element został');
 }
-function cloneEls(list, off) {
+// foreign: kopia z innej karty lub komponent – to samo id jest tu innym elementem
+function cloneEls(list, off, foreign) {
   const idMap = {}, gMap = {}, aMap = {};
   const out = list.map(src => {
     const c = JSON.parse(JSON.stringify(src)), n = nextId++;
@@ -439,7 +454,7 @@ function cloneEls(list, off) {
     return c;
   });
   out.forEach(c => ['fromId', 'toId'].forEach(k => { if (c[k]) { if (idMap[c[k]]) c[k] = idMap[c[k]]; else delete c[k]; } }));   // połączenia tylko wewnątrz kopiowanego zestawu
-  out.forEach(c => visRemap(c, idMap, gMap, aMap));
+  out.forEach(c => visRemap(c, idMap, gMap, aMap, foreign));
   out.forEach(c => { if (c.searchBy && aMap[c.searchBy]) c.searchBy = aMap[c.searchBy]; });   // tabela skopiowana razem ze swoim polem szukania
   out.forEach(c => { if (c.an) { c.an = c.an.filter(a => idMap[a.id]).map(a => ({ ...a, id: idMap[a.id] })); if (!c.an.length) delete c.an; } });   // kotwice punktowe tak samo
   return out;
@@ -493,6 +508,7 @@ function alignSel(kind) {
   let els = selected().filter(e => !isLock(e)); if (!els.length) return;
   const to = ui.alignTo || 'sel', key = to === 'first' && els.length > 1 ? byId(selIds[0]) : null;   // „klucz” = pierwszy zaznaczony element: reszta wyrównuje się do niego, on stoi w miejscu
   if (key) els = els.filter(e => e !== key);
+  unpin(els, new Set(selIds));
   const ref = key ? { x:key.x, y:key.y, w:key.w, h:key.h } : els.length === 1 && !key || to === 'panel' ? { x:0, y:0, w:panel.width, h:panel.height } : bbox(els);
   els.forEach(e => {
     if (kind === 'left') e.x = ref.x;
@@ -527,7 +543,7 @@ async function gridDup() {
   commit(); setSel([...src.map(e => e.id), ...all.map(e => e.id)]); toast('Utworzono ' + all.length + ' kopii');
 }
 function distribute(axis) {
-  const els = selected().filter(e => !isLock(e)); if (els.length < 3) return toast('Zaznacz min. 3 elementy');
+  const els = selected().filter(e => !isLock(e)); if (els.length < 3) return toast('Zaznacz min. 3 elementy'); unpin(els, new Set(selIds));
   if (axis === 'circle') {   // środki elementów na okręgu wpisanym w ramkę zaznaczenia, od góry zgodnie z ruchem wskazówek, w kolejności zaznaczania
     const b = bbox(els), m = Math.max(...els.map(e => Math.max(e.w, e.h))), R = Math.max(20, (Math.min(b.w, b.h) - m) / 2), cx = b.x + b.w / 2, cy = b.y + b.h / 2;
     els.sort((a, c) => selIds.indexOf(a.id) - selIds.indexOf(c.id));

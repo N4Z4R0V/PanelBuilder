@@ -277,7 +277,8 @@ function polyClick(e) {
 }
 function polyFinish() {
   const P = ui.poly; if (!P) return; ui.poly = null;
-  if (P.pts.length < 2) { elements.splice(elements.indexOf(P.el), 1); renderBoard(); return; }
+  const at = elements.indexOf(P.el); if (at < 0) return;   // panel zmienił się w trakcie rysowania
+  if (P.pts.length < 2) { elements.splice(at, 1); renderBoard(); return; }
   fitPen(P.el, P.pts); commit();
   if (!ui.sticky) ui.tool = 'select';
   setSel([P.el.id]); refresh();

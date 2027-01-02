@@ -126,7 +126,7 @@ function pbSubmit(e) {
       if (key == null || keyOf(n) === key) { var t = topOf(n); if (t.getAttribute('data-pbbad')) { t.style.outline = ''; t.style.outlineOffset = ''; t.removeAttribute('data-pbbad'); } }
     });
   }
-  if (e.type !== 'click') { var fld = tg.closest && tg.closest('[data-pbtype]'); if (fld) clearErr(keyOf(fld)); return; }
+  if (e.type !== 'click') { var fld = tg.closest && tg.closest('[data-pbtype]'); if (fld) { clearErr(keyOf(fld)); if (fld.type === 'radio') Array.prototype.forEach.call(document.querySelectorAll('[data-pbtype="radio"]'), function (n) { if (n.name === fld.name) clearErr(keyOf(n)); }); } return; }
   var b = tg.closest && tg.closest('[data-pbact]'); if (!b || b.disabled) return;
   var act = b.getAttribute('data-pbact'), url = (b.getAttribute('data-pburl') || '').trim();
   var root = (b.hasAttribute('data-pball') && b.closest('.pb-cards')) || b.closest('.panel-container') || document.body, data = {}, files = {}, nodes = [];
@@ -134,7 +134,7 @@ function pbSubmit(e) {
     var key = keyOf(n), t = n.getAttribute('data-pbtype'), a, v, i, k; if (!key) return;
     if (act === 'csv' && (t === 'password' || n.type === 'password')) return;   // hasło nie może trafić do pliku jawnym tekstem
     if (typeof pbVis === 'function' && pbVis.state && pbVis.state(topOf(n)) === 'cond') {   // np. NIP, gdy faktura nie jest zaznaczona
-      if (act === 'csv') { data[key] = ''; if (t === 'range') data[key + '_do'] = ''; }   // w pliku kolumna zostaje pusta: każdy plik ma ten sam układ i pliki da się sklejać
+      if (act === 'csv') { data[key] = ''; if (t === 'range') data[key + '_do'] = ''; if (t === 'quiz') ['_punkty', '_maksimum', '_odpowiedzi'].forEach(function (x) { data[key + x] = ''; }); }   // w pliku kolumna zostaje pusta: każdy plik ma ten sam układ i pliki da się sklejać
       return;
     }
     if (t === 'checkbox' || t === 'radio' || t === 'switch') v = n.checked;
@@ -176,6 +176,7 @@ function pbSubmit(e) {
   nodes.forEach(function (x) {
     var n = x[0], t = x[2], v = x[3], msg = '', text = !(t === 'checkbox' || t === 'radio' || t === 'switch' || t === 'checklist' || t === 'radiogroup' || t === 'rating' || t === 'fileinput');
     var empty = t === 'checkbox' || t === 'radio' || t === 'switch' ? v !== true : t === 'checklist' ? !v.length : t === 'radiogroup' || t === 'fileinput' ? v === '' : t === 'rating' ? !(v > 0) : String(v).replace(/^\s+|\s+$/g, '') === '';
+    if (t === 'radio' && empty) empty = !nodes.some(function (y) { return y[2] === 'radio' && y[0].name === n.name && y[3] === true; });   // wystarczy jedna odpowiedź w grupie
     if (n.hasAttribute('data-pbreq') && empty) msg = n.getAttribute('data-pbreq');
     else if (text && !empty && n.hasAttribute('data-pbfmt')) {
       var f = n.getAttribute('data-pbfmt'), s = String(v).replace(/^\s+|\s+$/g, ''), ok = true, num;
@@ -448,7 +449,7 @@ function importText(raw, drop) {
     else if (tag === 'button') make('button', 120, 36, node.textContent.trim());
     else if (tag === 'input') {
       const it = (node.getAttribute('type') || 'text').toLowerCase();
-      if (it === 'range') make('slider', 180, 28, '', { min:+node.min || 0, max:+node.max || 100, value:+node.value || 50 });
+      if (it === 'range') make('slider', 180, 28, '', { min:+node.min || 0, max:+node.max || 100, value:+node.value });
       else if (it === 'checkbox') make('checkbox', 160, 28, 'Opcja', { checked:node.hasAttribute('checked') });
       else if (it === 'radio') make('radio', 160, 28, 'Opcja', { checked:node.hasAttribute('checked'), group:node.name || 'grupa1' });
       else if (it === 'submit' || it === 'button') make('button', 120, 36, node.value || 'Wyślij');
@@ -458,7 +459,7 @@ function importText(raw, drop) {
     else if (tag === 'textarea') make('textarea', 240, 84, node.value || node.textContent.trim(), { placeholder:node.placeholder || '' });
     else if (tag === 'select') make('select', 170, 34, [...node.querySelectorAll('option')].map(o => o.textContent.trim()).join(', ') || 'Opcja 1');
     else if (tag === 'label' && node.querySelector('input[type=checkbox],input[type=radio]')) {
-      const i = node.querySelector('input'); make(i.type === 'radio' ? 'radio' : 'checkbox', 180, 28, node.textContent.trim(), { checked:i.hasAttribute('checked') });
+      const i = node.querySelector('input'); make(i.type === 'radio' ? 'radio' : 'checkbox', 180, 28, node.textContent.trim(), { checked:i.hasAttribute('checked'), ...(i.type === 'radio' ? { group:i.name || 'grupa1' } : {}) });
     }
     else if (node.hasAttribute('data-pbcal')) make('calendar', 260, 268, '', { value:node.dataset.sel || '', accent:node.dataset.ac || '#2563eb' });
     else if (tag === 'table') {
@@ -541,7 +542,7 @@ document.addEventListener('paste', e => {
     files.forEach(f => insertImageFile(f, null, null, same ? { w:ui.buf.w, h:ui.buf.h } : null)); return;
   }
   if (!clipboard.length) return;
-  e.preventDefault(); ui.tool = 'select'; ui.region = null; pasteElements();
+  e.preventDefault(); ui.tool = 'select'; ui.region = null; pasteInternal();
 });
 document.addEventListener('dragover', e => { if ([...(e.dataTransfer?.types || [])].includes('Files')) e.preventDefault(); });
 document.addEventListener('drop', e => {
@@ -568,12 +569,14 @@ const loadImg = src => new Promise((res, rej) => { const i = new Image(); i.onlo
 const visibleEls = () => startVisible(elements.filter(e => !isOut(e) && inPanel(e)));
 // rysuje wskazane elementy panelu na canvasie (SVG foreignObject); zwraca canvas i skalę
 // anim = { t, T } – klatka animacji w chwili t (s) pętli o długości T (animowany GIF); bez anim – obraz bez animacji
+// znak sterujący w tekście (np. podział wiersza skopiowany z PowerPointa) psuje cały plik XML
+const xmlSafe = s => s.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]/g, '');
 function panelSvg(list, bgOn, anim, seal, H = panel.height) {
   const W = panel.width, wrap = document.createElement('div');
   wrap.style.cssText = `position:relative;width:${W}px;height:${H}px;overflow:hidden;${bgOn ? `background:${safeColor(panel.bgColor, '#fff')};` : ''}font-family:'Segoe UI',Arial,sans-serif;`;
   wrap.innerHTML = list.map(e => controlHtml(e, { exp:true, snap:true, seal:seal || (+e.rot || 0) % 90 !== 0, animT:anim ? anim.t : null, pos:`position:absolute;left:${e.x}px;top:${e.y}px;width:${e.w}px;height:${e.h}px;${e.rot ? `transform:rotate(${e.rot}deg);` : ''}` })).join('');
   if (anim) smilFreeze(wrap, anim.t, anim.T);
-  const xml = new XMLSerializer().serializeToString(wrap);
+  const xml = xmlSafe(new XMLSerializer().serializeToString(wrap));
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${fontSvg(list)}<foreignObject x="0" y="0" width="${W}" height="${H}">${xml}</foreignObject></svg>`;
 }
 const fileBase = () => ((panel.title || 'panel').normalize('NFC').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'panel');
@@ -720,10 +723,11 @@ async function panelCanvas(list, bgOn, maxS, anim, H = panel.height) {   // H: s
   const s = Math.min(maxS, 8000 / Math.max(W, H)), c = document.createElement('canvas');
   c.width = Math.round(W * s); c.height = Math.round(H * s);
   const ctx = c.getContext('2d');
-  let seg = [], first = true;
+  let seg = [], first = true; const P = panel, E = elements;   // zdjęcia wczytują się z opóźnieniem, a w tym czasie można przejść na inną kartę
+  const part = () => { const k = { panel, elements }; panel = P; elements = E; try { return panelSvg(seg, first && bgOn, anim, s % 1 !== 0, H); } finally { panel = k.panel; elements = k.elements; } };
   const flush = async () => {
     if (!seg.length && !first) return;
-    const img = await loadImg('data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(panelSvg(seg, first && bgOn, anim, s % 1 !== 0, H)))));
+    const img = await loadImg('data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(part()))));
     ctx.save(); ctx.scale(s, s); ctx.drawImage(img, 0, 0, W, H); ctx.restore(); first = false; seg = [];
   };
   for (const e of list) { if (e.type === 'blur') { await flush(); canvasBlur(ctx, c, e, s); } else seg.push(e); }

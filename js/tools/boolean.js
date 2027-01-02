@@ -142,7 +142,7 @@ function boolApply(op) {
   if (typeof g === 'string') return toast(g);
   const fillOf = e => e.bgColor && e.bgColor !== 'transparent' ? e.bgColor : null;
   const base = fillOf(lo) ? lo : fillOf(hi) ? hi : lo;
-  const el = mk('shape', { shape:'custom', ...g, bgColor:base.bgColor || 'transparent', stroke:lo.stroke || '#ef4444', strokeWidth:lo.strokeWidth ?? 4, dash:lo.dash || 'solid', radius:0 });
+  const el = mk('shape', { shape:'custom', ...g, bgColor:base.bgColor || 'transparent', stroke:lo.stroke || '#ef4444', strokeWidth:lo.strokeWidth ?? 4, dash:lo.dash || 'solid', radius:0, layer:lo.layer });
   el.boolSrc = { op, a:JSON.parse(JSON.stringify(lo)), b:JSON.parse(JSON.stringify(hi)), g:{ x:g.x, y:g.y, w:g.w, h:g.h } };
   const at = elements.indexOf(lo); elements.splice(elements.indexOf(hi), 1); elements.splice(elements.indexOf(lo), 1, el);
   commit(); setSel([el.id]); refresh(); toast(boolMsg(op));

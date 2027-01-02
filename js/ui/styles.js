@@ -7,14 +7,15 @@
    ===================================================================== */
 const STYLE_KEY = 'panelbuilder_styles';
 // cechy wyglądu: zwykłe (nadpisywane tylko, gdy styl je ma) i efekty (nakładane w całości – brak w stylu = wyłączone)
-const STYLE_BASE = /^(bgColor|stroke|strokeWidth|dash|radius|borderColor|borderWidth|borderStyle|textColor|color|fontFamily|fontWeight|fontStyle|textAlign|lineHeight|letterSpacing)$/;
-const STYLE_FX = /^(opacity|blend|bgBlur|boxShadow|sh[12][A-Z]\w*|ish[A-Z]?\w*|fx[A-Z]\w*|glow\w*|fade\w*|tilt[A-Z]|sg[A-Z]\w*)$/;
+const STYLE_BASE = /^(bgColor|stroke|strokeWidth|dash|radius|borderColor|borderWidth|borderStyle|textColor|color|fontFamily|fontWeight|italic|underline|strike|uppercase|textShadow|textAlign|lineHeight|letterSpacing)$/;
+const STYLE_FX = /^(opacity|blend|bgBlur|boxShadow|sh[12]([A-Z]\w*)?|ish[A-Z]?\w*|fx[A-Z]\w*|glow\w*|fade\w*|tilt[A-Z]|sg[A-Z]\w*)$/;
 const styleOf = el => { const o = {}; Object.keys(el).forEach(k => { if (STYLE_BASE.test(k) || STYLE_FX.test(k)) o[k] = JSON.parse(JSON.stringify(el[k])); }); if (el.clr) o.clr = { ...el.clr }; return o; };
 function styleApply(list, st) {
   list.forEach(el => {
     Object.keys(el).forEach(k => { if (STYLE_FX.test(k)) delete el[k]; });   // efekty: styl decyduje o całości
-    const clr = { ...el.clr, ...st.clr };   // powiązania z kolorami projektu; nieaktualne usuwa clrSync
-    Object.keys(st).forEach(k => { el[k] = JSON.parse(JSON.stringify(st[k])); });
+    const no = k => /^(stroke|strokeWidth|dash)$/.test(k) && !(k in el);   // obrys rysunku na zwykłym elemencie wyłączyłby jego efekty
+    const clr = { ...el.clr, ...Object.fromEntries(Object.entries(st.clr || {}).filter(([k]) => !no(k))) };   // powiązania z kolorami projektu; nieaktualne usuwa clrSync
+    Object.keys(st).forEach(k => { if (no(k)) return; if (k === 'strokeWidth') setStrokeWidth(el, st[k]); else el[k] = JSON.parse(JSON.stringify(st[k])); });
     if (Object.keys(clr).length) el.clr = clr;
   });
 }

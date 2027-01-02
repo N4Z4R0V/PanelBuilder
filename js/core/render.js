@@ -47,7 +47,7 @@ function renderBoard() {
 
   visEditOff();
   const V = ui.live && visNeeded() ? visMap(elements.filter(e => !isOut(e) && inPanel(e))) : null;   // Podgląd: pokazywanie i ukrywanie jak na stronie
-  const list = elements.filter(e => !isHid(e) && !(ui.crop && ui.crop.id === e.id)), html = e => V && inPanel(e) ? elHtml(e).replace('<div', '<div' + V.attr(e)) : elHtml(e);
+  const list = elements.filter(e => !isHid(e) && !(ui.crop && ui.crop.id === e.id)), html = e => V && inPanel(e) ? elHtml(e).replace('<div', () => '<div' + V.attr(e)) : elHtml(e);
   const scr = ui.live && phScr(), was = scr && board.dataset.scr === activeTab ? board.querySelector('[data-pbscr]') : null, top = was ? was.scrollTop : 0;   // odświeżenie Podglądu nie przewija ekranu na początek
   phLive = scr ? phStuck(list) : new Map(); board.dataset.scr = scr ? activeTab : '';
   const music = musHold(); board.innerHTML = scr ? phScreen(list, phLive, html) : list.map(html).join(''); music();

@@ -144,7 +144,7 @@
     if (!obj || typeof obj !== 'object' || !obj.dict || typeof obj.dict !== 'object') throw new Error('bad');
     const code = I.register(obj.code, obj.name, obj, true); if (!code) throw new Error('code');
     let all = {}; try { all = JSON.parse(localStorage.getItem(PKEY) || '{}') || {}; } catch (e) {}
-    all[code] = { code, name: obj.name, dict: obj.dict, rules: obj.rules || [] };
+    all[code] = { code, name: obj.name, locale: obj.locale, dict: obj.dict, rules: obj.rules || [] };
     try { localStorage.setItem(PKEY, JSON.stringify(all)); } catch (e) {}
     return code;
   };

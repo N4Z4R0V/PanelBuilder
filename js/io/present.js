@@ -219,7 +219,7 @@ function presKey(e) {
 /* klik w puste miejsce karty = dalej; wszystko, co coś robi, ma na stronie kursor dłoni albo jest polem */
 function presClick(e) {
   const t = e.target, w = pres && pres.f.contentWindow; if (!w || !t.closest || t.hasAttribute('data-pbgo') || e.defaultPrevented) return;
-  if (t.closest('a,button,input,select,textarea,label,summary,canvas,iframe,video,audio,[role=button],[onclick],[data-pbgo],[data-pblb],[data-pbmus],[data-pbquiz]') || w.getComputedStyle(t).cursor === 'pointer' || String(w.getSelection())) return;
+  if (t.closest('a,button,input,select,textarea,label,summary,canvas,iframe,video,audio,[role=button],[onclick],[data-pbgo],[data-pblb],[data-pbmus],[data-pbquiz],[data-sig]') || w.getComputedStyle(t).cursor === 'pointer' || String(w.getSelection())) return;
   presGo(1);
 }
 function closePresent() {

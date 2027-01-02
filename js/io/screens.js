@@ -71,7 +71,7 @@ function bdPath(pts, r) {
   const e = pts[pts.length - 1]; return d + `L${bdF(e[0])} ${bdF(e[1])}`;
 }
 let bdCtx = null;
-const bdFit = (s, w, font) => { const g = bdCtx = bdCtx || document.createElement('canvas').getContext('2d'); g.font = font; if (g.measureText(s).width <= w) return s; while (s && g.measureText(s + '…').width > w) s = s.slice(0, -1); return s.trimEnd() + '…'; };
+const bdFit = (s, w, font) => { const g = bdCtx = bdCtx || document.createElement('canvas').getContext('2d'); g.font = font; if (g.measureText(s).width <= w) return s; while (s && g.measureText(s + '…').width > w) s = [...s].slice(0, -1).join(''); return s.trimEnd() + '…'; };
 const bdSvg = (p, body) => `<svg xmlns="http://www.w3.org/2000/svg" width="${p.W}" height="${p.H}" viewBox="0 0 ${p.W} ${p.H}">${fontOnce(body)}</svg>`;
 /* wszystko poza ekranami: tło, tytuł, numery z nazwami, ramki kart bez obudowy i strzałki */
 function bdDeco(p, cards, o) {

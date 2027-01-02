@@ -1,5 +1,30 @@
 # Historia zmian
 
+## 1.121.2 – 2027-01-02
+
+### Naprawiono
+- **Podgląd**: skróty klawiszowe nie zmieniają już panelu. Wcześniej Ctrl+A i Delete usuwały w Podglądzie wszystkie elementy.
+- **Wycinanie i wklejanie**: Ctrl+X zawsze usuwa to, co było zaznaczone, także gdy zaraz potem klikniesz coś innego. Element wklejony na inną kartę nie łączy się z przypadkowym elementem, a „Wklej skopiowane w edytorze” wstawia ostatnio skopiowany wycinek.
+- **Cofanie**: stopka PDF i automatyczna zmiana kart cofają się na wszystkich kartach naraz i nie znikają przy cofaniu czegoś innego. Skok o kilka kroków w „Historii” cofa też zmiany na pozostałych kartach. Cofanie w trakcie rysowania linii łamanej nie usuwa innego elementu.
+- **PDF z odnośnikami**: adres ze znakiem „%” nie blokuje już zapisu i prowadzi pod właściwą stronę.
+- **Formularz na stronie**: wymagane pole „Radio” wystarczy zaznaczyć raz w grupie. Wcześniej takiego formularza nie dało się wysłać.
+- **Formuły w tabeli**: widzą tekst i puste komórki, np. `=if(B2="tak"; 100; 0)`, `=A2 & " – " & B2` oraz pola `{pole$}`. Formuła licząca z karty KPI od razu pokazuje aktualny wynik.
+- **Wykres i KPI**: kwoty takie jak „1 234,50 zł”, np. z arkusza w dokumentach seryjnych, nie są już zerem. W panelu po angielsku wykres ma kropkę dziesiętną.
+- **Sortowanie na stronie**: „—” lub „brak” w kolumnie nie psuje kolejności liczb.
+- **Wklejanie z Excela w panelu po prawej**: komórki z podziałem wiersza i z cudzysłowem trafiają na swoje miejsca.
+- **Wielkość liter**: nie psuje już formuł, tekstu formatowanego ani quizu ze zdjęciami.
+- **Warunki**: pole zależne od pola, które samo jest ukryte, też się chowa.
+- **Strona ze wszystkimi kartami**: karta o tytule „Back”, „Next” lub „Prev” otwiera się z menu i w prezentacji. Podpisywanie się w prezentacji nie przełącza slajdu.
+- **Obrócone zdjęcia**: „Wytnij” i „Zamaluj” działają we właściwym miejscu, a przycięte zdjęcie się nie przesuwa.
+- **Kopiowanie wyglądu**: przenosi cień, kursywę i podkreślenie, nie skraca strzałek i nie wyłącza efektów zwykłych elementów.
+- **Przesuwanie strzałkami**: połączone linie idą za elementem, a element przyczepiony do innego daje się przesunąć i wyrównać.
+- **Łączenie kształtów**: wynik zostaje na warstwie kształtów.
+- **Wczytywanie SVG**: przezroczyste wypełnienie nie jest czarne, ukryte warstwy są pomijane, a krycie grup zostaje.
+- **Zapis obrazu**: niewidoczny znak w tekście wklejonym z innego programu nie blokuje zapisu, a zmiana karty w trakcie zapisu nie psuje animowanego GIF-a.
+- **Własne szablony**: w programie po angielsku zachowują swój język i format liczb.
+- **Praca bez internetu**: działa już po pierwszym otwarciu strony i od razu po aktualizacji.
+- **Drobne**: menu pod prawym przyciskiem pokazuje właściwe „Zablokuj / Odblokuj”, dodany język zachowuje format liczb, a pytania z opcjami z wczytanej strony HTML pozostają osobnymi grupami.
+
 ## 1.121.1 – 2027-01-02
 
 ### Naprawiono

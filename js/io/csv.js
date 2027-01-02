@@ -13,7 +13,7 @@ function csvDecode(buf) {
   try { return dec('utf-8', { fatal:true }); } catch (_) { return dec('windows-1250'); }
 }
 // wiersze pliku; pole w cudzysłowie może zawierać separator, podwojony cudzysłów i nową linię
-function csvSplit(txt, sep) {
+function csvSplit(txt, sep, all) {   // all: zostaw też puste wiersze
   const rows = [[]]; let v = '', q = false;
   const put = () => { rows[rows.length - 1].push(v); v = ''; };
   for (let i = 0; i < txt.length; i++) {
@@ -25,7 +25,7 @@ function csvSplit(txt, sep) {
     else v += ch;
   }
   put();
-  return rows.filter(r => r.some(x => x.trim()));
+  return all ? rows : rows.filter(r => r.some(x => x.trim()));
 }
 function csvParse(raw) {
   let txt = String(raw).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n'), sep = '';

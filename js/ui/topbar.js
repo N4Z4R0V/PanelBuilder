@@ -3,6 +3,7 @@
    PASEK GÓRNY
    ===================================================================== */
 function setLive(on) {
+  if (ui.crop) endCrop(false); if (ui.poly) polyFinish();
   ui.live = on; goLog = []; ui.tool = 'select'; $('#toolbar').classList.toggle('hidden', on); setSel([]);
   $('#left').classList.toggle('hidden', on); inspector.classList.toggle('hidden', on);
   const b = $('#btn-preview'); b.classList.toggle('btn-on', on);
@@ -195,7 +196,7 @@ $('#btn-hist').addEventListener('click', () => {
   histPop.classList.remove('hidden');
   const cur = histPop.querySelector('[aria-selected="true"]'); if (cur) { cur.focus(); cur.scrollIntoView({ block:'nearest' }); }
 });
-histPop.addEventListener('click', e => { const b = e.target.closest('[data-hi]'); if (b) { restore(+b.dataset.hi); renderHist(); } });
+histPop.addEventListener('click', e => { const b = e.target.closest('[data-hi]'); if (b) { restoreTo(+b.dataset.hi); renderHist(); } });
 histPop.addEventListener('keydown', e => {   // strzałki przechodzą po krokach, Enter wraca do kroku, Esc zamyka
   const bs = [...histPop.querySelectorAll('[data-hi]')], i = bs.indexOf(document.activeElement);
   if (e.key === 'ArrowDown' && i < bs.length - 1) { bs[i + 1].focus(); e.preventDefault(); }

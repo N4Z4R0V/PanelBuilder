@@ -116,8 +116,7 @@ document.addEventListener('pointermove', e => {
       const fx = fit(nx, b.w, xs); if (fx) { nx = Math.round(nx + fx.d); addGuide('v', fx.t); }
       const fy = fit(ny, b.h, ys); if (fy) { ny = Math.round(ny + fy.d); addGuide('h', fy.t); }
     }
-    drag.items.forEach(it => { const l = it.el; if (l.an) { l.an = l.an.filter(a => drag.mv.has(a.id)); if (!l.an.length) delete l.an; } });   // element przesunięty sam odpina się od punktów, do których był przyczepiony
-    drag.items.forEach(it => { const l = it.el; if (isLine(l)) { if (l.fromId && !drag.mv.has(l.fromId)) delete l.fromId; if (l.toId && !drag.mv.has(l.toId)) delete l.toId; } });   // linia przesunięta sama – odpina się
+    unpin(drag.items.map(it => it.el), drag.mv);
     drag.items.forEach(it => { it.el.x = Math.round(it.x + nx - b.x); it.el.y = Math.round(it.y + ny - b.y); applyPos(it.el); });
     syncLinks(drag.mv);
     measure(drag.items.map(i => i.el));
@@ -300,9 +299,16 @@ function editEl(el) {
 /* =====================================================================
    SKRÓTY KLAWISZOWE
    ===================================================================== */
+// element przesunięty sam odpina się od punktów i elementów, do których był przyczepiony (ids = to, co rusza się razem z nim)
+function unpin(els, ids = new Set(els.map(e => e.id))) {
+  els.forEach(l => {
+    if (l.an) { l.an = l.an.filter(a => ids.has(a.id)); if (!l.an.length) delete l.an; }
+    if (isLine(l)) ['fromId', 'toId'].forEach(k => { if (l[k] && !ids.has(l[k])) delete l[k]; });
+  });
+}
 let nudged = false;
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && ui.live) { setLive(false); return; }
+  if (ui.live) { if (e.key === 'Escape') setLive(false); return; }   // w Podglądzie nie ma zaznaczenia, a skróty zmieniałyby panel
   if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) return;
   if (ui.crop) { if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); endCrop(e.key === 'Enter'); } return; }   // Enter – zatwierdź, Esc – anuluj
   const ctrl = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
@@ -331,7 +337,7 @@ document.addEventListener('keydown', e => {
     if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); const RR = tblRows(tcx); for (let r = rg.r1; r <= rg.r2; r++) for (let c = rg.c1; c <= rg.c2; c++) RR[r][c] = ''; tcx.rows = RR; commit(); refresh(); return; }
     if (e.key.length === 1 && !e.altKey) { e.preventDefault(); openCellEditor(tcx, rg.r1, rg.c1, e.key); return; }
   }
-  if (e.key === 'Tab' && !ctrl && !e.altKey && !ui.live && selIds.length === 1 && linkable(byId(selIds[0]))) { e.preventDefault(); addChild(); return; }   // Mind Map: nowy połączony blok potomny
+  if (e.key === 'Tab' && !ctrl && !e.altKey && selIds.length === 1 && linkable(byId(selIds[0]))) { e.preventDefault(); addChild(); return; }   // Mind Map: nowy połączony blok potomny
   if (!ctrl && !e.altKey && (ui.shapeChord > Date.now() || ui.tool === 'shapes' || !shapePop.classList.contains('hidden')) && SHAPE_BY_KEY[k]) { ui.shapeChord = 0; ui.shapeKind = SHAPE_BY_KEY[k]; setTool('shapes'); toast('Kształt: ' + SHAPE_NAME[ui.shapeKind]); return; }
   if (!ctrl && !e.altKey && k === 'k') ui.shapeChord = Date.now() + 2500;
   if (!ctrl && !e.altKey && e.key.length === 1 && TOOL_KEYS[k]) { setTool(TOOL_KEYS[k]); return; }
@@ -339,7 +345,7 @@ document.addEventListener('keydown', e => {
   if ((e.key === 'Delete' || e.key === 'Backspace') && selIds.length) { e.preventDefault(); deleteSel(); return; }
   if (selIds.length && e.key.startsWith('Arrow')) {
     e.preventDefault();
-    const step = e.shiftKey ? GRID : 1, els = selected().filter(x => !isLock(x));
+    const step = e.shiftKey ? GRID : 1, els = selected().filter(x => !isLock(x)); unpin(els);
     els.forEach(x => {
       if (e.key === 'ArrowLeft') x.x -= step;
       if (e.key === 'ArrowRight') x.x += step;
@@ -347,7 +353,7 @@ document.addEventListener('keydown', e => {
       if (e.key === 'ArrowDown') x.y += step;
       applyPos(x);
     });
-    nudged = true; syncGeom(); positionFtb(); renderStatus();
+    syncLinks(els.map(x => x.id)); nudged = true; syncGeom(); positionFtb(); renderStatus();
   }
 });
 document.addEventListener('keyup', e => { if (nudged && e.key.startsWith('Arrow')) { nudged = false; commit(); } });

@@ -17,6 +17,7 @@ function svgColor(cs, prop, svg, getCS) {
   if (!v || v === 'none') return null;
   const m = /url\(["']?#([^"')]+)["']?\)/.exec(v);
   if (m) { const g = svg.querySelector('[id="' + m[1].replace(/"/g, '') + '"]'), st = g && g.querySelector('stop'); v = st ? getCS(st).getPropertyValue('stop-color') : ''; if (!v) return null; }
+  if (/^rgba\(.*[,\/]\s*0(\.0+)?\s*\)$/.test(v) || +cs.getPropertyValue(prop + '-opacity') === 0 && cs.getPropertyValue(prop + '-opacity') !== '') return null;   // „transparent” to rgba(0, 0, 0, 0)
   const m2 = /^rgba?\(\s*(\d+)[ ,]+(\d+)[ ,]+(\d+)/.exec(v);   // computed style zawsze zwraca rgb(), a toHex tego nie czyta
   return m2 ? '#' + [m2[1], m2[2], m2[3]].map(n => (+n).toString(16).padStart(2, '0')).join('') : null;
 }
@@ -35,17 +36,19 @@ function svgToElements(text) {
   svg.setAttribute('width', vw); svg.setAttribute('height', vh); if (vb.length !== 4) svg.setAttribute('viewBox', `0 0 ${vw} ${vh}`);
   idoc.body.style.margin = '0'; idoc.body.appendChild(svg);
   const els = []; let skipped = 0;
+  // krycie razem z grupami nadrzędnymi; 0 = nie widać (np. ukryta warstwa)
+  const seen = (g, cs) => { if (cs.visibility === 'hidden') return 0; let op = 1; for (let n = g; n && n !== svg.parentNode; n = n.parentNode) { const c = getCS(n); if (c.display === 'none') return 0; op *= +c.opacity; } return op; };
   try {
     const k = Math.min(1, panel.width / vw, panel.height / vh) * 1;   // duży rysunek zmniejszamy do panelu, mały zostaje w skali 1:1
     const ox = Math.round((panel.width - vw * k) / 2), oy = Math.round((panel.height - vh * k) / 2), inv = svg.getScreenCTM().inverse();
     const gid = 'g' + nextId++;
     svg.querySelectorAll('path, rect, circle, ellipse, polygon, polyline, line').forEach(g => {
       if (g.closest('defs, clipPath, mask, symbol, pattern, marker')) return;
+      const cs = getCS(g), op = seen(g, cs), fill = svgColor(cs, 'fill', svg, getCS), stroke = svgColor(cs, 'stroke', svg, getCS);
+      if (!(op > 0) || (!fill && !stroke)) return;
       if (els.length >= SVG_MAX) { skipped++; return; }
       let L = 0; try { L = g.getTotalLength(); } catch { return; }
       if (!(L > 0)) return;
-      const cs = getCS(g), fill = svgColor(cs, 'fill', svg, getCS), stroke = svgColor(cs, 'stroke', svg, getCS);
-      if (cs.display === 'none' || cs.visibility === 'hidden') return;
       const n = Math.max(16, Math.min(700, Math.ceil(L / 1.5))), step = L / n, M = inv.multiply(g.getScreenCTM()), subs = []; let cur = [], prev = null;
       for (let i = 0; i <= n; i++) {
         const p = g.getPointAtLength(i * step), x = p.x * M.a + p.y * M.c + M.e, y = p.x * M.b + p.y * M.d + M.f, q = [(x - vx) * k + ox, (y - vy) * k + oy];
@@ -55,7 +58,7 @@ function svgToElements(text) {
       if (cur.length > 1) subs.push(cur);
       if (!subs.length) return;
       const tag = g.localName, closed = ['rect', 'circle', 'ellipse', 'polygon'].includes(tag) || (tag === 'path' && subs.every(s => Math.hypot(s[0][0] - s[s.length - 1][0], s[0][1] - s[s.length - 1][1]) < step * k * 2 + 1.5));
-      const sw = stroke ? Math.max(.5, (parseFloat(cs.getPropertyValue('stroke-width')) || 1) * k) : 0, op = +cs.getPropertyValue('opacity');
+      const sw = stroke ? Math.max(.5, (parseFloat(cs.getPropertyValue('stroke-width')) || 1) * k) : 0;
       const common = { stroke:stroke || '#000000', strokeWidth:stroke ? Math.round(sw * 10) / 10 : 0, groupId:gid };
       if (op >= 0 && op < 1) common.opacity = Math.round(op * 100);
       const all = subs.flat(), xs = all.map(p => p[0]), ys = all.map(p => p[1]), x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(1, Math.max(...xs) - x0), h = Math.max(1, Math.max(...ys) - y0);
@@ -70,7 +73,7 @@ function svgToElements(text) {
     svg.querySelectorAll('text').forEach(g => {
       if (g.closest('defs, clipPath, mask, symbol, pattern, marker')) return;
       if (els.length >= SVG_MAX) { skipped++; return; }
-      const cs = getCS(g); if (cs.display === 'none' || cs.visibility === 'hidden') return;
+      const cs = getCS(g), op = seen(g, cs); if (!(op > 0)) return;
       const lines = [...g.querySelectorAll('tspan')].filter(t => t.hasAttribute('y') || t.hasAttribute('dy') || t.hasAttribute('x')).length > 1
         ? [...g.querySelectorAll('tspan')].map(t => t.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean) : [g.textContent.replace(/\s+/g, ' ').trim()];
       const label = lines.join('\n'); if (!label) return;
@@ -79,7 +82,7 @@ function svgToElements(text) {
       const M = inv.multiply(g.getScreenCTM()), c = [[bb.x, bb.y], [bb.x + bb.width, bb.y], [bb.x, bb.y + bb.height], [bb.x + bb.width, bb.y + bb.height]].map(p => [((p[0] * M.a + p[1] * M.c + M.e) - vx) * k + ox, ((p[0] * M.b + p[1] * M.d + M.f) - vy) * k + oy]);
       const xs = c.map(p => p[0]), ys = c.map(p => p[1]), x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0, h = Math.max(...ys) - y0;
       const fs = Math.max(6, Math.round((parseFloat(cs.fontSize) || 16) * Math.hypot(M.a, M.b) * k)), fw = +cs.fontWeight >= 600 || cs.fontWeight === 'bold' ? '700' : +cs.fontWeight <= 300 ? '300' : '400';
-      const op = +cs.getPropertyValue('opacity'), anchor = cs.getPropertyValue('text-anchor');
+      const anchor = cs.getPropertyValue('text-anchor');
       const e = mk('text', { label, x:Math.round(x0 - 6), y:Math.round(y0 - 2), w:Math.ceil(w) + 14, h:Math.ceil(h) + 4, fontSize:fs, fontWeight:fw, italic:cs.fontStyle === 'italic', textColor:svgColor(cs, 'fill', svg, getCS) || '#000000', textAlign:anchor === 'middle' ? 'center' : anchor === 'end' ? 'right' : 'left', groupId:gid });
       if (op >= 0 && op < 1) e.opacity = Math.round(op * 100);
       els.push(e);

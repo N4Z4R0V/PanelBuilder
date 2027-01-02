@@ -28,7 +28,7 @@ function imgSrc(el, exp) {
 // klucze plików osadzonych w elemencie: zdjęcie, zdjęcia galerii i pytań quizu, wideo lub dźwięk i jego okładka
 const imgRefs = e => (e.type === 'image' ? [e.src] : e.type === 'media' ? [e.src, e.poster] : e.type === 'gallery' ? galList(e).map(p => p.src) : e.type === 'quiz' ? quizPics(e) : e.type === 'music' ? musList(e).map(t => t.src) : []).filter(s => String(s).startsWith('pbimg:')).map(s => s.slice(6));
 const usedImgs = (list = elements, picsOnly) => { const o = {}; if (!picsOnly) fontKeys(list).forEach(k => { if (imgs[k]) o[k] = imgs[k]; }); list.forEach(e => imgRefs(e).forEach(k => { if (imgs[k]) o[k] = imgs[k]; })); return o; };
-let hist = [], hi = -1, clipboard = [], pasteN = 0, drag = null;
+let hist = [], hi = -1, clipboard = [], clipTab = null, pasteN = 0, drag = null;
 
 const byId = id => elements.find(e => e.id === id);
 const selected = () => elements.filter(e => selIds.includes(e.id));
@@ -139,18 +139,33 @@ document.addEventListener('click', () => { if (saveFail) autosave(); });   // mi
 function commit() {
   ensureLayers(); sortLayers(); syncLinks();   // to samo robi rysowanie – inaczej w historii byłby inny stan niż na płótnie i w pliku
   clrSync(); shClean(); const moved = shPins(hist[hi]);
-  const s = snapshot(), from = hist[hi];
+  const s = snapshot(), from = hist[hi], all = [...panEdit]; panEdit.clear();
   if (from === s) return;
-  hist = hist.slice(0, hi + 1); hist.push(s);
+  hist = hist.slice(0, hi + 1); hist.push(s); if (from && all.length) panSteps = panSteps.concat({ t:activeTab, a:from, b:s, k:all }).slice(-30);
   if (hist.length > 100) hist.shift();
   hi = hist.length - 1;
   clrShare(); shShare(from); saveExported = false; autosave(); renderTop(); if (moved) renderBoard();
 }
-function restore(i) {
-  const d = JSON.parse(hist[i]), set = panel.colorSet, from = hist[hi], dir = i < hi ? -1 : 1;
+function restore(i, more) {   // more: krok pośredni skoku w historii, bez rysowania
+  const d = JSON.parse(hist[i]), set = panel.colorSet, from = hist[hi], to = hist[i], dir = i < hi ? -1 : 1, live = panel;
   panel = d.panel; elements = d.elements; nextId = d.nextId;
   selIds = selIds.filter(id => byId(id));
-  hi = i; themeRestored(from, hist[i]); clrRestored(set); shRestored(from, dir); shShare(from); saveExported = false; autosave(); refresh();
+  hi = i; panRestored(live, from, to); themeRestored(from, to); clrRestored(set); shRestored(from, dir); shShare(from); if (more) return;
+  saveExported = false; autosave(); refresh();
+}
+// skok o kilka kroków idzie po kolei, bo zmiany na pozostałych kartach cofają się krok po kroku
+function restoreTo(i) { while (hi !== i) { const n = hi + (i < hi ? -1 : 1); restore(n, n !== i); } }
+/* Ustawienia wspólne dla wszystkich kart (stopka PDF, pokaz na stronie): cofa je tylko karta, na której je zmieniono.
+   Cofanie czegoś innego na pozostałych kartach nie może ich po cichu usunąć. */
+const PAN_ALL = ['pdfFoot', 'pdfNum', 'siteAuto', 'siteFit']; let panEdit = new Set(), panSteps = [];
+function panRestored(live, from, to) {
+  if (tabs.length < 2) return;
+  const st = panSteps.find(s => s.t === activeTab && ((s.a === from && s.b === to) || (s.b === from && s.a === to))), was = st && JSON.parse(from).panel; let kept = false;
+  PAN_ALL.forEach(k => {
+    const mine = !!st && st.k.includes(k) && was[k] === live[k], v = (mine ? panel : live)[k]; if (!mine && panel[k] !== v) kept = true;
+    (mine ? tabs.map(t => t.panel) : []).concat(panel).forEach(p => { if (v === undefined) delete p[k]; else p[k] = v; });
+  });
+  if (kept) hist[hi] = snapshot();
 }
 /* =====================================================================
    KARTY (wiele paneli naraz) – każda ma własny stan i historię cofania
@@ -164,15 +179,15 @@ function stashTab() {
 function applyTab(t) { panel = t.panel; elements = t.elements; nextId = t.nextId; hist = t.hist; hi = t.hi; selIds = []; drag = null; ui.region = null; }
 function activate(t) {
   if (ui.crop) endCrop(false);
-  activeTab = t.id; applyTab(t);
+  ui.poly = null; activeTab = t.id; applyTab(t);
   if (!hist.length) commit();
   refresh();
   if (t.zoom) { setZoom(t.zoom); area.scrollLeft = t.sx; area.scrollTop = t.sy; drawRulers(); } else fitZoom();
   autosave();
 }
-function switchTab(id) { const t = tabs.find(x => x.id === id); if (!t || id === activeTab) return; stashTab(); activate(t); }
+function switchTab(id) { const t = tabs.find(x => x.id === id); if (!t || id === activeTab) return; if (ui.poly) polyFinish(); stashTab(); activate(t); }
 function newTab(withShared) {   // karta otwierana przez użytkownika dostaje wspólne elementy; karta pod wczytywany plik zostaje pusta
-  stashTab(); const t = newTabRec(); t.panel.title = 'Panel ' + (tabs.length + 1); clrJoin(t.panel); ['pdfFoot', 'pdfNum', 'siteAuto', 'siteFit'].forEach(k => { if (panel[k]) t.panel[k] = panel[k]; });
+  if (ui.poly) polyFinish(); stashTab(); const t = newTabRec(); t.panel.title = 'Panel ' + (tabs.length + 1); clrJoin(t.panel); PAN_ALL.forEach(k => { if (panel[k]) t.panel[k] = panel[k]; });
   if (withShared && (panel.frame || +panel.screenH)) Object.assign(t.panel, { width:panel.width, height:phH(), bgColor:panel.bgColor, frame:panel.frame, mobileMode:panel.mobileMode, ...(+panel.screenH && elements.some(e => e.shared) ? { screenH:panel.screenH } : {}) });   // następny ekran tej samej aplikacji
   if (withShared) shJoin(t);
   tabs.push(t); activate(t); return t;
@@ -324,8 +339,8 @@ function importInto(raw, newT) {
   try { return importText(raw, drop) || false; } catch (err) { drop(); throw err; }
 }
 
-const undo = () => { if (hi > 0) restore(hi - 1); };
-const redo = () => { if (hi < hist.length - 1) restore(hi + 1); };
+const undo = () => { const P = ui.poly; if (P) { polyFinish(); if (P.pts.length < 2) return; } if (hi > 0) restore(hi - 1); };
+const redo = () => { if (ui.poly) polyFinish(); if (hi < hist.length - 1) restore(hi + 1); };
 
 let toastT;
 function toast(msg, label, fn) {   // label i fn: przycisk w komunikacie, np. „Cofnij”; taki komunikat zostaje dłużej

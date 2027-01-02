@@ -43,6 +43,8 @@ function pbFxLib() {
     if (isNaN(n)) return '—'; var q = Math.round(Math.abs(n) * 3600), two = function (x) { return (x < 10 ? '0' : '') + x; }, m = Math.floor(q / 60);
     return (n < 0 && (s ? q : m) ? '-' : '') + Math.floor(m / 60) + ':' + two(m % 60) + (s ? ':' + two(q % 60) : '');
   } }; }
+  // tekst albo pusta komórka tabeli: w rachunkach zero, a w porównaniach i łączeniu napis
+  function P(s) { return { pbs: 1, valueOf: function () { return 0; }, toString: function () { return s; } }; }
   L.noTime = H(NaN);   // puste pole godziny
   L.time = function (v) {   // „8:30”, „41:30”, „8:30:15”, „8:30 PM”; null = to nie godzina
     if (v && v.pbt) return v; var m = typeof v === 'string' && /^\s*([-+\u2212]?)(\d{1,5}):([0-5]\d)(?::([0-5]\d))?(?:\s?([ap])\.?m\.?)?\s*$/i.exec(v); if (!m) return null;
@@ -86,7 +88,7 @@ function pbFxLib() {
     var t, p = 0, depth = 0; cx = cx || {};
     try { t = lex(String(expr == null ? '' : expr)); } catch (e) { return NaN; }
     function isO(v) { var x = t[p]; return !!x && x.k === 'o' && x.v === v; }
-    function N(v) { if (typeof v === 'string') { var w = L.time(v); if (w) return +w; var q = v.replace(/[\s\u00a0]/g, '').replace(',', '.'), pc = /\d%$/.test(q); if (pc) q = q.slice(0, -1); return q !== '' && isFinite(+q) ? +q / (pc ? 100 : 1) : NaN; } return v && (v.pbd || v.pbt) ? +v : v; }
+    function N(v) { if (typeof v === 'string') { var w = L.time(v); if (w) return +w; var q = v.replace(/[\s\u00a0\u202f]/g, ''), pc; q = dec === '.' ? q.replace(/,/g, '') : q.replace(',', '.'); pc = /\d%$/.test(q); if (pc) q = q.slice(0, -1); return q !== '' && isFinite(+q) ? +q / (pc ? 100 : 1) : NaN; } return v && (v.pbd || v.pbt || v.pbs) ? +v : v; }
     function ref(id) {   // .d (strona) i L.md (edytor) znają pola i wyniki, które są datą; null = zwykła wartość
       var d = cx.v && cx.v.d ? cx.v.d(id) : L.md ? L.md(id) : null; return d !== null ? d : cx.v ? cx.v(id) : 0;
     }
@@ -100,13 +102,15 @@ function pbFxLib() {
     }
     function S(v) { if (Array.isArray(v)) v = sc(v); return typeof v === 'number' ? String(Math.round(v * 1e12) / 1e12).replace('.', dec) : String(v); }
     function sc(v) { if (Array.isArray(v)) { var s = 0; v.forEach(function (x) { s += N(x); }); return s; } return N(v); }
-    function T(x) { return typeof x === 'string' ? x !== '' : Array.isArray(x) ? sc(x) !== 0 : x && x.pbt ? +x !== 0 && !isNaN(x) : !!x && !isNaN(x); }
+    function T(x) { return typeof x === 'string' ? x !== '' : Array.isArray(x) ? sc(x) !== 0 : x && x.pbs ? String(x) !== '' : x && x.pbt ? +x !== 0 && !isNaN(x) : !!x && !isNaN(x); }
     function ex() { var v = tm(); if (!(isO('+') || isO('-'))) return Array.isArray(v) ? sc(v) : v; while (isO('+') || isO('-')) { var o = t[p++].v; v = ad(v, o, tm()); } return v; }
     function tm() { var v = un(); if (!(isO('*') || isO('/') || isO('%'))) return v; v = sc(v); while (isO('*') || isO('/') || isO('%')) { var o = t[p++].v, r = sc(un()); v = sc(v); v = o === '*' ? v * r : r === 0 ? NaN : o === '/' ? v / r : v % r; } return v; }
     function cc() { var v = ex(); while (isO('&')) { p++; var r = ex(); v = S(v) + S(r); } return v; }
     function cmp(a, o, b) {
       var x, y; if (typeof a === 'number' && typeof b === 'number') { x = a; y = b; }
       else if ((a && a.pbd) || (b && b.pbd)) { x = dt(a); y = dt(b); x = x ? +x : NaN; y = y ? +y : NaN; }
+      // pusta komórka jest równa zeru, a tekst przy porównaniu z liczbą „większe / mniejsze” liczy się jak zero
+      else if (((a && a.pbs) || (b && b.pbs)) && (typeof a === 'number' || typeof b === 'number') && (/^[<>]=?$/.test(o) || S(a) === '' || S(b) === '')) { x = sc(a); y = sc(b); }
       else { x = S(a).toLowerCase(); y = S(b).toLowerCase(); var nx = N(x), ny = N(y); if (!isNaN(nx) && !isNaN(ny)) { x = nx; y = ny; } }
       switch (o) { case '<': return x < y; case '>': return x > y; case '<=': return x <= y; case '>=': return x >= y; case '=': case '==': return x === y; default: return x !== y; }
     }
@@ -138,7 +142,7 @@ function pbFxLib() {
         case 'hours': return sc(a[0]);
         case 'time': return a.length > 1 ? H(sc(a[0]) + sc(a[1]) / 60 + (a.length > 2 ? sc(a[2]) / 3600 : 0), a.length > 2) : (typeof a[0] === 'string' && L.time(a[0])) || (a[0] && a[0].pbt ? a[0] : H(sc(a[0])));
         case 'timediff': { var k0 = (sc(a[0]) - sc(a[1])) % 24, w0 = L.time(a[0]), w1 = L.time(a[1]); return H(k0 < -1e-6 ? k0 + 24 : Math.max(0, k0), (w0 && w0.pbt > 1) || (w1 && w1.pbt > 1)); }   // zmiana nocna: 22:00–6:00 to 8 godzin
-        case 'text': if (a.length < 2 && L.time(a[0])) return S(L.time(a[0])); if (dt(a[0])) return S(dt(a[0])); return L.fmt(sc(a[0]), a.length > 1 ? Math.max(0, Math.round(sc(a[1]) || 0)) : null, '', '', false);
+        case 'text': if (a[0] && a[0].pbs) return S(a[0]); if (a.length < 2 && L.time(a[0])) return S(L.time(a[0])); if (dt(a[0])) return S(dt(a[0])); return L.fmt(sc(a[0]), a.length > 1 ? Math.max(0, Math.round(sc(a[1]) || 0)) : null, '', '', false);
         case 'round': var d = a.length > 1 ? Math.max(0, Math.min(10, Math.round(sc(a[1])))) : 0, k = Math.pow(10, d), rv = sc(a[0]), rs = Math.abs(rv) * k; if (rs < 1e15) rs = Math.floor(+rs.toPrecision(15) + .5); return (rv < 0 ? -rs : rs) / k;   // jak w Excelu: połówki od zera, a 0,035 × 100 to w zapisie dwójkowym 3,4999…
         case 'floor': return Math.floor(f[0]); case 'ceil': return Math.ceil(f[0]); case 'abs': return HR(Math.abs(f[0])); case 'sqrt': return Math.sqrt(f[0]);
         case 'min': case 'max': if (f.length && f.every(function (x) { return x && x.pbd; })) return D(Math[n].apply(null, f)); return f.length ? HR(Math[n].apply(null, f)) : 0;
@@ -176,9 +180,11 @@ function pbFxLib() {
       else throw 0;
       depth--; return v;
     }
-    try { var r = cm(); if (Array.isArray(r)) r = sc(r); if (p < t.length) return NaN; if (typeof r === 'string') return r; if (r && (r.pbd || r.pbt)) return isFinite(r) ? r : NaN; return typeof r === 'number' && isFinite(r) ? r + 0 : NaN; } catch (e) { return NaN; }   // + 0: bez „-0”
+    try { var r = cm(); if (Array.isArray(r)) r = sc(r); if (p < t.length) return NaN; if (r && r.pbs) return String(r) || 0; if (typeof r === 'string') return r; if (r && (r.pbd || r.pbt)) return isFinite(r) ? r : NaN; return typeof r === 'number' && isFinite(r) ? r + 0 : NaN; } catch (e) { return NaN; }   // + 0: bez „-0”
   };
-  L.num = num;
+  L.num = num; L.sep = function () { return dec; };
+  // wyrażenie albo gotowa kwota, np. „1 234,50 zł” wstawiona z arkusza, której nie da się policzyć jak formuły
+  L.amt = function (x, cx) { var v = L.evalAny(x, cx), s = String(x == null ? '' : x).trim(); return typeof v === 'number' && isNaN(v) && /^[-+\u2212]?\s*\D{0,3}\s*\d[\d\s.,\u00a0\u202f]*(%|[^\d\s()+*\/^&<>={}"']{1,4})?$/.test(s) && L.hasNum(s) ? num(s) : v; };
   L.fmt = function (v, prec, pre, suf, grp) {
     if (typeof v === 'string') return v; if (v && (v.pbd || v.pbt)) return String(v);
     if (typeof v !== 'number' || !isFinite(v)) return '—';
@@ -203,7 +209,7 @@ function pbFxLib() {
     return /^en/.test(L.loc) && /^[$€£]$/.test(u) ? s.replace(/^(\D?)/, function (m) { return m + u; }) : s + '\u00a0' + u;
   };
   /* tabela: grid = tablica wierszy z surowymi tekstami komórek, nf(wiersz, kolumna) = format liczby; zwraca tablicę tekstów (null = zwykła komórka bez „=”); raw = zamiast tekstów same wartości: { v, p } (p = procent) */
-  L.calcTable = function (grid, val, nf, raw) {
+  L.calcTable = function (grid, val, nf, raw, txt) {
     var plain = raw;
     var memo = {}, busy = {}, pm = {}, cx;
     var isF = function (raw) { return String(raw).replace(/^\s+/, '').charAt(0) === '='; };
@@ -226,16 +232,16 @@ function pbFxLib() {
       return (pm[k] = ok && n > 0);
     }
     function cv(c, r) {
-      var row = grid[r], raw = row && row[c]; if (raw == null) return 0;
-      if (!isF(raw)) return dt(String(raw)) || L.time(String(raw)) || (isP(raw) ? num(raw) / 100 : num(raw));
+      var row = grid[r], raw = row && row[c]; if (raw == null) return P('');
+      if (!isF(raw)) return dt(String(raw)) || L.time(String(raw)) || (!L.hasNum(raw) && P(String(raw).trim())) || (isP(raw) ? num(raw) / 100 : num(raw));
       var k = r + ',' + c; if (memo[k] !== undefined) return memo[k]; if (busy[k]) return NaN;
       busy[k] = 1; var v = L.evalAny(String(raw).replace(/^\s+/, '').slice(1), cx); busy[k] = 0; return (memo[k] = v);
     }
-    cx = { v: val, c: cv, r: function (c1, r1, c2, r2) {
+    cx = { v: val, t: txt || L.mt, c: cv, r: function (c1, r1, c2, r2) {
       var out = [], ra = Math.min(r1, r2), rb = Math.max(r1, r2), ca = Math.min(c1, c2), cb = Math.max(c1, c2);
       for (var r = ra; r <= rb; r++) for (var c = ca; c <= cb; c++) {
         var raw = grid[r] && grid[r][c]; if (raw == null) continue;
-        if (isN(raw)) out.push(cv(c, r));
+        if (!isN(raw)) continue; var x = cv(c, r); if (typeof x !== 'string' || L.hasNum(x)) out.push(x);   // napis z formuły pomija się tak samo jak zwykły tekst
       }
       return out;
     } };
@@ -293,21 +299,23 @@ function pbFxLib() {
       if (/^(radiogroup|group)$/.test(n.getAttribute('role')) && n.hasAttribute('data-value')) {   // grupa opcji i lista pól: nazwy zaznaczonych
         var on = []; Array.prototype.forEach.call(n.querySelectorAll('input'), function (i) { if (i.checked) on.push(i.nextElementSibling.textContent); }); return on.join(', ');
       }
-      return String(n.value !== undefined && n.value !== '' ? n.value : n.textContent || '');
+      return String(n.value !== undefined && (n.value !== '' || /^(TEXTAREA|INPUT)$/.test(n.tagName)) ? n.value : n.textContent || '');
     };
     L.txt = txt;
-    var fs = document.querySelectorAll('[data-pbf]');
-    for (var pass = 0; pass <= Math.min(fs.length, 8); pass++) Array.prototype.forEach.call(fs, function (f) {
+    var fs = document.querySelectorAll('[data-pbf]'), ks = document.querySelectorAll('[data-pbkpi]');
+    for (var pass = 0; pass <= Math.min(fs.length + ks.length, 8); pass++) { Array.prototype.forEach.call(ks, function (k) {   // formuła może liczyć z karty KPI, więc jej wartość musi być aktualna już tutaj
+      var v = L.amt(k.getAttribute('data-v'), { v: val }); v = typeof v === 'number' || (v && v.pbt) ? +v : NaN; k.setAttribute('data-pbv', isFinite(v) ? v : '');
+    }); Array.prototype.forEach.call(fs, function (f) {
       var v = L.evalAny(f.getAttribute('data-pbf'), { v: val, t: txt });
       var isD = v && v.pbd; if (isD) f.setAttribute('data-pbd', +v); else f.removeAttribute('data-pbd'); if (v && v.pbt) f.setAttribute('data-pbt', v.pbt); else f.removeAttribute('data-pbt');
       f.setAttribute('data-pbv', !isD && isFinite(v) ? +v : '');
       f.textContent = L.fmt(v, f.getAttribute('data-prec'), f.getAttribute('data-pre'), f.getAttribute('data-suf'), f.getAttribute('data-grp') === '1');
-    });
+    }); }
     Array.prototype.forEach.call(document.querySelectorAll('[data-pbtbl]'), function (tb) {
       var cells = L.grid(tb), grid = cells.map(function (row, r) {
         return row.map(function (o, c) { return o.r !== r || o.c !== c ? '' : o.td.hasAttribute('data-pbc') ? o.td.getAttribute('data-pbc') : o.td.textContent; });
       });
-      var res = L.calcTable(grid, val, function (r, c) { return cells[r][c].td.getAttribute('data-nf'); });
+      var res = L.calcTable(grid, val, function (r, c) { return cells[r][c].td.getAttribute('data-nf'); }, false, txt);
       res.forEach(function (row, r) { row.forEach(function (txt, c) { if (txt !== null) cells[r][c].td.textContent = txt; }); });
     });
     L.hooks.forEach(function (h) { try { h(L, val); } catch (e) { if (window.console) console.warn('[PanelBuilder] hak formuły', e); } });
@@ -333,7 +341,7 @@ function fxModelVal(id, depth = 0) {
     case 'select': { const v = fxOptions(e.label)[0].v; return +(PBFX.time(v) ?? PBFX.num(v)); }
     case 'time': return +(PBFX.time(e.value) ?? 0);
     case 'formula': { if (fxBusy.has(e) || fxBusy.size > 12) return 0; const v = fxEval(e, depth + 1); return typeof v === 'number' || (v && v.pbt) ? +v : PBFX.num(v); }
-    case 'kpi': { const v = PBFX.eval(e.kpiValue, { v: i => fxModelVal(i, depth + 1) }); return isFinite(v) ? v : 0; }
+    case 'kpi': { const v = PBFX.amt(e.kpiValue, { v: i => fxModelVal(i, depth + 1) }); return (typeof v === 'number' || (v && v.pbt)) && isFinite(v) ? +v : 0; }
   }
   return 0;
 }
@@ -351,6 +359,7 @@ const fxModelText = id => {
   }
   return String(fxModelVal(id));
 };
+PBFX.mt = fxModelText;
 const fxEval = (e, depth = 0) => { fxBusy.add(e); try { return PBFX.evalAny(e.formula, { v: id => fxModelVal(id, depth), t: fxModelText }); } finally { fxBusy.delete(e); } };
 const fxFormat = (e, v) => PBFX.fmt(v, e.precision, e.prefix, e.suffix, e.group !== false);
 /* pole daty albo wynik innej formuły (wg modelu), bo może być datą */

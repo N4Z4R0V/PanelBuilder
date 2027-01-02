@@ -75,7 +75,8 @@ function tplThumb(t, boxW, boxH) {
 
 function useTemplate(t) { const wait = libLoad([t]); if (wait) wait.then(() => tplInsert(t)); else tplInsert(t); }
 function tplInsert(t) {
-  const cards = tplCards(t).map(c => PB.i18n.tpl(JSON.parse(JSON.stringify({ panel:c.panel, elements:c.elements, images:c.images, cid:c.cid, nextId:c.nextId })))), many = cards.length > 1, set = many && t.colors ? clrNew('').id : '';
+  const tr = t.mine ? d => d : PB.i18n.tpl;   // własny szablon zostaje w języku, w którym powstał
+  const cards = tplCards(t).map(c => tr(JSON.parse(JSON.stringify({ panel:c.panel, elements:c.elements, images:c.images, cid:c.cid, nextId:c.nextId })))), many = cards.length > 1, set = many && t.colors ? clrNew('').id : '';
   let first = null, list = null; const moved = {}, made = [];
   if (many) { clrNewSets(cards.map(c => c.panel)); shNewKeys(cards.map(c => c.elements)); }   // wspólne kolory i elementy łączą karty tego szablonu, a nie wcześniej otwarte
   cards.forEach(d => {

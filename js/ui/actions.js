@@ -20,9 +20,9 @@ document.addEventListener('click', e => {
       els.forEach(x => {
         if (x.type === 'table') {
           const rg = tcRange(x), R = tblRows(x); if (!rg) return;
-          for (let r = rg.r1; r <= rg.r2; r++) for (let c = rg.c1; c <= rg.c2; c++) R[r][c] = caseConv(p, R[r][c]);
+          for (let r = rg.r1; r <= rg.r2; r++) for (let c = rg.c1; c <= rg.c2; c++) if (!isFx(R[r][c])) R[r][c] = caseConv(p, R[r][c]);   // w formule zmieniłyby się nazwy pól
           x.rows = R;
-        } else if (HAS_TEXT.includes(x.type)) { x.label = caseConv(p, x.label); if (x.uppercase) x.uppercase = false; }
+        } else if (HAS_TEXT.includes(x.type)) { x.label = caseText(x, p); if (x.uppercase) x.uppercase = false; }
       });
       break;
     }
@@ -219,8 +219,9 @@ function applyField(t, final) {
   if (prop === 'width' || prop === 'height') v = Math.round(v);
   if (typeof v === 'string' && targets.some(x => typeof x[prop] === 'string' && x[prop] !== v && (isGradient(x[prop]) || isGradient(v)))) clrDirty = true;   // próbka koloru w inspektorze pokazuje gradient
   if (prop === 'stroke' && !t.dataset.scope) targets.forEach(x => { if (x.sgOn) { x.sgOn = false; clrDirty = true; } });   // wybór jednego koloru wyłącza gradient, tak jak przy wypełnieniu
+  if ((prop === 'x' || prop === 'y') && !t.dataset.scope) unpin(targets);
   if (prop === 'strokeWidth' && !isPanel) targets.forEach(x => setStrokeWidth(x, v)); else targets.forEach(x => x[prop] = v);
-  if (isPanel && /^(pdf(Foot|Num)|siteAuto|siteFit)$/.test(prop)) tabs.forEach(x => { x.panel[prop] = v; });   // stopka PDF i pokaz na stronie są wspólne dla wszystkich kart
+  if (isPanel && PAN_ALL.includes(prop)) { panEdit.add(prop); tabs.forEach(x => { x.panel[prop] = v; }); }   // stopka PDF i pokaz na stronie są wspólne dla wszystkich kart
   if (isPanel && prop === 'shareImg' && $('#share-bad')) $('#share-bad').hidden = !final || !shareBad();   // w trakcie pisania adres zawsze jest niepełny
   if (t.dataset.scope === 'draw') { if (prop === 'color' && ui.draw.grad) { ui.draw.grad = null; clrDirty = true; } syncToolbar(); }
   if (t.dataset.scope === 'ui') renderRegionBar();

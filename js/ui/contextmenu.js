@@ -42,7 +42,7 @@ function showCtx(t, cx, cy) {
     ]);
     return true;
   }
-  const one = els.length === 1, locked = els.every(isLock);
+  const one = els.length === 1, locked = !!els[0].locked;   // tak samo wybiera działanie przycisk „Zablokuj”
   openCtx(cx, cy, [
     { t:'Duplikuj', k:'Ctrl+D', icon:'copy', act:'dup' }, { t:'Kopiuj', k:'Ctrl+C', ctx:'copy' }, { t:'Wklej', k:'Ctrl+V', act:'cbpaste' }, '-',
     { t:'Na wierzch', act:'z:front' }, { t:'Na spód', act:'z:back' }, '-',
