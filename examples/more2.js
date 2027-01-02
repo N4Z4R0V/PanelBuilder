@@ -183,13 +183,13 @@
     E('rating', 'stars', 'Ocena', 440, 104, 110, 20, '', { ariaLabel:'Ocena produktu', value:4, max:5 }), txt('rev', 556, 104, 200, 20, T('4,6 (212 opinii)', '4.6 (212 reviews)'), { fontSize:12, textColor:'#64748b' }),
     txt('desc', 440, 138, 330, 60, T('Lekkie, oddychające sneakersy na co dzień. Wymienna wkładka i antypoślizgowa podeszwa.', 'Light, breathable everyday sneakers. Replaceable insole and a non-slip sole.'), { fontSize:13, lineHeight:150 }),
     lab('l_size', 440, 216, T('Rozmiar', 'Size'), 150), E('select', 'size', 'Rozmiar buta', 440, 238, 150, 36, '38, 39, 40, 41, 42, 43, 44'),
-    lab('l_col', 614, 216, T('Kolor', 'Colour'), 150), E('select', 'col', 'Kolor', 614, 238, 150, 36, T('Biały, Czarny, Szary', 'White, Black, Grey')),
+    lab('l_col', 614, 216, T('Kolor', 'Color'), 150), E('select', 'col', 'Kolor', 614, 238, 150, 36, T('Biały, Czarny, Szary', 'White, Black, Gray')),
     lab('l_qty', 440, 290, T('Ilość', 'Quantity'), 90), num('qty', 'Liczba sztuk', 440, 312, 90, 1),
     E('formula', 'price', 'Cena do zapłaty', 548, 308, 216, 44, '', { formula:'{qty} * 299', suffix:zl, precision:2, fontSize:26, fontWeight:'700', textAlign:'right', bgColor:'transparent', group:true }),
     E('button', 'buy', 'Dodaj do koszyka', 440, 376, 324, 46, T('Dodaj do koszyka', 'Add to cart'), { bgColor:G('#111827', '#9a3412'), radius:8, fontWeight:'700' }),
     E('alert', 'info', 'Informacja o dostawie', 440, 438, 324, 52, T('Darmowa dostawa od 300 zł · zwrot do 30 dni', 'Free delivery over PLN 300 · returns within 30 days'), { variant:'info' })
   ];
-  out.push({ id:'shop-variants', cat:'Sklep', name:T('Sklep – karta z wariantami', 'Shop – product with options'), desc:T('Zdjęcie z miniaturami, ocena, rozmiar, kolor, ilość, cena liczona na żywo i informacja o dostawie.', 'A photo with thumbnails, rating, size, colour, quantity, a live price and delivery info.'), panel:P(T('Sklep – karta z wariantami', 'Shop – product with options'), 800, 520, '#ffffff', 'Strona produktu z wyborem rozmiaru, koloru i ilości.'), elements:shop1 });
+  out.push({ id:'shop-variants', cat:'Sklep', name:T('Sklep – karta z wariantami', 'Shop – product with options'), desc:T('Zdjęcie z miniaturami, ocena, rozmiar, kolor, ilość, cena liczona na żywo i informacja o dostawie.', 'A photo with thumbnails, rating, size, color, quantity, a live price and delivery info.'), panel:P(T('Sklep – karta z wariantami', 'Shop – product with options'), 800, 520, '#ffffff', 'Strona produktu z wyborem rozmiaru, koloru i ilości.'), elements:shop1 });
 
   const lines = [[T('Sneakersy miejskie', 'Urban sneakers'), 299, 1], [T('Plecak podróżny', 'Travel backpack'), 189, 2], [T('Skarpety sportowe (3 pary)', 'Sports socks (3 pairs)'), 39, 1]];
   const cart = [

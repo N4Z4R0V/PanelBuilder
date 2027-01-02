@@ -206,7 +206,7 @@
     cvQr(572, 894, 140, '#134e4a'), txt('qr_t', 572, 1042, 200, 20, QR_T, { fontSize:11, textColor:c3 }),
     txt('rodo', 44, 1070, 470, 30, RODO, { fontSize:11, textColor:'#64748b' })
   ];
-  out.push({ id:'cv-banner', cat:'CV', name:T('CV z banerem', 'CV with a banner'), desc:T('Kolorowy baner z imieniem i zdjęciem, główna kolumna z doświadczeniem i boczna z umiejętnościami.', 'A coloured banner with the name and photo, a main column with experience and a side column with skills.'), panel:cvPanel(3, 'Życiorys A4 z kolorowym banerem i dwiema kolumnami.'), elements:cv3 });
+  out.push({ id:'cv-banner', cat:'CV', name:T('CV z banerem', 'CV with a banner'), desc:T('Kolorowy baner z imieniem i zdjęciem, główna kolumna z doświadczeniem i boczna z umiejętnościami.', 'A colored banner with the name and photo, a main column with experience and a side column with skills.'), panel:cvPanel(3, 'Życiorys A4 z kolorowym banerem i dwiema kolumnami.'), elements:cv3 });
 
   /* wariant 4: kreatywne – pasek po prawej, plakietki umiejętności */
   const c4 = '#c2410c';
@@ -274,7 +274,7 @@
     s6('h_int', 982, S.int), txt('int', 48, 1010, 698, 24, INT, { fontSize:13.5 }),
     txt('rodo', 48, 1070, 698, 30, RODO, { fontSize:11 })
   ].map(e => ({ ...e, fontFamily:'Arial' }));
-  out.push({ id:'cv-simple', cat:'CV', name:T('CV proste – do portali rekrutacyjnych', 'CV plain – for job portals'), desc:T('Jedna kolumna samego tekstu, bez zdjęcia, ikon i kolorowych pól, żeby systemy rekrutacyjne łatwiej odczytały dane.', 'A single column of plain text with no photo, icons or coloured areas, so recruitment systems can read it more easily.'), panel:cvPanel(6, 'Życiorys A4: sam tekst w jednej kolumnie.'), elements:cv6 });
+  out.push({ id:'cv-simple', cat:'CV', name:T('CV proste – do portali rekrutacyjnych', 'CV plain – for job portals'), desc:T('Jedna kolumna samego tekstu, bez zdjęcia, ikon i kolorowych pól, żeby systemy rekrutacyjne łatwiej odczytały dane.', 'A single column of plain text with no photo, icons or colored areas, so recruitment systems can read it more easily.'), panel:cvPanel(6, 'Życiorys A4: sam tekst w jednej kolumnie.'), elements:cv6 });
 
   /* wariant 7: eleganckie – wyśrodkowany nagłówek, szeryfy, bordowe akcenty */
   const c7 = '#7f1d1d', t7 = '#44403c';
@@ -297,7 +297,7 @@
     cvQr(541, 898, 120, c7),
     line('bottom', 48, 1054, 698, c7, 1), txt('rodo', 48, 1066, 698, 24, RODO, { fontSize:11, textAlign:'center', textColor:t7 })
   ];
-  out.push({ id:'cv-elegant', cat:'CV', name:T('CV eleganckie – bordowe', 'CV elegant – burgundy'), desc:T('Wyśrodkowany nagłówek z ozdobnym pismem, cienkie linie, zdjęcie i dwie kolumny.', 'A centred serif header, thin rules, a photo and two columns.'), panel:cvPanel(7, 'Życiorys A4: elegancki, z bordowymi akcentami.'), elements:cv7 });
+  out.push({ id:'cv-elegant', cat:'CV', name:T('CV eleganckie – bordowe', 'CV elegant – burgundy'), desc:T('Wyśrodkowany nagłówek z ozdobnym pismem, cienkie linie, zdjęcie i dwie kolumny.', 'A centered serif header, thin rules, a photo and two columns.'), panel:cvPanel(7, 'Życiorys A4: elegancki, z bordowymi akcentami.'), elements:cv7 });
 
   /* wariant 8: dla programisty – ciemny nagłówek, technologie w grupach, projekty */
   const c8 = '#0369a1', d8 = '#0b1220';

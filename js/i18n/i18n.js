@@ -32,7 +32,8 @@
     if (pack.locale && /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$/.test(pack.locale)) I.locales[code] = pack.locale;   // opcjonalnie: język i format panelu dla tego języka (np. "de-DE")
     const ex = I.langs[code];
     if (ex && !ex.custom && !custom) {   // dopisanie kolejnej części do wbudowanego pakietu (np. szablony)
-      Object.assign(ex.dict, dict); ex.rx.push(...rx); ex.rules = ex.rules.concat(pack.rules || []);
+      // to samo słowo w szablonie i w programie może znaczyć co innego („Dostępność” w CV): napis programu zostaje, a wersję z szablonu bierze tylko I.tpl
+      ex.tdict = ex.tdict || {}; Object.keys(dict).forEach(k => { if (k in ex.dict && ex.dict[k] !== dict[k]) ex.tdict[k] = dict[k]; else ex.dict[k] = dict[k]; }); ex.rx.push(...rx); ex.rules = ex.rules.concat(pack.rules || []);
     } else I.langs[code] = { name: String(name || code).slice(0, 40), dict, rx, custom: !!custom, rules: pack.rules || [] };
     return code;
   };
@@ -175,7 +176,7 @@
   /* tłumaczenie treści szablonu przy jego wczytaniu (etykiety, podpowiedzi, komórki tabel, dane wykresów, nazwa panelu) */
   I.tpl = function (d) {
     if (I.lang === 'pl' || !d) return d;
-    const t = I.t;
+    const own = (I.langs[I.lang] || {}).tdict || {}, t = s => { const k = typeof s === 'string' ? norm(s) : ''; return k in own ? own[k] : I.t(s); };
     if (I.locales[I.lang] && d.panel) d.panel.locale = I.locales[I.lang];
     if (d.panel && d.panel.title) d.panel.title = t(d.panel.title);
     (d.elements || []).forEach(e => {

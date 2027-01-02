@@ -180,7 +180,7 @@ document.addEventListener('click', async e => {
   }
   const wh = q('[data-tpl-whole]'); if (wh) { tplWhole = wh.checked; return; }
   if (q('[data-tpl-save]')) {
-    const name = ($('#tpl-name').value || '').trim() || panel.title || 'Mój szablon';
+    const name = ($('#tpl-name').value || '').trim() || panel.title || PB.i18n.t('Mój szablon');
     stashTab();
     const many = tplWhole && tabs.length > 1, src = many ? tabs : tabs.filter(x => x.id === activeTab), snap = JSON.parse(JSON.stringify(src.map(x => ({ cid:x.id, panel:x.panel, elements:x.elements, nextId:x.nextId }))));
     if (!many) snap[0].panel.title = name;   // przy kilku kartach ich nazwy zostają: to one są w menu strony

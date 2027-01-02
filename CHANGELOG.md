@@ -1,5 +1,11 @@
 # Historia zmian
 
+## 1.121.1 – 2027-01-02
+
+### Naprawiono
+- **Angielskie nazwy w programie**: tłumaczenia z szablonów nie zmieniają już napisów programu, np. sekcja „Dostępność” nazywa się „Accessibility” (było „Availability”), a „Kwota” w formacie liczb – „Currency”. Pisownia jest wszędzie amerykańska („color”).
+- **Brakujące tłumaczenia na angielski**: pasek stanu, gdy jakiś element leży poza panelem, oraz opisy narzędzi „Wypełnij”, „Selektor kolorów”, „Zaznaczenie prostokątne” i „Lasso”, pasek nad zaznaczonym fragmentem zdjęcia i kilkanaście rzadziej widocznych napisów.
+
 ## 1.121.0 – 2027-01-01
 
 ### Dodano

@@ -81,7 +81,7 @@
   /* ======================= CENNIK Z WYSZUKIWARKĄ ======================= */
   const DES = T('Projekt', 'Design'), WEB = T('Strony www', 'Websites'), MKT = T('Marketing', 'Marketing');
   const price = [[T('Usługa', 'Service'), T('Kategoria', 'Category'), T('Czas (dni)', 'Time (days)'), T('Cena od', 'Price from')],
-    [T('Logo', 'Logo'), DES, '5', '900'], [T('Wizytówka', 'Business card'), DES, '2', '150'], [T('Katalog produktów', 'Product catalogue'), DES, '10', '1800'], [T('Strona firmowa', 'Company website'), WEB, '14', '3200'], [T('Sklep internetowy', 'Online shop'), WEB, '30', '7500'],
+    [T('Logo', 'Logo'), DES, '5', '900'], [T('Wizytówka', 'Business card'), DES, '2', '150'], [T('Katalog produktów', 'Product catalog'), DES, '10', '1800'], [T('Strona firmowa', 'Company website'), WEB, '14', '3200'], [T('Sklep internetowy', 'Online shop'), WEB, '30', '7500'],
     [T('Opieka nad stroną (miesiąc)', 'Website care (month)'), WEB, '30', '250'], [T('Kampania reklamowa', 'Ad campaign'), MKT, '7', '1200'], [T('Prowadzenie profilu (miesiąc)', 'Social media (month)'), MKT, '30', '800'], [T('Zdjęcia produktów', 'Product photos'), MKT, '3', '600']];
   const t1 = { tabOf:'@views:1' }, t2 = { tabOf:'@views:2' };
   const list = [

@@ -65,7 +65,7 @@ Pozycja **Język interfejsu** w menu ustawień (zębatka na górnym pasku) zmien
 
 **Dodanie kolejnego języka** – dwa sposoby:
 
-1. **Z poziomu aplikacji (bez zmian w kodzie):** menu języka → „Pobierz szablon do tłumaczenia (.json)”, przetłumacz wartości w pliku (klucze, czyli polskie teksty, zostają bez zmian), zmień pola `code` (np. `de`) i `name` (np. `Deutsch`), a potem menu języka → „Dodaj język z pliku (.json)…”. Język zapisuje się w przeglądarce i można go usunąć z menu.
+1. **Z poziomu aplikacji (bez zmian w kodzie):** menu ustawień → „Język interfejsu” → „Pobierz szablon do tłumaczenia (.json)”, przetłumacz wartości w pliku (klucze, czyli polskie teksty, zostają bez zmian), zmień pola `code` (np. `de`) i `name` (np. `Deutsch`), a potem w tym samym menu „Dodaj język z pliku (.json)…”. Język zapisuje się w przeglądarce i można go usunąć z menu.
 2. **Na stałe w projekcie:** skopiuj `js/i18n/en.js` jako `js/i18n/de.js`, zmień kod i nazwę w `PB.i18n.register('de', 'Deutsch', …)`, przetłumacz wartości i dopisz `<script src="js/i18n/de.js"></script>` w `index.html` **przed** wywołaniem `PB.i18n.boot()`.
 
 Format pakietu: `dict` – słownik „polski tekst → tłumaczenie”; `rules` – (opcjonalnie) reguły dla tekstów z liczbami lub nazwami, np. `["^Zaznaczono (\\d+) element\\S*$", "{1} elements selected"]` (`{1}` = fragment dosłownie, `{t1}` = fragment przetłumaczony słownikiem). W konsoli przeglądarki `PB.i18n.missing()` wypisuje teksty widziane w interfejsie, których brakuje w bieżącym języku.
